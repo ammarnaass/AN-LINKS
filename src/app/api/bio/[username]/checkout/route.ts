@@ -12,6 +12,10 @@ import {
   calculateCommerceSettlement,
   resolveCreatorPlanCommissionRate,
 } from "@/features/payments/services/settlement.service";
+import {
+  resolveOrderBumpForCheckout,
+  createChildBumpOrderTx,
+} from "@/features/products/server/order-bump.service";
 
 interface RouteParams {
   params: Promise<{ username: string }>;
@@ -34,10 +38,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const gatewayCodeInput = typeof body.gatewayCode === "string" ? body.gatewayCode.trim() : "";
 
     if (!productId || !buyerEmail || !EMAIL_REGEX.test(buyerEmail)) {
-      return NextResponse.json(
-        { success: false, error: "يرجى إدخال بريد إلكتروني صحيح لإتمام الطلب" },
-        { status: 400 }
-      );
+      return NextResponse.json({ success: false, error: "يرجى إدخال بريد إلكتروني صحيح لإتمام الطلب" }, { status: 400 });
     }
 
     const creator = await prisma.user.findUnique({
@@ -55,6 +56,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ success: false, error: "المنتج غير متاح حالياً" }, { status: 404 });
     }
 
+    const bumpRes = await resolveOrderBumpForCheckout(product, Boolean(body.includeOrderBump));
+    const totalPayableAmount = bumpRes.totalAmount;
+
     let resolvedGatewayCode = "free";
     let isSandboxOrder = false;
     let gatewayFeePercentage = 0;
@@ -63,7 +67,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const clientReferenceId = `ord_${crypto.randomUUID()}`;
     let gatewayTxId = clientReferenceId;
 
-    if (product.price > 0) {
+    if (totalPayableAmount > 0) {
       const gateway = await prisma.paymentGateway.findFirst({
         where: {
           ...(gatewayCodeInput ? { code: gatewayCodeInput } : {}),
@@ -89,14 +93,14 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         const psp = await createLivePspCheckoutSession({
           gatewayCode: gateway.code,
           referenceId: clientReferenceId,
-          amount: product.price,
+          amount: totalPayableAmount,
           currency: product.currency,
-          title: product.title,
+          title: bumpRes.hasBump ? `${product.title} + ${bumpRes.bumpProduct!.title}` : product.title,
           buyerEmail,
           successUrl: `${baseUrl}/${encodeURIComponent(username)}?payment=success&ref=${encodeURIComponent(clientReferenceId)}`,
           cancelUrl: `${baseUrl}/${encodeURIComponent(username)}?payment=cancelled`,
           callbackUrl: `${baseUrl}/api/payments/webhook/${encodeURIComponent(gateway.code)}`,
-          metadata: { productId: product.id, creatorId: creator.id, referenceId: clientReferenceId },
+          metadata: { productId: product.id, bumpProductId: bumpRes.bumpProduct?.id || "", creatorId: creator.id, referenceId: clientReferenceId },
           publishableKey: gateway.publishableKey,
           secretKeyEncrypted: gateway.secretKeyEncrypted,
         });
@@ -124,10 +128,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     const isPendingLive = Boolean(liveCheckoutUrl);
     const isGatedMedia = product.productType === "LOCKED_MEDIA";
-    const entitlementToken =
-      !isPendingLive && isGatedMedia
-        ? createEntitlementToken(product.id, buyerEmail, resolveMediaEntitlementSecret())
-        : null;
+    const entitlementToken = !isPendingLive && isGatedMedia
+      ? createEntitlementToken(product.id, buyerEmail, resolveMediaEntitlementSecret())
+      : null;
 
     const order = await prisma.$transaction(async (tx) => {
       const created = await tx.digitalOrder.create({
@@ -149,10 +152,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         },
       });
       if (!isPendingLive) {
-        await tx.digitalProduct.update({
-          where: { id: product.id },
-          data: { salesCount: { increment: 1 } },
-        });
+        await tx.digitalProduct.update({ where: { id: product.id }, data: { salesCount: { increment: 1 } } });
         if (typeof tx.creatorLedgerEntry?.upsert === "function" && !isSandboxOrder && creatorNetAmount > 0) {
           await tx.creatorLedgerEntry.upsert({
             where: { idempotencyKey: `order:${created.id}` },
@@ -170,6 +170,22 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
           });
         }
       }
+      if (bumpRes.hasBump && bumpRes.bumpProduct) {
+        await createChildBumpOrderTx({
+          tx,
+          mainProduct: product,
+          bumpProduct: bumpRes.bumpProduct,
+          parentOrderId: created.id,
+          buyerEmail,
+          bumpPrice: bumpRes.bumpPrice,
+          gatewayCode: resolvedGatewayCode,
+          gatewayTxId,
+          clientReferenceId,
+          isSandbox: isSandboxOrder,
+          platformCommissionRate,
+          isPendingLive,
+        });
+      }
       return created;
     });
 
@@ -183,14 +199,20 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
           productTitle: product.title,
           productType: product.productType,
           buyerEmail,
-          amount: product.price,
+          amount: totalPayableAmount,
           currency: product.currency,
           gatewayCode: resolvedGatewayCode,
           isSandbox: isSandboxOrder,
           createdAt: order.createdAt,
+          hasOrderBump: bumpRes.hasBump,
         },
       }).catch((err) => console.error("Webhook order.completed failed:", err));
     }
+
+    const message = isPendingLive ? "جاري تحويلك لإتمام الدفع بأمان..."
+      : product.productType === "TIP" ? "شكراً لدعمك الكريم! تم تسجيل مساهمتك بنجاح ❤️"
+        : isGatedMedia ? "تم فتح قفل المحتوى الحصري بنجاح 🎉"
+          : "تمت عملية الشراء بنجاح! يمكنك تحميل منتجك الآن 🎉";
 
     const res = NextResponse.json({
       success: true,
@@ -201,20 +223,13 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       isSandbox: isSandboxOrder,
       gatewayCode: resolvedGatewayCode,
       entitlementToken,
+      hasOrderBump: bumpRes.hasBump,
+      totalPaid: totalPayableAmount,
       deliveryUrl: isPendingLive || isGatedMedia ? null : order.deliveryUrl,
-      message: isPendingLive
-        ? "جاري تحويلك لإتمام الدفع بأمان..."
-        : product.productType === "TIP"
-          ? "شكراً لدعمك الكريم! تم تسجيل مساهمتك بنجاح ❤️"
-          : isGatedMedia
-            ? "تم فتح قفل المحتوى الحصري بنجاح 🎉"
-            : "تمت عملية الشراء بنجاح! يمكنك تحميل منتجك الآن 🎉",
+      message,
     });
     if (isPendingLive) {
-      const sig = crypto
-        .createHmac("sha256", resolveMediaEntitlementSecret())
-        .update(`claim:${clientReferenceId}`)
-        .digest("hex");
+      const sig = crypto.createHmac("sha256", resolveMediaEntitlementSecret()).update(`claim:${clientReferenceId}`).digest("hex");
       res.cookies.set("anlinks_claim_sig", sig, {
         httpOnly: true,
         sameSite: "lax",

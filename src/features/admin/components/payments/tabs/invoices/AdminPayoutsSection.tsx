@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
-import { Banknote, CheckCircle2, XCircle, Loader2, RefreshCw } from "lucide-react";
+import { Banknote, CheckCircle2, XCircle, Loader2, RefreshCw, Zap } from "lucide-react";
 import { AppCard } from "@/shared/ui";
 import { AppBadge } from "@/shared/ui/AppBadge";
 
@@ -10,6 +10,8 @@ interface AdminPayoutRow {
   amount: number;
   currency: string;
   status: string;
+  payoutRail?: string | null;
+  sarieTxRef?: string | null;
   requestedAt: string;
   transferReference?: string | null;
   user?: {
@@ -41,7 +43,7 @@ export function AdminPayoutsSection() {
     loadRequests();
   }, [loadRequests]);
 
-  const handleAction = async (payoutId: string, action: "TRANSFERRED" | "REJECT") => {
+  const handleAction = async (payoutId: string, action: "TRANSFERRED" | "REJECT" | "SARIE_DISPATCH") => {
     try {
       setBusyId(payoutId);
       const res = await fetch("/api/admin/payouts", {
@@ -50,7 +52,7 @@ export function AdminPayoutsSection() {
         body: JSON.stringify({
           payoutId,
           action,
-          transferReference: action === "TRANSFERRED" ? `SARIE-${Date.now().toString().slice(-6)}` : undefined,
+          transferReference: action === "TRANSFERRED" ? `MANUAL-${Date.now().toString().slice(-6)}` : undefined,
         }),
       });
       if (res.ok) await loadRequests();
@@ -98,20 +100,29 @@ export function AdminPayoutsSection() {
                   </div>
                 </div>
                 {canAct && (
-                  <div className="flex items-center gap-2 self-end sm:self-center">
+                  <div className="flex items-center gap-2 self-end sm:self-center flex-wrap">
+                    <button
+                      type="button"
+                      disabled={busyId === r.id}
+                      onClick={() => handleAction(r.id, "SARIE_DISPATCH")}
+                      className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1 cursor-pointer shadow-sm text-[11px]"
+                      title="صرف فوري آلي عبر شبكة سريع"
+                    >
+                      <Zap className="w-3.5 h-3.5" /> صرف فوري (SARIE)
+                    </button>
                     <button
                       type="button"
                       disabled={busyId === r.id}
                       onClick={() => handleAction(r.id, "TRANSFERRED")}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25 font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest font-bold inline-flex items-center gap-1 cursor-pointer text-[11px]"
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5" /> اعتماد التحويل
+                      <CheckCircle2 className="w-3.5 h-3.5" /> اعتماد يدوي
                     </button>
                     <button
                       type="button"
                       disabled={busyId === r.id}
                       onClick={() => handleAction(r.id, "REJECT")}
-                      className="px-3 py-1.5 rounded-lg bg-error/10 text-error hover:bg-error/20 font-bold inline-flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg bg-error/10 text-error hover:bg-error/20 font-bold inline-flex items-center gap-1 cursor-pointer text-[11px]"
                     >
                       <XCircle className="w-3.5 h-3.5" /> رفض
                     </button>

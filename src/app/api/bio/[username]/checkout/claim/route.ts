@@ -109,6 +109,21 @@ export async function POST(
       ? createEntitlementToken(order.productId, order.buyerEmail, resolveMediaEntitlementSecret())
       : null;
 
+    const bumpOrders = await prisma.digitalOrder.findMany({
+      where: { parentOrderId: order.id, status: "PAID" },
+      include: { product: true },
+    });
+
+    const bumpItems = bumpOrders.map((b) => ({
+      orderId: b.id,
+      productId: b.productId,
+      productTitle: b.product.title,
+      productType: b.product.productType,
+      deliveryUrl: b.deliveryUrl || b.product.fileUrl,
+      amount: b.amount,
+      isOrderBump: true,
+    }));
+
     return NextResponse.json({
       success: true,
       pending: false,
@@ -116,6 +131,8 @@ export async function POST(
       productType: order.product.productType,
       entitlementToken,
       deliveryUrl: isGated ? null : order.product.fileUrl,
+      hasBumpItems: bumpItems.length > 0,
+      bumpItems,
       message: isGated
         ? "تم فتح قفل المحتوى الحصري بنجاح 🎉"
         : "تم تأكيد شرائك! يمكنك تحميل منتجك الآن 🎉",

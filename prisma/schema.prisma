@@ -427,17 +427,21 @@ model CreatorPayoutProfile {
 }
 
 model PayoutRequest {
-  id                String    @id @default(cuid())
-  userId            String
-  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  amount            Float
-  currency          String    @default("SAR")
-  status            String    @default("PENDING") // PENDING, APPROVED, TRANSFERRED, REJECTED
-  transferReference String?
-  rejectionReason   String?
-  requestedAt       DateTime  @default(now())
-  processedAt       DateTime?
-  updatedAt         DateTime  @updatedAt
+  id                 String    @id @default(cuid())
+  userId             String
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount             Float
+  currency           String    @default("SAR")
+  status             String    @default("PENDING") // PENDING, APPROVED, TRANSFERRED, REJECTED
+  transferReference  String?
+  rejectionReason    String?
+  payoutRail         String    @default("MANUAL") // MANUAL | SARIE_INSTANT | OPEN_BANKING
+  sarieAckCode       String?
+  sarieTxRef         String?
+  sarieExecutionTime DateTime?
+  requestedAt        DateTime  @default(now())
+  processedAt        DateTime?
+  updatedAt          DateTime  @updatedAt
 
   @@index([userId, status])
 }
@@ -508,31 +512,36 @@ model NewsletterBroadcast {
 }
 
 model DigitalProduct {
-  id          String         @id @default(cuid())
-  creatorId   String
-  title       String
-  description String?
-  price       Float
-  currency    String         @default("SAR")
-  productType String         @default("DIGITAL") // DIGITAL | TIP
-  fileUrl     String?
-  isActive    Boolean        @default(true)
-  salesCount  Int            @default(0)
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-  orders      DigitalOrder[]
+  id                 String         @id @default(cuid())
+  creatorId          String
+  title              String
+  description        String?
+  price              Float
+  currency           String         @default("SAR")
+  productType        String         @default("DIGITAL") // DIGITAL | TIP
+  fileUrl            String?
+  isActive           Boolean        @default(true)
+  salesCount         Int            @default(0)
+  isOrderBumpActive  Boolean        @default(false)
+  orderBumpProductId String?
+  bumpPrice          Float?
+  bumpHeadline       String?
+  bumpDescription    String?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  orders             DigitalOrder[]
 
   @@index([creatorId, isActive])
 }
 
 model DigitalOrder {
-  id          String         @id @default(cuid())
-  productId   String
-  product     DigitalProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
-  creatorId   String
-  buyerEmail  String
-  amount      Float
-  currency    String         @default("SAR")
+  id                     String         @id @default(cuid())
+  productId              String
+  product                DigitalProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  creatorId              String
+  buyerEmail             String
+  amount                 Float
+  currency               String         @default("SAR")
   status                 String         @default("PAID")
   gatewayCode            String?
   gatewayTxId            String?
@@ -542,10 +551,14 @@ model DigitalOrder {
   gatewayFeeAmount       Float          @default(0.0)
   creatorNetAmount       Float?
   deliveryUrl            String?
+  isOrderBump            Boolean        @default(false)
+  parentOrderId          String?
+  bumpReferenceId        String?
   createdAt              DateTime       @default(now())
 
   @@index([creatorId, createdAt])
   @@index([productId])
+  @@index([parentOrderId])
 }
 
 model OAuthProviderConfig {

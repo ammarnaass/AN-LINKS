@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
+import { dispatchInstantSariePayout } from "@/features/settings/server/instant-payout.service";
 
 export async function GET() {
   const guard = await requireAdminSession();
@@ -32,8 +33,13 @@ export async function PATCH(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const { payoutId, action, transferReference, rejectionReason } = body;
 
-    if (!payoutId || !["APPROVE", "TRANSFERRED", "REJECT"].includes(action)) {
+    if (!payoutId || !["APPROVE", "TRANSFERRED", "REJECT", "SARIE_DISPATCH"].includes(action)) {
       return NextResponse.json({ success: false, error: "بيانات طلب السحب غير صالحة" }, { status: 400 });
+    }
+
+    if (action === "SARIE_DISPATCH") {
+      const result = await dispatchInstantSariePayout(payoutId);
+      return NextResponse.json({ success: true, payout: result });
     }
 
     const existing = await prisma.payoutRequest.findUnique({ where: { id: payoutId } });
