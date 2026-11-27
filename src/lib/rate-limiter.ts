@@ -122,6 +122,49 @@ export function enforceRateLimit(
   );
 }
 
+/**
+ * Distributed fixed-window rate limiter using Upstash Redis REST API when configured,
+ * falling back cleanly to process-local limiter in dev/test environments.
+ */
+export async function enforceRateLimitAsync(
+  request: Request,
+  namespace: string,
+  options: RateLimitOptions,
+  customIdentity?: string
+): Promise<NextResponse | null> {
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (!redisUrl || !redisToken) {
+    return enforceRateLimit(request, namespace, options, customIdentity);
+  }
+
+  const identity = customIdentity || getClientIp(request);
+  const key = `rl:${namespace}:${identity}`;
+  const windowSec = Math.max(1, Math.ceil(options.windowMs / 1000));
+  try {
+    const res = await fetch(`${redisUrl.replace(/\/$/, "")}/pipeline`, {
+      method: "POST",
+      signal: AbortSignal.timeout(1500),
+      headers: { Authorization: `Bearer ${redisToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify([["INCR", key], ["EXPIRE", key, String(windowSec), "NX"]]),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as Array<{ result?: number }>;
+      const count = Number(data?.[0]?.result ?? 1);
+      if (count > options.maxAttempts) {
+        return NextResponse.json(
+          { success: false, error: "تم تجاوز الحد المسموح من الطلبات. يرجى الانتظار قليلاً والمحاولة لاحقاً.", retryAfterSeconds: windowSec },
+          { status: 429, headers: { "Retry-After": String(windowSec) } }
+        );
+      }
+      return null;
+    }
+  } catch {
+    // Fallback cleanly if Redis REST is transiently unreachable
+  }
+  return enforceRateLimit(request, namespace, options, customIdentity);
+}
+
 export function resetRateLimitStore() {
   store.clear();
 }

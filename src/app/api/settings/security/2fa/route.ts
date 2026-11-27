@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
-import { enforceRateLimit } from "@/lib/rate-limiter";
+import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import {
   getTwoFactorStatus,
   setupTwoFactor,
@@ -11,12 +10,12 @@ import {
 
 export async function GET() {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    const auth = await getServerAuthStatus();
+    if (!auth.isAuthenticated || !auth.user?.id) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
 
-    const status = await getTwoFactorStatus(session.user.id);
+    const status = await getTwoFactorStatus(auth.user.id);
     return NextResponse.json({ success: true, data: status });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "فشل جلب حالة التحقق الثنائي";
@@ -26,12 +25,13 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    const auth = await getServerAuthStatus();
+    if (!auth.isAuthenticated || !auth.user?.id) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
+    const session = { user: auth.user };
 
-    const limited = enforceRateLimit(req, `2fa:${session.user.id}`, {
+    const limited = await enforceRateLimitAsync(req, `2fa:${session.user.id}`, {
       maxAttempts: 10,
       windowMs: 15 * 60 * 1000,
     });

@@ -1,18 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
 import { prisma } from "@/shared/db";
-import { enforceRateLimit } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import {
   BOOKING_EMAIL_REGEX,
   dispatchBookingSideEffects,
   getCreatorAppointmentQuota,
   reserveSlotAtomic,
 } from "@/features/appointments";
+import { createLivePspCheckoutSession } from "@/features/payments/services/psp-adapters.service";
+import { resolveMediaEntitlementSecret } from "@/features/bio/services/gated-media.service";
 
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ username: string }> }
 ) {
-  const rateLimit = enforceRateLimit(req, "bio-book", {
+  const rateLimit = await enforceRateLimitAsync(req, "bio-book", {
     maxAttempts: 15,
     windowMs: 60000,
   });
@@ -53,6 +56,13 @@ export async function POST(
       return NextResponse.json({ success: false, error: "باقة الخدمة غير متوفرة" }, { status: 404 });
     }
 
+    let isSandbox = false;
+    let liveCheckoutUrl: string | undefined;
+    let gatewayFeePercentage = 0;
+    let gatewayFeeFixed = 0;
+    const clientReferenceId = service.price > 0 ? `pay_${crypto.randomUUID()}` : null;
+    let paymentId = clientReferenceId;
+
     if (service.price > 0) {
       const quota = await getCreatorAppointmentQuota(user.id);
       if (!quota.allowPaidServices) {
@@ -65,14 +75,39 @@ export async function POST(
       if (!gateway) {
         return NextResponse.json({ success: false, error: "يرجى اختيار بوابة دفع متاحة ومفعلة لهذه العملة" }, { status: 400 });
       }
+      gatewayFeePercentage = gateway.feePercentage || 0;
+      gatewayFeeFixed = gateway.feeFixed || 0;
       if (!gateway.isTestMode) {
-        return NextResponse.json(
-          { success: false, error: "تتطلب بوابات الدفع الحية إتمام المصادقة عبر مزود الدفع الخارجي" },
-          { status: 402 }
-        );
+        const baseUrl = (process.env.NEXTAUTH_URL || req.nextUrl.origin || "").replace(/\/$/, "");
+        const psp = await createLivePspCheckoutSession({
+          gatewayCode: gateway.code,
+          referenceId: clientReferenceId!,
+          amount: service.price,
+          currency: service.currency,
+          title: service.title,
+          buyerEmail: String(clientEmail).trim().toLowerCase(),
+          buyerName: String(clientName).trim(),
+          successUrl: `${baseUrl}/${encodeURIComponent(cleanUsername)}?booking_paid=${encodeURIComponent(clientReferenceId!)}`,
+          cancelUrl: `${baseUrl}/${encodeURIComponent(cleanUsername)}?booking_cancelled=1`,
+          callbackUrl: `${baseUrl}/api/payments/webhook/${encodeURIComponent(gateway.code)}`,
+          metadata: { serviceId: service.id, creatorId: user.id, referenceId: clientReferenceId! },
+          publishableKey: gateway.publishableKey,
+          secretKeyEncrypted: gateway.secretKeyEncrypted,
+        });
+        if (!psp.ok || !psp.checkoutUrl) {
+          return NextResponse.json(
+            { success: false, error: psp.error || "تتطلب بوابات الدفع الحية إتمام المصادقة عبر مزود الدفع الخارجي" },
+            { status: 402 }
+          );
+        }
+        liveCheckoutUrl = psp.checkoutUrl;
+        paymentId = psp.providerTxId || clientReferenceId;
+      } else {
+        isSandbox = true;
       }
     }
 
+    const isPendingLive = Boolean(liveCheckoutUrl);
     const { booking, manageToken, creatorTimezone } = await reserveSlotAtomic({
       serviceId,
       creatorId: user.id,
@@ -83,34 +118,47 @@ export async function POST(
       clientTimezone: clientTimezone ? String(clientTimezone) : undefined,
       gatewayCode: service.price > 0 ? String(gatewayCode) : "free",
       startTime: start,
+      status: isPendingLive ? "PENDING_PAYMENT" : "CONFIRMED",
+      lockedUntil: isPendingLive ? new Date(Date.now() + 15 * 60_000) : null,
+      isSandbox,
+      paymentId,
+      clientReferenceId,
+      gatewayFeePercentage,
+      gatewayFeeFixed,
     });
 
-    await dispatchBookingSideEffects({
-      kind: "confirmed",
-      bookingId: booking.id,
-      manageToken,
-      clientName: booking.clientName,
-      clientEmail: booking.clientEmail,
-      creatorEmail: user.email,
-      creatorName: user.profile.displayName || user.username,
-      serviceTitle: service.title,
-      meetingType: service.meetingType,
-      meetingUrl: booking.meetingUrl,
-      meetingLocation: service.meetingLocation,
-      startTime: booking.startTime,
-      endTime: booking.endTime,
-      creatorTimezone,
-    });
+    if (!isPendingLive) {
+      await dispatchBookingSideEffects({
+        kind: "confirmed",
+        bookingId: booking.id,
+        manageToken,
+        clientName: booking.clientName,
+        clientEmail: booking.clientEmail,
+        creatorEmail: user.email,
+        creatorName: user.profile.displayName || user.username,
+        serviceTitle: service.title,
+        meetingType: service.meetingType,
+        meetingUrl: booking.meetingUrl,
+        meetingLocation: service.meetingLocation,
+        startTime: booking.startTime,
+        endTime: booking.endTime,
+        creatorTimezone,
+      });
+    }
 
     const tokenParam = encodeURIComponent(manageToken);
-    return NextResponse.json({
+    const res = NextResponse.json({
       success: true,
+      pending: isPendingLive,
+      checkoutUrl: liveCheckoutUrl,
+      claimRef: clientReferenceId,
       booking: {
         id: booking.id,
         clientName: booking.clientName,
         startTime: booking.startTime,
         endTime: booking.endTime,
         status: booking.status,
+        isSandbox,
         amountPaid: booking.amountPaid,
         currency: service.currency,
         meetingType: service.meetingType,
@@ -126,6 +174,20 @@ export async function POST(
         ics: `/api/appointments/${booking.id}/calendar?token=${tokenParam}`,
       },
     });
+    if (isPendingLive && clientReferenceId) {
+      const sig = crypto
+        .createHmac("sha256", resolveMediaEntitlementSecret())
+        .update(`claim:${clientReferenceId}`)
+        .digest("hex");
+      res.cookies.set("anlinks_claim_sig", sig, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 3600,
+      });
+    }
+    return res;
   } catch (error) {
     const msg = error instanceof Error ? error.message : "فشل حجز الموعد";
     if (msg === "SLOT_ALREADY_RESERVED") {

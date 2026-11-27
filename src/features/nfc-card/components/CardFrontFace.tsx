@@ -77,7 +77,7 @@ export function CardFrontFace({ card, material, isVertical = false }: CardFrontF
       {/* Footer link & status */}
       <div className="relative z-10 flex items-center justify-between gap-2 text-[11px]">
         <span className={`font-mono ${material.mutedClass}`} dir="ltr">
-          anlinks.dev/{card.username}
+          {(process.env.NEXT_PUBLIC_APP_URL || "https://anlinks.dev").replace(/^https?:\/\//, "")}/{card.username}
         </span>
         {!card.isEnabled && (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold text-[10px]">

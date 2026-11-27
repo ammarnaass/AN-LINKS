@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from "react";
 import { Check, Building2 } from "lucide-react";
 import { PayoutProfileDTO } from "../../hooks/useSettingsPayouts";
-import { detectBankFromIban, SaudiBank } from "../../constants/saudi-banks";
+import { validateGccBankIban } from "../../constants/gcc-banks";
+import { SaudiBank } from "../../constants/saudi-banks";
 
 interface PayoutIbanFormProps {
   profile: PayoutProfileDTO | null;
@@ -21,14 +22,18 @@ export function PayoutIbanForm({ profile, onSave }: PayoutIbanFormProps) {
     if (profile) {
       setIban(profile.iban || "");
       setBeneficiaryName(profile.beneficiaryName || "");
+      if (profile.iban) {
+        const res = validateGccBankIban(profile.iban);
+        setDetectedBank(res.valid && res.bank ? res.bank : null);
+      }
     }
   }, [profile]);
 
   const handleIbanChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value.replace(/\s+/g, "").toUpperCase();
     setIban(val);
-    const bank = detectBankFromIban(val);
-    setDetectedBank(bank);
+    const res = validateGccBankIban(val);
+    setDetectedBank(res.valid && res.bank ? res.bank : null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -52,7 +57,7 @@ export function PayoutIbanForm({ profile, onSave }: PayoutIbanFormProps) {
       <div className="flex items-center justify-between border-b border-outline-variant/20 pb-3">
         <div>
           <h3 className="font-bold text-on-surface text-base">الحساب البنكي لتحويل الأرباح</h3>
-          <p className="text-xs text-on-surface-variant">التحقق المباشر من الآيبان المصرفي السعودي مع بنوك ساما</p>
+          <p className="text-xs text-on-surface-variant">التحقق المصرفي من الآيبان السعودي والخليجي (SA, AE, KW, QA, BH, OM)</p>
         </div>
         {profile?.isVerified && (
           <span className="px-2.5 py-1 rounded-full bg-primary/20 text-primary text-xs font-mono font-bold flex items-center gap-1">
@@ -71,10 +76,10 @@ export function PayoutIbanForm({ profile, onSave }: PayoutIbanFormProps) {
             type="text"
             value={iban}
             onChange={handleIbanChange}
-            placeholder="SA00 0000 0000 0000 0000 0000"
+            placeholder="SA00 0000 ... أو AE / KW / QA / BH / OM"
             className="w-full bg-surface-container px-3.5 py-2.5 rounded-xl border border-outline-variant/30 text-on-surface font-mono text-xs text-left focus:outline-none focus:ring-2 focus:ring-primary/40"
             dir="ltr"
-            maxLength={24}
+            maxLength={34}
             required
           />
           {detectedBank && (

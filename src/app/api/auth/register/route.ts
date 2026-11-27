@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { validateRegistrationInput, hashPassword } from "@/lib/auth";
-import { enforceRateLimit } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import { recordReferralAttribution } from "@/features/affiliate/server/affiliate.service";
 
 function readCookieValue(cookieHeader: string | null, name: string): string | undefined {
@@ -15,7 +15,7 @@ function readCookieValue(cookieHeader: string | null, name: string): string | un
 
 export async function POST(request: Request) {
   try {
-    const limited = enforceRateLimit(request, "auth_register", {
+    const limited = await enforceRateLimitAsync(request, "auth_register", {
       maxAttempts: 10,
       windowMs: 15 * 60 * 1000,
     });

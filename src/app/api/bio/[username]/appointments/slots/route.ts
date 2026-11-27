@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
-import { enforceRateLimit } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import {
   calculateAvailableSlots,
   getUtcBoundsForCreatorDate,
@@ -12,7 +12,7 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ username: string }> }
 ) {
-  const rateLimit = enforceRateLimit(req, "bio-slots", {
+  const rateLimit = await enforceRateLimitAsync(req, "bio-slots", {
     maxAttempts: 45,
     windowMs: 60000,
   });

@@ -3,6 +3,7 @@ export * from "./utils/timezone";
 export * from "./validators/appointments.validator";
 export * from "./server/appointments.scheduler";
 export * from "./server/slot-locker.service";
+export * from "./server/booking-capture.service";
 export * from "./server/booking-lifecycle.service";
 export * from "./server/booking-notifications.service";
 export * from "./server/services.service";

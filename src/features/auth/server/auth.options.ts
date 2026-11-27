@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
@@ -7,8 +8,11 @@ import AppleProvider from "next-auth/providers/apple";
 import { prisma } from "@/shared/db";
 import { recordSession } from "./session.service";
 import { provisionOAuthUser } from "./oauth-provision.service";
+import { verifyOAuth2faProof, OAUTH_2FA_COOKIE } from "./oauth-2fa.service";
+import { resolveAuthSecret } from "./auth-secret";
 import { verifyTwoFactorCodeOrBackup } from "@/features/settings/server/two-factor.service";
-import { getActiveRuntimeOAuthConfigs } from "@/features/admin/services/oauth-settings.service";
+import { checkRateLimit } from "@/lib/rate-limiter";
+import { createDynamicAuthOptions } from "./dynamic-auth";
 
 const OAUTH_PROVIDER_KEYS = new Set(["google", "facebook", "apple"]);
 
@@ -50,8 +54,17 @@ export const authOptions: NextAuthOptions = {
           throw new Error("يرجى إدخال البريد الإلكتروني وكلمة المرور");
         }
 
+        const cleanEmail = credentials.email.toLowerCase().trim();
+        const rl = checkRateLimit(`cred_login:${cleanEmail}`, {
+          maxAttempts: 10,
+          windowMs: 10 * 60 * 1000,
+        });
+        if (!rl.allowed) {
+          throw new Error("تم تجاوز الحد المسموح لمحاولات تسجيل الدخول. يرجى المحاولة لاحقاً.");
+        }
+
         const user = await prisma.user.findUnique({
-          where: { email: credentials.email.toLowerCase().trim() },
+          where: { email: cleanEmail },
           include: { profile: true, twoFactorAuth: true },
         });
 
@@ -91,23 +104,39 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    async signIn({ user, account }) {
+    async signIn({ user, account, profile }) {
       if (account?.provider && OAUTH_PROVIDER_KEYS.has(account.provider)) {
+        const emailVerified = (profile as { email_verified?: boolean | string } | undefined)?.email_verified;
+        if (emailVerified === false || emailVerified === "false") {
+          return false;
+        }
         const provisioned = await provisionOAuthUser(user.email, user.name, user.image);
         if (!provisioned) return false;
+        (user as unknown as { provisioned?: typeof provisioned }).provisioned = provisioned;
       }
       return true;
     },
     async jwt({ token, user, account }) {
       if (account?.provider && OAUTH_PROVIDER_KEYS.has(account.provider) && user?.email) {
-        const provisioned = await provisionOAuthUser(user.email, user.name, user.image);
+        const cached = (user as unknown as { provisioned?: Awaited<ReturnType<typeof provisionOAuthUser>> }).provisioned;
+        const provisioned = cached || (await provisionOAuthUser(user.email, user.name, user.image));
         if (provisioned) {
           token.id = provisioned.id;
           token.username = provisioned.username;
           token.role = provisioned.role;
           token.name = provisioned.name;
           token.picture = provisioned.image;
-          token.sessionToken = (token.jti as string) || `${provisioned.id}_${Date.now()}`;
+          token.sessionToken = (token.jti as string) || crypto.randomUUID();
+          token.revoked = false;
+          try {
+            const twoFa = await prisma.userTwoFactorAuth?.findUnique?.({
+              where: { userId: provisioned.id },
+              select: { isEnabled: true },
+            });
+            token.requires2fa = Boolean(twoFa?.isEnabled);
+          } catch {
+            token.requires2fa = false;
+          }
           try {
             await recordSession(provisioned.id, token.sessionToken as string);
           } catch (err) {
@@ -121,7 +150,8 @@ export const authOptions: NextAuthOptions = {
         token.email = user.email ?? null;
         token.name = user.name ?? null;
         token.picture = (user as unknown as { image?: string }).image || null;
-        token.sessionToken = (token.jti as string) || `${user.id}_${Date.now()}`;
+        token.sessionToken = (token.jti as string) || crypto.randomUUID();
+        token.revoked = false;
         try {
           await recordSession(user.id, token.sessionToken as string);
         } catch (err) {
@@ -137,7 +167,7 @@ export const authOptions: NextAuthOptions = {
             select: { role: true, username: true, email: true, isSuspended: true },
           });
           if (dbUser) {
-            if (dbUser.isSuspended) return {};
+            if (dbUser.isSuspended) return { revoked: true };
             token.role = dbUser.role;
             if (dbUser.email) token.email = dbUser.email;
             if (dbUser.username) token.username = dbUser.username;
@@ -168,7 +198,7 @@ export const authOptions: NextAuthOptions = {
             select: { isActive: true },
           });
           if (dbSession && !dbSession.isActive) {
-            return {};
+            return { revoked: true };
           }
         } catch {
           // ignore db errors on session check
@@ -178,12 +208,28 @@ export const authOptions: NextAuthOptions = {
       return token;
     },
     async session({ session, token }) {
+      if (!token?.id || token.revoked) {
+        return { expires: session.expires } as typeof session;
+      }
+      if (token.requires2fa) {
+        let proof: string | undefined;
+        try {
+          const { cookies } = await import("next/headers");
+          proof = (await cookies()).get(OAUTH_2FA_COOKIE)?.value;
+        } catch {
+          proof = undefined;
+        }
+        if (!verifyOAuth2faProof(proof, String(token.id), String(token.sessionToken || ""))) {
+          return { expires: session.expires } as typeof session;
+        }
+      }
       if (session.user && token.id) {
         (session.user as unknown as { id: string }).id = token.id as string;
         (session.user as unknown as { username: string }).username = token.username as string;
         const role = (token.role as string) || "USER";
         (session.user as unknown as { role: string }).role = role;
         (session.user as unknown as { sessionToken: string }).sessionToken = token.sessionToken as string;
+        (session.user as unknown as { requires2fa?: boolean }).requires2fa = Boolean(token.requires2fa);
         if (token.email) {
           session.user.email = token.email as string;
         }
@@ -197,41 +243,8 @@ export const authOptions: NextAuthOptions = {
       return session;
     },
   },
-  secret:
-    process.env.NEXTAUTH_SECRET ||
-    (process.env.NODE_ENV !== "production" ? "dev_only_anlinks_secret" : undefined),
+  secret: resolveAuthSecret() || undefined,
 };
 
-/**
- * Builds NextAuthOptions dynamically with active Google, Facebook, and Apple providers
- * configured via the System Admin dashboard or environment variables.
- */
-export async function buildDynamicAuthOptions(): Promise<NextAuthOptions> {
-  const runtimeConfigs = await getActiveRuntimeOAuthConfigs();
-  const credentialsProvider = authOptions.providers[authOptions.providers.length - 1];
-
-  const dynamicOAuthProviders = runtimeConfigs.map((cfg) => {
-    if (cfg.provider === "facebook") {
-      return FacebookProvider({
-        clientId: cfg.clientId,
-        clientSecret: cfg.clientSecret,
-      });
-    }
-    if (cfg.provider === "apple") {
-      return AppleProvider({
-        clientId: cfg.clientId,
-        clientSecret: cfg.clientSecret,
-      });
-    }
-    return GoogleProvider({
-      clientId: cfg.clientId,
-      clientSecret: cfg.clientSecret,
-    });
-  });
-
-  return {
-    ...authOptions,
-    providers: [...dynamicOAuthProviders, credentialsProvider],
-  };
-}
+export const buildDynamicAuthOptions = createDynamicAuthOptions(authOptions);
 

@@ -1,0 +1,79 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/shared/db";
+import { captureStoreOrBookingPayment } from "@/features/payments/services/payment-capture.service";
+import {
+  classifyWebhookEventKind,
+  extractWebhookLookupRefs,
+  finalizeGatewayCaptureSideEffects,
+  verifyGatewayWebhookAuth,
+} from "@/features/payments/services/psp-webhooks.service";
+
+interface RouteParams {
+  params: Promise<{ gateway: string }>;
+}
+
+export async function POST(req: NextRequest, { params }: RouteParams) {
+  try {
+    const { gateway } = await params;
+    const rawBody = await req.text();
+    let payload: Record<string, any> = {};
+    try {
+      payload = JSON.parse(rawBody);
+    } catch {
+      return NextResponse.json({ success: false, error: "Invalid JSON payload" }, { status: 400 });
+    }
+
+    const pg = await prisma.paymentGateway.findUnique({ where: { code: gateway } });
+    if (process.env.NODE_ENV === "production" && !pg?.webhookSecret) {
+      return NextResponse.json({ success: false, error: "Gateway webhook secret not configured" }, { status: 401 });
+    }
+
+    if (pg?.webhookSecret) {
+      const ok = verifyGatewayWebhookAuth({
+        gatewayCode: gateway,
+        webhookSecret: pg.webhookSecret,
+        rawBody,
+        payload,
+        headers: req.headers,
+        queryToken: req.nextUrl.searchParams.get("tamaraToken"),
+      });
+      if (!ok) {
+        return NextResponse.json({ success: false, error: "Invalid webhook signature" }, { status: 401 });
+      }
+    }
+
+    const refs = extractWebhookLookupRefs(gateway, payload);
+    if (refs.length === 0) {
+      return NextResponse.json({ success: false, error: "Missing transaction identifier" }, { status: 400 });
+    }
+
+    const kind = classifyWebhookEventKind(gateway, payload);
+    if (kind !== "paid") {
+      return NextResponse.json({ received: true, ignored: true, kind }, { status: 200 });
+    }
+
+    const pspOk = await finalizeGatewayCaptureSideEffects({
+      gatewayCode: gateway,
+      secretKeyEncrypted: pg?.secretKeyEncrypted,
+      payload,
+    });
+    if (!pspOk) {
+      return NextResponse.json({ success: false, error: "Gateway authorization/capture failed" }, { status: 502 });
+    }
+
+    let captured = null;
+    for (const ref of refs) {
+      captured = await captureStoreOrBookingPayment(ref);
+      if (captured) break;
+    }
+
+    if (!captured) {
+      return NextResponse.json({ success: false, error: "Order or booking not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true, processed: true, kind: captured.kind });
+  } catch (error) {
+    console.error("Unified commerce webhook error:", error);
+    return NextResponse.json({ success: false, error: "Failed to process payment webhook" }, { status: 500 });
+  }
+}

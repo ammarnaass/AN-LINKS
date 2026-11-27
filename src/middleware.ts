@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { resolveAuthSecret } from "@/features/auth/server/auth-secret";
 
 const ROOT_DOMAINS = [
   "localhost",
@@ -18,6 +19,36 @@ function isInternalOrLocalHost(hostname: string): boolean {
   return false;
 }
 
+async function verifyEdge2faProof(
+  cookieVal: string | undefined,
+  userId: string,
+  sessionToken: string
+): Promise<boolean> {
+  if (!cookieVal || !userId || !sessionToken) return false;
+  const secret = resolveAuthSecret();
+  if (!secret || !globalThis.crypto?.subtle) return false;
+  try {
+    const key = await globalThis.crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"]
+    );
+    const sig = await globalThis.crypto.subtle.sign(
+      "HMAC",
+      key,
+      new TextEncoder().encode(`oauth2fa:${userId}:${sessionToken}`)
+    );
+    const hex = Array.from(new Uint8Array(sig))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    return cookieVal === `${userId}:${hex}`;
+  } catch {
+    return false;
+  }
+}
+
 export async function middleware(request: NextRequest) {
   const hostHeader = request.headers.get("host") || "";
   const hostname = hostHeader.split(":")[0]?.toLowerCase();
@@ -28,18 +59,59 @@ export async function middleware(request: NextRequest) {
   const isAdminRoute = pathname.startsWith("/admin");
   const isCheckoutRoute = pathname.startsWith("/checkout");
   const isAuthFormRoute = pathname === "/login" || pathname === "/register";
+  const isProtectedApiRoute =
+    pathname.startsWith("/api/") &&
+    !pathname.startsWith("/api/auth/") &&
+    !pathname.startsWith("/api/bio/") &&
+    !pathname.startsWith("/api/payments/") &&
+    !pathname.startsWith("/api/subscriptions/webhooks/") &&
+    !pathname.startsWith("/api/newsletter/") &&
+    !pathname.startsWith("/api/reports") &&
+    !pathname.startsWith("/api/health") &&
+    !pathname.startsWith("/api/cron/") &&
+    !pathname.startsWith("/api/go/");
 
-  if (isDashboardRoute || isAdminRoute || isCheckoutRoute || isAuthFormRoute) {
+  if (isDashboardRoute || isAdminRoute || isCheckoutRoute || isAuthFormRoute || isProtectedApiRoute) {
     const token = await getToken({
       req: request,
-      secret: process.env.NEXTAUTH_SECRET,
+      secret: resolveAuthSecret() || undefined,
     });
 
+    const hasValidIdentity = Boolean(token?.id || token?.sub);
+    const resolvedUserId = String(token?.id || token?.sub || "");
+
+    if (isProtectedApiRoute && token) {
+      if (token.revoked) {
+        return NextResponse.json({ success: false, error: "تم إنهاء الجلسة" }, { status: 401 });
+      }
+      if (token.requires2fa) {
+        const ok2fa = await verifyEdge2faProof(
+          request.cookies.get("anlinks_oauth_2fa")?.value,
+          resolvedUserId,
+          String(token.sessionToken || "")
+        );
+        if (!ok2fa) {
+          return NextResponse.json({ success: false, error: "يتطلب إكمال التحقق الثنائي" }, { status: 401 });
+        }
+      }
+    }
+
     if (isDashboardRoute || isAdminRoute || isCheckoutRoute) {
-      if (!token) {
+      if (!token || !hasValidIdentity || token.revoked) {
         const loginUrl = new URL("/login", request.url);
         loginUrl.searchParams.set("callbackUrl", pathname + request.nextUrl.search);
         return NextResponse.redirect(loginUrl);
+      }
+      if (token.requires2fa) {
+        const ok2fa = await verifyEdge2faProof(
+          request.cookies.get("anlinks_oauth_2fa")?.value,
+          resolvedUserId,
+          String(token.sessionToken || "")
+        );
+        if (!ok2fa) {
+          const twoFaUrl = new URL("/login?verify2fa=1", request.url);
+          return NextResponse.redirect(twoFaUrl);
+        }
       }
       const isTokenAdmin = token.role === "ADMIN";
       if (isAdminRoute && !isTokenAdmin) {
@@ -48,15 +120,24 @@ export async function middleware(request: NextRequest) {
       }
     }
 
-    if (isAuthFormRoute && token) {
-      const planParam = request.nextUrl.searchParams.get("plan");
-      if (planParam && planParam !== "free") {
-        const checkoutUrl = new URL("/checkout", request.url);
-        checkoutUrl.searchParams.set("plan", planParam);
-        return NextResponse.redirect(checkoutUrl);
+    if (isAuthFormRoute && token && hasValidIdentity && !token.revoked) {
+      const pending2fa =
+        Boolean(token.requires2fa) &&
+        !(await verifyEdge2faProof(
+          request.cookies.get("anlinks_oauth_2fa")?.value,
+          resolvedUserId,
+          String(token.sessionToken || "")
+        ));
+      if (!pending2fa) {
+        const planParam = request.nextUrl.searchParams.get("plan");
+        if (planParam && planParam !== "free") {
+          const checkoutUrl = new URL("/checkout", request.url);
+          checkoutUrl.searchParams.set("plan", planParam);
+          return NextResponse.redirect(checkoutUrl);
+        }
+        const dashboardUrl = new URL("/dashboard", request.url);
+        return NextResponse.redirect(dashboardUrl);
       }
-      const dashboardUrl = new URL("/dashboard", request.url);
-      return NextResponse.redirect(dashboardUrl);
     }
   }
 

@@ -52,6 +52,13 @@ export interface ReserveSlotInput {
   endTime?: Date;
   customMeetingUrl?: string | null;
   skipScheduleCheck?: boolean;
+  status?: "PENDING_PAYMENT" | "CONFIRMED";
+  lockedUntil?: Date | null;
+  isSandbox?: boolean;
+  paymentId?: string | null;
+  clientReferenceId?: string | null;
+  gatewayFeePercentage?: number | null;
+  gatewayFeeFixed?: number | null;
 }
 
 export interface ServiceInput {

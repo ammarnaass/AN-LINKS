@@ -26,6 +26,7 @@ export interface ProfileData {
   buttonShadow?: string | null;
   socialPosition?: string | null;
   cardStyle?: string | null;
+  layoutMode?: "LIST" | "BENTO_2D" | string | null;
   bgOverlayOpacity?: number | null;
   isPublished?: boolean | null;
   metaPixelId?: string | null;
@@ -66,6 +67,7 @@ export interface LinkItem {
   customTextColor?: string | null;
   customBorderColor?: string | null;
   customShadow?: string | null;
+  bentoSpan?: "1x1" | "2x1" | "1x2" | "2x2" | string | null;
   hasPin?: boolean;
   isSensitive?: boolean;
 }

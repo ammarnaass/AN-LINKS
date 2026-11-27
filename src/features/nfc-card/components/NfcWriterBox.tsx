@@ -36,7 +36,8 @@ export function NfcWriterBox({ nfcTapUrl }: NfcWriterBoxProps) {
 
   const effectiveTapUrl = useMemo(() => {
     if (urlMode === "prod") {
-      return `https://anlinks.dev${cardPath}`;
+      const base = (process.env.NEXT_PUBLIC_APP_URL || clientOrigin || "https://anlinks.dev").replace(/\/$/, "");
+      return `${base}${cardPath}`;
     }
     if (urlMode === "current" && clientOrigin) {
       return `${clientOrigin}${cardPath}`;

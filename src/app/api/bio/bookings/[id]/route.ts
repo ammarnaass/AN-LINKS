@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
-import { enforceRateLimit } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import {
   cancelBookingAtomic,
   dispatchBookingSideEffects,
@@ -22,7 +22,7 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const rateLimit = enforceRateLimit(req, "bio-manage-get", {
+  const rateLimit = await enforceRateLimitAsync(req, "bio-manage-get", {
     maxAttempts: 40,
     windowMs: 60000,
   });
@@ -111,7 +111,7 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const rateLimit = enforceRateLimit(req, "bio-manage-patch", {
+  const rateLimit = await enforceRateLimitAsync(req, "bio-manage-patch", {
     maxAttempts: 20,
     windowMs: 60000,
   });

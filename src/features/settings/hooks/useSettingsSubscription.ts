@@ -36,8 +36,10 @@ export interface InvoiceDTO {
   invoiceNumber: string;
   amountTotal: number;
   amountSubtotal: number;
+  vatRate?: number;
   taxAmount: number;
   discountAmount: number;
+  zatcaQr?: string | null;
   currency: string;
   status: string;
   createdAt: string;

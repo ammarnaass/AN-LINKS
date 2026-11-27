@@ -78,10 +78,15 @@ export async function disableTwoFactor(
     where: { id: userId },
     select: { passwordHash: true },
   });
-  if (!user || !user.passwordHash) throw new Error("المستخدم غير مسجل");
+  if (!user) throw new Error("المستخدم غير مسجل");
 
-  const validPass = await bcrypt.compare(passwordVerify, user.passwordHash);
-  if (!validPass) throw new Error("كلمة المرور غير صحيحة");
+  if (user.passwordHash) {
+    const validPass = await bcrypt.compare(passwordVerify, user.passwordHash);
+    if (!validPass) throw new Error("كلمة المرور غير صحيحة");
+  } else {
+    const validTotp = await verifyTwoFactorCodeOrBackup(userId, passwordVerify);
+    if (!validTotp) throw new Error("رمز التحقق الثنائي غير صحيح لحساب الدخول الاجتماعي");
+  }
 
   await prisma.userTwoFactorAuth.update({
     where: { userId },
@@ -119,11 +124,11 @@ export async function verifyTwoFactorCodeOrBackup(userId: string, codeOrBackup: 
 
       codesList[matchedIndex].used = true;
       codesList[matchedIndex].usedAt = new Date().toISOString();
-      await tx.userTwoFactorAuth.update({
-        where: { userId },
+      const cas = await tx.userTwoFactorAuth.updateMany({
+        where: { userId, backupCodesEncrypted: freshRecord.backupCodesEncrypted },
         data: { backupCodesEncrypted: encryptSecret(JSON.stringify(codesList)) },
       });
-      return true;
+      return cas.count === 1;
     });
   } catch {
     return false;

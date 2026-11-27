@@ -11,6 +11,7 @@ const VALID_FONTS = new Set(["Cairo", "Tajawal", "IBMPlex", "Almarai", "ReadexPr
 const VALID_BACKGROUND_TYPES = new Set(["THEME", "SOLID", "GRADIENT", "IMAGE"]);
 const VALID_SOCIAL_POSITIONS = new Set(["top", "bottom"]);
 const VALID_CARD_STYLES = new Set(["glass", "solid", "glow", "outline"]);
+const VALID_LAYOUT_MODES = new Set(["LIST", "BENTO_2D"]);
 const VALID_AVATAR_FRAME_SHAPES = new Set(["circle", "squircle", "hexagon", "octagon", "none"]);
 const VALID_AVATAR_BORDER_WIDTHS = new Set(["0", "2", "4", "6", "8"]);
 const VALID_BADGE_SHAPES = new Set(["circle", "shield", "star", "scallop", "hexagon"]);
@@ -37,6 +38,9 @@ function validateProfileEnums(body: Record<string, unknown>): string | null {
   }
   if (body.cardStyle !== undefined && (typeof body.cardStyle !== "string" || !VALID_CARD_STYLES.has(body.cardStyle))) {
     return "قيمة نمط البطاقة غير صالحة";
+  }
+  if (body.layoutMode !== undefined && (typeof body.layoutMode !== "string" || !VALID_LAYOUT_MODES.has(body.layoutMode))) {
+    return "قيمة وضع تخطيط الروابط غير صالحة";
   }
   if (body.avatarFrameShape !== undefined && (typeof body.avatarFrameShape !== "string" || !VALID_AVATAR_FRAME_SHAPES.has(body.avatarFrameShape))) {
     return "قيمة شكل إطار الصورة غير صالحة";
@@ -96,6 +100,7 @@ function parseProfileUpdates(body: Record<string, unknown>, data: Record<string,
     "backgroundType",
     "socialPosition",
     "cardStyle",
+    "layoutMode",
     "avatarFrameShape",
     "avatarBorderWidth",
     "badgeShape",
@@ -137,6 +142,7 @@ function buildDefaultProfileData(userId: string, displayName: string, overrides:
     customBackground: (overrides.customBackground as string) || null,
     socialPosition: (overrides.socialPosition as string) || "top",
     cardStyle: (overrides.cardStyle as string) || "glass",
+    layoutMode: (overrides.layoutMode as string) || "LIST",
     bgOverlayOpacity: typeof overrides.bgOverlayOpacity === "number" ? overrides.bgOverlayOpacity : 40,
     isPublished: typeof overrides.isPublished === "boolean" ? overrides.isPublished : true,
     metaPixelId: (overrides.metaPixelId as string) || null,

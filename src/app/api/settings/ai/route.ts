@@ -4,18 +4,22 @@ import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
 import { validateAiSettings, AiSettingsInput } from "@/features/settings/validators/ai-settings.validator";
 import { getActiveSubscription } from "@/features/settings/server/subscription.service";
+import { resolveDailyAiLimit } from "@/features/ai/ai-copilot.service";
 
 interface StoredAiPrefs extends AiSettingsInput {
   totalGenerations: number;
+  dailyUsed?: number;
 }
 
 function parseAiPrefs(raw: unknown): StoredAiPrefs {
   const obj = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const today = new Date().toISOString().slice(0, 10);
   return {
     tone: (typeof obj.tone === "string" ? obj.tone : "professional") as AiSettingsInput["tone"],
     niche: typeof obj.niche === "string" && obj.niche.trim() ? obj.niche : "صانع محتوى محترف",
     autoSuggestTitle: obj.autoSuggestTitle !== false,
     totalGenerations: typeof obj.totalGenerations === "number" ? obj.totalGenerations : 0,
+    dailyUsed: obj.dailyDate === today && typeof obj.dailyCount === "number" ? obj.dailyCount : 0,
   };
 }
 
@@ -46,6 +50,8 @@ export async function GET() {
         allowed,
         tier: sub.plan.slug.toUpperCase(),
         planName: sub.plan.nameAr,
+        dailyUsed: current.dailyUsed ?? 0,
+        dailyLimit: resolveDailyAiLimit(sub.plan.slug, session.user.role),
       },
     });
   } catch (error) {
@@ -71,8 +77,13 @@ export async function POST(req: NextRequest) {
       where: { userId: session.user.id },
       select: { aiPreferences: true },
     });
+    const prevRaw =
+      existingProfile?.aiPreferences && typeof existingProfile.aiPreferences === "object"
+        ? (existingProfile.aiPreferences as Record<string, unknown>)
+        : {};
     const prev = parseAiPrefs(existingProfile?.aiPreferences);
     const updated: StoredAiPrefs = {
+      ...prevRaw,
       ...validation.data,
       totalGenerations: prev.totalGenerations,
     };

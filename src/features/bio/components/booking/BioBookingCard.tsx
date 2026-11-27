@@ -1,11 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Calendar, AlertCircle } from "lucide-react";
 import {
-  ConsultationServiceItem,
-  ConsultationSlot,
-  PublicGatewayOption,
+  ConsultationServiceItem, ConsultationSlot, PublicGatewayOption,
 } from "@/features/appointments/types/appointments.types";
 import { BookingServiceStep } from "./BookingServiceStep";
 import { BookingDateSlotStep, SlotsLoadedMeta } from "./BookingDateSlotStep";
@@ -34,20 +32,48 @@ export function BioBookingCard({
   const [gateways, setGateways] = useState<PublicGatewayOption[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [confirmedData, setConfirmedData] = useState<{
+  type ConfirmedData = {
     booking: {
-      id: string;
-      clientName: string;
-      startTime: string | Date;
-      meetingType?: string | null;
-      meetingLocation?: string | null;
-      meetingUrl?: string | null;
-      amountPaid?: number;
-      currency?: string;
+      id: string; clientName: string; startTime: string | Date;
+      meetingType?: string | null; meetingLocation?: string | null; meetingUrl?: string | null;
+      amountPaid?: number; currency?: string;
     };
     calendarUrls: { google?: string; outlook?: string; ics?: string };
     manageUrl?: string;
-  } | null>(null);
+  };
+  const [confirmedData, setConfirmedData] = useState<ConfirmedData | null>(null);
+
+  useEffect(() => {
+    if (isPreview || typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const ref = (sp.get("booking_paid") || "").trim();
+    if (!ref) return;
+
+    let cached: any = null;
+    try {
+      cached = JSON.parse(window.sessionStorage.getItem(`anlinks_pending_booking_${ref}`) || "null");
+    } catch {
+      cached = null;
+    }
+
+    fetch(`/api/bio/${encodeURIComponent(username)}/checkout/claim`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ref, kind: "booking", email: cached?.email || "" }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!data?.success || data?.pending || !data?.booking) return;
+        setConfirmedData({
+          booking: data.booking,
+          calendarUrls: cached?.calendarUrls || {},
+          manageUrl: cached?.manageUrl,
+        });
+        setStep("confirmed");
+        window.sessionStorage.removeItem(`anlinks_pending_booking_${ref}`);
+      })
+      .catch(() => {});
+  }, [username, isPreview]);
 
   if (!services || services.length === 0) return null;
 
@@ -113,6 +139,22 @@ export function BioBookingCard({
       const data = await res.json();
       if (!res.ok || !data.success) {
         setError(data.error || "تعذر إتمام الحجز حالياً");
+        return;
+      }
+      if (data.pending && data.checkoutUrl && typeof window !== "undefined") {
+        if (data.claimRef) {
+          try {
+            window.sessionStorage.setItem(
+              `anlinks_pending_booking_${data.claimRef}`,
+              JSON.stringify({
+                email: clientData.clientEmail.trim().toLowerCase(),
+                calendarUrls: data.calendarUrls,
+                manageUrl: data.manageUrl,
+              })
+            );
+          } catch {}
+        }
+        window.location.href = data.checkoutUrl;
         return;
       }
 

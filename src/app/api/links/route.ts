@@ -4,6 +4,8 @@ import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
 import { CreateLinkInput, BatchReorderInput } from "@/features/links/types/links.types";
 
+const ALLOWED_BENTO_SPANS = new Set(["1x1", "2x1", "1x2", "2x2"]);
+
 export async function GET() {
   try {
     const session = await getServerSession(authOptions);
@@ -64,6 +66,7 @@ export async function GET() {
       customTextColor: l.customTextColor,
       customBorderColor: l.customBorderColor,
       customShadow: l.customShadow,
+      bentoSpan: l.bentoSpan,
       scheduledStart: l.scheduledStart ? l.scheduledStart.toISOString() : null,
       scheduledEnd: l.scheduledEnd ? l.scheduledEnd.toISOString() : null,
       pinCode: l.pinCode,
@@ -118,6 +121,10 @@ export async function POST(request: NextRequest) {
         customTextColor: body.customTextColor || null,
         customBorderColor: body.customBorderColor || null,
         customShadow: body.customShadow || null,
+        bentoSpan:
+          typeof body.bentoSpan === "string" && ALLOWED_BENTO_SPANS.has(body.bentoSpan)
+            ? body.bentoSpan
+            : "1x1",
         scheduledStart: body.scheduledStart ? new Date(body.scheduledStart) : null,
         scheduledEnd: body.scheduledEnd ? new Date(body.scheduledEnd) : null,
         pinCode: body.pinCode?.trim() || null,
@@ -161,6 +168,7 @@ export async function PUT(request: NextRequest) {
               ...(item.customTextColor !== undefined ? { customTextColor: item.customTextColor } : {}),
               ...(item.customBorderColor !== undefined ? { customBorderColor: item.customBorderColor } : {}),
               ...(item.customShadow !== undefined ? { customShadow: item.customShadow } : {}),
+              ...(item.bentoSpan !== undefined ? { bentoSpan: item.bentoSpan || "1x1" } : {}),
             },
           })
         );

@@ -73,6 +73,7 @@ export async function POST(request: NextRequest) {
     const subject = typeof body.subject === "string" ? body.subject.trim() : "";
     const content = typeof body.content === "string" ? body.content.trim() : "";
     const testOnly = Boolean(body.testOnly);
+    const resumeBroadcastId = typeof body.resumeBroadcastId === "string" ? body.resumeBroadcastId.trim() : "";
 
     if (!subject) {
       return NextResponse.json({ success: false, error: "عنوان الرسالة مطلوب" }, { status: 400 });
@@ -107,10 +108,24 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const subscribers = await prisma.creatorSubscriber.findMany({
+    const subscribersAll = await prisma.creatorSubscriber.findMany({
       where: { creatorId: session.user.id, status: "ACTIVE" },
+      orderBy: { email: "asc" },
       select: { email: true },
     });
+
+    let resumeAfter: string | null = null;
+    let existingSent = 0;
+    if (resumeBroadcastId) {
+      const prior = await prisma.newsletterBroadcast.findUnique({ where: { id: resumeBroadcastId } });
+      if (prior && prior.creatorId === session.user.id && prior.status === "PARTIAL") {
+        resumeAfter = prior.lastCursor || null;
+        existingSent = prior.sentCount || 0;
+      }
+    }
+    const subscribers = resumeAfter
+      ? subscribersAll.filter((s) => s.email.toLowerCase() > resumeAfter!)
+      : subscribersAll;
 
     if (subscribers.length === 0) {
       return NextResponse.json(
@@ -121,10 +136,17 @@ export async function POST(request: NextRequest) {
 
     const baseUrl = (process.env.NEXTAUTH_URL || "").replace(/\/$/, "");
     const creatorSlug = creator?.username || session.user.id;
+    const startedAt = Date.now();
+    let timedOutPartial = false;
+    let lastProcessedEmail: string | null = resumeAfter;
 
-    // Send emails in parallel batches with per-recipient signed unsubscribe links
+    // Send emails in bounded parallel batches with deadline guard and per-recipient signed unsubscribe links
     let sentCount = 0;
     for (let i = 0; i < subscribers.length; i += 20) {
+      if (Date.now() - startedAt > 7500) {
+        timedOutPartial = true;
+        break;
+      }
       const batch = subscribers.slice(i, i + 20);
       const results = await Promise.allSettled(
         batch.map((sub) => {
@@ -141,26 +163,45 @@ export async function POST(request: NextRequest) {
             to: sub.email,
             subject,
             html,
-            text: content,
+            text: `${content}\n\nلإلغاء الاشتراك: ${unsubscribeUrl}`,
+            headers: { "List-Unsubscribe": `<${unsubscribeUrl}>` },
           });
         })
       );
       sentCount += results.filter((r) => r.status === "fulfilled" && r.value?.sent).length;
+      lastProcessedEmail = batch[batch.length - 1].email.toLowerCase();
     }
 
-    const record = await prisma.newsletterBroadcast.create({
-      data: {
-        creatorId: session.user.id,
-        subject,
-        content,
-        sentCount,
-        status: sentCount > 0 ? "SENT" : "FAILED",
-      },
-    });
+    const totalSent = existingSent + sentCount;
+    const finalStatus = timedOutPartial ? "PARTIAL" : totalSent > 0 ? "SENT" : "FAILED";
+    const record = resumeAfter && resumeBroadcastId
+      ? await prisma.newsletterBroadcast.update({
+          where: { id: resumeBroadcastId },
+          data: {
+            sentCount: totalSent,
+            totalRecipients: subscribersAll.length,
+            lastCursor: timedOutPartial ? lastProcessedEmail : null,
+            status: finalStatus,
+          },
+        })
+      : await prisma.newsletterBroadcast.create({
+          data: {
+            creatorId: session.user.id,
+            subject,
+            content,
+            sentCount: totalSent,
+            totalRecipients: subscribersAll.length,
+            lastCursor: timedOutPartial ? lastProcessedEmail : null,
+            status: finalStatus,
+          },
+        });
 
     return NextResponse.json({
-      success: sentCount > 0,
-      message: `تم إرسال الحملة بنجاح إلى ${sentCount} مشترك`,
+      success: sentCount > 0 || existingSent > 0,
+      partial: timedOutPartial,
+      message: timedOutPartial
+        ? `تم إرسال الدفعة الأولى (${totalSent}/${subscribersAll.length} مشترك) بأمان قبل مهلة الخادم.`
+        : `تم إرسال الحملة بنجاح إلى ${totalSent} مشترك`,
       broadcast: record,
     });
   } catch (error) {

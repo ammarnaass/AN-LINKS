@@ -3,6 +3,7 @@ import { Sparkles, MapPin } from "lucide-react";
 import { SocialIcons } from "../SocialIcons";
 import { resolveThemeStyles, BORDER_RADIUS_MAP, getAvatarFrameStyles } from "@/features/appearance";
 import { ProfileBadgeRenderer } from "@/features/bio";
+import { BentoLinkCard } from "@/features/bio/components/BentoLinkCard";
 import { PhoneInteractiveLink } from "./PhoneInteractiveLink";
 import { PhoneBookingsBadge } from "./PhoneBookingsBadge";
 
@@ -30,6 +31,8 @@ export interface PhoneScreenContentProps {
     customTextColor?: string | null;
     customBorderColor?: string | null;
     customShadow?: string | null;
+    bentoSpan?: string | null;
+    type?: string;
   }>;
   socials?: Array<{ network: string; url: string; position?: number }>;
   themeKey?: string | null;
@@ -43,6 +46,7 @@ export interface PhoneScreenContentProps {
   socialPosition?: string | null;
   bgOverlayOpacity?: number | null;
   cardStyle?: string | null;
+  layoutMode?: string | null;
   servicesCount?: number;
 }
 
@@ -73,6 +77,7 @@ export function PhoneScreenContent({
   socialPosition = "top",
   bgOverlayOpacity,
   cardStyle,
+  layoutMode,
   servicesCount = 0,
 }: PhoneScreenContentProps) {
   const styles = resolveThemeStyles({
@@ -175,18 +180,35 @@ export function PhoneScreenContent({
         {/* Top Socials */}
         {socialPosition !== "bottom" && socialIconsBar}
 
-        {/* Dynamic Links List or Empty State */}
+        {/* Dynamic Links List or Bento Grid */}
         {activeLinks.length > 0 ? (
-          <div className="w-full flex flex-col gap-2.5 my-2">
-            {activeLinks.map((link) => (
-              <PhoneInteractiveLink
-                key={link.id}
-                link={link}
-                buttonClass={`${resolvedRadius} ${styles.buttonClass}`}
-                baseStyleProps={styles.buttonStyleProps}
-              />
-            ))}
-          </div>
+          layoutMode === "BENTO_2D" ? (
+            <div className="w-full grid grid-cols-2 auto-rows-[88px] grid-flow-dense gap-2 my-2">
+              {activeLinks.map((link) => (
+                <BentoLinkCard
+                  key={link.id}
+                  link={link as any}
+                  themeKey={themeKey || undefined}
+                  buttonStyle={buttonStyle}
+                  borderRadius={borderRadius}
+                  accentColor={accentColor}
+                  buttonShadow={buttonShadow}
+                  isPreview={true}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="w-full flex flex-col gap-2.5 my-2">
+              {activeLinks.map((link) => (
+                <PhoneInteractiveLink
+                  key={link.id}
+                  link={{ ...link, type: link.type || undefined }}
+                  buttonClass={`${resolvedRadius} ${styles.buttonClass}`}
+                  baseStyleProps={styles.buttonStyleProps}
+                />
+              ))}
+            </div>
+          )
         ) : (
           <div className="w-full text-center py-6 px-4 rounded-xl bg-surface-container-low/60 border border-dashed border-outline-variant/40 my-2">
             <p className="text-xs text-on-surface-variant font-medium">

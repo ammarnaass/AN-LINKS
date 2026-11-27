@@ -47,7 +47,7 @@ export async function GET(req: NextRequest) {
       }),
       prisma.consultationService.count({ where: { isActive: true } }),
       prisma.appointmentBooking.findMany({
-        where: { status: { in: ["CONFIRMED", "COMPLETED"] } },
+        where: { status: { in: ["CONFIRMED", "COMPLETED"] }, isSandbox: false },
         select: {
           amountPaid: true,
           platformCommission: true,

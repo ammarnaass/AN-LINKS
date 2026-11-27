@@ -77,16 +77,66 @@ export async function processSubscriptionCommission(input: SubscriptionCommissio
 
 export async function settleEscrowCommissions(): Promise<number> {
   const now = new Date();
+  const readyRows =
+    (typeof prisma.affiliateCommissionLog.findMany === "function"
+      ? await prisma.affiliateCommissionLog.findMany({
+          where: {
+            status: "ESCROW",
+            escrowUntil: { lte: now },
+          },
+          select: {
+            id: true,
+            referrerId: true,
+            invoiceId: true,
+            planSlug: true,
+            commissionAmount: true,
+          },
+        })
+      : null) || [];
+
+  if (readyRows.length === 0) {
+    const fallback = await prisma.affiliateCommissionLog.updateMany({
+      where: {
+        status: "ESCROW",
+        escrowUntil: { lte: now },
+      },
+      data: {
+        status: "CLEARED",
+        clearedAt: now,
+      },
+    });
+    return fallback?.count || 0;
+  }
+
   const result = await prisma.affiliateCommissionLog.updateMany({
     where: {
+      id: { in: readyRows.map((r) => r.id) },
       status: "ESCROW",
-      escrowUntil: { lte: now },
     },
     data: {
       status: "CLEARED",
       clearedAt: now,
     },
   });
+
+  if (typeof prisma.creatorLedgerEntry?.createMany === "function") {
+    await prisma.creatorLedgerEntry
+      .createMany({
+        data: readyRows.map((row) => ({
+          userId: row.referrerId,
+          type: "CREDIT",
+          sourceType: "AFFILIATE",
+          sourceId: row.id,
+          amount: row.commissionAmount,
+          currency: "SAR",
+          description: `عمولة إحالة محررة (${row.planSlug})`,
+          idempotencyKey: `affiliate:${row.id}`,
+        })),
+        skipDuplicates: true,
+      })
+      .catch(() => {});
+  }
+
   return result.count;
 }
 

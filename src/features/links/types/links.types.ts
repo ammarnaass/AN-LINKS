@@ -43,6 +43,7 @@ export interface LinkData {
   customTextColor?: string | null;
   customBorderColor?: string | null;
   customShadow?: string | null;
+  bentoSpan?: string | null;
   scheduledStart?: string | null;
   scheduledEnd?: string | null;
   pinCode?: string | null;
@@ -76,6 +77,7 @@ export interface CreateLinkInput {
   customTextColor?: string | null;
   customBorderColor?: string | null;
   customShadow?: string | null;
+  bentoSpan?: string | null;
   scheduledStart?: string | null;
   scheduledEnd?: string | null;
   pinCode?: string | null;
@@ -98,6 +100,7 @@ export interface UpdateLinkInput {
   customTextColor?: string | null;
   customBorderColor?: string | null;
   customShadow?: string | null;
+  bentoSpan?: string | null;
   scheduledStart?: string | null;
   scheduledEnd?: string | null;
   pinCode?: string | null;
@@ -117,6 +120,7 @@ export interface BatchReorderInput {
     customTextColor?: string | null;
     customBorderColor?: string | null;
     customShadow?: string | null;
+    bentoSpan?: string | null;
   }[];
   socials?: {
     id?: string;

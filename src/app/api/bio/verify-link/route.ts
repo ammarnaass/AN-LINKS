@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
-import { enforceRateLimit } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 
 /**
  * Verifies a link's PIN code server-side without exposing the raw PIN in public HTML.
@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "معرّف الرابط مطلوب" }, { status: 400 });
     }
 
-    const limited = enforceRateLimit(
+    const limited = await enforceRateLimitAsync(
       request,
       `verify_pin:${linkId}`,
       { maxAttempts: 10, windowMs: 5 * 60 * 1000 }

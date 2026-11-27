@@ -62,6 +62,7 @@ export default function DashboardPage() {
             buttonStyle: pData.profile.buttonStyle || "filled",
             borderRadius: pData.profile.borderRadius || "rounded-xl",
             font: pData.profile.font || "Cairo",
+            layoutMode: pData.profile.layoutMode,
           });
           setUsername(pData.profile.username || "");
           setIsPageActive(pData.profile.isPublished !== false);
@@ -95,6 +96,7 @@ export default function DashboardPage() {
       await updateLinkClient(id, {
         title: updated.title,
         url: updated.url,
+        type: updated.type,
         isActive: updated.isActive,
         isPinned: updated.isPinned,
         isArchived: updated.isArchived,
@@ -104,6 +106,7 @@ export default function DashboardPage() {
         customTextColor: updated.customTextColor,
         customBorderColor: updated.customBorderColor,
         customShadow: updated.customShadow,
+        bentoSpan: updated.bentoSpan,
         scheduledStart: updated.scheduledStart,
         scheduledEnd: updated.scheduledEnd,
         pinCode: updated.pinCode,

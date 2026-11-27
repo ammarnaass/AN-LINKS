@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
-import { getAdminTransactions } from "@/features/admin/server/admin-financials.service";
+import {
+  getAdminTransactions,
+  refundAdminInvoice,
+} from "@/features/admin/server/admin-financials.service";
 
 export async function GET(request: NextRequest) {
   const guard = await requireAdminSession();
@@ -30,5 +33,25 @@ export async function GET(request: NextRequest) {
     const message =
       error instanceof Error ? error.message : "فشل جلب المعاملات والفواتير المالية";
     return NextResponse.json({ success: false, error: message }, { status: 500 });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const guard = await requireAdminSession();
+  if (!guard.authorized) return guard.response;
+
+  try {
+    const body = await request.json().catch(() => ({}));
+    const invoiceId = typeof body.invoiceId === "string" ? body.invoiceId.trim() : "";
+    const reason = typeof body.reason === "string" ? body.reason.trim() : "استرداد إداري";
+    if (!invoiceId) {
+      return NextResponse.json({ success: false, error: "معرف الفاتورة مطلوب" }, { status: 400 });
+    }
+
+    const result = await refundAdminInvoice(invoiceId, reason, guard.user.id);
+    return NextResponse.json(result);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "فشل استرداد الفاتورة";
+    return NextResponse.json({ success: false, error: message }, { status: 400 });
   }
 }

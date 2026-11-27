@@ -49,7 +49,7 @@ export async function PATCH(req: NextRequest) {
 
     const updated = await prisma.$transaction(async (tx) => {
       const row = await tx.payoutRequest.update({
-        where: { id: payoutId },
+        where: { id: payoutId, status: { in: ["PENDING", "APPROVED"] } },
         data: {
           status: nextStatus,
           processedAt: nextStatus !== "APPROVED" ? new Date() : existing.processedAt,
@@ -58,10 +58,43 @@ export async function PATCH(req: NextRequest) {
         },
       });
 
-      if (nextStatus === "TRANSFERRED") {
-        await tx.affiliateCommissionLog.updateMany({
+      // Settle only cleared affiliate rows up to existing.amount FIFO without skipping larger entries
+      if (nextStatus === "TRANSFERRED" && tx.affiliateCommissionLog?.findMany) {
+        const clearedLogs = await tx.affiliateCommissionLog.findMany({
           where: { referrerId: existing.userId, status: "CLEARED" },
-          data: { status: "PAID", paidAt: new Date() },
+          orderBy: { createdAt: "asc" },
+          select: { id: true, commissionAmount: true },
+        });
+        let remaining = existing.amount;
+        const settledIds: string[] = [];
+        for (const entry of clearedLogs) {
+          if (entry.commissionAmount <= remaining + 0.001) {
+            settledIds.push(entry.id);
+            remaining = Math.round((remaining - entry.commissionAmount) * 100) / 100;
+          } else {
+            break;
+          }
+        }
+        if (settledIds.length > 0) {
+          await tx.affiliateCommissionLog.updateMany({
+            where: { id: { in: settledIds } },
+            data: { status: "PAID", paidAt: new Date() },
+          });
+        }
+      }
+
+      if (nextStatus === "REJECTED" && tx.creatorLedgerEntry?.create) {
+        await tx.creatorLedgerEntry.create({
+          data: {
+            userId: existing.userId,
+            type: "CREDIT",
+            sourceType: "ADJUSTMENT",
+            sourceId: existing.id,
+            amount: existing.amount,
+            currency: existing.currency,
+            description: `إعادة رصيد طلب صرف مرفوض (${row.rejectionReason || "مرفوض إدارياً"})`,
+            idempotencyKey: `payout_reject:${existing.id}`,
+          },
         });
       }
 

@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
 import { processPaymentSuccess } from "@/features/subscriptions/services/webhook-lifecycle.service";
+import { computeVatBreakdown } from "@/features/payments/services/zatca-tlv.service";
+import { createLivePspCheckoutSession } from "@/features/payments/services/psp-adapters.service";
 
 interface CheckoutRequestBody {
   planId?: string;
@@ -46,19 +48,18 @@ export async function POST(request: NextRequest) {
       ? await prisma.subscriptionPlan.findUnique({ where: { id: body.planId }, include: { prices: true } })
       : body.planSlug
         ? await prisma.subscriptionPlan.findFirst({
-            where: { slug: body.planSlug.toLowerCase().trim(), isActive: true },
-            include: { prices: true },
-          })
+          where: { slug: body.planSlug.toLowerCase().trim(), isActive: true },
+          include: { prices: true },
+        })
         : null;
 
     if (!plan || !plan.isActive) {
       return NextResponse.json({ success: false, error: "الباقة المطلوبة غير متوفرة أو غير نشطة" }, { status: 400 });
     }
 
-    const gateway =
-      (await prisma.paymentGateway.findFirst({
-        where: { code: rawGateway, isEnabled: true },
-      })) || (await prisma.paymentGateway.findFirst({ where: { isEnabled: true } }));
+    const gateway = await prisma.paymentGateway.findFirst({
+      where: { code: rawGateway, isEnabled: true },
+    });
 
     if (!gateway) {
       return NextResponse.json({ success: false, error: "بوابة الدفع المطلوبة غير مفعلة" }, { status: 400 });
@@ -139,22 +140,47 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const amountTotal = Math.max(0, Math.round((amountSubtotal - discountAmount) * 100) / 100);
+    const now = new Date();
+    const netSubtotal = Math.max(0, Math.round((amountSubtotal - discountAmount) * 100) / 100);
+    const vat = computeVatBreakdown({ netSubtotal, currency, timestamp: now });
+    const amountTotal = vat.amountTotal;
+    const invoiceNumber = `INV-${Date.now()}`;
+    const clientReferenceId = `tx_${gateway.code}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    let gatewayTxId = clientReferenceId;
+    let liveCheckoutUrl: string | undefined;
+
     if (gateway.isTestMode === false && amountTotal > 0) {
-      return NextResponse.json(
-        { success: false, error: "تتطلب بوابات الدفع الحية إتمام جلسة مزود الدفع الخارجي" },
-        { status: 402 }
-      );
+      const baseUrl = (process.env.NEXTAUTH_URL || request.nextUrl.origin || "").replace(/\/$/, "");
+      const psp = await createLivePspCheckoutSession({
+        gatewayCode: gateway.code,
+        referenceId: clientReferenceId,
+        amount: amountTotal,
+        currency,
+        title: `اشتراك ${plan.nameAr}`,
+        buyerEmail: session.user.email || `${userId}@anlinks.local`,
+        successUrl: `${baseUrl}/dashboard/settings?tab=subscription&ref=${encodeURIComponent(clientReferenceId)}`,
+        cancelUrl: `${baseUrl}/pricing?cancelled=1`,
+        callbackUrl: `${baseUrl}/api/subscriptions/webhooks/${encodeURIComponent(gateway.code)}`,
+        metadata: { planId: plan.id, userId, referenceId: clientReferenceId },
+        publishableKey: gateway.publishableKey,
+        secretKeyEncrypted: gateway.secretKeyEncrypted,
+      });
+      if (!psp.ok || !psp.checkoutUrl) {
+        return NextResponse.json(
+          { success: false, error: psp.error || "تتطلب بوابات الدفع الحية إتمام جلسة مزود الدفع الخارجي" },
+          { status: 402 }
+        );
+      }
+      liveCheckoutUrl = psp.checkoutUrl;
+      gatewayTxId = psp.providerTxId || gatewayTxId;
     }
 
-    const invoiceNumber = `INV-${Date.now()}`;
-    const gatewayTxId = `tx_${gateway.code}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    const now = new Date();
     const periodEnd = new Date(now);
     periodEnd.setDate(periodEnd.getDate() + (cycle === "YEARLY" ? 365 : 30));
 
     const shouldInstantActivate =
-      amountTotal === 0 || (gateway.isTestMode === true && process.env.NODE_ENV !== "production");
+      !liveCheckoutUrl &&
+      (amountTotal === 0 || (gateway.isTestMode === true && process.env.NODE_ENV !== "production"));
 
     const invoice = await prisma.financialInvoice.create({
       data: {
@@ -164,13 +190,16 @@ export async function POST(request: NextRequest) {
         invoiceNumber,
         amountSubtotal,
         discountAmount,
-        taxAmount: 0.0,
+        vatRate: vat.vatRate,
+        taxAmount: vat.taxAmount,
         amountTotal,
+        zatcaQr: vat.zatcaQr,
         currency,
         status: shouldInstantActivate ? "PAID" : "PENDING",
         ...(shouldInstantActivate ? { paidAt: now } : {}),
         gatewayCode: gateway.code,
         gatewayTxId,
+        clientReferenceId,
       },
     });
 
@@ -182,6 +211,7 @@ export async function POST(request: NextRequest) {
         billingCycle: cycle,
         currency,
         amountTotal,
+        commissionableAmount: netSubtotal,
         gatewayCode: gateway.code,
         now,
         periodEnd,
@@ -193,11 +223,14 @@ export async function POST(request: NextRequest) {
       success: true,
       activated: shouldInstantActivate,
       isSandbox: Boolean(gateway.isTestMode),
-      checkoutUrl: `/dashboard/settings?tab=subscription&invoice=${invoice.id}`,
+      checkoutUrl: liveCheckoutUrl || `/dashboard/settings?tab=subscription&invoice=${invoice.id}`,
       invoice: {
         id: invoice.id,
         invoiceNumber: invoice.invoiceNumber,
         amountTotal: invoice.amountTotal,
+        taxAmount: invoice.taxAmount,
+        vatRate: vat.vatRate,
+        zatcaQr: vat.zatcaQr,
         currency: invoice.currency,
         planName: plan.nameAr,
       },

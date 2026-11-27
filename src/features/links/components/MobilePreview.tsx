@@ -148,6 +148,7 @@ export function MobilePreview({ profile, username, links, socials, servicesCount
         customBackground={profile.customBackground}
         socialPosition={profile.socialPosition}
         servicesCount={servicesCount}
+        layoutMode={profile.layoutMode}
         links={links.map((l) => ({
           id: l.id,
           title: l.title,
@@ -159,6 +160,8 @@ export function MobilePreview({ profile, username, links, socials, servicesCount
           customTextColor: l.customTextColor,
           customBorderColor: l.customBorderColor,
           customShadow: l.customShadow,
+          bentoSpan: l.bentoSpan,
+          type: (l as any).type,
         }))}
         socials={socials.map((s, idx) => ({
           network: s.network,

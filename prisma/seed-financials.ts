@@ -267,7 +267,7 @@ export async function seedFinancials(prisma: PrismaClient): Promise<void> {
         allowAppointments: true,
         allowOutgoingWebhooks: false,
         allowAiCopilot: true,
-        storeCommissionRate: 5.0,
+        storeCommissionRate: 0.0,
       },
       prices: [
         { currency: "SAR", billingCycle: "MONTHLY", amount: 29.0, originalAmount: 39.0 },
@@ -299,7 +299,7 @@ export async function seedFinancials(prisma: PrismaClient): Promise<void> {
         allowAppointments: true,
         allowOutgoingWebhooks: true,
         allowAiCopilot: true,
-        storeCommissionRate: 2.5,
+        storeCommissionRate: 0.0,
       },
       prices: [
         { currency: "SAR", billingCycle: "MONTHLY", amount: 49.0, originalAmount: 69.0 },
@@ -314,10 +314,10 @@ export async function seedFinancials(prisma: PrismaClient): Promise<void> {
     },
     {
       slug: "agency",
-      nameAr: "باقة الوكالات والشركات",
+      nameAr: "باقة الوكالات والعلامات الكبرى",
       nameEn: "Agency Plan",
-      descriptionAr: "حلول متكاملة لفرق العمل والوكالات مع روابط غير محدودة وأقل نسبة عمولة",
-      badgeAr: "للشركات والفرق",
+      descriptionAr: "حلول متكاملة للعلامات التجارية والمبدعين عاليي المبيعات بروابط غير محدودة و 0% عمولة منصة",
+      badgeAr: "للعلامات التجارية",
       isActive: true,
       sortOrder: 4,
       quotas: {
@@ -331,7 +331,7 @@ export async function seedFinancials(prisma: PrismaClient): Promise<void> {
         allowAppointments: true,
         allowOutgoingWebhooks: true,
         allowAiCopilot: true,
-        storeCommissionRate: 1.0,
+        storeCommissionRate: 0.0,
       },
       prices: [
         { currency: "SAR", billingCycle: "MONTHLY", amount: 149.0, originalAmount: 199.0 },

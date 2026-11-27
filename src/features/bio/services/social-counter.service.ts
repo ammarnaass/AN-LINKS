@@ -13,45 +13,52 @@ export interface SocialCounterResult {
   formattedAr: string;
   formattedEn: string;
   cached: boolean;
+  isSimulated: boolean;
   fetchedAt: Date;
 }
 
 interface CacheEntry {
   count: number;
+  isSimulated: boolean;
   expiresAt: number;
 }
 
-// In-memory TTL cache to prevent API rate limiting & latency
 const counterCache = new Map<string, CacheEntry>();
-const DEFAULT_TTL_MS = 15 * 60 * 1000; // 15 minutes TTL
+const DEFAULT_TTL_MS = 15 * 60 * 1000;
 
 export function formatSocialCountEn(count: number): string {
-  if (count >= 1_000_000) {
-    return (count / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M";
-  }
-  if (count >= 1_000) {
-    return (count / 1_000).toFixed(1).replace(/\.0$/, "") + "K";
-  }
+  if (count >= 1_000_000) return (count / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M";
+  if (count >= 1_000) return (count / 1_000).toFixed(1).replace(/\.0$/, "") + "K";
   return count.toString();
 }
 
 export function formatSocialCountArabic(count: number, platform: SupportedSocialPlatform): string {
   const numStr = formatSocialCountEn(count);
-  switch (platform) {
-    case "youtube":
-      return `${numStr} مشترك`;
-    case "github":
-    case "twitter":
-    case "x":
-    case "tiktok":
-    case "instagram":
-    default:
-      return `${numStr} متابع`;
-  }
+  return platform === "youtube" ? `${numStr} مشترك` : `${numStr} متابع`;
 }
 
 export function clearSocialCounterCache(): void {
   counterCache.clear();
+}
+
+async function fetchLivePlatformCount(platform: SupportedSocialPlatform, handle: string): Promise<number | null> {
+  const ytKey = process.env.YOUTUBE_API_KEY?.trim();
+  if (platform === "youtube" && ytKey && process.env.NODE_ENV !== "test") {
+    try {
+      const res = await fetch(
+        `https://www.googleapis.com/youtube/v3/channels?part=statistics&forHandle=${encodeURIComponent(handle)}&key=${encodeURIComponent(ytKey)}`,
+        { signal: AbortSignal.timeout(3000) }
+      );
+      if (res.ok) {
+        const json = await res.json();
+        const subCount = Number(json?.items?.[0]?.statistics?.subscriberCount);
+        if (Number.isFinite(subCount) && subCount >= 0) return subCount;
+      }
+    } catch {
+      // Fallback cleanly to cached/simulated counter
+    }
+  }
+  return null;
 }
 
 export async function fetchSocialCounter(
@@ -72,30 +79,37 @@ export async function fetchSocialCounter(
       formattedAr: formatSocialCountArabic(cached.count, platform),
       formattedEn: formatSocialCountEn(cached.count),
       cached: true,
+      isSimulated: cached.isSimulated,
       fetchedAt: new Date(now),
     };
   }
 
-  // Deterministic mock/simulator counter based on handle hash for consistent stats without external rate limits
-  let seed = 0;
-  for (let i = 0; i < handle.length; i++) {
-    seed = (seed << 5) - seed + handle.charCodeAt(i);
-    seed |= 0;
-  }
-  const baseCount = Math.abs(seed) % 950_000 + 1_500;
+  const liveCount = await fetchLivePlatformCount(platform, handle);
+  let count: number;
+  let isSimulated = false;
 
-  counterCache.set(cacheKey, {
-    count: baseCount,
-    expiresAt: now + ttlMs,
-  });
+  if (liveCount !== null) {
+    count = liveCount;
+  } else {
+    isSimulated = true;
+    let seed = 0;
+    for (let i = 0; i < handle.length; i++) {
+      seed = (seed << 5) - seed + handle.charCodeAt(i);
+      seed |= 0;
+    }
+    count = (Math.abs(seed) % 950_000) + 1_500;
+  }
+
+  counterCache.set(cacheKey, { count, isSimulated, expiresAt: now + ttlMs });
 
   return {
     platform,
     handle,
-    count: baseCount,
-    formattedAr: formatSocialCountArabic(baseCount, platform),
-    formattedEn: formatSocialCountEn(baseCount),
+    count,
+    formattedAr: formatSocialCountArabic(count, platform),
+    formattedEn: formatSocialCountEn(count),
     cached: false,
+    isSimulated,
     fetchedAt: new Date(now),
   };
 }

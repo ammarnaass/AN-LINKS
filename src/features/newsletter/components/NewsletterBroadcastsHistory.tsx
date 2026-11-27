@@ -61,9 +61,19 @@ export function NewsletterBroadcastsHistory({
                   <span className="text-xs font-bold text-on-surface truncate">
                     {bc.subject}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 inline-flex items-center gap-1">
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border inline-flex items-center gap-1 ${
+                      bc.status === "FAILED"
+                        ? "bg-error/10 text-error border-error/20"
+                        : bc.status === "PARTIAL"
+                          ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                          : "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                    }`}
+                  >
                     <CheckCircle2 className="w-3 h-3" />
-                    <span>تم الإرسال</span>
+                    <span>
+                      {bc.status === "FAILED" ? "فشل الإرسال" : bc.status === "PARTIAL" ? "إرسال جزئي" : "تم الإرسال"}
+                    </span>
                   </span>
                 </div>
                 <p className="text-[11px] text-on-surface-variant line-clamp-1">

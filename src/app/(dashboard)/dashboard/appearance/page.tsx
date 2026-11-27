@@ -33,6 +33,7 @@ export default function AppearancePage() {
     badgeSize: preview.badgeSize,
     badgeColor: preview.badgeColor,
     badgeIcon: preview.badgeIcon,
+    layoutMode: preview.layoutMode,
   });
 
   const saveProfile = async (isManual = false) => {
@@ -75,6 +76,7 @@ export default function AppearancePage() {
     preview.buttonShadow, preview.socialPosition, preview.cardStyle, preview.bgOverlayOpacity,
     preview.avatarFrameShape, preview.avatarBorderWidth, preview.avatarBorderColor,
     preview.badgeEnabled, preview.badgeShape, preview.badgeSize, preview.badgeColor, preview.badgeIcon,
+    preview.layoutMode,
   ]);
 
   const handleManualSave = () => {
@@ -102,6 +104,7 @@ export default function AppearancePage() {
       badgeSize: p.badgeSize || "md",
       badgeColor: p.badgeColor !== undefined ? p.badgeColor : null,
       badgeIcon: p.badgeIcon || "CheckCircle2",
+      layoutMode: p.layoutMode || undefined,
     });
   };
 
@@ -151,6 +154,7 @@ export default function AppearancePage() {
               badgeSize={preview.badgeSize}
               badgeColor={preview.badgeColor}
               badgeIcon={preview.badgeIcon}
+              layoutMode={preview.layoutMode}
               links={preview.links} socials={preview.socials}
             />
           </div>

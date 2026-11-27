@@ -12,6 +12,7 @@ import {
 } from "@/features/webhooks/services/webhook-signer.service";
 import { encryptSecret, maskSecret } from "@/shared/lib/crypto";
 import { getActiveSubscription } from "@/features/settings/server/subscription.service";
+import { safePinnedWebhookPost } from "@/features/webhooks/services/ssrf-fetch.service";
 import crypto from "crypto";
 
 function maskEndpointForClient<T extends { secretEncrypted: string }>(endpoint: T): T {
@@ -122,27 +123,18 @@ export async function POST(req: NextRequest) {
       const signature = createWebhookSignature(pingPayload, signingSecret);
 
       const startTime = Date.now();
-      let responseCode = 0;
-      let status = "FAILED";
-
-      try {
-        const pingRes = await fetch(endpoint.url, {
-          method: "POST",
-          redirect: "manual",
-          signal: AbortSignal.timeout(4000),
-          headers: {
-            "Content-Type": "application/json",
-            "X-AnLinks-Signature": signature,
-            "User-Agent": "AnLinks-Webhook-Delivery/2026",
-          },
-          body: pingPayload,
-        });
-        responseCode = pingRes.status;
-        status = pingRes.ok ? "DELIVERED" : "FAILED";
-      } catch (err: unknown) {
-        responseCode = 500;
-        status = "FAILED";
-      }
+      const pingResult = await safePinnedWebhookPost({
+        url: endpoint.url,
+        body: pingPayload,
+        timeoutMs: 4000,
+        headers: {
+          "Content-Type": "application/json",
+          "X-AnLinks-Signature": signature,
+          "User-Agent": "AnLinks-Webhook-Delivery/2026",
+        },
+      });
+      const responseCode = pingResult.status || 500;
+      const status = pingResult.ok ? "DELIVERED" : "FAILED";
 
       const durationMs = Date.now() - startTime;
 
@@ -158,17 +150,17 @@ export async function POST(req: NextRequest) {
         },
       });
 
+      const isDelivered = status === "DELIVERED";
       return NextResponse.json({
-        success: true,
+        success: isDelivered,
         data: {
           statusCode: responseCode,
           durationMs,
           status,
         },
-        message:
-          status === "DELIVERED"
-            ? `تم إرسال التجربة بنجاح (كود ${responseCode} خلال ${durationMs}ms)`
-            : `فشلت استجابة الرابط الخارجي (كود ${responseCode})`,
+        ...(isDelivered
+          ? { message: `تم إرسال التجربة بنجاح (كود ${responseCode} خلال ${durationMs}ms)` }
+          : { error: `فشلت استجابة الرابط الخارجي (كود ${responseCode})` }),
       });
     }
 

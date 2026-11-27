@@ -8,6 +8,7 @@ export interface ProcessPaymentSuccessParams {
   billingCycle: string;
   currency: string;
   amountTotal: number;
+  commissionableAmount?: number;
   gatewayCode: string;
   now: Date;
   periodEnd: Date;
@@ -72,13 +73,18 @@ export async function processPaymentSuccess(params: ProcessPaymentSuccessParams)
     }
   });
 
-  if (subscriptionId && params.amountTotal > 0 && planSlug && planSlug !== "free") {
+  const baseCommissionable =
+    typeof params.commissionableAmount === "number"
+      ? params.commissionableAmount
+      : params.amountTotal;
+
+  if (subscriptionId && baseCommissionable > 0 && planSlug && planSlug !== "free") {
     try {
       await processSubscriptionCommission({
         invoiceId: params.invoiceId,
         subscriptionId,
         buyerUserId: params.userId,
-        invoiceAmount: params.amountTotal,
+        invoiceAmount: baseCommissionable,
         planSlug,
       });
     } catch {

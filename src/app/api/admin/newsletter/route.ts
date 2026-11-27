@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { prisma } from "@/shared/db";
 import { sendTransactionalEmail } from "@/lib/mailer";
-import { escapeHtml } from "@/lib/html-escape";
+import { createUnsubscribeSignature, escapeHtml } from "@/lib/html-escape";
 
 export async function GET() {
   try {
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
     const { action } = body;
 
     if (action === "broadcast") {
-      const { subject, content, targetAudience = "ALL_SUBSCRIBERS" } = body;
+      const { subject, content, targetAudience = "ALL_SUBSCRIBERS", resumeBroadcastId } = body;
       if (!subject || !subject.trim() || !content || !content.trim()) {
         return NextResponse.json(
           { success: false, error: "عنوان الحملة ومحتواها مطلوبان" },
@@ -64,9 +64,12 @@ export async function POST(req: NextRequest) {
 
       const rawEmails =
         targetAudience === "ALL_USERS"
-          ? (await prisma.user.findMany({ where: { isSuspended: false }, select: { email: true } })).map(
-              (u) => u.email
-            )
+          ? (
+              await prisma.user.findMany({
+                where: { isSuspended: false, newsletterOptOut: false },
+                select: { email: true },
+              })
+            ).map((u) => u.email)
           : (
               await prisma.creatorSubscriber.findMany({
                 where: { status: "ACTIVE" },
@@ -74,9 +77,20 @@ export async function POST(req: NextRequest) {
               })
             ).map((s) => s.email);
 
-      const recipients = Array.from(
+      const allRecipients = Array.from(
         new Set(rawEmails.map((e) => e.trim().toLowerCase()).filter(Boolean))
-      );
+      ).sort();
+
+      let resumeAfter: string | null = null;
+      let existingSent = 0;
+      if (typeof resumeBroadcastId === "string" && resumeBroadcastId.trim()) {
+        const prior = await prisma.newsletterBroadcast.findUnique({ where: { id: resumeBroadcastId.trim() } });
+        if (prior && prior.creatorId === guard.user.id && prior.status === "PARTIAL") {
+          resumeAfter = prior.lastCursor || null;
+          existingSent = prior.sentCount || 0;
+        }
+      }
+      const recipients = resumeAfter ? allRecipients.filter((e) => e > resumeAfter!) : allRecipients;
 
       if (recipients.length === 0) {
         return NextResponse.json(
@@ -92,36 +106,71 @@ export async function POST(req: NextRequest) {
         .filter((l: string) => l.trim().length > 0)
         .map((p: string) => `<p style="margin:0 0 14px 0;line-height:1.8;">${escapeHtml(p)}</p>`)
         .join("");
-      const html = `<div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:28px;background:#0f172a;color:#f8fafc;border-radius:16px;"><h2 style="color:#4edea3;margin-top:0;">${escapeHtml(cleanSubject)}</h2>${bodyHtml}<hr style="border-color:#1e293b;margin:24px 0;"/><p style="font-size:11px;color:#64748b;">رسالة إدارية من منصة AN LINKS.</p></div>`;
 
+      const baseUrl = (process.env.NEXTAUTH_URL || "").replace(/\/$/, "");
+      const startedAt = Date.now();
       let deliveredCount = 0;
+      let timedOutPartial = false;
+      let lastProcessedEmail: string | null = resumeAfter;
+
       for (let i = 0; i < recipients.length; i += 20) {
+        if (Date.now() - startedAt > 7500) {
+          timedOutPartial = true;
+          break;
+        }
         const batch = recipients.slice(i, i + 20);
         const results = await Promise.allSettled(
-          batch.map((to) =>
-            sendTransactionalEmail({ to, subject: cleanSubject, html, text: cleanContent })
-          )
+          batch.map((to) => {
+            const sig = createUnsubscribeSignature("platform", to);
+            const unsubUrl = `${baseUrl}/api/newsletter/unsubscribe?email=${encodeURIComponent(to)}&sig=${encodeURIComponent(sig)}`;
+            const html = `<div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:28px;background:#0f172a;color:#f8fafc;border-radius:16px;"><h2 style="color:#4edea3;margin-top:0;">${escapeHtml(cleanSubject)}</h2>${bodyHtml}<hr style="border-color:#1e293b;margin:24px 0;"/><p style="font-size:11px;color:#64748b;">رسالة من منصة AN LINKS. <a href="${unsubUrl}" style="color:#4edea3;">إلغاء الاشتراك</a></p></div>`;
+            return sendTransactionalEmail({
+              to,
+              subject: cleanSubject,
+              html,
+              text: `${cleanContent}\n\nلإلغاء الاشتراك: ${unsubUrl}`,
+              headers: { "List-Unsubscribe": `<${unsubUrl}>` },
+            });
+          })
         );
         deliveredCount += results.filter(
           (r) => r.status === "fulfilled" && r.value?.sent
         ).length;
+        lastProcessedEmail = batch[batch.length - 1];
       }
 
-      const broadcast = await prisma.newsletterBroadcast.create({
-        data: {
-          creatorId: guard.user.id,
-          subject: cleanSubject,
-          content: cleanContent,
-          sentCount: deliveredCount,
-          status: deliveredCount > 0 ? "SENT" : "FAILED",
-        },
-      });
+      const totalDelivered = existingSent + deliveredCount;
+      const finalStatus = timedOutPartial ? "PARTIAL" : totalDelivered > 0 ? "SENT" : "FAILED";
+      const broadcast = resumeAfter && resumeBroadcastId
+        ? await prisma.newsletterBroadcast.update({
+            where: { id: resumeBroadcastId },
+            data: {
+              sentCount: totalDelivered,
+              totalRecipients: allRecipients.length,
+              lastCursor: timedOutPartial ? lastProcessedEmail : null,
+              status: finalStatus,
+            },
+          })
+        : await prisma.newsletterBroadcast.create({
+            data: {
+              creatorId: guard.user.id,
+              subject: cleanSubject,
+              content: cleanContent,
+              sentCount: totalDelivered,
+              totalRecipients: allRecipients.length,
+              lastCursor: timedOutPartial ? lastProcessedEmail : null,
+              status: finalStatus,
+            },
+          });
 
       return NextResponse.json({
-        success: deliveredCount > 0,
+        success: deliveredCount > 0 || existingSent > 0,
+        partial: timedOutPartial,
         message:
-          deliveredCount > 0
-            ? `تم إرسال الحملة البريدية بنجاح إلى ${deliveredCount} مستلم`
+          totalDelivered > 0
+            ? timedOutPartial
+              ? `تم إرسال دفعة (${deliveredCount}) وبقيت قائمة للاستئناف عبر ${broadcast.id}`
+              : `تم إرسال الحملة البريدية بنجاح إلى ${totalDelivered} مستلم`
             : "تعذر إرسال الحملة البريدية عبر مزود البريد",
         broadcast,
       });

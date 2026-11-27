@@ -62,7 +62,9 @@ export function CreatorWebhooksCard() {
       const json = await res.json();
       if (json.success) {
         setMessage({ type: "success", text: json.message || "تم حفظ إعدادات الويب بنجاح" });
-        if (json.data?.secretEncrypted) setSecret(json.data.secretEncrypted);
+        if (json.data?.secretEncrypted && !String(json.data.secretEncrypted).includes("•")) {
+          setSecret(json.data.secretEncrypted);
+        }
       } else {
         setMessage({ type: "error", text: json.error || "فشل حفظ إعدادات الويب" });
       }

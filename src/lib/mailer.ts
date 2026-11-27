@@ -3,6 +3,7 @@ export interface SendEmailPayload {
   subject: string;
   html: string;
   text?: string;
+  headers?: Record<string, string>;
 }
 
 export interface SendEmailResult {
@@ -24,6 +25,10 @@ export async function sendTransactionalEmail(
     process.env.EMAIL_FROM?.trim() || "AN LINKS <noreply@anlinks.dev>";
 
   if (!apiKey) {
+    if (process.env.NODE_ENV === "production") {
+      console.error("[MAILER:PROD] RESEND_API_KEY is missing; skipping outbound email delivery");
+      return { sent: false, provider: "console", error: "RESEND_API_KEY is missing" };
+    }
     console.log(`[MAILER:DEV] To=${payload.to} | Subject="${payload.subject}"`);
     return { sent: true, provider: "console" };
   }
@@ -42,6 +47,7 @@ export async function sendTransactionalEmail(
         subject: payload.subject,
         html: payload.html,
         text: payload.text,
+        ...(payload.headers ? { headers: payload.headers } : {}),
       }),
     });
 

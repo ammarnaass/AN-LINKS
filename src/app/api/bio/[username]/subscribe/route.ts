@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
-import { enforceRateLimit } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import { sendTransactionalEmail } from "@/lib/mailer";
 import { enqueueWebhookEvent } from "@/features/webhooks";
 import {
@@ -17,7 +17,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: NextRequest, { params }: RouteParams) {
   try {
-    const limited = enforceRateLimit(request, "bio_subscribe", {
+    const limited = await enforceRateLimitAsync(request, "bio_subscribe", {
       maxAttempts: 15,
       windowMs: 10 * 60 * 1000,
     });

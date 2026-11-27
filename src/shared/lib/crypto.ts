@@ -136,3 +136,22 @@ export function maskSecret(secret: string): string {
   return `${MASK_BULLETS}${suffix}`;
 }
 
+/**
+ * Resolves either an AES-256-GCM encrypted payload (ivHex:authTagHex:cipherHex)
+ * or a legacy plaintext secret, enabling zero-downtime migration.
+ */
+export function resolveStoredSecret(stored?: string | null): string {
+  if (!stored) return "";
+  const trimmed = stored.trim();
+  const parts = trimmed.split(":");
+  if (parts.length === 3 && /^[0-9a-fA-F]{24,32}$/.test(parts[0]) && /^[0-9a-fA-F]{32}$/.test(parts[1])) {
+    try {
+      return decryptSecret(trimmed);
+    } catch {
+      return "";
+    }
+  }
+  return trimmed;
+}
+
+

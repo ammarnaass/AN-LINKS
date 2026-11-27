@@ -29,6 +29,16 @@ export async function enqueueBookingWebhookTx(
     return;
   }
 
+  if (typeof tx.userSubscription?.findFirst === "function") {
+    const activeSub = await tx.userSubscription.findFirst({
+      where: { userId: creatorId, status: { in: ["ACTIVE", "TRIAL"] } },
+      include: { plan: { include: { quotas: true } } },
+    });
+    if (activeSub && activeSub.plan?.quotas?.allowOutgoingWebhooks === false) {
+      return;
+    }
+  }
+
   const endpoints = await tx.creatorWebhookEndpoint.findMany({
     where: {
       creatorId,

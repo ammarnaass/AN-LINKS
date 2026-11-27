@@ -4,6 +4,7 @@ import React, { useState, useRef } from "react";
 import { Upload, Trash2, Image as ImageIcon, RotateCcw, Sparkles, Loader2, Link as LinkIcon } from "lucide-react";
 import { LinkData } from "../types/links.types";
 import { AdvancedColorPicker } from "@/features/appearance";
+import { LinkBentoSpanSelector } from "./LinkBentoSpanSelector";
 
 interface LinkAppearanceCustomizerProps {
   link: LinkData;
@@ -203,7 +204,7 @@ export function LinkAppearanceCustomizer({ link, onUpdate }: LinkAppearanceCusto
         </div>
       </div>
 
-      {/* 3. Shadow Style */}
+      {/* 3. Shadow & Bento Grid Span */}
       <div className="space-y-1.5 pt-1">
         <label className="font-semibold text-on-surface flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5 text-primary" />
@@ -211,21 +212,13 @@ export function LinkAppearanceCustomizer({ link, onUpdate }: LinkAppearanceCusto
         </label>
         <div className="grid grid-cols-4 gap-2">
           {SHADOW_OPTIONS.map((sh) => (
-            <button
-              key={sh.id}
-              type="button"
-              onClick={() => onUpdate({ ...link, customShadow: sh.id })}
-              className={`py-1.5 px-2 rounded-lg text-center font-medium transition ${
-                (link.customShadow || "none") === sh.id
-                  ? "bg-primary text-on-primary font-bold shadow-sm"
-                  : "bg-surface-container hover:bg-surface-container-highest text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
+            <button key={sh.id} type="button" onClick={() => onUpdate({ ...link, customShadow: sh.id })} className={`py-1.5 px-2 rounded-lg text-center font-medium transition ${(link.customShadow || "none") === sh.id ? "bg-primary text-on-primary font-bold shadow-sm" : "bg-surface-container hover:bg-surface-container-highest text-on-surface-variant hover:text-on-surface"}`}>
               {sh.label}
             </button>
           ))}
         </div>
       </div>
+      <LinkBentoSpanSelector value={link.bentoSpan} onChange={(bentoSpan) => onUpdate({ ...link, bentoSpan })} />
 
       {/* 4. Reset Button */}
       {hasAnyCustomization && (

@@ -48,7 +48,7 @@ export function BioGatedMediaCard({
             setMediaUrl(data.mediaUrl);
           }
         })
-        .catch(() => {})
+        .catch(() => { })
         .finally(() => setIsLoading(false));
     };
 

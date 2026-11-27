@@ -12,6 +12,10 @@ import {
   getZonedDateParts,
   normalizeTimezone,
 } from "../utils/timezone";
+import {
+  calculateCommerceSettlement,
+  resolveCreatorPlanCommissionRate,
+} from "@/features/payments/services/settlement.service";
 
 export function createManageTokenPair() {
   const rawToken = crypto.randomBytes(24).toString("hex");
@@ -161,17 +165,17 @@ export async function reserveSlotAtomic(input: ReserveSlotInput) {
     }
 
     const price = service?.price ?? 0;
-    const sub = tx.userSubscription?.findFirst
-      ? await tx.userSubscription.findFirst({
-          where: { userId: input.creatorId, status: { in: ["ACTIVE", "TRIAL"] } },
-          include: { plan: { include: { quotas: true } } },
-        })
-      : null;
+    const isSandboxBooking = Boolean(input.isSandbox);
+    const commissionRate = await resolveCreatorPlanCommissionRate(tx, input.creatorId);
+    const { platformCommission, gatewayFeeAmount, creatorNetAmount } = calculateCommerceSettlement({
+      amount: price,
+      commissionRate,
+      gatewayFeePercentage: input.gatewayFeePercentage,
+      gatewayFeeFixed: input.gatewayFeeFixed,
+      isSandbox: isSandboxBooking,
+    });
 
-    const commissionRate = sub?.plan?.quotas?.storeCommissionRate ?? (sub ? 5.0 : 10.0);
-    const platformCommission = Math.round(price * (commissionRate / 100) * 100) / 100;
-    const creatorNetAmount = Math.round((price - platformCommission) * 100) / 100;
-
+    const bookingStatus = input.status || "CONFIRMED";
     const { rawToken, tokenHash } = createManageTokenPair();
     const meetingUrl = generateMeetingUrl(
       input.customMeetingUrl ?? service?.meetingLocation,
@@ -189,12 +193,15 @@ export async function reserveSlotAtomic(input: ReserveSlotInput) {
         clientTimezone: input.clientTimezone || creatorTimezone,
         startTime: input.startTime,
         endTime,
-        status: "CONFIRMED",
-        lockedUntil: null,
-        paymentId: price > 0 ? `pay_${crypto.randomUUID()}` : null,
+        status: bookingStatus,
+        lockedUntil: bookingStatus === "PENDING_PAYMENT" ? (input.lockedUntil || new Date(now.getTime() + 15 * 60_000)) : null,
+        paymentId: input.paymentId || (price > 0 ? `pay_${crypto.randomUUID()}` : null),
+        clientReferenceId: input.clientReferenceId || input.paymentId || null,
         gatewayCode: input.gatewayCode || (price > 0 ? "mada" : "free"),
+        isSandbox: isSandboxBooking,
         amountPaid: price,
         platformCommission,
+        gatewayFeeAmount,
         creatorNetAmount,
         bufferMinutes,
         manageTokenHash: tokenHash,
@@ -202,17 +209,35 @@ export async function reserveSlotAtomic(input: ReserveSlotInput) {
       },
     });
 
-    await enqueueBookingWebhookTx(tx, input.creatorId, "booking.confirmed", {
-      bookingId: booking.id,
-      serviceId: booking.serviceId,
-      clientName: booking.clientName,
-      clientEmail: booking.clientEmail,
-      startTime: booking.startTime,
-      endTime: booking.endTime,
-      amountPaid: price,
-      currency: service?.currency || "SAR",
-      meetingUrl,
-    });
+    if (bookingStatus === "CONFIRMED") {
+      if (typeof tx.creatorLedgerEntry?.upsert === "function" && !isSandboxBooking && creatorNetAmount > 0) {
+        await tx.creatorLedgerEntry.upsert({
+          where: { idempotencyKey: `booking:${booking.id}` },
+          update: {},
+          create: {
+            userId: input.creatorId,
+            type: "CREDIT",
+            sourceType: "APPOINTMENT",
+            sourceId: booking.id,
+            amount: creatorNetAmount,
+            currency: service?.currency || "SAR",
+            description: `حجز استشارة: ${service?.title || booking.serviceId}`,
+            idempotencyKey: `booking:${booking.id}`,
+          },
+        });
+      }
+      await enqueueBookingWebhookTx(tx, input.creatorId, "booking.confirmed", {
+        bookingId: booking.id,
+        serviceId: booking.serviceId,
+        clientName: booking.clientName,
+        clientEmail: booking.clientEmail,
+        startTime: booking.startTime,
+        endTime: booking.endTime,
+        amountPaid: price,
+        currency: service?.currency || "SAR",
+        meetingUrl,
+      });
+    }
 
     return { booking, manageToken: rawToken, creatorTimezone };
   });

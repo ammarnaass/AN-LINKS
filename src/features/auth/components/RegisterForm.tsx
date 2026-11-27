@@ -56,9 +56,9 @@ export function RegisterForm() {
       const refFromCookie =
         typeof document !== "undefined"
           ? document.cookie
-              .split("; ")
-              .find((c) => c.startsWith("anlinks_ref="))
-              ?.split("=")[1]
+            .split("; ")
+            .find((c) => c.startsWith("anlinks_ref="))
+            ?.split("=")[1]
           : undefined;
       const referralCode = refFromQuery || refFromCookie || undefined;
       const regRes = await registerAccount({ ...formData, referralCode });

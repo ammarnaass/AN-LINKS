@@ -1,7 +1,9 @@
+import { cookies } from "next/headers";
 import { getServerSession } from "next-auth";
 import { authOptions } from "./auth.options";
 import { prisma } from "@/shared/db";
 import { touchSession } from "./session.service";
+import { OAUTH_2FA_COOKIE, verifyOAuth2faProof } from "./oauth-2fa.service";
 
 export interface AuthUser {
   id: string;
@@ -11,6 +13,7 @@ export interface AuthUser {
   role: string;
   image?: string | null;
   sessionToken?: string;
+  requires2fa?: boolean;
 }
 
 export interface AuthStatusResult {
@@ -21,25 +24,31 @@ export interface AuthStatusResult {
   sessionToken: string | null;
 }
 
-/**
- * Resolves current authentication status on the server.
- * Verifies active session token against database to ensure session is not revoked.
- */
 export async function getServerAuthStatus(): Promise<AuthStatusResult> {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return {
-        isAuthenticated: false,
-        isRegistered: false,
-        isAdmin: false,
-        user: null,
-        sessionToken: null,
-      };
+      return { isAuthenticated: false, isRegistered: false, isAdmin: false, user: null, sessionToken: null };
     }
 
     const user = session.user as unknown as AuthUser;
-    const sessionToken = (user as unknown as { sessionToken?: string }).sessionToken || null;
+    const sessionToken = user.sessionToken || null;
+
+    if (user.requires2fa) {
+      if (!sessionToken) {
+        return { isAuthenticated: false, isRegistered: false, isAdmin: false, user: null, sessionToken: null };
+      }
+      let proof: string | undefined;
+      try {
+        const cookieStore = await cookies();
+        proof = cookieStore.get(OAUTH_2FA_COOKIE)?.value;
+      } catch {
+        proof = undefined;
+      }
+      if (!verifyOAuth2faProof(proof, user.id, sessionToken)) {
+        return { isAuthenticated: false, isRegistered: false, isAdmin: false, user: null, sessionToken: null };
+      }
+    }
 
     if (sessionToken) {
       const dbSession = await prisma.userSession.findUnique({
@@ -48,42 +57,24 @@ export async function getServerAuthStatus(): Promise<AuthStatusResult> {
       });
 
       if (!dbSession || !dbSession.isActive) {
-        return {
-          isAuthenticated: false,
-          isRegistered: false,
-          isAdmin: false,
-          user: null,
-          sessionToken: null,
-        };
+        return { isAuthenticated: false, isRegistered: false, isAdmin: false, user: null, sessionToken: null };
       }
 
-      // Non-blocking heartbeat update
       touchSession(sessionToken).catch(() => {});
     }
 
-    const isSystemAdmin = user.role === "ADMIN";
     return {
       isAuthenticated: true,
       isRegistered: true,
-      isAdmin: isSystemAdmin,
+      isAdmin: user.role === "ADMIN",
       user,
       sessionToken,
     };
   } catch {
-    return {
-      isAuthenticated: false,
-      isRegistered: false,
-      isAdmin: false,
-      user: null,
-      sessionToken: null,
-    };
+    return { isAuthenticated: false, isRegistered: false, isAdmin: false, user: null, sessionToken: null };
   }
 }
 
-/**
- * Asserts user is authenticated and session is active.
- * Throws 401 Unauthorized Error if unauthenticated.
- */
 export async function requireAuth(): Promise<AuthUser> {
   const status = await getServerAuthStatus();
   if (!status.isAuthenticated || !status.user) {
@@ -92,10 +83,6 @@ export async function requireAuth(): Promise<AuthUser> {
   return status.user;
 }
 
-/**
- * Asserts user has ADMIN role.
- * Throws 403 Forbidden Error if not an administrator.
- */
 export async function requireAdmin(): Promise<AuthUser> {
   const user = await requireAuth();
   if (user.role !== "ADMIN") {

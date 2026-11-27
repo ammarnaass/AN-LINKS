@@ -2,6 +2,7 @@
 
 import React from "react";
 import { LinkButton } from "./LinkButton";
+import { BentoLinkCard } from "./BentoLinkCard";
 import { useTranslation } from "@/shared/i18n";
 import { LinkItem, ProfileData } from "../types/bio.types";
 
@@ -19,11 +20,42 @@ export function BioLinksDeck({
   isPreview,
 }: BioLinksDeckProps) {
   const { t } = useTranslation();
+  const isBento2d = profile.layoutMode === "BENTO_2D";
+
+  if (links.length === 0) {
+    return (
+      <nav aria-label={`روابط ${profile.displayName}`} className="w-full my-4">
+        <div className="text-center py-6 px-4 rounded-xl bg-surface-container-low border border-dashed border-outline-variant/40">
+          <p className="text-xs text-on-surface-variant font-medium">{t("bio.noLinksYet")}</p>
+        </div>
+      </nav>
+    );
+  }
 
   return (
-    <nav aria-label={`روابط ${profile.displayName}`} className="w-full flex flex-col gap-3.5 my-4">
-      {links.length > 0 ? (
-        links.map((link) => (
+    <nav
+      aria-label={`روابط ${profile.displayName}`}
+      data-layout-mode={isBento2d ? "BENTO_2D" : "LIST"}
+      className={
+        isBento2d
+          ? "w-full grid grid-cols-2 sm:grid-cols-4 auto-rows-[112px] grid-flow-dense gap-3 my-4"
+          : "w-full flex flex-col gap-3.5 my-4"
+      }
+    >
+      {links.map((link) =>
+        isBento2d ? (
+          <BentoLinkCard
+            key={link.id}
+            link={link}
+            themeKey={profile.themeKey || undefined}
+            buttonStyle={profile.buttonStyle}
+            borderRadius={profile.borderRadius}
+            accentColor={profile.accentColor}
+            buttonShadow={profile.buttonShadow}
+            buttonClass={buttonClass}
+            isPreview={isPreview}
+          />
+        ) : (
           <LinkButton
             key={link.id}
             link={link}
@@ -35,13 +67,7 @@ export function BioLinksDeck({
             buttonClass={buttonClass}
             isPreview={isPreview}
           />
-        ))
-      ) : (
-        <div className="text-center py-6 px-4 rounded-xl bg-surface-container-low border border-dashed border-outline-variant/40">
-          <p className="text-xs text-on-surface-variant font-medium">
-            {t("bio.noLinksYet")}
-          </p>
-        </div>
+        )
       )}
     </nav>
   );

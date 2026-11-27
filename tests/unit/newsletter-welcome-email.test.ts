@@ -26,6 +26,7 @@ vi.mock("@/features/webhooks", () => ({
 
 vi.mock("@/lib/rate-limiter", () => ({
   enforceRateLimit: vi.fn().mockReturnValue(null),
+  enforceRateLimitAsync: vi.fn().mockResolvedValue(null),
 }));
 
 describe("Automated Newsletter Welcome Email & Lead Webhook", () => {

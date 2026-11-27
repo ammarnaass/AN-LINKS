@@ -7,6 +7,7 @@ import type {
   InvoiceRefundResult,
 } from "../../types/admin.types";
 import { logFinancialAudit } from "./audit.service";
+import { refundLivePspPayment } from "@/features/payments/services/psp-webhooks.service";
 
 export async function getAdminTransactions(
   query: AdminTransactionsQuery = {}
@@ -77,9 +78,61 @@ export async function refundAdminInvoice(
     throw new Error("تم استرجاع هذه الفاتورة مسبقاً");
   }
 
-  const updated = await prisma.financialInvoice.update({
-    where: { id: invoiceId },
-    data: { status: "REFUNDED" },
+  if (invoice.gatewayTxId && !invoice.gatewayTxId.startsWith("tx_")) {
+    const pg = await prisma.paymentGateway?.findUnique?.({
+      where: { code: invoice.gatewayCode },
+      select: { isTestMode: true, secretKeyEncrypted: true },
+    });
+    if (pg && !pg.isTestMode) {
+      const pspRefund = await refundLivePspPayment({
+        gatewayCode: invoice.gatewayCode,
+        secretKeyEncrypted: pg.secretKeyEncrypted,
+        providerTxId: invoice.gatewayTxId,
+        amount: invoice.amountTotal,
+      });
+      if (!pspRefund.ok) {
+        throw new Error(pspRefund.error || "تعذر تنفيذ الاسترجاع لدى مزود الدفع الخارجي");
+      }
+    }
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const row = await tx.financialInvoice.update({
+      where: { id: invoiceId },
+      data: { status: "REFUNDED" },
+    });
+
+    if (tx.affiliateCommissionLog?.findMany) {
+      const commissions = await tx.affiliateCommissionLog.findMany({
+        where: { invoiceId },
+        select: { id: true, referrerId: true, commissionAmount: true, status: true },
+      });
+      for (const comm of commissions) {
+        if (comm.status === "ESCROW" || comm.status === "CLEARED") {
+          await tx.affiliateCommissionLog.updateMany({
+            where: { id: comm.id },
+            data: { status: "CANCELLED" },
+          });
+        } else if (comm.status === "PAID" && tx.creatorLedgerEntry?.upsert) {
+          await tx.creatorLedgerEntry.upsert({
+            where: { idempotencyKey: `refund_clawback:${comm.id}` },
+            update: {},
+            create: {
+              userId: comm.referrerId,
+              type: "DEBIT",
+              sourceType: "REFUND",
+              sourceId: invoiceId,
+              amount: comm.commissionAmount,
+              currency: invoice.currency,
+              description: `استرداد عمولة إحالة لفاتورة مسترجعة ${invoice.invoiceNumber}`,
+              idempotencyKey: `refund_clawback:${comm.id}`,
+            },
+          });
+        }
+      }
+    }
+
+    return row;
   });
 
   await logFinancialAudit(adminId, "REFUND_INVOICE", "FinancialInvoice", invoiceId, {

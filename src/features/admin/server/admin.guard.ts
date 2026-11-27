@@ -1,6 +1,5 @@
-import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { getServerAuthStatus } from "@/features/auth/server/session-guard";
 
 export interface AdminGuardSuccess {
   authorized: true;
@@ -20,9 +19,9 @@ export interface AdminGuardFailure {
 export type AdminGuardResult = AdminGuardSuccess | AdminGuardFailure;
 
 export async function requireAdminSession(): Promise<AdminGuardResult> {
-  const session = await getServerSession(authOptions);
+  const auth = await getServerAuthStatus();
 
-  if (!session?.user) {
+  if (!auth.isAuthenticated || !auth.user) {
     return {
       authorized: false,
       response: NextResponse.json(
@@ -32,7 +31,7 @@ export async function requireAdminSession(): Promise<AdminGuardResult> {
     };
   }
 
-  if (session.user.role !== "ADMIN") {
+  if (!auth.isAdmin || auth.user.role !== "ADMIN") {
     return {
       authorized: false,
       response: NextResponse.json(
@@ -44,7 +43,7 @@ export async function requireAdminSession(): Promise<AdminGuardResult> {
 
   return {
     authorized: true,
-    user: session.user,
+    user: auth.user,
   };
 }
 

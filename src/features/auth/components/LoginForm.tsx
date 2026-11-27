@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogIn, AlertCircle, Mail, Lock, KeyRound } from "lucide-react";
@@ -15,9 +15,17 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [totpCode, setTotpCode] = useState("");
   const [needsTwoFactor, setNeedsTwoFactor] = useState(false);
+  const [oauth2faMode, setOauth2faMode] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("verify2fa") === "1") {
+      setOauth2faMode(true);
+      setNeedsTwoFactor(true);
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,6 +33,22 @@ export function LoginForm() {
     setIsLoading(true);
 
     try {
+      if (oauth2faMode) {
+        const res = await fetch("/api/auth/verify-oauth-2fa", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ totpCode: totpCode.trim() }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          setError(data.error || "رمز التحقق الثنائي غير صحيح");
+          return;
+        }
+        router.push("/dashboard");
+        router.refresh();
+        return;
+      }
+
       const result = await loginWithCredentials(
         email,
         password,
@@ -97,37 +121,41 @@ export function LoginForm() {
       )}
 
       <form className="space-y-4" onSubmit={handleSubmit}>
-        <AppInput
-          label="البريد الإلكتروني"
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="sara@example.com"
-          dir="ltr"
-          startAdornment={<Mail className="w-4 h-4" />}
-        />
+        {!oauth2faMode && (
+          <>
+            <AppInput
+              label="البريد الإلكتروني"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="sara@example.com"
+              dir="ltr"
+              startAdornment={<Mail className="w-4 h-4" />}
+            />
 
-        <div className="space-y-1">
-          <div className="flex items-center justify-between px-0.5">
-            <span className="text-xs font-semibold text-on-surface-variant">كلمة المرور</span>
-            <Link
-              href="/forgot-password"
-              className="text-[11px] text-primary hover:underline cursor-pointer"
-            >
-              نسيت كلمة المرور؟
-            </Link>
-          </div>
-          <AppInput
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            dir="ltr"
-            startAdornment={<Lock className="w-4 h-4" />}
-          />
-        </div>
+            <div className="space-y-1">
+              <div className="flex items-center justify-between px-0.5">
+                <span className="text-xs font-semibold text-on-surface-variant">كلمة المرور</span>
+                <Link
+                  href="/forgot-password"
+                  className="text-[11px] text-primary hover:underline cursor-pointer"
+                >
+                  نسيت كلمة المرور؟
+                </Link>
+              </div>
+              <AppInput
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                dir="ltr"
+                startAdornment={<Lock className="w-4 h-4" />}
+              />
+            </div>
+          </>
+        )}
 
         {needsTwoFactor && (
           <AppInput

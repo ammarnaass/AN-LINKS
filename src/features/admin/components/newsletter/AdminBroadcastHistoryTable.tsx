@@ -52,9 +52,15 @@ export function AdminBroadcastHistoryTable({ broadcasts }: { broadcasts: AdminBr
                     })}
                   </td>
                   <td className="py-2 px-3">
-                    <AppBadge variant="success">
+                    <AppBadge
+                      variant={
+                        b.status === "FAILED" ? "error" : b.status === "PARTIAL" ? "warning" : "success"
+                      }
+                    >
                       <CheckCircle2 className="w-3 h-3 mr-1 inline" />
-                      <span>مرسلة</span>
+                      <span>
+                        {b.status === "FAILED" ? "فشلت" : b.status === "PARTIAL" ? "جزئية" : "مرسلة"}
+                      </span>
                     </AppBadge>
                   </td>
                 </tr>

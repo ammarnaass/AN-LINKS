@@ -16,10 +16,18 @@ export function AiCopilotSettingsCard() {
   const [niche, setNiche] = useState("صانع محتوى محترف");
   const [autoSuggestTitle, setAutoSuggestTitle] = useState(true);
   const [totalGenerations, setTotalGenerations] = useState(0);
-  const [quotaInfo, setQuotaInfo] = useState<{ model: string; allowed: boolean; planName: string }>({
+  const [quotaInfo, setQuotaInfo] = useState<{
+    model: string;
+    allowed: boolean;
+    planName: string;
+    dailyUsed: number;
+    dailyLimit: number;
+  }>({
     model: "Gemini 2.5 Flash",
     allowed: false,
     planName: "الباقة الحالية",
+    dailyUsed: 0,
+    dailyLimit: 0,
   });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -44,6 +52,8 @@ export function AiCopilotSettingsCard() {
             model: json.quota.model || "Gemini 2.5 Flash",
             allowed: Boolean(json.quota.allowed),
             planName: json.quota.planName || "الباقة الحالية",
+            dailyUsed: Number(json.quota.dailyUsed ?? 0),
+            dailyLimit: Number(json.quota.dailyLimit ?? 0),
           });
         }
       })
@@ -136,9 +146,11 @@ export function AiCopilotSettingsCard() {
           <p className="text-sm font-bold text-primary font-mono">{quotaInfo.model}</p>
         </div>
         <div className="space-y-1">
-          <span className="text-[11px] text-on-surface-variant font-medium">حالة الحصة</span>
+          <span className="text-[11px] text-on-surface-variant font-medium">حالة الحصة اليومية</span>
           <p className={`text-sm font-bold ${quotaInfo.allowed ? "text-emerald-400" : "text-amber-400"}`}>
-            {quotaInfo.allowed ? `مفعل (${quotaInfo.planName})` : `يتطلب ترقية (${quotaInfo.planName})`}
+            {quotaInfo.allowed
+              ? `مفعل (${quotaInfo.dailyUsed}/${quotaInfo.dailyLimit || "∞"} · ${quotaInfo.planName})`
+              : `يتطلب ترقية أو انتهت الحصة (${quotaInfo.dailyUsed}/${quotaInfo.dailyLimit})`}
           </p>
         </div>
       </div>

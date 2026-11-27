@@ -4,6 +4,8 @@ import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
 import { UpdateLinkInput } from "@/features/links/types/links.types";
 
+const ALLOWED_BENTO_SPANS = new Set(["1x1", "2x1", "1x2", "2x2"]);
+
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
@@ -42,7 +44,10 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         ...(typeof body.customBgColor !== "undefined" ? { customBgColor: body.customBgColor } : {}),
         ...(typeof body.customTextColor !== "undefined" ? { customTextColor: body.customTextColor } : {}),
         ...(typeof body.customBorderColor !== "undefined" ? { customBorderColor: body.customBorderColor } : {}),
-        ...(typeof body.customShadow !== "undefined" ? { customShadow: body.customShadow } : {}),
+        customShadow: body.customShadow || null,
+        ...(typeof body.bentoSpan === "string" && ALLOWED_BENTO_SPANS.has(body.bentoSpan)
+          ? { bentoSpan: body.bentoSpan }
+          : {}),
         ...(typeof body.scheduledStart !== "undefined"
           ? { scheduledStart: body.scheduledStart ? new Date(body.scheduledStart) : null }
           : {}),

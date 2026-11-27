@@ -9,6 +9,7 @@ import { BackgroundPicker } from "./BackgroundPicker";
 import { ButtonAndRadiusPicker } from "./ButtonAndRadiusPicker";
 import { FontPicker } from "./FontPicker";
 import { CardStylePicker } from "./CardStylePicker";
+import { LayoutModePicker } from "./LayoutModePicker";
 import { CardStyle } from "../types/appearance.types";
 
 interface ThemeCustomizerProps {
@@ -73,6 +74,11 @@ export function ThemeCustomizer({ profile, onProfileChange }: ThemeCustomizerPro
       <CardStylePicker
         cardStyle={(profile.cardStyle as CardStyle) || "glass"}
         onCardStyleChange={(st) => handleChange("cardStyle", st)}
+      />
+
+      <LayoutModePicker
+        layoutMode={profile.layoutMode || "LIST"}
+        onLayoutModeChange={(mode) => handleChange("layoutMode", mode)}
       />
 
       <ButtonAndRadiusPicker

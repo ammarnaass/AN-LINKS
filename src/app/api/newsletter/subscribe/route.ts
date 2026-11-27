@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
-import { enforceRateLimit } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(req: NextRequest) {
   try {
-    const limited = enforceRateLimit(req, "newsletter_footer", {
+    const limited = await enforceRateLimitAsync(req, "newsletter_footer", {
       maxAttempts: 10,
       windowMs: 15 * 60 * 1000,
     });

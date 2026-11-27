@@ -33,7 +33,7 @@ export const LANDING_PRICING_PLANS: LandingPricingTier[] = [
       { text: "فحص الروابط الذاتي المستمر وتنبيه لوحة التحكم", included: true, bold: true },
       { text: "إزالة شعار منصة AN LINKS بالكامل", included: true },
       { text: "ربط دومين مخصص (yourbrand.com)", included: true },
-      { text: "بيع المنتجات الرقمية والخدمات (عمولة 2.5%)", included: true },
+      { text: "بيع المنتجات الرقمية والخدمات (عمولة منصة 0%)", included: true },
       { text: "تحليلات متقدمة + AI Copilot + Webhooks", included: true },
     ],
     ctaText: "ترقية إلى باقة المحترفين",
@@ -42,7 +42,7 @@ export const LANDING_PRICING_PLANS: LandingPricingTier[] = [
   {
     id: "agency",
     name: "باقة الوكالات والشركات",
-    subtitle: "للماركات والوكالات التي تحتاج قدرات قصوى.",
+    subtitle: "للماركات والمبدعين ذوي المبيعات العالية.",
     priceMonthly: 149,
     priceYearlyMonthlyEquiv: 124,
     periodMonthly: "ر.س / شهرياً",
@@ -50,7 +50,7 @@ export const LANDING_PRICING_PLANS: LandingPricingTier[] = [
     features: [
       { text: "كل مميزات باقة المحترفين بلا حدود", included: true },
       { text: "روابط غير محدودة وتخصيص CSS متقدم", included: true },
-      { text: "بيع المنتجات الرقمية والخدمات بأقل عمولة (1%)", included: true },
+      { text: "بيع المنتجات الرقمية والخدمات بـ 0% عمولة منصة", included: true },
       { text: "تصدير تقارير التحليلات بصيغة CSV", included: true },
       { text: "دعم فني خاص VIP وأولوية المعالجة", included: true },
     ],

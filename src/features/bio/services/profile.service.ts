@@ -68,6 +68,7 @@ export async function getPublicProfileData(username: string) {
       customTextColor: l.customTextColor,
       customBorderColor: l.customBorderColor,
       customShadow: l.customShadow,
+      bentoSpan: (l as { bentoSpan?: string | null }).bentoSpan || "1x1",
       hasPin: Boolean(l.pinCode),
       isSensitive: Boolean(l.isSensitive),
     }));

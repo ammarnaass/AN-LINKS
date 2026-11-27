@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { ShoppingBag, Heart, CheckCircle2, Download, Loader2, CreditCard } from "lucide-react";
 import { DigitalProductItem } from "../types/bio.types";
 import { BioGatedMediaCard } from "./BioGatedMediaCard";
@@ -36,6 +36,31 @@ export function BioDigitalStoreCard({
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (isPreview || typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const ref = (sp.get("ref") || "").trim();
+    if (sp.get("payment") !== "success" || !ref) return;
+
+    const email = window.sessionStorage.getItem(`anlinks_pending_order_${ref}`) || "";
+    fetch(`/api/bio/${encodeURIComponent(username)}/checkout/claim`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ref, kind: "order", email }),
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.success && !d.pending) {
+          if (d.entitlementToken) {
+            window.localStorage.setItem(`anlinks_media_token_${d.productId}`, d.entitlementToken);
+            window.dispatchEvent(new CustomEvent("anlinks-media-unlocked", { detail: { productId: d.productId } }));
+          }
+          setReceipt({ productId: d.productId, message: d.message, deliveryUrl: d.deliveryUrl });
+        }
+      })
+      .catch(() => {});
+  }, [username, isPreview]);
+
   if (!products || products.length === 0) return null;
 
   const effectiveAccent = accentColor || "#4edea3";
@@ -60,6 +85,13 @@ export function BioDigitalStoreCard({
       const data = await res.json();
       if (!res.ok || !data.success) {
         setError(data.error || "تعذر إتمام العملية");
+        return;
+      }
+      if (data.pending && data.checkoutUrl && typeof window !== "undefined") {
+        if (data.referenceId) {
+          window.sessionStorage.setItem(`anlinks_pending_order_${data.referenceId}`, buyerEmail);
+        }
+        window.location.href = data.checkoutUrl;
         return;
       }
       if (data.entitlementToken && typeof window !== "undefined") {

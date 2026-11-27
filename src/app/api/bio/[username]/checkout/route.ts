@@ -1,11 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
 import { prisma } from "@/shared/db";
-import { enforceRateLimit } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import { enqueueWebhookEvent } from "@/features/webhooks";
 import {
   createEntitlementToken,
   resolveMediaEntitlementSecret,
 } from "@/features/bio/services/gated-media.service";
+import { createLivePspCheckoutSession } from "@/features/payments/services/psp-adapters.service";
+import {
+  calculateCommerceSettlement,
+  resolveCreatorPlanCommissionRate,
+} from "@/features/payments/services/settlement.service";
 
 interface RouteParams {
   params: Promise<{ username: string }>;
@@ -13,13 +19,9 @@ interface RouteParams {
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/**
- * Processes a digital product purchase, Tip Jar contribution, or locked media unlock
- * from a creator's Bio page with gateway validation and sandbox isolation.
- */
 export async function POST(request: NextRequest, { params }: RouteParams) {
   try {
-    const limited = enforceRateLimit(request, "bio_checkout", {
+    const limited = await enforceRateLimitAsync(request, "bio_checkout", {
       maxAttempts: 15,
       windowMs: 10 * 60 * 1000,
     });
@@ -55,6 +57,11 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     let resolvedGatewayCode = "free";
     let isSandboxOrder = false;
+    let gatewayFeePercentage = 0;
+    let gatewayFeeFixed = 0;
+    let liveCheckoutUrl: string | undefined;
+    const clientReferenceId = `ord_${crypto.randomUUID()}`;
+    let gatewayTxId = clientReferenceId;
 
     if (product.price > 0) {
       const gateway = await prisma.paymentGateway.findFirst({
@@ -73,21 +80,54 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         );
       }
 
-      if (!gateway.isTestMode) {
-        return NextResponse.json(
-          { success: false, error: "تتطلب بوابات الدفع الحية إتمام المصادقة عبر مزود الدفع الخارجي" },
-          { status: 402 }
-        );
-      }
-
       resolvedGatewayCode = gateway.code;
-      isSandboxOrder = true;
+      gatewayFeePercentage = gateway.feePercentage || 0;
+      gatewayFeeFixed = gateway.feeFixed || 0;
+
+      if (!gateway.isTestMode) {
+        const baseUrl = (process.env.NEXTAUTH_URL || request.nextUrl.origin || "").replace(/\/$/, "");
+        const psp = await createLivePspCheckoutSession({
+          gatewayCode: gateway.code,
+          referenceId: clientReferenceId,
+          amount: product.price,
+          currency: product.currency,
+          title: product.title,
+          buyerEmail,
+          successUrl: `${baseUrl}/${encodeURIComponent(username)}?payment=success&ref=${encodeURIComponent(clientReferenceId)}`,
+          cancelUrl: `${baseUrl}/${encodeURIComponent(username)}?payment=cancelled`,
+          callbackUrl: `${baseUrl}/api/payments/webhook/${encodeURIComponent(gateway.code)}`,
+          metadata: { productId: product.id, creatorId: creator.id, referenceId: clientReferenceId },
+          publishableKey: gateway.publishableKey,
+          secretKeyEncrypted: gateway.secretKeyEncrypted,
+        });
+        if (!psp.ok || !psp.checkoutUrl) {
+          return NextResponse.json(
+            { success: false, error: psp.error || "تتطلب بوابات الدفع الحية إتمام المصادقة عبر مزود الدفع الخارجي" },
+            { status: 402 }
+          );
+        }
+        liveCheckoutUrl = psp.checkoutUrl;
+        gatewayTxId = psp.providerTxId || clientReferenceId;
+      } else {
+        isSandboxOrder = true;
+      }
     }
 
+    const platformCommissionRate = await resolveCreatorPlanCommissionRate(prisma, creator.id);
+    const { gatewayFeeAmount, creatorNetAmount } = calculateCommerceSettlement({
+      amount: product.price,
+      commissionRate: platformCommissionRate,
+      gatewayFeePercentage,
+      gatewayFeeFixed,
+      isSandbox: isSandboxOrder,
+    });
+
+    const isPendingLive = Boolean(liveCheckoutUrl);
     const isGatedMedia = product.productType === "LOCKED_MEDIA";
-    const entitlementToken = isGatedMedia
-      ? createEntitlementToken(product.id, buyerEmail, resolveMediaEntitlementSecret())
-      : null;
+    const entitlementToken =
+      !isPendingLive && isGatedMedia
+        ? createEntitlementToken(product.id, buyerEmail, resolveMediaEntitlementSecret())
+        : null;
 
     const order = await prisma.$transaction(async (tx) => {
       const created = await tx.digitalOrder.create({
@@ -97,50 +137,93 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
           buyerEmail,
           amount: product.price,
           currency: product.currency,
-          status: "PAID",
+          status: isPendingLive ? "PENDING" : "PAID",
           gatewayCode: resolvedGatewayCode,
+          gatewayTxId,
+          clientReferenceId,
           isSandbox: isSandboxOrder,
-          deliveryUrl: isGatedMedia ? null : product.fileUrl,
+          platformCommissionRate,
+          gatewayFeeAmount,
+          creatorNetAmount,
+          deliveryUrl: isPendingLive || isGatedMedia ? null : product.fileUrl,
         },
       });
-      await tx.digitalProduct.update({
-        where: { id: product.id },
-        data: { salesCount: { increment: 1 } },
-      });
+      if (!isPendingLive) {
+        await tx.digitalProduct.update({
+          where: { id: product.id },
+          data: { salesCount: { increment: 1 } },
+        });
+        if (typeof tx.creatorLedgerEntry?.upsert === "function" && !isSandboxOrder && creatorNetAmount > 0) {
+          await tx.creatorLedgerEntry.upsert({
+            where: { idempotencyKey: `order:${created.id}` },
+            update: {},
+            create: {
+              userId: creator.id,
+              type: "CREDIT",
+              sourceType: "DIGITAL_ORDER",
+              sourceId: created.id,
+              amount: creatorNetAmount,
+              currency: product.currency,
+              description: `بيع منتج رقمي: ${product.title}`,
+              idempotencyKey: `order:${created.id}`,
+            },
+          });
+        }
+      }
       return created;
     });
 
-    void enqueueWebhookEvent({
-      creatorId: creator.id,
-      event: "order.completed",
-      payload: {
-        orderId: order.id,
-        productId: product.id,
-        productTitle: product.title,
-        productType: product.productType,
-        buyerEmail,
-        amount: product.price,
-        currency: product.currency,
-        gatewayCode: resolvedGatewayCode,
-        isSandbox: isSandboxOrder,
-        createdAt: order.createdAt,
-      },
-    }).catch((err) => console.error("Webhook order.completed failed:", err));
+    if (!isPendingLive) {
+      void enqueueWebhookEvent({
+        creatorId: creator.id,
+        event: "order.completed",
+        payload: {
+          orderId: order.id,
+          productId: product.id,
+          productTitle: product.title,
+          productType: product.productType,
+          buyerEmail,
+          amount: product.price,
+          currency: product.currency,
+          gatewayCode: resolvedGatewayCode,
+          isSandbox: isSandboxOrder,
+          createdAt: order.createdAt,
+        },
+      }).catch((err) => console.error("Webhook order.completed failed:", err));
+    }
 
-    return NextResponse.json({
+    const res = NextResponse.json({
       success: true,
+      pending: isPendingLive,
+      checkoutUrl: liveCheckoutUrl,
+      claimRef: clientReferenceId,
       orderId: order.id,
       isSandbox: isSandboxOrder,
       gatewayCode: resolvedGatewayCode,
       entitlementToken,
-      deliveryUrl: isGatedMedia ? null : order.deliveryUrl,
-      message:
-        product.productType === "TIP"
+      deliveryUrl: isPendingLive || isGatedMedia ? null : order.deliveryUrl,
+      message: isPendingLive
+        ? "جاري تحويلك لإتمام الدفع بأمان..."
+        : product.productType === "TIP"
           ? "شكراً لدعمك الكريم! تم تسجيل مساهمتك بنجاح ❤️"
           : isGatedMedia
             ? "تم فتح قفل المحتوى الحصري بنجاح 🎉"
             : "تمت عملية الشراء بنجاح! يمكنك تحميل منتجك الآن 🎉",
     });
+    if (isPendingLive) {
+      const sig = crypto
+        .createHmac("sha256", resolveMediaEntitlementSecret())
+        .update(`claim:${clientReferenceId}`)
+        .digest("hex");
+      res.cookies.set("anlinks_claim_sig", sig, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 3600,
+      });
+    }
+    return res;
   } catch (error) {
     console.error("Digital checkout error:", error);
     return NextResponse.json(

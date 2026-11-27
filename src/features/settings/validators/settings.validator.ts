@@ -1,5 +1,8 @@
 import { isUsernameReserved } from "@/shared/utils/reserved-usernames";
 import { detectBankFromIban, SaudiBank } from "../constants/saudi-banks";
+import { validateGccBankIban } from "../constants/gcc-banks";
+
+export { validateGccBankIban as validateGccIban };
 
 export interface ProfileSettingsInput {
   displayName: string;

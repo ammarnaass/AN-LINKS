@@ -13,6 +13,8 @@ export interface PreviewLinkItem {
   customTextColor?: string | null;
   customBorderColor?: string | null;
   customShadow?: string | null;
+  bentoSpan?: string | null;
+  type?: string;
 }
 
 export interface PreviewSocialItem {
@@ -46,6 +48,7 @@ export interface PreviewState {
   badgeSize: string;
   badgeColor: string | null;
   badgeIcon: string;
+  layoutMode?: string;
   isLoaded: boolean;
   links: PreviewLinkItem[];
   socials: PreviewSocialItem[];
@@ -83,6 +86,7 @@ const DEFAULT_PREVIEW: PreviewState = {
   badgeSize: "md",
   badgeColor: null,
   badgeIcon: "CheckCircle2",
+  layoutMode: "CLASSIC_STACK",
   isLoaded: false,
   links: [],
   socials: [],
@@ -140,6 +144,7 @@ export function PreviewProvider({
             badgeSize: p.profile.badgeSize || prev.badgeSize,
             badgeColor: p.profile.badgeColor ?? prev.badgeColor,
             badgeIcon: p.profile.badgeIcon || prev.badgeIcon,
+            layoutMode: p.profile.layoutMode || prev.layoutMode,
             links: l?.links || [],
             socials: l?.socials || [],
             isLoaded: true,

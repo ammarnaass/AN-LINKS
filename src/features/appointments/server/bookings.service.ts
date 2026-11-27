@@ -67,8 +67,11 @@ export async function getCreatorBookingsOverview(creatorId: string) {
       } else {
         upcomingConfirmed++;
       }
+      if ((b as { isSandbox?: boolean }).isSandbox) {
+        continue;
+      }
       const gross = b.amountPaid > 0 ? b.amountPaid : (b.service?.price ?? 0);
-      const net = b.amountPaid > 0 || b.creatorNetAmount > 0 ? b.creatorNetAmount : gross * 0.95;
+      const net = b.amountPaid > 0 || b.creatorNetAmount > 0 ? b.creatorNetAmount : gross * 0.9;
       totalRevenue += gross;
       netRevenue += net;
     }

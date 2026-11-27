@@ -15,6 +15,7 @@ model User {
   role          String       @default("USER")
   emailVerified DateTime?
   isSuspended   Boolean      @default(false)
+  newsletterOptOut Boolean   @default(false)
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
   profile       Profile?
@@ -40,6 +41,7 @@ model User {
   webhookEndpoints  CreatorWebhookEndpoint[]
   referrerCommissions AffiliateCommissionLog[] @relation("ReferrerCommissions")
   referredCommissions AffiliateCommissionLog[] @relation("ReferredUserCommissions")
+  ledgerEntries       CreatorLedgerEntry[]
 }
 
 model Profile {
@@ -62,6 +64,7 @@ model Profile {
   buttonShadow     String   @default("none")
   socialPosition   String   @default("top")
   cardStyle        String   @default("glass")
+  layoutMode       String   @default("LIST") // LIST | BENTO_2D
   bgOverlayOpacity Int      @default(40)
   isPublished      Boolean  @default(true)
   metaPixelId       String?
@@ -153,6 +156,7 @@ model Link {
   customTextColor   String?
   customBorderColor String?
   customShadow      String?
+  bentoSpan         String          @default("1x1") // 1x1 | 2x1 | 1x2 | 2x2
   scheduledStart    DateTime?
   scheduledEnd      DateTime?
   pinCode           String?
@@ -378,11 +382,14 @@ model FinancialInvoice {
   billingCycle   String?
   amountSubtotal Float
   discountAmount Float     @default(0.0)
+  vatRate        Float     @default(0.15)
   taxAmount      Float     @default(0.0) // ضريبة القيمة المضافة 15% (KSA)
   amountTotal    Float
+  zatcaQr        String?   @db.Text
   currency       String
   gatewayCode    String
   gatewayTxId    String?
+  clientReferenceId String? @unique
   status         String    // PAID, FAILED, REFUNDED, PENDING
   pdfUrl         String?
   paidAt         DateTime?
@@ -484,14 +491,16 @@ model CreatorSubscriber {
 }
 
 model NewsletterBroadcast {
-  id         String   @id @default(cuid())
-  creatorId  String
-  subject    String
-  content    String   @db.Text
-  sentCount  Int      @default(0)
-  status     String   @default("SENT") // SENT | DRAFT | FAILED
-  sentAt     DateTime @default(now())
-  createdAt  DateTime @default(now())
+  id              String   @id @default(cuid())
+  creatorId       String
+  subject         String
+  content         String   @db.Text
+  sentCount       Int      @default(0)
+  totalRecipients Int      @default(0)
+  lastCursor      String?
+  status          String   @default("SENT") // SENT | PARTIAL | DRAFT | FAILED
+  sentAt          DateTime @default(now())
+  createdAt       DateTime @default(now())
 
   @@index([creatorId, createdAt])
 }
@@ -522,11 +531,16 @@ model DigitalOrder {
   buyerEmail  String
   amount      Float
   currency    String         @default("SAR")
-  status      String         @default("PAID")
-  gatewayCode String?
-  isSandbox   Boolean        @default(false)
-  deliveryUrl String?
-  createdAt   DateTime       @default(now())
+  status                 String         @default("PAID")
+  gatewayCode            String?
+  gatewayTxId            String?
+  clientReferenceId      String?        @unique
+  isSandbox              Boolean        @default(false)
+  platformCommissionRate Float?
+  gatewayFeeAmount       Float          @default(0.0)
+  creatorNetAmount       Float?
+  deliveryUrl            String?
+  createdAt              DateTime       @default(now())
 
   @@index([creatorId, createdAt])
   @@index([productId])
@@ -689,9 +703,12 @@ model AppointmentBooking {
   status             String              @default("PENDING_PAYMENT") // PENDING_PAYMENT | CONFIRMED | COMPLETED | CANCELLED | EXPIRED
   lockedUntil        DateTime?           // مهلة قفل الحجز المؤقت (10 دقائق)
   paymentId          String?             @unique
+  clientReferenceId  String?             @unique
   gatewayCode        String?
+  isSandbox          Boolean             @default(false)
   amountPaid         Float               @default(0)
   platformCommission Float               @default(0)
+  gatewayFeeAmount   Float               @default(0)
   creatorNetAmount   Float               @default(0)
   bufferMinutes      Int                 @default(0)
   manageTokenHash    String?             @unique
@@ -732,6 +749,7 @@ model WebhookOutbox {
   attempts     Int                    @default(0)
   maxAttempts  Int                    @default(5)
   nextRetryAt  DateTime               @default(now())
+  lockedUntil  DateTime?
   responseCode Int?
   lastError    String?
   createdAt    DateTime               @default(now())
@@ -762,6 +780,24 @@ model AffiliateCommissionLog {
   @@index([referrerId, status])
   @@index([escrowUntil])
 }
+
+model CreatorLedgerEntry {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type           String   // CREDIT | DEBIT
+  sourceType     String   // DIGITAL_ORDER | APPOINTMENT | AFFILIATE | PAYOUT_REQUEST | REFUND | ADJUSTMENT
+  sourceId       String
+  amount         Float
+  currency       String   @default("SAR")
+  description    String?
+  idempotencyKey String   @unique
+  createdAt      DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([sourceType, sourceId])
+}
+
 
 
 

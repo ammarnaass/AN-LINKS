@@ -42,7 +42,7 @@ function buildGatewayUpdateData(input: UpdateGatewayInput): Prisma.PaymentGatewa
 
   if (input.webhookSecret !== undefined) {
     const raw = input.webhookSecret.trim();
-    if (raw && !raw.includes("••")) data.webhookSecret = raw;
+    if (raw && !raw.includes("••")) data.webhookSecret = encryptSecret(raw);
     else if (raw === "") data.webhookSecret = null;
   }
   return data;

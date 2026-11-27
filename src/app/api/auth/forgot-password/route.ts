@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createPasswordResetToken } from "@/features/auth/services/password-reset.service";
-import { enforceRateLimit } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 
 export async function POST(request: NextRequest) {
   try {
-    const limited = enforceRateLimit(request, "forgot_password", {
+    const limited = await enforceRateLimitAsync(request, "forgot_password", {
       maxAttempts: 5,
       windowMs: 15 * 60 * 1000,
     });

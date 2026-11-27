@@ -77,9 +77,12 @@ function BioMainFrame({
     }
   }, []);
 
+  const frameMaxWidth =
+    profile.layoutMode === "BENTO_2D" && !isPreview ? "max-w-[680px]" : "max-w-[460px]";
+
   return (
     <div
-      className={`relative w-full max-w-[460px] ${styles.cardClass} rounded-2xl p-5 sm:p-7 flex flex-col items-center z-10 my-4 transition-all duration-300 ${styles.fontClass}`}
+      className={`relative w-full ${frameMaxWidth} ${styles.cardClass} rounded-2xl p-5 sm:p-7 flex flex-col items-center z-10 my-4 transition-all duration-300 ${styles.fontClass}`}
     >
       {isNfcVisit && (
         <div className="mb-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold shadow-lg animate-in fade-in slide-in-from-top-3 duration-500">

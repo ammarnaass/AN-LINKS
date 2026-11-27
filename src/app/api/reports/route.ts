@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { validateReportInput } from "@/lib/report-validator";
 import { truncateIp } from "@/lib/bot-detector";
-import { enforceRateLimit } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 
 export async function POST(request: NextRequest) {
   try {
-    const limited = enforceRateLimit(request, "reports_submit", {
+    const limited = await enforceRateLimitAsync(request, "reports_submit", {
       maxAttempts: 5,
       windowMs: 15 * 60 * 1000,
     });

@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { processPendingOutboxBatch } from "@/features/webhooks";
 import { settleEscrowCommissions } from "@/features/affiliate/server/affiliate.service";
+import { expireStalePendingBookings } from "@/features/appointments";
 
 function isAuthorizedCronRequest(authHeader: string | null): boolean {
   const cronSecret = process.env.CRON_SECRET?.trim();
@@ -23,15 +24,17 @@ async function handleCronDispatch(req: NextRequest) {
       return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
     }
 
-    const [outboxResult, settledCommissions] = await Promise.all([
+    const [outboxResult, settledCommissions, expiredBookings] = await Promise.all([
       processPendingOutboxBatch(50),
       settleEscrowCommissions(),
+      expireStalePendingBookings(),
     ]);
 
     return NextResponse.json({
       success: true,
       ...outboxResult,
       settledCommissions,
+      expiredBookings,
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "OUTBOX_WORKER_ERROR";

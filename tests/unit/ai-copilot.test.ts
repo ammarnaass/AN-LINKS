@@ -20,6 +20,7 @@ vi.mock("@/shared/db", () => ({
 
 vi.mock("@/lib/rate-limiter", () => ({
   enforceRateLimit: vi.fn().mockReturnValue(null),
+  enforceRateLimitAsync: vi.fn().mockResolvedValue(null),
 }));
 
 describe("Gemini AI Copilot Endpoint (/api/ai/copilot)", () => {

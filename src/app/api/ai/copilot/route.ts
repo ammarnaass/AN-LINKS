@@ -2,8 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
-import { enforceRateLimit } from "@/lib/rate-limiter";
-import { assertSafeWebhookUrl } from "@/features/webhooks/validators/webhooks.validator";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import {
+  extractOpenGraphMetadata,
+  readAiPrefsAndCheckQuota,
+  recordAiUsage,
+} from "@/features/ai/ai-copilot.service";
 
 interface CopilotRequestBody {
   mode: "bio_suggest" | "link_suggest";
@@ -12,83 +16,19 @@ interface CopilotRequestBody {
   currentBio?: string;
 }
 
-async function readUserAiPrefs(userId: string): Promise<{ tone?: string; niche?: string }> {
-  try {
-    const p = await prisma.profile?.findUnique?.({
-      where: { userId },
-      select: { aiPreferences: true },
-    });
-    const raw = p?.aiPreferences;
-    if (raw && typeof raw === "object") return raw as { tone?: string; niche?: string };
-  } catch {
-    // Profile optional in unit test mocks
-  }
-  return {};
-}
-
-async function recordAiGeneration(userId: string) {
-  try {
-    if (!prisma.profile?.findUnique || !prisma.profile?.update) return;
-    const p = await prisma.profile.findUnique({
-      where: { userId },
-      select: { aiPreferences: true },
-    });
-    if (!p) return;
-    const prev = (p.aiPreferences && typeof p.aiPreferences === "object"
-      ? p.aiPreferences
-      : {}) as Record<string, unknown>;
-    const count = typeof prev.totalGenerations === "number" ? prev.totalGenerations + 1 : 1;
-    await prisma.profile.update({
-      where: { userId },
-      data: { aiPreferences: { ...prev, totalGenerations: count } as object },
-    });
-  } catch {
-    // Best-effort counter update
-  }
-}
-
-async function extractOpenGraphMetadata(targetUrl: string): Promise<{ title?: string; description?: string }> {
-  if (process.env.NODE_ENV === "test") return {};
-  const ssrf = await assertSafeWebhookUrl(targetUrl);
-  if (!ssrf.ok) return {};
-  try {
-    const res = await fetch(targetUrl, {
-      redirect: "manual",
-      signal: AbortSignal.timeout(2500),
-      headers: { "User-Agent": "ANLinks-MetadataBot/1.0" },
-    });
-    if (!res.ok) return {};
-    const html = (await res.text()).slice(0, 48_000);
-    const ogTitle =
-      html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']{2,140})["']/i)?.[1] ||
-      html.match(/<title[^>]*>([^<]{2,140})<\/title>/i)?.[1];
-    const ogDesc =
-      html.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']{2,220})["']/i)?.[1] ||
-      html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']{2,220})["']/i)?.[1];
-    return { title: ogTitle?.trim(), description: ogDesc?.trim() };
-  } catch {
-    return {};
-  }
-}
-
 export async function POST(req: NextRequest) {
   try {
-    const limited = enforceRateLimit(req, "ai_copilot", {
-      maxAttempts: 10,
-      windowMs: 60 * 1000,
-    });
+    const limited = await enforceRateLimitAsync(req, "ai_copilot", { maxAttempts: 10, windowMs: 60 * 1000 });
     if (limited) return limited;
 
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json(
-        { success: false, error: "يجب تسجيل الدخول لاستخدام الذكاء الاصطناعي" },
-        { status: 401 }
-      );
+      return NextResponse.json({ success: false, error: "يجب تسجيل الدخول لاستخدام الذكاء الاصطناعي" }, { status: 401 });
     }
 
     const userId = session.user.id;
     const userRole = session.user.role;
+    let planSlug = "agency";
 
     if (userRole !== "ADMIN") {
       const activeSub = await prisma.userSubscription.findFirst({
@@ -96,8 +36,7 @@ export async function POST(req: NextRequest) {
         include: { plan: { include: { quotas: true } } },
       });
 
-      const isAllowed = activeSub?.plan?.quotas?.allowAiCopilot ?? false;
-      if (!isAllowed) {
+      if (!activeSub?.plan?.quotas?.allowAiCopilot) {
         return NextResponse.json(
           {
             success: false,
@@ -106,21 +45,31 @@ export async function POST(req: NextRequest) {
           { status: 403 }
         );
       }
+      planSlug = activeSub.plan.slug || "pro";
+    }
+
+    const quotaCheck = await readAiPrefsAndCheckQuota(userId, planSlug, userRole);
+    if (!quotaCheck.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `تم الوصول إلى الحد اليومي لاستخدام الذكاء الاصطناعي (${quotaCheck.dailyLimit} طلب يومياً).`,
+        },
+        { status: 429 }
+      );
     }
 
     const body: CopilotRequestBody = await req.json().catch(() => ({ mode: "bio_suggest" }));
     const { mode, niche, url } = body;
-    const savedPrefs = await readUserAiPrefs(userId);
     const apiKey = process.env.GEMINI_API_KEY?.trim();
 
     if (mode === "bio_suggest") {
-      const cleanNiche = (niche || savedPrefs.niche || "صناعة المحتوى والأعمال").trim();
-      const toneHint = savedPrefs.tone || "professional";
+      const cleanNiche = (niche || quotaCheck.prefs.niche || "صناعة المحتوى والأعمال").trim();
+      const toneHint = quotaCheck.prefs.tone || "professional";
 
       if (apiKey) {
         try {
           const prompt = `أنت خبير تسويق لصفحات البايو الشخصية (Bio Link). بنبرة ${toneHint}، اقترح 3 نصوص نبذة تعريفية (Bio) قصيرة وجذابة باللغة العربية لشخص يعمل في: "${cleanNiche}". كل نبذة 15 إلى 25 كلمة مع إيموجي مناسب. أعد النتيجة كـ JSON مصفوفة نصوص فقط: ["نص 1", "نص 2", "نص 3"].`;
-
           const geminiRes = await fetch(
             `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
             {
@@ -137,10 +86,11 @@ export async function POST(req: NextRequest) {
           if (geminiRes.ok) {
             const data = await geminiRes.json();
             const textResponse = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            const tokens = Number(data?.usageMetadata?.totalTokenCount) || 350;
             if (textResponse) {
               const parsed = JSON.parse(textResponse);
               if (Array.isArray(parsed) && parsed.length >= 3) {
-                await recordAiGeneration(userId);
+                await recordAiUsage(userId, tokens);
                 return NextResponse.json({
                   success: true,
                   suggestions: parsed,
@@ -159,7 +109,7 @@ export async function POST(req: NextRequest) {
         `🚀 خبير ومستشار في ${cleanNiche} | أساعدك على بناء حضورك الرقمي وتطوير مهاراتك خطوة بخطوة.`,
         `💡 صانع محتوى في مجالات ${cleanNiche} | مرحباً بك في مساحتي، تصفح روابطي وأحدث مشروعاتي بالأسفل 👇`,
       ];
-      await recordAiGeneration(userId);
+      await recordAiUsage(userId, 0);
       return NextResponse.json({
         success: true,
         suggestions: fallbackSuggestions,
@@ -207,7 +157,7 @@ export async function POST(req: NextRequest) {
         if (og.description) description = og.description;
       }
 
-      await recordAiGeneration(userId);
+      await recordAiUsage(userId, 120);
       return NextResponse.json({
         success: true,
         title,
