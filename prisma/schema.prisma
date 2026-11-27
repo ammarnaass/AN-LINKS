@@ -44,6 +44,7 @@ model User {
   ledgerEntries       CreatorLedgerEntry[]
   nfcCardOrders       NfcCardOrder[]
   calendarIntegration CreatorCalendarIntegration?
+  socialAutoDmRules   SocialAutoDmRule[]
 }
 
 model Profile {
@@ -868,6 +869,41 @@ model CreatorCalendarIntegration {
   updatedAt       DateTime  @updatedAt
 
   @@index([userId])
+}
+
+model SocialAutoDmRule {
+  id             String            @id @default(cuid())
+  userId         String
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform       String            @default("INSTAGRAM") // INSTAGRAM | TIKTOK | X
+  triggerKeyword String            // e.g. "رابط", "احجز", "link"
+  replyMessage   String            // Message text with {url} placeholder
+  targetType     String            @default("BIO") // BIO | PRODUCT | SERVICE | CUSTOM_URL
+  targetId       String?           // Target ID for PRODUCT or SERVICE
+  customUrl      String?           // Optional custom destination URL
+  isActive       Boolean           @default(true)
+  triggerCount   Int               @default(0)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  logs           SocialAutoDmLog[]
+
+  @@index([userId, platform, isActive])
+  @@index([triggerKeyword])
+}
+
+model SocialAutoDmLog {
+  id              String           @id @default(cuid())
+  ruleId          String
+  rule            SocialAutoDmRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  recipientHandle String
+  platform        String
+  triggerKeyword  String
+  messageSent     String
+  status          String           @default("SENT") // SENT | FAILED | SIMULATED
+  errorReason     String?
+  createdAt       DateTime         @default(now())
+
+  @@index([ruleId, createdAt])
 }
 
 

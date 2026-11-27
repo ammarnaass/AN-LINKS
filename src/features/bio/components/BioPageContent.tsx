@@ -16,6 +16,7 @@ import { resolveThemeStyles, ResolvedThemeStyles } from "@/features/appearance";
 import { ProfileData, SocialItem, LinkItem, DigitalProductItem } from "../types/bio.types";
 import { BioBookingCard } from "./booking/BioBookingCard";
 import { ConsultationServiceItem } from "@/features/appointments/types/appointments.types";
+import { BioAiAgentWidget } from "./BioAiAgentWidget";
 
 export type { ProfileData };
 
@@ -215,6 +216,13 @@ export function BioPageContent({
         />
         <QrShareModal isOpen={isQrOpen} onClose={() => setIsQrOpen(false)} username={username} displayName={profile.displayName} />
         {!isPreview && <ReportModal isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} username={username} />}
+        {!isPreview && (
+          <BioAiAgentWidget
+            username={username}
+            displayName={profile.displayName}
+            accentColor={profile.accentColor}
+          />
+        )}
       </div>
     </div>
   );

@@ -1,0 +1,52 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import {
+  getUserAutoDmRules,
+  createAutoDmRule,
+  deleteAutoDmRule,
+} from "@/features/social-commerce/server/social-autodm.service";
+
+export async function GET() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ success: false, error: "غير مصرح لك بالوصول" }, { status: 401 });
+  }
+
+  const rules = await getUserAutoDmRules(session.user.id);
+  return NextResponse.json({ success: true, rules });
+}
+
+export async function POST(req: NextRequest) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ success: false, error: "غير مصرح لك بالوصول" }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json().catch(() => ({}));
+    const rule = await createAutoDmRule(session.user.id, body);
+    return NextResponse.json({ success: true, rule }, { status: 201 });
+  } catch (err: any) {
+    return NextResponse.json(
+      { success: false, error: err?.message || "فشل إنشاء قاعدة الرد التلقائي" },
+      { status: 400 }
+    );
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ success: false, error: "غير مصرح لك بالوصول" }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(req.url);
+  const ruleId = searchParams.get("id");
+  if (!ruleId) {
+    return NextResponse.json({ success: false, error: "معرف القاعدة مطلوب" }, { status: 400 });
+  }
+
+  await deleteAutoDmRule(session.user.id, ruleId);
+  return NextResponse.json({ success: true });
+}
