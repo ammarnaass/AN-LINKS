@@ -42,6 +42,8 @@ model User {
   referrerCommissions AffiliateCommissionLog[] @relation("ReferrerCommissions")
   referredCommissions AffiliateCommissionLog[] @relation("ReferredUserCommissions")
   ledgerEntries       CreatorLedgerEntry[]
+  nfcCardOrders       NfcCardOrder[]
+  calendarIntegration CreatorCalendarIntegration?
 }
 
 model Profile {
@@ -797,6 +799,64 @@ model CreatorLedgerEntry {
   @@index([userId, createdAt])
   @@index([sourceType, sourceId])
 }
+
+enum NfcOrderStatus {
+  PENDING_PAYMENT
+  PAID_PENDING_PRINT
+  PRINTED
+  IN_TRANSIT
+  DELIVERED
+  CANCELLED
+}
+
+model NfcCardOrder {
+  id              String         @id @default(cuid())
+  userId          String
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cardId          String?
+  recipientName   String
+  phoneNumber     String
+  country         String         @default("SA")
+  city            String
+  district        String?
+  streetAddress   String
+  postalCode      String?
+  carrier         String         @default("SMSA") // SMSA | ARAMEX | SPL
+  trackingNumber  String?
+  status          NfcOrderStatus @default(PENDING_PAYMENT)
+  amountTotal     Float          @default(99.0)
+  shippingCost    Float          @default(25.0)
+  currency        String         @default("SAR")
+  paymentTxId     String?
+  paidAt          DateTime?
+  shippedAt       DateTime?
+  deliveredAt     DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@index([trackingNumber])
+}
+
+model CreatorCalendarIntegration {
+  id              String    @id @default(cuid())
+  userId          String    @unique
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider        String    @default("GOOGLE")
+  email           String?
+  accessToken     String?
+  refreshToken    String?
+  expiresAt       DateTime?
+  syncEnabled     Boolean   @default(true)
+  autoCreateEvent Boolean   @default(true)
+  lastSyncedAt    DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([userId])
+}
+
 
 
 

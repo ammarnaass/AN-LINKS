@@ -1,0 +1,226 @@
+"use client";
+
+import React, { useState } from "react";
+import { X, Truck, CreditCard, Loader2, CheckCircle2, ShieldCheck } from "lucide-react";
+import { NfcCarrier, NfcCarrierOption, NfcOrderDTO } from "../types/nfc-orders.types";
+
+interface NfcOrderModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  cardId?: string;
+  onOrderSuccess?: (order: NfcOrderDTO) => void;
+}
+
+const CARRIERS: NfcCarrierOption[] = [
+  { code: "SMSA", nameAr: "سمسا إكسبريس (SMSA)", nameEn: "SMSA", cost: 28, currency: "SAR", estimatedDays: "2-3 أيام عمل", trackingBaseUrl: "" },
+  { code: "ARAMEX", nameAr: "أرامكس (Aramex)", nameEn: "Aramex", cost: 32, currency: "SAR", estimatedDays: "1-2 يوم عمل", trackingBaseUrl: "" },
+  { code: "SPL", nameAr: "سبل - البريد السعودي", nameEn: "SPL", cost: 18, currency: "SAR", estimatedDays: "3-5 أيام عمل", trackingBaseUrl: "" },
+];
+
+export function NfcOrderModal({ isOpen, onClose, cardId, onOrderSuccess }: NfcOrderModalProps) {
+  const [recipientName, setRecipientName] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [city, setCity] = useState("الرياض");
+  const [district, setDistrict] = useState("");
+  const [streetAddress, setStreetAddress] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const [carrier, setCarrier] = useState<NfcCarrier>("SMSA");
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [successOrder, setSuccessOrder] = useState<NfcOrderDTO | null>(null);
+
+  if (!isOpen) return null;
+
+  const selectedCarrier = CARRIERS.find((c) => c.code === carrier) || CARRIERS[0];
+  const cardPrice = 99;
+  const total = cardPrice + selectedCarrier.cost;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/nfc-card/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          cardId,
+          recipientName,
+          phoneNumber,
+          city,
+          district,
+          streetAddress,
+          postalCode,
+          carrier,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setError(data.error || "تعذر إتمام طلب البطاقة");
+        return;
+      }
+      setSuccessOrder(data.order);
+      onOrderSuccess?.(data.order);
+    } catch {
+      setError("حدث خطأ في الاتصال بالخادم");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-surface-container rounded-2xl max-w-lg w-full p-6 border border-outline-variant/30 shadow-2xl relative text-on-surface">
+        <button
+          onClick={onClose}
+          type="button"
+          className="absolute top-4 left-4 p-1 rounded-lg text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
+        {successOrder ? (
+          <div className="text-center py-6 space-y-4">
+            <div className="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 mx-auto flex items-center justify-center">
+              <CheckCircle2 className="w-8 h-8" />
+            </div>
+            <h3 className="text-lg font-bold">تم تأكيد طلب بطاقتك بنجاح!</h3>
+            <p className="text-xs text-on-surface-variant max-w-sm mx-auto">
+              جاري تجهيز وطباعة بطاقتك الفيزيائية الذكية، وسيتم تسليمها إلى شركة {selectedCarrier.nameAr} للتوصيل إلى {successOrder.city}.
+            </p>
+            <div className="p-3 bg-surface-container-high rounded-xl text-xs font-mono text-primary">
+              رقم الطلب: {successOrder.id}
+            </div>
+            <button
+              onClick={onClose}
+              type="button"
+              className="w-full py-2.5 rounded-xl bg-primary text-on-primary font-bold text-xs cursor-pointer"
+            >
+              إغلاق ومتابعة التتبع
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <h3 className="text-base font-bold flex items-center gap-2">
+                <CreditCard className="w-4 h-4 text-primary" />
+                <span>طلب بطاقة NFC الفيزيائية الفاخرة</span>
+              </h3>
+              <p className="text-xs text-on-surface-variant mt-0.5">
+                تصلك البطاقة مطبوعة بجودة فائقة ومبرمجة برابط ملفك الشخصي
+              </p>
+            </div>
+
+            {error && <div className="p-2.5 rounded-xl bg-error/10 text-error text-xs font-semibold">{error}</div>}
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-on-surface-variant">اسم المستلم</label>
+                <input
+                  required
+                  value={recipientName}
+                  onChange={(e) => setRecipientName(e.target.value)}
+                  placeholder="محمد العتيبي"
+                  className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs text-on-surface"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-on-surface-variant">رقم الجوال للتوصيل</label>
+                <input
+                  required
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="05XXXXXXXX"
+                  className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs text-on-surface"
+                  dir="ltr"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-on-surface-variant">المدينة</label>
+                <input
+                  required
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  placeholder="الرياض"
+                  className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs text-on-surface"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-on-surface-variant">الحي</label>
+                <input
+                  value={district}
+                  onChange={(e) => setDistrict(e.target.value)}
+                  placeholder="حي النرجس"
+                  className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs text-on-surface"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-[11px] font-semibold text-on-surface-variant">العنوان الوطني / اسم الشارع ورقم المبنى</label>
+              <input
+                required
+                value={streetAddress}
+                onChange={(e) => setStreetAddress(e.target.value)}
+                placeholder="شارع عثمان بن عفان - مبنى 42"
+                className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs text-on-surface"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-semibold text-on-surface-variant flex items-center gap-1">
+                <Truck className="w-3.5 h-3.5 text-primary" />
+                <span>شركة الشحن والتوصيل</span>
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {CARRIERS.map((c) => (
+                  <button
+                    key={c.code}
+                    type="button"
+                    onClick={() => setCarrier(c.code)}
+                    className={`p-2.5 rounded-xl border text-right transition cursor-pointer ${
+                      carrier === c.code
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-outline-variant/30 bg-surface-container-high text-on-surface-variant"
+                    }`}
+                  >
+                    <div className="font-bold text-xs">{c.nameEn}</div>
+                    <div className="text-[10px] mt-0.5 opacity-80">{c.estimatedDays}</div>
+                    <div className="text-xs font-mono font-bold mt-1">{c.cost} ر.س</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-surface-container-high border border-outline-variant/20 space-y-1.5 text-xs">
+              <div className="flex justify-between text-on-surface-variant">
+                <span>سعر طباعة البطاقة الذكية:</span>
+                <span className="font-mono">{cardPrice} ر.س</span>
+              </div>
+              <div className="flex justify-between text-on-surface-variant">
+                <span>رسوم الشحن والتوصيل ({selectedCarrier.nameEn}):</span>
+                <span className="font-mono">{selectedCarrier.cost} ر.س</span>
+              </div>
+              <div className="pt-1.5 border-t border-outline-variant/20 flex justify-between font-bold text-on-surface">
+                <span>الإجمالي شامل الضريبة 15%:</span>
+                <span className="font-mono text-primary text-sm">{total} ر.س</span>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full py-2.5 rounded-xl bg-primary text-on-primary font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>تأكيد الطلب والدفع</span>}
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}

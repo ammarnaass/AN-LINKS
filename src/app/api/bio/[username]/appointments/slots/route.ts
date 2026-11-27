@@ -7,6 +7,7 @@ import {
   isValidCalendarDateStr,
   normalizeTimezone,
 } from "@/features/appointments";
+import { fetchGoogleCalendarBusySlots } from "@/features/appointments/server/google-calendar.service";
 
 export async function GET(
   req: NextRequest,
@@ -55,7 +56,7 @@ export async function GET(
       creatorTimezone
     );
 
-    const [allRules, exceptions, existingBookings, gateways] = await Promise.all([
+    const [allRules, exceptions, existingBookings, gcalBusySlots, gateways] = await Promise.all([
       prisma.availabilityRule.findMany({
         where: { creatorId: user.id },
         select: { dayOfWeek: true, startTime: true, endTime: true, slotMinutes: true, isActive: true },
@@ -79,6 +80,7 @@ export async function GET(
           bufferMinutes: true,
         },
       }),
+      fetchGoogleCalendarBusySlots(user.id, dateStr).catch(() => []),
       service.price > 0
         ? prisma.paymentGateway.findMany({
             where: {
@@ -98,6 +100,18 @@ export async function GET(
         : Promise.resolve([]),
     ]);
 
+    const mergedBookings = [
+      ...existingBookings,
+      ...gcalBusySlots.map((b, idx) => ({
+        id: `gcal-${idx}`,
+        startTime: new Date(b.start),
+        endTime: new Date(b.end),
+        status: "CONFIRMED" as const,
+        lockedUntil: null,
+        bufferMinutes: 0,
+      })),
+    ];
+
     const activeRule = allRules.find((r) => r.dayOfWeek === dayOfWeek && r.isActive);
     const matchedException = exceptions.find((ex) => ex.date === dateStr);
     const availableDaysMask = allRules.filter((r) => r.isActive).map((r) => r.dayOfWeek);
@@ -109,7 +123,7 @@ export async function GET(
           dateStr,
           creatorTimezone,
           rule: activeRule,
-          existingBookings,
+          existingBookings: mergedBookings,
           durationMinutes: service.durationMinutes,
           bufferMinutes: service.bufferMinutes,
         })

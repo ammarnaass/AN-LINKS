@@ -6,6 +6,7 @@ import {
   isWithinCreatorSchedule,
 } from "./appointments.scheduler";
 import { enqueueBookingWebhookTx } from "./booking-notifications.service";
+import { triggerCalendarSyncAsync } from "./calendar-trigger.service";
 import { isValidSafeHttpsUrl } from "../validators/appointments.validator";
 import {
   getUtcBoundsForCreatorDate,
@@ -39,12 +40,8 @@ export function generateMeetingUrl(
   customUrl?: string | null,
   meetingType = "ONLINE"
 ): string | null {
-  if (meetingType === "PHONE" || meetingType === "IN_PERSON") {
-    return null;
-  }
-  if (isValidSafeHttpsUrl(customUrl)) {
-    return customUrl!.trim();
-  }
+  if (meetingType === "PHONE" || meetingType === "IN_PERSON") return null;
+  if (isValidSafeHttpsUrl(customUrl)) return customUrl!.trim();
   const token = crypto.randomBytes(8).toString("hex");
   return `https://meet.jit.si/ANLinks-${token}`;
 }
@@ -59,7 +56,7 @@ export async function acquireCreatorBookingLock(tx: any, creatorId: string) {
 }
 
 export async function reserveSlotAtomic(input: ReserveSlotInput) {
-  return await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const now = new Date();
     await acquireCreatorBookingLock(tx, input.creatorId);
 
@@ -241,4 +238,10 @@ export async function reserveSlotAtomic(input: ReserveSlotInput) {
 
     return { booking, manageToken: rawToken, creatorTimezone };
   });
+
+  if (result.booking?.status === "CONFIRMED") {
+    triggerCalendarSyncAsync(input, result.booking).catch(() => {});
+  }
+
+  return result;
 }

@@ -12,9 +12,10 @@ import { AppointmentsStatsCards } from "./AppointmentsStatsCards";
 import { BookingsListTab, BookingRecord } from "./BookingsListTab";
 import { ServicesCatalogTab } from "./ServicesCatalogTab";
 import { AvailabilityRulesTab } from "./AvailabilityRulesTab";
+import { GoogleCalendarConnectCard } from "./GoogleCalendarConnectCard";
 
 export function AppointmentsStudio() {
-  const [activeTab, setActiveTab] = useState<"bookings" | "services" | "availability">("bookings");
+  const [activeTab, setActiveTab] = useState<"bookings" | "services" | "availability" | "calendar">("bookings");
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<BookingOverviewStats>({
     totalBookings: 0,
@@ -118,6 +119,7 @@ export function AppointmentsStudio() {
           { id: "bookings", label: "سجل المواعيد المحجوزة", icon: Calendar },
           { id: "services", label: "باقات الخدمات والاستشارات", icon: Layers },
           { id: "availability", label: "أوقات العمل والإجازات", icon: Clock },
+          { id: "calendar", label: "مزامنة Google Calendar", icon: RefreshCw },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -162,6 +164,7 @@ export function AppointmentsStudio() {
             onRefresh={fetchOverview}
           />
         )}
+        {activeTab === "calendar" && <GoogleCalendarConnectCard />}
       </div>
     </div>
   );
