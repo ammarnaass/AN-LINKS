@@ -155,6 +155,7 @@ export async function middleware(request: NextRequest) {
       pathname.startsWith("/_next") ||
       pathname.startsWith("/api") ||
       pathname.startsWith("/go/") ||
+      pathname.startsWith("/ref/") ||
       pathname === "/favicon.ico"
     ) {
       response = NextResponse.next();

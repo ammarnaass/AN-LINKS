@@ -1,0 +1,90 @@
+import {
+  CountdownTimeRemaining,
+  GeoCurrencyRate,
+  ConvertedPriceResult,
+} from "../types/scarcity.types";
+
+export const GCC_EXCHANGE_RATES: Record<string, GeoCurrencyRate> = {
+  SAR: { code: "SAR", nameAr: "ريال سعودي", symbol: "ر.س", sarRate: 1.0 },
+  AED: { code: "AED", nameAr: "درهم إماراتي", symbol: "د.إ", sarRate: 0.98 },
+  KWD: { code: "KWD", nameAr: "دينار كويتي", symbol: "د.ك", sarRate: 0.082 },
+  QAR: { code: "QAR", nameAr: "ريال قطري", symbol: "ر.ق", sarRate: 0.97 },
+  BHD: { code: "BHD", nameAr: "دينار بحريني", symbol: "د.ب", sarRate: 0.10 },
+  OMR: { code: "OMR", nameAr: "ريال عماني", symbol: "ر.ع", sarRate: 0.103 },
+  USD: { code: "USD", nameAr: "دولار أمريكي", symbol: "$", sarRate: 0.267 },
+  EUR: { code: "EUR", nameAr: "يورو", symbol: "€", sarRate: 0.25 },
+};
+
+export function detectCurrencyFromCountry(countryCode?: string | null): string {
+  if (!countryCode) return "SAR";
+  const code = countryCode.toUpperCase().trim();
+  const countryMap: Record<string, string> = {
+    SA: "SAR",
+    AE: "AED",
+    KW: "KWD",
+    QA: "QAR",
+    BH: "BHD",
+    OM: "OMR",
+    US: "USD",
+    GB: "USD",
+    CA: "USD",
+  };
+  return countryMap[code] || "SAR";
+}
+
+export function calculateRemainingTime(
+  endsAt: string | Date,
+  now = new Date()
+): CountdownTimeRemaining {
+  const targetTime = new Date(endsAt).getTime();
+  const currentTime = now.getTime();
+  const diffMs = targetTime - currentTime;
+
+  if (diffMs <= 0 || isNaN(diffMs)) {
+    return {
+      totalSeconds: 0,
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+      isExpired: true,
+    };
+  }
+
+  const totalSeconds = Math.floor(diffMs / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  return {
+    totalSeconds,
+    hours,
+    minutes,
+    seconds,
+    isExpired: false,
+  };
+}
+
+export function convertAndFormatPrice(
+  amount: number,
+  fromCurrency = "SAR",
+  toCurrency = "SAR"
+): ConvertedPriceResult {
+  const from = GCC_EXCHANGE_RATES[fromCurrency.toUpperCase()] || GCC_EXCHANGE_RATES.SAR;
+  const to = GCC_EXCHANGE_RATES[toCurrency.toUpperCase()] || GCC_EXCHANGE_RATES.SAR;
+
+  // Amount normalized to SAR then converted to target
+  const amountInSar = amount / from.sarRate;
+  const convertedAmount = Math.round(amountInSar * to.sarRate * 100) / 100;
+
+  const isEstimated = to.code !== from.code;
+  const formattedText = `${convertedAmount.toLocaleString("ar-SA")} ${to.symbol}`;
+
+  return {
+    originalPrice: amount,
+    originalCurrency: from.code,
+    convertedPrice: convertedAmount,
+    targetCurrency: to.code,
+    formattedText,
+    isEstimated,
+  };
+}

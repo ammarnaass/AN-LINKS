@@ -1,0 +1,60 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { prisma } from "@/shared/db";
+import { getOrCreateAffiliateProgram } from "@/features/affiliate/server/creator-affiliate.service";
+
+export async function GET() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+  }
+
+  const program = await getOrCreateAffiliateProgram(session.user.id);
+  return NextResponse.json({ success: true, program });
+}
+
+export async function POST(req: NextRequest) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json().catch(() => ({}));
+    const program = await getOrCreateAffiliateProgram(session.user.id);
+
+    const updated = await prisma.creatorAffiliateProgram.update({
+      where: { id: program.id },
+      data: {
+        isEnabled: body.isEnabled !== undefined ? Boolean(body.isEnabled) : program.isEnabled,
+        defaultCommissionRate:
+          body.defaultCommissionRate !== undefined
+            ? Math.max(1, Math.min(90, Number(body.defaultCommissionRate)))
+            : program.defaultCommissionRate,
+        cookieDurationDays:
+          body.cookieDurationDays !== undefined
+            ? Math.max(1, Math.min(180, Number(body.cookieDurationDays)))
+            : program.cookieDurationDays,
+        allowSelfReferrals:
+          body.allowSelfReferrals !== undefined
+            ? Boolean(body.allowSelfReferrals)
+            : program.allowSelfReferrals,
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      program: {
+        ...updated,
+        createdAt: updated.createdAt.toISOString(),
+        updatedAt: updated.updatedAt.toISOString(),
+      },
+    });
+  } catch (err: any) {
+    return NextResponse.json(
+      { success: false, error: err?.message || "فشل تحديث إعدادات البرنامج" },
+      { status: 400 }
+    );
+  }
+}

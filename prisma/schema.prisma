@@ -45,6 +45,8 @@ model User {
   nfcCardOrders       NfcCardOrder[]
   calendarIntegration CreatorCalendarIntegration?
   socialAutoDmRules   SocialAutoDmRule[]
+  affiliateProgram    CreatorAffiliateProgram?
+  affiliateLinks      AffiliateLink[]          @relation("UserAffiliateLinks")
 }
 
 model Profile {
@@ -528,6 +530,10 @@ model DigitalProduct {
   bumpPrice          Float?
   bumpHeadline       String?
   bumpDescription    String?
+  isScarcityActive   Boolean        @default(false)
+  flashSalePrice     Float?
+  flashSaleEndsAt    DateTime?
+  stockLimit         Int?
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
   orders             DigitalOrder[]
@@ -905,6 +911,65 @@ model SocialAutoDmLog {
 
   @@index([ruleId, createdAt])
 }
+
+model CreatorAffiliateProgram {
+  id                    String          @id @default(cuid())
+  userId                String          @unique
+  user                  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  isEnabled             Boolean         @default(true)
+  defaultCommissionRate Float           @default(20.0) // 20%
+  cookieDurationDays    Int             @default(30)   // 30 days
+  allowSelfReferrals    Boolean         @default(false)
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  links                 AffiliateLink[]
+
+  @@index([userId, isEnabled])
+}
+
+model AffiliateLink {
+  id               String                  @id @default(cuid())
+  programId        String
+  program          CreatorAffiliateProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+  affiliateUserId  String
+  affiliateUser    User                    @relation("UserAffiliateLinks", fields: [affiliateUserId], references: [id], onDelete: Cascade)
+  affiliateCode    String                  @unique // e.g. "AHMAD20"
+  targetType       String                  @default("BIO") // BIO | PRODUCT | SERVICE
+  targetId         String?
+  customRate       Float?
+  clicksCount      Int                     @default(0)
+  conversionsCount Int                     @default(0)
+  totalEarnedSar   Float                   @default(0.0)
+  isActive         Boolean                 @default(true)
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+  conversions      AffiliateConversion[]
+
+  @@index([affiliateCode])
+  @@index([affiliateUserId])
+  @@index([programId, isActive])
+}
+
+model AffiliateConversion {
+  id               String        @id @default(cuid())
+  linkId           String
+  link             AffiliateLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  orderId          String?
+  bookingId        String?
+  grossAmount      Float
+  commissionRate   Float
+  commissionAmount Float
+  currency         String        @default("SAR")
+  status           String        @default("APPROVED") // APPROVED | CLEARED | PAID_OUT | REJECTED
+  sariePayoutRef   String?
+  createdAt        DateTime      @default(now())
+
+  @@unique([linkId, orderId])
+  @@unique([linkId, bookingId])
+  @@index([linkId, createdAt])
+  @@index([status])
+}
+
 
 
 
