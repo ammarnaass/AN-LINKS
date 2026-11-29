@@ -25,6 +25,11 @@ export function LinkScheduleAndLockPanel({
   link,
   onUpdate,
 }: LinkScheduleAndLockPanelProps) {
+  const [pinDraft, setPinDraft] = React.useState(link.pinCode || "");
+
+  React.useEffect(() => {
+    setPinDraft(link.pinCode || "");
+  }, [link.pinCode]);
   return (
     <div className="mt-3 pt-3 border-t border-outline-variant/25 space-y-3 text-xs">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -77,13 +82,14 @@ export function LinkScheduleAndLockPanel({
             type="text"
             maxLength={8}
             placeholder="مثال: 1234 (اتركه فارغاً للإلغاء)"
-            value={link.pinCode || ""}
-            onChange={(e) =>
-              onUpdate({
-                ...link,
-                pinCode: e.target.value.trim() || null,
-              })
-            }
+            value={pinDraft}
+            onChange={(e) => setPinDraft(e.target.value)}
+            onBlur={() => {
+              const trimmed = pinDraft.trim() || null;
+              if (trimmed !== (link.pinCode || null)) {
+                onUpdate({ ...link, pinCode: trimmed });
+              }
+            }}
             dir="ltr"
             className="w-full px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-on-surface font-mono"
           />

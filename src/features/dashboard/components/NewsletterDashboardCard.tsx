@@ -12,8 +12,12 @@ export function NewsletterDashboardCard() {
     fetch("/api/settings/subscribers")
       .then((r) => r.json())
       .then((json) => {
-        if (json.success && Array.isArray(json.subscribers)) {
-          setSubscribersCount(json.subscribers.length);
+        if (json.success) {
+          if (typeof json.stats?.active === "number") {
+            setSubscribersCount(json.stats.active);
+          } else if (Array.isArray(json.subscribers)) {
+            setSubscribersCount(json.subscribers.length);
+          }
         }
       })
       .catch(() => {});
@@ -63,8 +67,7 @@ export function NewsletterDashboardCard() {
 
           <div className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container border border-outline-variant/20 text-on-surface-variant">
             <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="text-emerald-400 font-semibold font-mono">100%</span>
-            <span>جاهزية</span>
+            <span className="text-emerald-400 font-semibold">{newsletterEnabled ? "نشطة" : "متوقفة"}</span>
           </div>
         </div>
 

@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
 import { UpdateLinkInput } from "@/features/links/types/links.types";
+import { resolvePlatformIdFromInput } from "@/features/links/server/platform-lookup.helper";
 
 const ALLOWED_BENTO_SPANS = new Set(["1x1", "2x1", "1x2", "2x2"]);
 
@@ -28,6 +29,11 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ success: false, error: "الرابط غير موجود أو لا تملك صلاحية تعديله" }, { status: 404 });
     }
 
+    const resolvedPlatformId =
+      typeof body.platformId !== "undefined"
+        ? await resolvePlatformIdFromInput(body.platformId)
+        : undefined;
+
     const updated = await prisma.link.update({
       where: { id },
       data: {
@@ -38,13 +44,13 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         ...(typeof body.isActive === "boolean" ? { isActive: body.isActive } : {}),
         ...(typeof body.isPinned === "boolean" ? { isPinned: body.isPinned } : {}),
         ...(typeof body.isArchived === "boolean" ? { isArchived: body.isArchived } : {}),
-        ...(typeof body.platformId !== "undefined" ? { platformId: body.platformId } : {}),
+        ...(typeof body.platformId !== "undefined" ? { platformId: resolvedPlatformId } : {}),
         ...(typeof body.position === "number" ? { position: body.position } : {}),
         ...(typeof body.thumbnailUrl !== "undefined" ? { thumbnailUrl: body.thumbnailUrl } : {}),
         ...(typeof body.customBgColor !== "undefined" ? { customBgColor: body.customBgColor } : {}),
         ...(typeof body.customTextColor !== "undefined" ? { customTextColor: body.customTextColor } : {}),
         ...(typeof body.customBorderColor !== "undefined" ? { customBorderColor: body.customBorderColor } : {}),
-        customShadow: body.customShadow || null,
+        ...(typeof body.customShadow !== "undefined" ? { customShadow: body.customShadow || null } : {}),
         ...(typeof body.bentoSpan === "string" && ALLOWED_BENTO_SPANS.has(body.bentoSpan)
           ? { bentoSpan: body.bentoSpan }
           : {}),

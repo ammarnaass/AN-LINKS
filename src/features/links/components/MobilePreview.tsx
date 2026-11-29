@@ -128,6 +128,7 @@ export function MobilePreview({ profile, username, links, socials, servicesCount
 
       {/* Ultra-Realistic Phone Mockup */}
       <PhoneMockup
+        key={mode === "simulator" ? `sim-${refreshKey}` : undefined}
         showFloatingCards={false}
         finish={finish}
         mode={mode}
@@ -140,6 +141,7 @@ export function MobilePreview({ profile, username, links, socials, servicesCount
         themeKey={profile.themeKey}
         accentColor={profile.accentColor}
         buttonStyle={(profile.buttonStyle as any) || "filled"}
+        buttonShadow={profile.buttonShadow}
         borderRadius={(profile.borderRadius as any) || "rounded-xl"}
         font={profile.font || "Cairo"}
         cardStyle={profile.cardStyle}
@@ -147,6 +149,14 @@ export function MobilePreview({ profile, username, links, socials, servicesCount
         backgroundType={profile.backgroundType}
         customBackground={profile.customBackground}
         socialPosition={profile.socialPosition}
+        avatarFrameShape={profile.avatarFrameShape}
+        avatarBorderWidth={profile.avatarBorderWidth}
+        avatarBorderColor={profile.avatarBorderColor}
+        badgeEnabled={profile.badgeEnabled}
+        badgeShape={profile.badgeShape}
+        badgeSize={profile.badgeSize}
+        badgeColor={profile.badgeColor}
+        badgeIcon={profile.badgeIcon}
         servicesCount={servicesCount}
         layoutMode={profile.layoutMode}
         links={links.map((l) => ({
@@ -166,7 +176,7 @@ export function MobilePreview({ profile, username, links, socials, servicesCount
         socials={socials.map((s, idx) => ({
           network: s.network,
           url: s.url,
-          position: idx,
+          position: s.position ?? idx,
         }))}
       />
 

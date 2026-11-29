@@ -67,12 +67,18 @@ export function LinkAppearanceCustomizer({ link, onUpdate }: LinkAppearanceCusto
       customTextColor: null,
       customBorderColor: null,
       customShadow: null,
+      bentoSpan: "1x1",
     });
     setUrlInput("");
   };
 
   const hasAnyCustomization = Boolean(
-    link.thumbnailUrl || link.customBgColor || link.customTextColor || link.customBorderColor || link.customShadow
+    link.thumbnailUrl ||
+      link.customBgColor ||
+      link.customTextColor ||
+      link.customBorderColor ||
+      link.customShadow ||
+      (link.bentoSpan && link.bentoSpan !== "1x1")
   );
 
   return (

@@ -10,10 +10,12 @@ interface AiLinkSuggestButtonProps {
 
 export function AiLinkSuggestButton({ url, onSuggest }: AiLinkSuggestButtonProps) {
   const [loading, setLoading] = useState(false);
+  const [errorText, setErrorText] = useState<string | null>(null);
 
   const handleSuggest = async () => {
     if (!url || !url.trim()) return;
     setLoading(true);
+    setErrorText(null);
     try {
       const res = await fetch("/api/ai/copilot", {
         method: "POST",
@@ -22,11 +24,13 @@ export function AiLinkSuggestButton({ url, onSuggest }: AiLinkSuggestButtonProps
       });
       const data = await res.json().catch(() => ({}));
       const suggestedTitle = data.data?.title || data.title;
-      if (data.success && suggestedTitle) {
+      if (res.ok && data.success && suggestedTitle) {
         onSuggest(suggestedTitle);
+      } else {
+        setErrorText(data.error || "الاقتراح الذكي متاح للباقات المدفوعة");
       }
     } catch {
-      // Fallback gracefully on network error
+      setErrorText("تعذر الاتصال بخدمة الذكاء الاصطناعي");
     } finally {
       setLoading(false);
     }
@@ -37,19 +41,18 @@ export function AiLinkSuggestButton({ url, onSuggest }: AiLinkSuggestButtonProps
   }
 
   return (
-    <button
-      type="button"
-      onClick={handleSuggest}
-      disabled={loading}
-      className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:opacity-80 transition disabled:opacity-50 cursor-pointer"
-      title="اقتراح عنوان ذكي للرابط بالذكاء الاصطناعي"
-    >
-      {loading ? (
-        <Loader2 className="w-3 h-3 animate-spin" />
-      ) : (
-        <Sparkles className="w-3 h-3 text-primary" />
-      )}
-      <span>اقتراح ذكي بالـ AI ✨</span>
-    </button>
+    <span className="inline-flex items-center gap-2">
+      <button
+        type="button"
+        onClick={handleSuggest}
+        disabled={loading}
+        className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:opacity-80 transition disabled:opacity-50 cursor-pointer"
+        title="اقتراح عنوان ذكي للرابط بالذكاء الاصطناعي"
+      >
+        {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+        <span>{loading ? "جاري الاقتراح..." : "اقتراح بالذكاء"}</span>
+      </button>
+      {errorText && <span className="text-[10px] text-amber-400 font-medium">{errorText}</span>}
+    </span>
   );
 }

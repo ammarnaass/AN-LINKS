@@ -1,9 +1,8 @@
 "use client";
 
-import React from "react";
-import { Split, TrendingUp, BarChart2 } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { Split, TrendingUp } from "lucide-react";
 import { LinkData } from "../types/links.types";
-import { calculateAbTestPerformance } from "../server/link-ab.service";
 
 interface LinkAbTestingPanelProps {
   link: LinkData;
@@ -12,9 +11,26 @@ interface LinkAbTestingPanelProps {
 
 export function LinkAbTestingPanel({ link, onUpdate }: LinkAbTestingPanelProps) {
   const isEnabled = Boolean(link.abTestEnabled);
-  const clicksA = link.abClicksA ?? 0;
-  const clicksB = link.abClicksB ?? 0;
-  const stats = calculateAbTestPerformance(clicksA, clicksB);
+  const clicksA = Math.max(0, link.abClicksA ?? 0);
+  const clicksB = Math.max(0, link.abClicksB ?? 0);
+  const totalClicks = clicksA + clicksB;
+  const pctA = totalClicks > 0 ? Math.round((clicksA / totalClicks) * 100) : 0;
+  const pctB = totalClicks > 0 ? Math.round((clicksB / totalClicks) * 100) : 0;
+  const winningVariant = clicksA === clicksB ? null : clicksA > clicksB ? "A" : "B";
+  const liftPct =
+    clicksA > clicksB && clicksB > 0
+      ? Math.round(((clicksA - clicksB) / clicksB) * 100)
+      : clicksB > clicksA && clicksA > 0
+        ? Math.round(((clicksB - clicksA) / clicksA) * 100)
+        : 0;
+
+  const [variantTitleDraft, setVariantTitleDraft] = useState(link.abVariantTitle || "");
+  const [variantUrlDraft, setVariantUrlDraft] = useState(link.abVariantUrl || "");
+
+  useEffect(() => {
+    setVariantTitleDraft(link.abVariantTitle || "");
+    setVariantUrlDraft(link.abVariantUrl || "");
+  }, [link.abVariantTitle, link.abVariantUrl]);
 
   return (
     <div className="mt-3 pt-3 border-t border-outline-variant/25 space-y-3 text-xs">
@@ -35,11 +51,11 @@ export function LinkAbTestingPanel({ link, onUpdate }: LinkAbTestingPanelProps) 
           <span>تفعيل اختبار التقسيم (A/B Testing 50/50)</span>
         </label>
 
-        {isEnabled && stats.totalClicks > 0 && (
+        {isEnabled && totalClicks > 0 && (
           <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center gap-1">
             <TrendingUp className="w-3 h-3" />
-            {stats.winningVariant
-              ? `النسخة الفائزة: (${stats.winningVariant}) بزيادة ${stats.conversionLiftPercent}%`
+            {winningVariant
+              ? `النسخة الفائزة: (${winningVariant}) بزيادة ${liftPct}%`
               : "النتائج متساوية حالياً"}
           </span>
         )}
@@ -55,13 +71,14 @@ export function LinkAbTestingPanel({ link, onUpdate }: LinkAbTestingPanelProps) 
               <input
                 type="text"
                 placeholder="مثال: خصم 30% لفترة محدودة"
-                value={link.abVariantTitle || ""}
-                onChange={(e) =>
-                  onUpdate({
-                    ...link,
-                    abVariantTitle: e.target.value,
-                  })
-                }
+                value={variantTitleDraft}
+                onChange={(e) => setVariantTitleDraft(e.target.value)}
+                onBlur={() => {
+                  const trimmed = variantTitleDraft.trim() || null;
+                  if (trimmed !== (link.abVariantTitle || null)) {
+                    onUpdate({ ...link, abVariantTitle: trimmed });
+                  }
+                }}
                 className="w-full px-2.5 py-1.5 rounded-lg bg-surface-container border border-outline-variant/40 text-on-surface text-xs"
               />
             </div>
@@ -73,13 +90,14 @@ export function LinkAbTestingPanel({ link, onUpdate }: LinkAbTestingPanelProps) 
               <input
                 type="url"
                 placeholder="https://example.com/promo-b"
-                value={link.abVariantUrl || ""}
-                onChange={(e) =>
-                  onUpdate({
-                    ...link,
-                    abVariantUrl: e.target.value,
-                  })
-                }
+                value={variantUrlDraft}
+                onChange={(e) => setVariantUrlDraft(e.target.value)}
+                onBlur={() => {
+                  const trimmed = variantUrlDraft.trim() || null;
+                  if (trimmed !== (link.abVariantUrl || null)) {
+                    onUpdate({ ...link, abVariantUrl: trimmed });
+                  }
+                }}
                 dir="ltr"
                 className="w-full px-2.5 py-1.5 rounded-lg bg-surface-container border border-outline-variant/40 text-on-surface text-xs"
               />
@@ -92,7 +110,7 @@ export function LinkAbTestingPanel({ link, onUpdate }: LinkAbTestingPanelProps) 
                 <span className="text-[10px] font-medium text-on-surface-variant block">النسخة الأساسية (A)</span>
                 <span className="text-sm font-bold font-mono text-on-surface">{clicksA} نقرة</span>
               </div>
-              <span className="text-xs font-mono font-bold text-on-surface-variant">{stats.splitA.percentage}%</span>
+              <span className="text-xs font-mono font-bold text-on-surface-variant">{pctA}%</span>
             </div>
 
             <div className="p-2 rounded-lg bg-surface-container-low border border-outline-variant/20 flex items-center justify-between">
@@ -100,7 +118,7 @@ export function LinkAbTestingPanel({ link, onUpdate }: LinkAbTestingPanelProps) 
                 <span className="text-[10px] font-medium text-on-surface-variant block">النسخة البديلة (B)</span>
                 <span className="text-sm font-bold font-mono text-primary">{clicksB} نقرة</span>
               </div>
-              <span className="text-xs font-mono font-bold text-primary">{stats.splitB.percentage}%</span>
+              <span className="text-xs font-mono font-bold text-primary">{pctB}%</span>
             </div>
           </div>
         </div>

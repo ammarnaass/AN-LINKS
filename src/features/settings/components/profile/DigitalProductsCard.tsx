@@ -61,7 +61,7 @@ export function DigitalProductsCard() {
           setProducts(data.products);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const handleCreate = async (e: React.FormEvent) => {

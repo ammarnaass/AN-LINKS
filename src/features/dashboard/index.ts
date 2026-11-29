@@ -7,4 +7,5 @@ export * from "./components/DashboardPlanPopover";
 export * from "./components/AiWebhooksQuickCard";
 export * from "./components/NewsletterDashboardCard";
 export * from "./components/AppointmentsDashboardCard";
+export * from "./components/DashboardSummaryStrip";
 export * from "./hooks/useDashboardPlan";

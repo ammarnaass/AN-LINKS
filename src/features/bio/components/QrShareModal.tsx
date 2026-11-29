@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import QRCode from "qrcode";
 import { X, Check, Copy, Share2 } from "lucide-react";
 import { TwitterXIcon, WhatsappIcon, TelegramIcon } from "@/shared/ui";
 
@@ -18,14 +19,29 @@ export function QrShareModal({
   displayName,
 }: QrShareModalProps) {
   const [copied, setCopied] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState<string>("");
+
+  const pageUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/${username}`
+      : `/${username}`;
+
+  useEffect(() => {
+    if (!isOpen || !username) return;
+    let active = true;
+    const fullUrl =
+      typeof window !== "undefined" ? `${window.location.origin}/${username}` : `/${username}`;
+    QRCode.toDataURL(fullUrl, { width: 240, margin: 1 })
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isOpen, username]);
 
   if (!isOpen) return null;
-
-  const pageUrl = typeof window !== "undefined"
-    ? `${window.location.origin}/${username}`
-    : `https://anlinks.to/${username}`;
-
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=10&data=${encodeURIComponent(pageUrl)}`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(pageUrl);
@@ -63,11 +79,16 @@ export function QrShareModal({
         </div>
 
         <div className="flex flex-col items-center justify-center p-5 bg-white rounded-xl shadow-inner mx-auto max-w-[220px]">
-          <img
-            src={qrImageUrl}
-            alt={`رمز QR لصفحة @${username}`}
-            className="w-40 h-40 object-contain"
-          />
+          {qrDataUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={qrDataUrl}
+              alt={`رمز QR لصفحة @${username}`}
+              className="w-40 h-40 object-contain"
+            />
+          ) : (
+            <div className="w-40 h-40 rounded-lg bg-gray-100 animate-pulse" />
+          )}
           <span className="text-[11px] font-mono font-semibold text-gray-500 mt-2 dir-ltr" dir="ltr">
             @{username}
           </span>

@@ -46,7 +46,7 @@ describe("AI & Webhooks Dashboard UI Components Suite", () => {
 
       expect(html).toContain("أدوات الذكاء الاصطناعي والأتمتة");
       expect(html).toContain("2026 Ready");
-      expect(html).toContain("الإعدادات والعدادات");
+      expect(html).toContain("الإعدادات والأتمتة");
       expect(html).toContain("href=\"/dashboard/settings?tab=ai-webhooks\"");
     });
   });

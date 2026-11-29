@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Link2, Palette, BarChart3, Settings, Shield, Globe, ExternalLink, Nfc, Mail, Calendar, ShoppingBag, Users, UserCheck, LucideIcon } from "lucide-react";
+import { Link2, Palette, BarChart3, Settings, Shield, Globe, ExternalLink, Nfc, Mail, Calendar, ShoppingBag, Users, UserCheck, Briefcase, PackageCheck, LucideIcon } from "lucide-react";
 
 export interface DashboardNavItem {
   href: string;
@@ -93,19 +93,43 @@ export function DashboardSidebarNav({
           </div>
         )}
         {username && (
-          <Link
-            href={`/${username}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={onCloseMobile}
-            title="معاينة صفحتي العامة"
-            aria-label="معاينة صفحتي العامة"
-            className={getLinkClass(false)}
-          >
-            <ExternalLink className="w-4 h-4 shrink-0 text-primary" />
-            {!isCollapsedView && <span>معاينة صفحتي</span>}
-          </Link>
+          <>
+            <Link
+              href={`/${username}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onCloseMobile}
+              title="معاينة صفحتي العامة"
+              aria-label="معاينة صفحتي العامة"
+              className={getLinkClass(false)}
+            >
+              <ExternalLink className="w-4 h-4 shrink-0 text-primary" />
+              {!isCollapsedView && <span>معاينة صفحتي</span>}
+            </Link>
+            <Link
+              href={`/${username}/media-kit`}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onCloseMobile}
+              title="ملف الإعلام الحي للرعاة"
+              aria-label="ملف الإعلام للرعاة"
+              className={getLinkClass(false)}
+            >
+              <Briefcase className="w-4 h-4 shrink-0 text-emerald-400" />
+              {!isCollapsedView && <span>ملف الإعلام (Media Kit)</span>}
+            </Link>
+          </>
         )}
+        <Link
+          href="/library"
+          onClick={onCloseMobile}
+          title="مكتبة استعادة مشتريات العملاء"
+          aria-label="مكتبة المشتريات"
+          className={getLinkClass(false)}
+        >
+          <PackageCheck className="w-4 h-4 shrink-0 text-primary" />
+          {!isCollapsedView && <span>مكتبة المشتريات</span>}
+        </Link>
         {isAdmin && (
           <Link
             href="/admin"

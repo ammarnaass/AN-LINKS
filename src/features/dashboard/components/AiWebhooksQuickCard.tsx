@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Sparkles, Webhook, ArrowLeft, Bot, CheckCircle2 } from "lucide-react";
 
 export function AiWebhooksQuickCard() {
-  const [aiGenerations, setAiGenerations] = useState(12);
+  const [aiGenerations, setAiGenerations] = useState(0);
   const [webhookConfigured, setWebhookConfigured] = useState(false);
 
   useEffect(() => {
@@ -13,7 +13,7 @@ export function AiWebhooksQuickCard() {
       fetch("/api/settings/ai").then((r) => r.json()).catch(() => null),
       fetch("/api/settings/webhooks").then((r) => r.json()).catch(() => null),
     ]).then(([aiData, whData]) => {
-      if (aiData?.success && aiData.data?.totalGenerations) {
+      if (aiData?.success && typeof aiData.data?.totalGenerations === "number") {
         setAiGenerations(aiData.data.totalGenerations);
       }
       if (whData?.success && whData.data?.url) {
@@ -65,7 +65,7 @@ export function AiWebhooksQuickCard() {
           href="/dashboard/settings?tab=ai-webhooks"
           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-primary text-on-primary text-xs font-bold shadow hover:opacity-90 transition shrink-0"
         >
-          <span>الإعدادات والعدادات</span>
+          <span>الإعدادات والأتمتة</span>
           <ArrowLeft className="w-3.5 h-3.5" />
         </Link>
       </div>

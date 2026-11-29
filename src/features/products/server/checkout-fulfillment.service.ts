@@ -50,7 +50,7 @@ export async function runPaidOrderSideEffects(
         create: { creatorId: params.creatorId, email: params.buyerEmail, source: "lead_magnet", status: "ACTIVE" },
         update: { status: "ACTIVE" },
       })
-      .catch(() => {});
+      .catch(() => { });
 
     void enqueueWebhookEvent({
       creatorId: params.creatorId,
@@ -62,7 +62,7 @@ export async function runPaidOrderSideEffects(
         productId: params.productId,
         productTitle: params.productTitle,
       },
-    }).catch(() => {});
+    }).catch(() => { });
   }
 
   if (params.productType === "COURSE" || params.productType === "MEMBERSHIP") {
@@ -85,7 +85,7 @@ export async function runPaidOrderSideEffects(
           buyerEmail: params.buyerEmail,
           portalUrl: enrolled.portalUrl,
         },
-      }).catch(() => {});
+      }).catch(() => { });
     }
   }
 
@@ -101,14 +101,14 @@ export async function runPaidOrderSideEffects(
     productTitle: params.productTitle,
     amount: params.amount,
     orderId: params.orderId,
-  }).catch(() => {});
+  }).catch(() => { });
 
   if (params.whatsappEnabled && params.buyerPhone) {
     const finalLink = coursePortalUrl || params.deliveryUrl || "";
     const msg = finalLink
       ? `تم تأكيد طلبك لـ "${params.productTitle}" بنجاح! رابط الوصول: ${finalLink}`
       : `شكراً لشرائك "${params.productTitle}" (${params.amount} ${params.currency}). تم تأكيد طلبك بنجاح.`;
-    void sendWhatsAppMessage({ to: params.buyerPhone, text: msg }).catch(() => {});
+    void sendWhatsAppMessage({ to: params.buyerPhone, text: msg }).catch(() => { });
   }
 
   void enqueueWebhookEvent({
@@ -136,7 +136,7 @@ export async function runPaidOrderSideEffects(
       grossAmount: params.amount,
       refCode: params.affiliateCode,
       buyerEmail: params.buyerEmail,
-    }).catch(() => {});
+    }).catch(() => { });
   }
 
   return { coursePortalUrl, bundleDeliverables };

@@ -48,6 +48,7 @@ export function MobilePhoneDrawer({ isOpen, onClose, preview }: MobilePhoneDrawe
           buttonShadow={preview.buttonShadow}
           socialPosition={preview.socialPosition}
           cardStyle={preview.cardStyle}
+          layoutMode={preview.layoutMode}
           bgOverlayOpacity={preview.bgOverlayOpacity}
           avatarFrameShape={preview.avatarFrameShape}
           avatarBorderWidth={preview.avatarBorderWidth}

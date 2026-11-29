@@ -176,9 +176,13 @@ export async function GET() {
       return NextResponse.json({ success: false, error: "المستخدم غير موجود" }, { status: 404 });
     }
 
-    const profile = user.profile || (await prisma.profile.create({
-      data: buildDefaultProfileData(user.id, user.username),
-    }));
+    const profile =
+      user.profile ||
+      (await prisma.profile.upsert({
+        where: { userId: session.user.id },
+        update: {},
+        create: buildDefaultProfileData(user.id, user.username),
+      }));
 
     return NextResponse.json({
       success: true,

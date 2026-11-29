@@ -3,6 +3,7 @@
 import React from "react";
 
 interface LinkInlineEditProps {
+  linkType?: string;
   editTitle: string;
   setEditTitle: (val: string) => void;
   editUrl: string;
@@ -13,6 +14,7 @@ interface LinkInlineEditProps {
 }
 
 export function LinkInlineEdit({
+  linkType,
   editTitle,
   setEditTitle,
   editUrl,
@@ -21,25 +23,28 @@ export function LinkInlineEdit({
   onCancel,
   onSave,
 }: LinkInlineEditProps) {
+  const isHeader = linkType === "HEADER";
   return (
     <div className="rounded-xl p-4 bg-surface-container border border-primary/40 shadow-md space-y-3">
       {error && <p className="text-xs text-error">{error}</p>}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div className={`grid grid-cols-1 ${isHeader ? "" : "sm:grid-cols-2"} gap-2`}>
         <input
           type="text"
           value={editTitle}
           onChange={(e) => setEditTitle(e.target.value)}
-          placeholder="عنوان الرابط"
+          placeholder={isHeader ? "عنوان القسم" : "عنوان الرابط"}
           className="px-3 py-2 rounded-lg bg-surface-container-high border border-outline-variant/50 text-on-surface text-sm"
         />
-        <input
-          type="text"
-          value={editUrl}
-          onChange={(e) => setEditUrl(e.target.value)}
-          placeholder="https://..."
-          dir="ltr"
-          className="px-3 py-2 rounded-lg bg-surface-container-high border border-outline-variant/50 text-on-surface text-sm text-right"
-        />
+        {!isHeader && (
+          <input
+            type="text"
+            value={editUrl}
+            onChange={(e) => setEditUrl(e.target.value)}
+            placeholder="https://..."
+            dir="ltr"
+            className="px-3 py-2 rounded-lg bg-surface-container-high border border-outline-variant/50 text-on-surface text-sm text-right"
+          />
+        )}
       </div>
       <div className="flex justify-end gap-2">
         <button

@@ -29,6 +29,13 @@ export function LinkCardItem({ link, index, totalCount, onUpdate, onDelete, onMo
   const [editUrl, setEditUrl] = useState(link.url);
   const [error, setError] = useState<string | null>(null);
 
+  React.useEffect(() => {
+    if (!isEditing) {
+      setEditTitle(link.title);
+      setEditUrl(link.url);
+    }
+  }, [link.title, link.url, isEditing]);
+
   const catObj = CATEGORIES.find((c) => c.id === link.category) || CATEGORIES[4];
   const platformSlug = link.platform?.slug || link.platformId || detectPlatform(link.url)?.slug;
   const matched = platformSlug ? DEFAULT_PLATFORM_PATTERNS.find((p) => p.slug === platformSlug) : null;
@@ -37,17 +44,19 @@ export function LinkCardItem({ link, index, totalCount, onUpdate, onDelete, onMo
   const PlatformIcon = platformSlug ? getSocialIcon(platformSlug) : null;
 
   const hasCustomStyles = Boolean(
-    link.thumbnailUrl || link.customBgColor || link.customTextColor || link.customBorderColor || link.customShadow
+    link.thumbnailUrl || link.customBgColor || link.customTextColor || link.customBorderColor || link.customShadow || (link.bentoSpan && link.bentoSpan !== "1x1")
   );
 
   const handleSave = () => {
-    const validation = validateLinkInput({ title: editTitle, url: editUrl });
+    const isHeader = link.type === "HEADER";
+    const targetUrl = isHeader ? (editUrl.trim() || "https://header.anlinks.dev") : editUrl;
+    const validation = validateLinkInput({ title: editTitle, url: targetUrl, type: link.type });
     if (!validation.valid || !validation.normalizedUrl) {
       setError(validation.error || "بيانات التعديل غير صحيحة");
       return;
     }
 
-    const detected = detectPlatform(validation.normalizedUrl);
+    const detected = isHeader ? null : detectPlatform(validation.normalizedUrl);
     onUpdate({
       ...link,
       title: validation.title!,
@@ -61,12 +70,18 @@ export function LinkCardItem({ link, index, totalCount, onUpdate, onDelete, onMo
   if (isEditing) {
     return (
       <LinkInlineEdit
+        linkType={link.type}
         editTitle={editTitle}
         setEditTitle={setEditTitle}
         editUrl={editUrl}
         setEditUrl={setEditUrl}
         error={error}
-        onCancel={() => setIsEditing(false)}
+        onCancel={() => {
+          setEditTitle(link.title);
+          setEditUrl(link.url);
+          setError(null);
+          setIsEditing(false);
+        }}
         onSave={handleSave}
       />
     );

@@ -1,0 +1,20 @@
+import { prisma } from "@/shared/db";
+
+/**
+ * Resolves either a Platform CUID (`id`) or `slug` (e.g. "youtube") into a verified Platform.id.
+ * Prevents PostgreSQL FK constraint errors (P2003) when client forms pass platform slugs.
+ */
+export async function resolvePlatformIdFromInput(
+  rawInput?: string | null,
+  dbClient: typeof prisma = prisma
+): Promise<string | null> {
+  const clean = typeof rawInput === "string" ? rawInput.trim() : "";
+  if (!clean) return null;
+
+  const platform = await dbClient.platform.findFirst({
+    where: { OR: [{ id: clean }, { slug: clean }] },
+    select: { id: true },
+  });
+
+  return platform?.id ?? null;
+}

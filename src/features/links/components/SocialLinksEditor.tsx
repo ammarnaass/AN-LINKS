@@ -1,44 +1,15 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { SocialItem, PlatformDTO } from "../types/links.types";
-import { SOCIAL_ICON_MAP, GenericLinkIcon, getSocialIcon } from "@/shared/ui";
+import { SOCIAL_ICON_MAP, GenericLinkIcon } from "@/shared/ui";
+import { DEFAULT_NETWORKS, type NetworkConfig } from "../constants/default-networks";
 
 interface SocialLinksEditorProps {
   socials: SocialItem[];
   onSocialsChange: (newSocials: SocialItem[]) => void;
 }
-
-interface NetworkConfig {
-  id: string;
-  name: string;
-  placeholder: string;
-  brandColor?: string;
-}
-
-const DEFAULT_NETWORKS: NetworkConfig[] = [
-  { id: "instagram", name: "إنستغرام", placeholder: "https://instagram.com/username", brandColor: "#E1306C" },
-  { id: "x", name: "منصة إكس", placeholder: "https://x.com/username", brandColor: "#000000" },
-  { id: "youtube", name: "يوتيوب", placeholder: "https://youtube.com/@channel", brandColor: "#FF0000" },
-  { id: "tiktok", name: "تيك توك", placeholder: "https://tiktok.com/@username", brandColor: "#000000" },
-  { id: "snapchat", name: "سناب شات", placeholder: "https://snapchat.com/add/username", brandColor: "#FFFC00" },
-  { id: "whatsapp", name: "واتساب", placeholder: "https://wa.me/966500000000", brandColor: "#25D366" },
-  { id: "telegram", name: "تيليجرام", placeholder: "https://t.me/username", brandColor: "#0088CC" },
-  { id: "linkedin", name: "لينكد إن", placeholder: "https://linkedin.com/in/username", brandColor: "#0A66C2" },
-  { id: "github", name: "جيت هاب", placeholder: "https://github.com/username", brandColor: "#24292E" },
-  { id: "spotify", name: "سبوتيفاي", placeholder: "https://open.spotify.com/artist/...", brandColor: "#1DB954" },
-  { id: "apple-music", name: "أبل ميوزك", placeholder: "https://music.apple.com/artist/...", brandColor: "#FA2D48" },
-  { id: "soundcloud", name: "ساوند كلاود", placeholder: "https://soundcloud.com/artist", brandColor: "#FF5500" },
-  { id: "anghami", name: "أنغامي", placeholder: "https://play.anghami.com/artist/...", brandColor: "#7928CA" },
-  { id: "salla", name: "سلة", placeholder: "https://salla.sa/mystore", brandColor: "#00B4D8" },
-  { id: "zid", name: "زد", placeholder: "https://zid.store/mystore", brandColor: "#6C5CE7" },
-  { id: "discord", name: "ديسكورد", placeholder: "https://discord.gg/inviteCode", brandColor: "#5865F2" },
-  { id: "twitch", name: "تويتش", placeholder: "https://twitch.tv/channel", brandColor: "#9146FF" },
-  { id: "facebook", name: "فيسبوك", placeholder: "https://facebook.com/username", brandColor: "#1877F2" },
-  { id: "pinterest", name: "بينترست", placeholder: "https://pinterest.com/username", brandColor: "#E60023" },
-  { id: "custom", name: "رابط مخصص", placeholder: "https://example.com", brandColor: "#4EDEA3" },
-];
 
 export function SocialLinksEditor({ socials, onSocialsChange }: SocialLinksEditorProps) {
   const [networks, setNetworks] = useState<NetworkConfig[]>(DEFAULT_NETWORKS);
@@ -53,11 +24,13 @@ export function SocialLinksEditor({ socials, onSocialsChange }: SocialLinksEdito
         if (!res.ok) throw new Error("Failed to fetch");
         return res.json();
       })
-      .then((data: PlatformDTO[]) => {
-        if (!active || !Array.isArray(data) || data.length === 0) return;
+      .then((json: { success?: boolean; platforms?: PlatformDTO[] } | PlatformDTO[]) => {
+        const list = Array.isArray(json) ? json : Array.isArray(json?.platforms) ? json.platforms : [];
+        if (!active || list.length === 0) return;
         setNetworks(
-          data.map((p) => ({
+          list.map((p) => ({
             id: p.slug,
+            dbId: p.id,
             name: p.nameAr,
             placeholder: p.urlPlaceholder || `https://${p.slug}.com/...`,
             brandColor: p.brandColor,
@@ -95,23 +68,34 @@ export function SocialLinksEditor({ socials, onSocialsChange }: SocialLinksEdito
     const currentNet = networks.find((n) => n.id === selectedNetwork);
 
     if (existingIndex >= 0) {
-      const updated = [...socials];
-      updated[existingIndex].url = cleanUrl;
-      updated[existingIndex].platformId = currentNet?.id || selectedNetwork;
+      const updated = socials.map((item, idx) =>
+        idx === existingIndex
+          ? { ...item, url: cleanUrl, platformId: currentNet?.dbId ?? item.platformId ?? null }
+          : item
+      );
       onSocialsChange(updated);
     } else {
       const newSocial: SocialItem = {
         id: `social-${Date.now()}`,
         network: selectedNetwork,
         url: cleanUrl,
-        platformId: currentNet?.id || selectedNetwork,
+        position: socials.length,
+        platformId: currentNet?.dbId ?? null,
       };
       onSocialsChange([...socials, newSocial]);
     }
   };
 
   const handleDelete = (id: string) => {
-    onSocialsChange(socials.filter((s) => s.id !== id));
+    onSocialsChange(socials.filter((s) => s.id !== id).map((s, idx) => ({ ...s, position: idx })));
+  };
+
+  const handleMoveSocial = (idx: number, dir: "up" | "down") => {
+    const swapIdx = dir === "up" ? idx - 1 : idx + 1;
+    if (swapIdx < 0 || swapIdx >= socials.length) return;
+    const next = [...socials];
+    [next[idx], next[swapIdx]] = [next[swapIdx], next[idx]];
+    onSocialsChange(next.map((s, i) => ({ ...s, position: i })));
   };
 
   const currentNetObj = networks.find((n) => n.id === selectedNetwork) || networks[0];
@@ -136,6 +120,20 @@ export function SocialLinksEditor({ socials, onSocialsChange }: SocialLinksEdito
             <span>{isReordering ? "حفظ الترتيب" : "ترتيب الأيقونات"}</span>
           </button>
         </div>
+
+        {isReordering && socials.length > 0 && (
+          <div className="space-y-1.5 pt-2 border-t border-outline-variant/20">
+            {socials.map((s, idx) => (
+              <div key={s.id} className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-surface-container text-xs">
+                <span className="font-semibold">{networks.find((n) => n.id === s.network)?.name || s.network}</span>
+                <div className="flex items-center gap-1">
+                  <button type="button" onClick={() => handleMoveSocial(idx, "up")} disabled={idx === 0} className="p-1 rounded hover:bg-surface-container-high disabled:opacity-30" aria-label="لأعلى"><ArrowUp className="w-3.5 h-3.5" /></button>
+                  <button type="button" onClick={() => handleMoveSocial(idx, "down")} disabled={idx === socials.length - 1} className="p-1 rounded hover:bg-surface-container-high disabled:opacity-30" aria-label="لأسفل"><ArrowDown className="w-3.5 h-3.5" /></button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-10 gap-2 pt-1 max-h-72 overflow-y-auto p-1">
           {networks.map((net) => {

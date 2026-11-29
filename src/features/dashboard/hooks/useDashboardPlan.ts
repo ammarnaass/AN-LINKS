@@ -1,6 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useCurrentUser } from "@/features/auth";
+
+export function getPlanStorageKey(userId?: string | null): string {
+  const cleanId = typeof userId === "string" && userId.trim() ? userId.trim() : "guest";
+  return `an_dashboard_plan_cache_${cleanId}`;
+}
 
 export interface DashboardPlanQuotas {
   linksUsed: number;
@@ -23,7 +29,7 @@ export interface DashboardPlanData {
   quotas: DashboardPlanQuotas;
 }
 
-const STORAGE_KEY = "an_dashboard_plan_cache";
+let memoryPlanUserId: string | null = null;
 let memoryPlan: DashboardPlanData | null = null;
 
 const DEFAULT_PLAN: DashboardPlanData = {
@@ -45,13 +51,17 @@ const DEFAULT_PLAN: DashboardPlanData = {
   },
 };
 
-export function getCachedDashboardPlan(): DashboardPlanData {
-  if (memoryPlan) return memoryPlan;
+export function getCachedDashboardPlan(userId?: string | null): DashboardPlanData {
+  const key = getPlanStorageKey(userId);
+  if (memoryPlan && (memoryPlanUserId === key || memoryPlanUserId === "__override__")) {
+    return memoryPlan;
+  }
   if (typeof window !== "undefined") {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(key);
       if (raw) {
         memoryPlan = JSON.parse(raw);
+        memoryPlanUserId = key;
         return memoryPlan as DashboardPlanData;
       }
     } catch {
@@ -61,11 +71,13 @@ export function getCachedDashboardPlan(): DashboardPlanData {
   return DEFAULT_PLAN;
 }
 
-export function setCachedDashboardPlan(data: DashboardPlanData): void {
+export function setCachedDashboardPlan(data: DashboardPlanData, userId?: string | null): void {
+  const key = getPlanStorageKey(userId);
   memoryPlan = data;
+  memoryPlanUserId = typeof userId === "undefined" ? "__override__" : key;
   if (typeof window !== "undefined") {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      localStorage.setItem(key, JSON.stringify(data));
     } catch {
       // ignore storage access errors
     }
@@ -73,11 +85,18 @@ export function setCachedDashboardPlan(data: DashboardPlanData): void {
 }
 
 export function useDashboardPlan() {
-  const [planData, setPlanData] = useState<DashboardPlanData>(getCachedDashboardPlan);
-  const [isLoading, setIsLoading] = useState(!memoryPlan);
+  const { user } = useCurrentUser();
+  const userId = user?.id || user?.username || null;
+  const [planData, setPlanData] = useState<DashboardPlanData>(() => getCachedDashboardPlan(userId));
+  const [isLoading, setIsLoading] = useState(!memoryPlan || (memoryPlanUserId !== getPlanStorageKey(userId) && memoryPlanUserId !== "__override__"));
+
+  useEffect(() => {
+    setPlanData(getCachedDashboardPlan(userId));
+  }, [userId]);
 
   useEffect(() => {
     let isMounted = true;
+    const scopedUserKey = userId ?? "guest";
     fetch("/api/settings/subscription")
       .then((res) => res.json())
       .then((res) => {
@@ -106,7 +125,7 @@ export function useDashboardPlan() {
               storeCommissionRate: typeof quotas?.storeCommissionRate === "number" ? quotas.storeCommissionRate : (isSub ? 5.0 : 10.0),
             },
           };
-          setCachedDashboardPlan(data);
+          setCachedDashboardPlan(data, scopedUserKey);
           setPlanData(data);
         }
       })
@@ -120,7 +139,7 @@ export function useDashboardPlan() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [userId]);
 
   return { planData, isLoading };
 }

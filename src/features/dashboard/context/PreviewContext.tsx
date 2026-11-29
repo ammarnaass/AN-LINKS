@@ -1,27 +1,10 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import type { LinkData, SocialItem } from "@/features/links/types/links.types";
 
-export interface PreviewLinkItem {
-  id: string;
-  title: string;
-  url: string;
-  isActive: boolean;
-  position: number;
-  thumbnailUrl?: string | null;
-  customBgColor?: string | null;
-  customTextColor?: string | null;
-  customBorderColor?: string | null;
-  customShadow?: string | null;
-  bentoSpan?: string | null;
-  type?: string;
-}
-
-export interface PreviewSocialItem {
-  network: string;
-  url: string;
-  position: number;
-}
+export type PreviewLinkItem = LinkData;
+export type PreviewSocialItem = SocialItem;
 
 export interface PreviewState {
   username: string;
@@ -49,9 +32,10 @@ export interface PreviewState {
   badgeColor: string | null;
   badgeIcon: string;
   layoutMode?: string;
+  isPublished: boolean;
   isLoaded: boolean;
-  links: PreviewLinkItem[];
-  socials: PreviewSocialItem[];
+  links: LinkData[];
+  socials: SocialItem[];
 }
 
 export interface PreviewContextValue {
@@ -86,7 +70,8 @@ const DEFAULT_PREVIEW: PreviewState = {
   badgeSize: "md",
   badgeColor: null,
   badgeIcon: "CheckCircle2",
-  layoutMode: "CLASSIC_STACK",
+  layoutMode: "LIST",
+  isPublished: true,
   isLoaded: false,
   links: [],
   socials: [],
@@ -145,6 +130,7 @@ export function PreviewProvider({
             badgeColor: p.profile.badgeColor ?? prev.badgeColor,
             badgeIcon: p.profile.badgeIcon || prev.badgeIcon,
             layoutMode: p.profile.layoutMode || prev.layoutMode,
+            isPublished: p.profile.isPublished !== false,
             links: l?.links || [],
             socials: l?.socials || [],
             isLoaded: true,

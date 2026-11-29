@@ -56,6 +56,33 @@ export function reorderLinkItems<T extends { id: string; position: number }>(
   }));
 }
 
+export function reorderLinkById<T extends { id: string; position: number }>(
+  allLinks: T[],
+  targetId: string,
+  direction: "up" | "down",
+  visibleIds: string[]
+): T[] {
+  const visibleIdx = visibleIds.indexOf(targetId);
+  if (visibleIdx === -1) return allLinks;
+  const swapVisibleIdx = direction === "up" ? visibleIdx - 1 : visibleIdx + 1;
+  if (swapVisibleIdx < 0 || swapVisibleIdx >= visibleIds.length) return allLinks;
+
+  const swapId = visibleIds[swapVisibleIdx];
+  const fromIndex = allLinks.findIndex((l) => l.id === targetId);
+  const toIndex = allLinks.findIndex((l) => l.id === swapId);
+  if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) return allLinks;
+
+  const result = [...allLinks];
+  const temp = result[fromIndex];
+  result[fromIndex] = result[toIndex];
+  result[toIndex] = temp;
+
+  return result.map((item, idx) => ({
+    ...item,
+    position: idx,
+  }));
+}
+
 export function filterLinks<T extends { isActive: boolean }>(
   links: T[],
   filter: "all" | "active" | "draft"

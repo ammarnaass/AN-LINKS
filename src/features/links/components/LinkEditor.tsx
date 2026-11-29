@@ -5,7 +5,7 @@ import { LinkData } from "../types/links.types";
 import { LinkHealthBanner } from "./LinkHealthBanner";
 import { AddLinkForm } from "./AddLinkForm";
 import { LinkCardItem } from "./LinkCardItem";
-import { reorderLinkItems } from "../validators/link.validator";
+import { reorderLinkById } from "../validators/link.validator";
 
 interface LinkEditorProps {
   links: LinkData[];
@@ -50,24 +50,28 @@ export function LinkEditor({
   const handleUpdate = async (updated: LinkData) => {
     if (onUpdateLink) {
       await onUpdateLink(updated.id, updated);
+    } else {
+      onLinksChange(links.map((l) => (l.id === updated.id ? updated : l)));
     }
-    onLinksChange(links.map((l) => (l.id === updated.id ? updated : l)));
   };
 
   const handleDelete = async (id: string) => {
     if (onDeleteLink) {
       await onDeleteLink(id);
+    } else {
+      onLinksChange(
+        links
+          .filter((l) => l.id !== id)
+          .map((l, idx) => ({ ...l, position: idx }))
+      );
     }
-    onLinksChange(
-      links
-        .filter((l) => l.id !== id)
-        .map((l, idx) => ({ ...l, position: idx }))
-    );
   };
 
-  const handleMove = (index: number, direction: "up" | "down") => {
-    const targetIndex = direction === "up" ? index - 1 : index + 1;
-    const reordered = reorderLinkItems(links, index, targetIndex);
+  const handleMove = (visibleIndex: number, direction: "up" | "down") => {
+    const visibleIds = filteredLinks.map((l) => l.id);
+    const target = filteredLinks[visibleIndex];
+    if (!target) return;
+    const reordered = reorderLinkById(links, target.id, direction, visibleIds);
     onLinksChange(reordered);
   };
 

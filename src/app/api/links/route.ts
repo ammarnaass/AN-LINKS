@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
 import { CreateLinkInput, BatchReorderInput } from "@/features/links/types/links.types";
+import { resolvePlatformIdFromInput } from "@/features/links/server/platform-lookup.helper";
 
 const ALLOWED_BENTO_SPANS = new Set(["1x1", "2x1", "1x2", "2x2"]);
 
@@ -19,9 +20,6 @@ export async function GET() {
         orderBy: { position: "asc" },
         include: {
           platform: true,
-          stats: {
-            select: { clicks: true },
-          },
         },
       }),
       prisma.socialLink.findMany({
@@ -58,7 +56,7 @@ export async function GET() {
             sortOrder: l.platform.sortOrder,
           }
         : null,
-      clicks: l.clicksCount || l.stats.reduce((acc, curr) => acc + curr.clicks, 0),
+      clicks: l.clicksCount,
       clicksCount: l.clicksCount,
       createdAt: l.createdAt.toISOString(),
       thumbnailUrl: l.thumbnailUrl,
@@ -107,7 +105,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "عنوان الرابط والرابط مطلوبان" }, { status: 400 });
     }
 
-    const count = await prisma.link.count({ where: { userId: session.user.id } });
+    const [count, resolvedPlatformId] = await Promise.all([
+      prisma.link.count({ where: { userId: session.user.id } }),
+      resolvePlatformIdFromInput(body.platformId),
+    ]);
 
     const newLink = await prisma.link.create({
       data: {
@@ -120,7 +121,7 @@ export async function POST(request: NextRequest) {
         isActive: true,
         isPinned: body.isPinned ?? false,
         isArchived: body.isArchived ?? false,
-        platformId: body.platformId || null,
+        platformId: resolvedPlatformId,
         thumbnailUrl: body.thumbnailUrl || null,
         customBgColor: body.customBgColor || null,
         customTextColor: body.customTextColor || null,
@@ -184,19 +185,18 @@ export async function PUT(request: NextRequest) {
     }
 
     if (Array.isArray(body.socials)) {
+      const resolvedSocials = await Promise.all(
+        body.socials.map(async (s, idx) => ({
+          userId: session.user.id,
+          network: s.network,
+          url: s.url,
+          position: s.position ?? idx,
+          platformId: await resolvePlatformIdFromInput(s.platformId || s.network),
+        }))
+      );
       ops.push(prisma.socialLink.deleteMany({ where: { userId: session.user.id } }));
-      if (body.socials.length > 0) {
-        ops.push(
-          prisma.socialLink.createMany({
-            data: body.socials.map((s, idx) => ({
-              userId: session.user.id,
-              network: s.network,
-              url: s.url,
-              position: s.position ?? idx,
-              platformId: s.platformId || null,
-            })),
-          })
-        );
+      if (resolvedSocials.length > 0) {
+        ops.push(prisma.socialLink.createMany({ data: resolvedSocials }));
       }
     }
 
