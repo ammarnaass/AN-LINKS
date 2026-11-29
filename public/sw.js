@@ -66,3 +66,51 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
+
+// Web Push Notification & Click Handlers 2026
+self.addEventListener("push", (event) => {
+  if (!event.data) return;
+
+  try {
+    const payload = event.data.json();
+    const title = payload.title || "AN LINKS";
+    const options = {
+      body: payload.body || "لديك إشعار تجاري جديد من AN LINKS",
+      icon: payload.icon || "/favicon.svg",
+      badge: "/favicon.svg",
+      tag: payload.tag || "anlinks-alert",
+      renotify: true,
+      data: {
+        url: payload.url || "/dashboard",
+      },
+    };
+
+    event.waitUntil(self.registration.showNotification(title, options));
+  } catch (err) {
+    const text = event.data.text();
+    event.waitUntil(
+      self.registration.showNotification("AN LINKS", {
+        body: text,
+        icon: "/favicon.svg",
+      })
+    );
+  }
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const urlToOpen = event.notification.data?.url || "/dashboard";
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
+      for (const client of windowClients) {
+        if (client.url.includes(urlToOpen) && "focus" in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(urlToOpen);
+      }
+    })
+  );
+});

@@ -1,0 +1,64 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import {
+  registerPushSubscription,
+  removePushSubscription,
+} from "@/features/notifications/server/web-push.service";
+
+export async function POST(req: NextRequest) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json().catch(() => ({}));
+    if (!body.endpoint || !body.keys) {
+      return NextResponse.json(
+        { success: false, error: "بيانات الاشتراك غير مكتملة" },
+        { status: 400 }
+      );
+    }
+
+    const sub = await registerPushSubscription({
+      userId: session.user.id,
+      endpoint: body.endpoint,
+      keys: body.keys,
+      userAgent: req.headers.get("user-agent") || undefined,
+    });
+
+    return NextResponse.json({ success: true, subscriptionId: sub.id });
+  } catch (err: any) {
+    return NextResponse.json(
+      { success: false, error: err?.message || "فشل تسجيل اشتراك الإشعارات" },
+      { status: 400 }
+    );
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+  }
+
+  try {
+    const { searchParams } = new URL(req.url);
+    const endpoint = searchParams.get("endpoint");
+    if (!endpoint) {
+      return NextResponse.json(
+        { success: false, error: "رابط الاشتراك endpoint مطلوب" },
+        { status: 400 }
+      );
+    }
+
+    await removePushSubscription(endpoint, session.user.id);
+    return NextResponse.json({ success: true });
+  } catch (err: any) {
+    return NextResponse.json(
+      { success: false, error: err?.message || "فشل إلغاء الاشتراك" },
+      { status: 400 }
+    );
+  }
+}

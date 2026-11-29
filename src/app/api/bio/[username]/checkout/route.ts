@@ -196,14 +196,14 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       if (refCode) {
         void recordAffiliateConversionIfAttributed({
           orderId: order.id, creatorId: creator.id, grossAmount: totalPayableAmount, refCode, buyerEmail,
-        }).catch(() => {});
+        }).catch(() => { });
       }
     }
 
     const message = isPendingLive ? "جاري تحويلك لإتمام الدفع بأمان..."
       : product.productType === "TIP" ? "شكراً لدعمك الكريم! تم تسجيل مساهمتك بنجاح ❤️"
-      : isGatedMedia ? "تم فتح قفل المحتوى الحصري بنجاح 🎉"
-      : "تمت عملية الشراء بنجاح! يمكنك تحميل منتجك الآن 🎉";
+        : isGatedMedia ? "تم فتح قفل المحتوى الحصري بنجاح 🎉"
+          : "تمت عملية الشراء بنجاح! يمكنك تحميل منتجك الآن 🎉";
 
     const res = NextResponse.json({
       success: true, pending: isPendingLive, checkoutUrl: liveCheckoutUrl, claimRef: clientReferenceId,
