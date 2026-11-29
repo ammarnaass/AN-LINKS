@@ -5,7 +5,7 @@ import { LinkData } from "../types/links.types";
 import { LinkHealthBanner } from "./LinkHealthBanner";
 import { AddLinkForm } from "./AddLinkForm";
 import { LinkCardItem } from "./LinkCardItem";
-import { reorderLinkById } from "../validators/link.validator";
+import { reorderLinkById, moveLinkById } from "../validators/link.validator";
 
 interface LinkEditorProps {
   links: LinkData[];
@@ -25,6 +25,7 @@ export function LinkEditor({
   filter = "all",
 }: LinkEditorProps) {
   const [isAdding, setIsAdding] = useState(false);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
 
   const filteredLinks = links.filter((link) => {
     if (filter === "active") return link.isActive;
@@ -75,6 +76,13 @@ export function LinkEditor({
     onLinksChange(reordered);
   };
 
+  const handleDragReorder = (sourceId: string, targetId: string) => {
+    const reordered = moveLinkById(links, sourceId, targetId);
+    if (reordered !== links) {
+      onLinksChange(reordered);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <LinkHealthBanner
@@ -114,6 +122,9 @@ export function LinkEditor({
               onUpdate={handleUpdate}
               onDelete={handleDelete}
               onMove={handleMove}
+              draggedId={draggedId}
+              onDragStartId={setDraggedId}
+              onDragReorder={handleDragReorder}
             />
           ))
         )}

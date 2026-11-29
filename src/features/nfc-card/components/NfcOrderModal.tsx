@@ -8,6 +8,7 @@ interface NfcOrderModalProps {
   isOpen: boolean;
   onClose: () => void;
   cardId?: string;
+  baseCardPrice?: number;
   onOrderSuccess?: (order: NfcOrderDTO) => void;
 }
 
@@ -17,7 +18,7 @@ const CARRIERS: NfcCarrierOption[] = [
   { code: "SPL", nameAr: "سبل - البريد السعودي", nameEn: "SPL", cost: 18, currency: "SAR", estimatedDays: "3-5 أيام عمل", trackingBaseUrl: "" },
 ];
 
-export function NfcOrderModal({ isOpen, onClose, cardId, onOrderSuccess }: NfcOrderModalProps) {
+export function NfcOrderModal({ isOpen, onClose, cardId, baseCardPrice, onOrderSuccess }: NfcOrderModalProps) {
   const [recipientName, setRecipientName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [city, setCity] = useState("الرياض");
@@ -32,7 +33,7 @@ export function NfcOrderModal({ isOpen, onClose, cardId, onOrderSuccess }: NfcOr
   if (!isOpen) return null;
 
   const selectedCarrier = CARRIERS.find((c) => c.code === carrier) || CARRIERS[0];
-  const cardPrice = 99;
+  const cardPrice = typeof baseCardPrice === "number" && Number.isFinite(baseCardPrice) ? baseCardPrice : 99;
   const total = cardPrice + selectedCarrier.cost;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -58,6 +59,10 @@ export function NfcOrderModal({ isOpen, onClose, cardId, onOrderSuccess }: NfcOr
       const data = await res.json();
       if (!res.ok || !data.success) {
         setError(data.error || "تعذر إتمام طلب البطاقة");
+        return;
+      }
+      if (data.pending && data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
         return;
       }
       setSuccessOrder(data.order);

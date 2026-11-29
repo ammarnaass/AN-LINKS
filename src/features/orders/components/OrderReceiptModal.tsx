@@ -27,16 +27,37 @@ export function OrderReceiptModal({
 }) {
   const [receipt, setReceipt] = useState<OrderReceiptData | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!orderId) return;
+    if (!orderId) {
+      setReceipt(null);
+      setError(null);
+      return;
+    }
+    let active = true;
     setLoading(true);
+    setReceipt(null);
+    setError(null);
     fetch(`/api/orders/${encodeURIComponent(orderId)}/receipt`)
-      .then((r) => r.json())
-      .then((d) => {
-        if (d?.success) setReceipt(d.receipt);
+      .then(async (r) => {
+        const d = await r.json().catch(() => null);
+        if (!active) return;
+        if (!r.ok || !d?.success || !d.receipt) {
+          setError(d?.error || "تعذر تحميل بيانات الإيصال الضريبي");
+          return;
+        }
+        setReceipt(d.receipt);
       })
-      .finally(() => setLoading(false));
+      .catch(() => {
+        if (active) setError("تعذر الاتصال بالخادم أثناء جلب الإيصال");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [orderId]);
 
   if (!orderId) return null;
@@ -54,8 +75,12 @@ export function OrderReceiptModal({
           </button>
         </div>
 
-        {loading || !receipt ? (
+        {loading ? (
           <div className="py-8 flex justify-center"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>
+        ) : error || !receipt ? (
+          <div className="p-4 rounded-2xl bg-error/10 border border-error/30 text-error text-xs font-semibold text-center">
+            {error || "الإيصال غير متاح حالياً."}
+          </div>
         ) : (
           <div className="space-y-3 text-xs">
             <div className="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/20 space-y-1.5">

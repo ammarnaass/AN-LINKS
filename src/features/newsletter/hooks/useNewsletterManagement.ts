@@ -46,10 +46,14 @@ export function useNewsletterManagement() {
   }, []);
 
   const loadSubscribers = useCallback(async () => {
-    const res = await service.fetchSubscribers(searchQuery, statusFilter);
-    setSubscribers(res.subscribers);
-    setStats(res.stats);
-  }, [searchQuery, statusFilter]);
+    try {
+      const res = await service.fetchSubscribers(searchQuery, statusFilter);
+      setSubscribers(res.subscribers);
+      setStats(res.stats);
+    } catch {
+      showNotification("error", "تعذر تحميل قائمة المشتركين");
+    }
+  }, [searchQuery, statusFilter, showNotification]);
 
   const loadBroadcasts = useCallback(async () => {
     const data = await service.fetchBroadcasts();
@@ -63,13 +67,34 @@ export function useNewsletterManagement() {
 
   const refreshAll = useCallback(async () => {
     setIsLoading(true);
-    await Promise.all([loadSettings(), loadSubscribers(), loadBroadcasts()]);
-    setIsLoading(false);
-  }, [loadSettings, loadSubscribers, loadBroadcasts]);
+    try {
+      await Promise.all([loadSettings(), loadSubscribers(), loadBroadcasts()]);
+    } catch {
+      showNotification("error", "تعذر تحميل بيانات النشرة البريدية");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [loadSettings, loadSubscribers, loadBroadcasts, showNotification]);
 
   useEffect(() => {
-    refreshAll();
-  }, [refreshAll]);
+    void (async () => {
+      setIsLoading(true);
+      try {
+        await Promise.all([loadSettings(), loadBroadcasts()]);
+      } catch {
+        showNotification("error", "تعذر تحميل إعدادات النشرة");
+      } finally {
+        setIsLoading(false);
+      }
+    })();
+  }, [loadSettings, loadBroadcasts, showNotification]);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      void loadSubscribers();
+    }, 250);
+    return () => clearTimeout(t);
+  }, [loadSubscribers]);
 
   const handleSaveSettings = async (overrides?: Partial<NewsletterSettings>) => {
     setIsSavingSettings(true);

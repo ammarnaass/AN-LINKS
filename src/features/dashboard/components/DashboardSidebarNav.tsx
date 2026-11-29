@@ -13,7 +13,7 @@ export interface DashboardNavItem {
 
 export const DASHBOARD_NAV_ITEMS: DashboardNavItem[] = [
   { href: "/dashboard", label: "الروابط", icon: Link2, exact: true },
-  { href: "/dashboard/orders", label: "المبيعات والطلبات", icon: ShoppingBag },
+  { href: "/dashboard/orders", label: "المتجر والطلبات", icon: ShoppingBag },
   { href: "/dashboard/crm", label: "العملاء (CRM)", icon: UserCheck },
   { href: "/dashboard/bookings", label: "حجز المواعيد", icon: Calendar },
   { href: "/dashboard/affiliate", label: "التسويق بالعمولة", icon: Users },

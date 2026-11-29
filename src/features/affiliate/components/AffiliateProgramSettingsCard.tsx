@@ -10,26 +10,41 @@ export function AffiliateProgramSettingsCard() {
   const [rate, setRate] = useState("20");
   const [cookieDays, setCookieDays] = useState("30");
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     fetch("/api/affiliate/program")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d?.success && d.program) {
+      .then(async (r) => {
+        const d = await r.json().catch(() => null);
+        if (!active) return;
+        if (r.ok && d?.success && d.program) {
           setProgram(d.program);
           setIsEnabled(Boolean(d.program.isEnabled));
           setRate(String(d.program.defaultCommissionRate ?? 20));
           setCookieDays(String(d.program.cookieDurationDays ?? 30));
+        } else {
+          setError(d?.error || "تعذر تحميل إعدادات برنامج الشركاء");
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setError("خطأ في الاتصال بالخادم أثناء تحميل البرنامج");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setMsg(null);
+    setError(null);
     try {
       const res = await fetch("/api/affiliate/program", {
         method: "POST",
@@ -40,11 +55,15 @@ export function AffiliateProgramSettingsCard() {
           cookieDurationDays: Number(cookieDays),
         }),
       });
-      const d = await res.json();
-      if (d?.success) {
+      const d = await res.json().catch(() => null);
+      if (res.ok && d?.success) {
         setProgram(d.program);
         setMsg("تم حفظ إعدادات برنامج عمولات منتجاتك بنجاح");
+      } else {
+        setError(d?.error || "تعذر حفظ إعدادات برنامج الشركاء");
       }
+    } catch {
+      setError("حدث خطأ في الاتصال بالخادم");
     } finally {
       setSaving(false);
     }
@@ -68,6 +87,8 @@ export function AffiliateProgramSettingsCard() {
         </label>
       </div>
 
+      {loading && <div className="text-xs text-on-surface-variant">جارٍ تحميل الإعدادات...</div>}
+      {error && <div className="p-3 rounded-xl bg-error/10 text-error text-xs font-semibold">{error}</div>}
       {msg && <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-500 text-xs font-semibold">{msg}</div>}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">

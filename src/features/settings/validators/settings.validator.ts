@@ -11,6 +11,7 @@ export interface ProfileSettingsInput {
   bio?: string;
   phone?: string;
   location?: string;
+  seoIndexing?: boolean;
   metaPixelId?: string | null;
   tiktokPixelId?: string | null;
   googleAnalyticsId?: string | null;

@@ -4,6 +4,7 @@ import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
 import { UpdateLinkInput } from "@/features/links/types/links.types";
 import { resolvePlatformIdFromInput } from "@/features/links/server/platform-lookup.helper";
+import { sanitizeUrl } from "@/shared/utils/url-sanitizer";
 
 const ALLOWED_BENTO_SPANS = new Set(["1x1", "2x1", "1x2", "2x2"]);
 
@@ -29,6 +30,35 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ success: false, error: "الرابط غير موجود أو لا تملك صلاحية تعديله" }, { status: 404 });
     }
 
+    let cleanUrl: string | undefined;
+    if (typeof body.url === "string") {
+      const targetType = body.type || existing.type;
+      if (targetType === "HEADER") {
+        cleanUrl = body.url.trim();
+      } else {
+        const checked = sanitizeUrl(body.url);
+        if (!checked.valid || !checked.normalizedUrl) {
+          return NextResponse.json({ success: false, error: checked.error || "رابط غير صالح" }, { status: 400 });
+        }
+        cleanUrl = checked.normalizedUrl;
+      }
+    }
+
+    let cleanThumb: string | null | undefined;
+    if (typeof body.thumbnailUrl !== "undefined") {
+      if (!body.thumbnailUrl) {
+        cleanThumb = null;
+      } else if (body.thumbnailUrl.startsWith("/")) {
+        cleanThumb = body.thumbnailUrl;
+      } else {
+        const checked = sanitizeUrl(body.thumbnailUrl);
+        if (!checked.valid || !checked.normalizedUrl) {
+          return NextResponse.json({ success: false, error: "رابط الصورة المصغرة غير صالح" }, { status: 400 });
+        }
+        cleanThumb = checked.normalizedUrl;
+      }
+    }
+
     const resolvedPlatformId =
       typeof body.platformId !== "undefined"
         ? await resolvePlatformIdFromInput(body.platformId)
@@ -38,7 +68,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       where: { id },
       data: {
         ...(typeof body.title === "string" ? { title: body.title.trim() } : {}),
-        ...(typeof body.url === "string" ? { url: body.url.trim() } : {}),
+        ...(cleanUrl !== undefined ? { url: cleanUrl } : {}),
         ...(typeof body.type === "string" ? { type: body.type } : {}),
         ...(typeof body.icon !== "undefined" ? { icon: body.icon } : {}),
         ...(typeof body.isActive === "boolean" ? { isActive: body.isActive } : {}),
@@ -46,7 +76,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         ...(typeof body.isArchived === "boolean" ? { isArchived: body.isArchived } : {}),
         ...(typeof body.platformId !== "undefined" ? { platformId: resolvedPlatformId } : {}),
         ...(typeof body.position === "number" ? { position: body.position } : {}),
-        ...(typeof body.thumbnailUrl !== "undefined" ? { thumbnailUrl: body.thumbnailUrl } : {}),
+        ...(typeof cleanThumb !== "undefined" ? { thumbnailUrl: cleanThumb } : {}),
         ...(typeof body.customBgColor !== "undefined" ? { customBgColor: body.customBgColor } : {}),
         ...(typeof body.customTextColor !== "undefined" ? { customTextColor: body.customTextColor } : {}),
         ...(typeof body.customBorderColor !== "undefined" ? { customBorderColor: body.customBorderColor } : {}),

@@ -24,6 +24,7 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       orders,
+      baseCardPrice: BASE_CARD_PRICE,
       carrierOptions: Object.values(CARRIER_OPTIONS),
     });
   } catch (error) {
@@ -57,6 +58,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "العنوان الوطني أو اسم الشارع مطلوب" }, { status: 400 });
     }
 
+    let verifiedCardId: string | null = null;
+    if (body.cardId) {
+      const ownedCard = await prisma.nfcCard.findFirst({
+        where: { id: body.cardId, userId: session.user.id },
+        select: { id: true },
+      });
+      if (!ownedCard) {
+        return NextResponse.json({ success: false, error: "البطاقة غير موجودة أو غير مصرح بطلبها" }, { status: 403 });
+      }
+      verifiedCardId = ownedCard.id;
+    }
+
     const carrierInfo = resolveCarrierInfo(body.carrier || "SMSA");
     const totalAmount = BASE_CARD_PRICE + carrierInfo.cost;
     const liveGateway = await prisma.paymentGateway.findFirst({
@@ -68,7 +81,7 @@ export async function POST(req: NextRequest) {
       const order = await prisma.nfcCardOrder.create({
         data: {
           userId: session.user.id,
-          cardId: body.cardId || null,
+          cardId: verifiedCardId,
           recipientName: body.recipientName.trim(),
           phoneNumber: body.phoneNumber.trim(),
           country: "SA",
@@ -109,7 +122,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, pending: true, checkoutUrl: psp.checkoutUrl, order }, { status: 201 });
     }
 
-    const order = await createNfcCardOrder(session.user.id, body);
+    if (process.env.NODE_ENV === "production" && process.env.ALLOW_NFC_SANDBOX_CHECKOUT !== "true") {
+      return NextResponse.json(
+        { success: false, error: "يرجى تفعيل بوابة دفع حية لإتمام طلب البطاقة الفيزيائية" },
+        { status: 402 }
+      );
+    }
+
+    const order = await createNfcCardOrder(session.user.id, { ...body, cardId: verifiedCardId ?? undefined });
     return NextResponse.json({ success: true, order }, { status: 201 });
   } catch (error) {
     console.error("POST /api/nfc-card/orders error:", error);

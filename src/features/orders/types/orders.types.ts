@@ -15,6 +15,13 @@ export interface CreatorOrderRowDTO {
   createdAt: string;
 }
 
+export interface CurrencyRevenueBucket {
+  currency: string;
+  gross: number;
+  net: number;
+  count: number;
+}
+
 export interface CreatorOrdersStatsDTO {
   totalOrders: number;
   paidLiveOrders: number;
@@ -22,4 +29,6 @@ export interface CreatorOrdersStatsDTO {
   netRevenue: number;
   averageOrderValue: number;
   bumpOrdersCount: number;
+  primaryCurrency?: string;
+  currencyTotals?: CurrencyRevenueBucket[];
 }

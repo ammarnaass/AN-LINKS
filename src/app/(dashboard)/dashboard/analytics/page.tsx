@@ -40,6 +40,7 @@ export default function AnalyticsPage() {
   const viewsSeries = analytics?.chartData.map((d) => ({ date: d.date, count: d.views })) || [];
   const clicksSeries = analytics?.chartData.map((d) => ({ date: d.date, count: d.clicks })) || [];
 
+  const totalTopClicks = (analytics?.topLinks || []).reduce((acc, item) => acc + item.clicks, 0);
   const topLinks: TopLinkPerformance[] = (analytics?.topLinks || []).map((l, idx) => ({
     id: l.id,
     rank: idx + 1,
@@ -53,8 +54,7 @@ export default function AnalyticsPage() {
     ctr: `${l.ctr}%`,
     barWidth: `${Math.min(100, Math.max(10, l.ctr))}%`,
     barColor: "bg-primary",
-    bounceRate: "--",
-    avgStay: "--",
+    clickShare: totalTopClicks > 0 ? `${Math.round((l.clicks / totalTopClicks) * 100)}%` : "0%",
     tag: idx === 0 ? "الأعلى نقراً" : "نشط",
     tagColor: "text-primary",
   }));

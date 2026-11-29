@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
 import { sanitizeUrl } from "@/shared/utils/url-sanitizer";
-import { extractProductMarketingData } from "@/features/products/server/product-marketing.helper";
+import { extractProductMarketingData, validateOwnedProductReferences } from "@/features/products/server/product-marketing.helper";
 
 /**
  * Lists and creates Digital Products / Tip Jar items for the authenticated creator.
@@ -73,6 +73,16 @@ export async function POST(request: NextRequest) {
     }
 
     const marketingFields = extractProductMarketingData(body, false);
+
+    const ownershipCheck = await validateOwnedProductReferences(
+      prisma,
+      session.user.id,
+      bundleProductIds,
+      marketingFields.orderBumpProductId
+    );
+    if (!ownershipCheck.valid) {
+      return NextResponse.json({ success: false, error: ownershipCheck.error }, { status: 403 });
+    }
 
     const vaultAssetKey = typeof body.vaultAssetKey === "string" && body.vaultAssetKey.trim() ? body.vaultAssetKey.trim() : null;
     const vaultFileName = typeof body.vaultFileName === "string" && body.vaultFileName.trim() ? body.vaultFileName.trim() : null;

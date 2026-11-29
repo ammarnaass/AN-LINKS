@@ -7,6 +7,8 @@ export interface DashboardSummaryData {
   nextClientName: string | null;
   nextBookingTime: string | null;
   netRevenue30d: number;
+  primaryCurrency?: string;
+  currencyCount?: number;
   paidOrdersCount: number;
   aiGenerations: number;
   webhookConfigured: boolean;
@@ -65,6 +67,26 @@ export async function getDashboardSummaryData(
     }),
   ]);
 
+  let primaryCurrency = "SAR";
+  let currencyCount = 1;
+  if (typeof (dbClient.digitalOrder as unknown as { groupBy?: unknown }).groupBy === "function") {
+    const groups = await dbClient.digitalOrder.groupBy({
+      by: ["currency"],
+      where: {
+        creatorId: userId,
+        status: { in: ["PAID", "DELIVERED", "COMPLETED"] },
+        isSandbox: false,
+        createdAt: { gte: thirtyDaysAgo },
+      },
+      _count: { _all: true },
+    });
+    if (groups.length > 0) {
+      groups.sort((a, b) => (b._count._all ?? 0) - (a._count._all ?? 0));
+      primaryCurrency = (groups[0].currency || "SAR").toUpperCase();
+      currencyCount = groups.length;
+    }
+  }
+
   const aiObj =
     profileRow?.aiPreferences && typeof profileRow.aiPreferences === "object"
       ? (profileRow.aiPreferences as Record<string, unknown>)
@@ -86,6 +108,8 @@ export async function getDashboardSummaryData(
         })
       : null,
     netRevenue30d: Math.round(netSum * 100) / 100,
+    primaryCurrency,
+    currencyCount,
     paidOrdersCount: ordersAgg._count._all ?? 0,
     aiGenerations,
     webhookConfigured: webhookCount > 0,

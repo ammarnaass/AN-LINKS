@@ -90,15 +90,9 @@ export function useCurrentUser(): CurrentUserResult {
 
     const activeUser = liveUser || cachedUser || memoryUser;
     const isAuthenticated = isLiveAuth || Boolean(activeUser);
-    const isSystemAdmin =
-      activeUser?.role?.toUpperCase() === "ADMIN" ||
-      activeUser?.email?.toLowerCase() === "admin@anlinks.dev" ||
-      activeUser?.username?.toLowerCase() === "sysadmin";
+    const isSystemAdmin = activeUser?.role?.toUpperCase() === "ADMIN";
     const role = isSystemAdmin ? "ADMIN" : (activeUser?.role || "USER");
     const isAdmin = isSystemAdmin;
-    if (activeUser && isSystemAdmin && activeUser.role !== "ADMIN") {
-      activeUser.role = "ADMIN";
-    }
     const isGuest = !isAuthenticated && !isLoading;
 
     const isOwner = (targetUsername?: string | null): boolean => {
@@ -119,10 +113,7 @@ export function useCurrentUser(): CurrentUserResult {
   } catch {
     const activeUser = memoryUser;
     const isAuthenticated = Boolean(activeUser);
-    const isSystemAdmin =
-      activeUser?.role?.toUpperCase() === "ADMIN" ||
-      activeUser?.email?.toLowerCase() === "admin@anlinks.dev" ||
-      activeUser?.username?.toLowerCase() === "sysadmin";
+    const isSystemAdmin = activeUser?.role?.toUpperCase() === "ADMIN";
     const role = isSystemAdmin ? "ADMIN" : (activeUser?.role || "USER");
     const isOwner = (targetUsername?: string | null): boolean => {
       if (!isAuthenticated || !activeUser?.username || !targetUsername) return false;

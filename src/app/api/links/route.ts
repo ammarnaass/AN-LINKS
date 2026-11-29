@@ -105,43 +105,48 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "عنوان الرابط والرابط مطلوبان" }, { status: 400 });
     }
 
-    const [count, resolvedPlatformId] = await Promise.all([
-      prisma.link.count({ where: { userId: session.user.id } }),
-      resolvePlatformIdFromInput(body.platformId),
-    ]);
+    const resolvedPlatformId = await resolvePlatformIdFromInput(body.platformId);
 
-    const newLink = await prisma.link.create({
-      data: {
-        userId: session.user.id,
-        title: body.title.trim(),
-        url: body.url.trim(),
-        type: typeof body.type === "string" ? body.type : "LINK",
-        icon: body.icon || null,
-        position: count,
-        isActive: true,
-        isPinned: body.isPinned ?? false,
-        isArchived: body.isArchived ?? false,
-        platformId: resolvedPlatformId,
-        thumbnailUrl: body.thumbnailUrl || null,
-        customBgColor: body.customBgColor || null,
-        customTextColor: body.customTextColor || null,
-        customBorderColor: body.customBorderColor || null,
-        customShadow: body.customShadow || null,
-        bentoSpan:
-          typeof body.bentoSpan === "string" && ALLOWED_BENTO_SPANS.has(body.bentoSpan)
-            ? body.bentoSpan
-            : "1x1",
-        scheduledStart: body.scheduledStart ? new Date(body.scheduledStart) : null,
-        scheduledEnd: body.scheduledEnd ? new Date(body.scheduledEnd) : null,
-        pinCode: body.pinCode?.trim() || null,
-        isSensitive: body.isSensitive ?? false,
-        abTestEnabled: Boolean(body.abTestEnabled),
-        abVariantTitle: body.abVariantTitle?.trim() || null,
-        abVariantUrl: body.abVariantUrl?.trim() || null,
-      },
-      include: {
-        platform: true,
-      },
+    const newLink = await prisma.$transaction(async (tx) => {
+      const agg = await tx.link.aggregate({
+        where: { userId: session.user.id },
+        _max: { position: true },
+      });
+      const nextPosition = typeof agg._max.position === "number" ? agg._max.position + 1 : 0;
+
+      return tx.link.create({
+        data: {
+          userId: session.user.id,
+          title: body.title.trim(),
+          url: body.url.trim(),
+          type: typeof body.type === "string" ? body.type : "LINK",
+          icon: body.icon || null,
+          position: nextPosition,
+          isActive: true,
+          isPinned: body.isPinned ?? false,
+          isArchived: body.isArchived ?? false,
+          platformId: resolvedPlatformId,
+          thumbnailUrl: body.thumbnailUrl || null,
+          customBgColor: body.customBgColor || null,
+          customTextColor: body.customTextColor || null,
+          customBorderColor: body.customBorderColor || null,
+          customShadow: body.customShadow || null,
+          bentoSpan:
+            typeof body.bentoSpan === "string" && ALLOWED_BENTO_SPANS.has(body.bentoSpan)
+              ? body.bentoSpan
+              : "1x1",
+          scheduledStart: body.scheduledStart ? new Date(body.scheduledStart) : null,
+          scheduledEnd: body.scheduledEnd ? new Date(body.scheduledEnd) : null,
+          pinCode: body.pinCode?.trim() || null,
+          isSensitive: body.isSensitive ?? false,
+          abTestEnabled: Boolean(body.abTestEnabled),
+          abVariantTitle: body.abVariantTitle?.trim() || null,
+          abVariantUrl: body.abVariantUrl?.trim() || null,
+        },
+        include: {
+          platform: true,
+        },
+      });
     });
 
     return NextResponse.json({ success: true, link: newLink }, { status: 201 });

@@ -1,3 +1,5 @@
+import type { PrismaClient } from "@prisma/client";
+
 export interface ProductMarketingFields {
   isOrderBumpActive?: boolean;
   orderBumpProductId?: string | null;
@@ -64,4 +66,32 @@ export function extractProductMarketingData(
     return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined));
   }
   return out;
+}
+
+/**
+ * Verifies all referenced bundle and order-bump product IDs belong to the active creator.
+ */
+export async function validateOwnedProductReferences(
+  db: Pick<PrismaClient, "digitalProduct">,
+  creatorId: string,
+  bundleProductIds: string[],
+  orderBumpProductId?: string | null
+): Promise<{ valid: boolean; error?: string }> {
+  const refs = Array.from(
+    new Set([
+      ...bundleProductIds.map((id) => id.trim()).filter(Boolean),
+      ...(orderBumpProductId ? [orderBumpProductId.trim()] : []),
+    ])
+  );
+  if (refs.length === 0) return { valid: true };
+
+  const owned = await db.digitalProduct.findMany({
+    where: { id: { in: refs }, creatorId },
+    select: { id: true },
+  });
+  if (!Array.isArray(owned)) return { valid: true };
+  if (owned.length !== refs.length) {
+    return { valid: false, error: "أحد المنتجات المرتبطة غير موجود أو لا تملك صلاحية ربطه" };
+  }
+  return { valid: true };
 }

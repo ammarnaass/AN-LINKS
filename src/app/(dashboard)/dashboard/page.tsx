@@ -52,37 +52,41 @@ export default function DashboardPage() {
   };
 
   const handleUpdateLink = async (id: string, updated: Partial<LinkData>) => {
-    const previousLinks = preview.links;
+    const prevTarget = preview.links.find((l) => l.id === id);
     setActionError(null);
     updateLinks(preview.links.map((l) => (l.id === id ? { ...l, ...updated } : l)));
-    try {
-      await updateLinkClient(id, {
-        title: updated.title,
-        url: updated.url,
-        type: updated.type,
-        icon: updated.icon,
-        isActive: updated.isActive,
-        isPinned: updated.isPinned,
-        isArchived: updated.isArchived,
-        platformId: updated.platformId,
-        thumbnailUrl: updated.thumbnailUrl,
-        customBgColor: updated.customBgColor,
-        customTextColor: updated.customTextColor,
-        customBorderColor: updated.customBorderColor,
-        customShadow: updated.customShadow,
-        bentoSpan: updated.bentoSpan,
-        scheduledStart: updated.scheduledStart,
-        scheduledEnd: updated.scheduledEnd,
-        pinCode: updated.pinCode,
-        isSensitive: updated.isSensitive,
-        abTestEnabled: updated.abTestEnabled,
-        abVariantTitle: updated.abVariantTitle,
-        abVariantUrl: updated.abVariantUrl,
-      });
-    } catch {
-      updateLinks(previousLinks);
-      setActionError("تعذر حفظ تعديلات الرابط. تم التراجع عن التغيير.");
-    }
+    enqueueBatchSave(
+      () =>
+        updateLinkClient(id, {
+          title: updated.title,
+          url: updated.url,
+          type: updated.type,
+          icon: updated.icon,
+          isActive: updated.isActive,
+          isPinned: updated.isPinned,
+          isArchived: updated.isArchived,
+          platformId: updated.platformId,
+          thumbnailUrl: updated.thumbnailUrl,
+          customBgColor: updated.customBgColor,
+          customTextColor: updated.customTextColor,
+          customBorderColor: updated.customBorderColor,
+          customShadow: updated.customShadow,
+          bentoSpan: updated.bentoSpan,
+          scheduledStart: updated.scheduledStart,
+          scheduledEnd: updated.scheduledEnd,
+          pinCode: updated.pinCode,
+          isSensitive: updated.isSensitive,
+          abTestEnabled: updated.abTestEnabled,
+          abVariantTitle: updated.abVariantTitle,
+          abVariantUrl: updated.abVariantUrl,
+        }).then(() => undefined),
+      "تعذر حفظ تعديلات الرابط. تم التراجع عن التغيير.",
+      () => {
+        if (prevTarget) {
+          updateLinks(preview.links.map((l) => (l.id === id ? prevTarget : l)));
+        }
+      }
+    );
   };
 
   const handleDeleteLink = async (id: string) => {
@@ -90,15 +94,16 @@ export default function DashboardPage() {
     const remaining = previousLinks.filter((l) => l.id !== id).map((l, idx) => ({ ...l, position: idx }));
     setActionError(null);
     updateLinks(remaining);
-    try {
-      await deleteLinkClient(id);
-      await batchReorderLinksClient({
-        links: remaining.map((l, idx) => ({ id: l.id, position: idx, isActive: l.isActive })),
-      });
-    } catch {
-      updateLinks(previousLinks);
-      setActionError("تعذر حذف الرابط. يرجى المحاولة مرة أخرى.");
-    }
+    enqueueBatchSave(
+      async () => {
+        await deleteLinkClient(id);
+        await batchReorderLinksClient({
+          links: remaining.map((l, idx) => ({ id: l.id, position: idx, isActive: l.isActive })),
+        });
+      },
+      "تعذر حذف الرابط. يرجى المحاولة مرة أخرى.",
+      () => updateLinks(previousLinks)
+    );
   };
 
   const handleTogglePageActive = async () => {
@@ -150,15 +155,10 @@ export default function DashboardPage() {
 
   if (!preview.isLoaded) {
     return (
-      <div className="space-y-6 animate-pulse">
-        <div className="h-24 bg-surface-container-high rounded-2xl" />
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="h-16 bg-surface-container-low rounded-2xl" />
-          <div className="h-16 bg-surface-container-low rounded-2xl" />
-          <div className="h-16 bg-surface-container-low rounded-2xl" />
-          <div className="h-16 bg-surface-container-low rounded-2xl" />
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="space-y-6">
+        <div className="h-24 bg-surface-container-high rounded-2xl animate-pulse" />
+        <DashboardSummaryStrip onServicesCount={setServicesCount} />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse">
           <div className="lg:col-span-7 h-96 bg-surface-container-low rounded-2xl" />
           <div className="lg:col-span-5 h-96 bg-surface-container-low rounded-2xl hidden lg:block" />
         </div>

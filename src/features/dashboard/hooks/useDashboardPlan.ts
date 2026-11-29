@@ -51,9 +51,15 @@ const DEFAULT_PLAN: DashboardPlanData = {
   },
 };
 
+export function clearCachedDashboardPlan(): void {
+  memoryPlan = null;
+  memoryPlanUserId = null;
+}
+
 export function getCachedDashboardPlan(userId?: string | null): DashboardPlanData {
   const key = getPlanStorageKey(userId);
-  if (memoryPlan && (memoryPlanUserId === key || memoryPlanUserId === "__override__")) {
+  const allowOverride = process.env.NODE_ENV === "test" && memoryPlanUserId === "__override__";
+  if (memoryPlan && (memoryPlanUserId === key || allowOverride)) {
     return memoryPlan;
   }
   if (typeof window !== "undefined") {
@@ -88,7 +94,11 @@ export function useDashboardPlan() {
   const { user } = useCurrentUser();
   const userId = user?.id || user?.username || null;
   const [planData, setPlanData] = useState<DashboardPlanData>(() => getCachedDashboardPlan(userId));
-  const [isLoading, setIsLoading] = useState(!memoryPlan || (memoryPlanUserId !== getPlanStorageKey(userId) && memoryPlanUserId !== "__override__"));
+  const [isLoading, setIsLoading] = useState(
+    !memoryPlan ||
+      (memoryPlanUserId !== getPlanStorageKey(userId) &&
+        !(process.env.NODE_ENV === "test" && memoryPlanUserId === "__override__"))
+  );
 
   useEffect(() => {
     setPlanData(getCachedDashboardPlan(userId));

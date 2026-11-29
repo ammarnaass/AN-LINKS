@@ -125,6 +125,19 @@ export function ProfileFieldsForm({
         />
       </div>
 
+      <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-container border border-outline-variant/20 cursor-pointer">
+        <div>
+          <span className="text-xs font-bold text-on-surface block">فهرسة محركات البحث (SEO Indexing)</span>
+          <span className="text-[11px] text-on-surface-variant">السماح لـ Google بمحركات البحث بعرض صفحتك في النتائج العامة</span>
+        </div>
+        <input
+          type="checkbox"
+          checked={profile.seoIndexing !== false}
+          onChange={(e) => setProfile({ ...profile, seoIndexing: e.target.checked })}
+          className="rounded text-primary shrink-0"
+        />
+      </label>
+
       <div className="flex justify-end pt-2">
         <button
           type="submit"

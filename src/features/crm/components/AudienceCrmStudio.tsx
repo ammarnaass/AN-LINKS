@@ -15,21 +15,27 @@ export function AudienceCrmStudio() {
   const [query, setQuery] = useState("");
   const [tagFilter, setTagFilter] = useState("");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newTagInput, setNewTagInput] = useState("");
 
   const fetchCustomers = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const params = new URLSearchParams();
       if (query.trim()) params.set("q", query.trim());
       if (tagFilter.trim()) params.set("tag", tagFilter.trim());
       const res = await fetch(`/api/crm/customers?${params.toString()}`);
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
         setCustomers(data.customers || []);
         if (data.summary) setSummary(data.summary);
+      } else {
+        setError(data?.error || "تعذر تحميل سجل الجمهور");
       }
+    } catch {
+      setError("خطأ في الاتصال بالخادم أثناء تحميل سجل العملاء");
     } finally {
       setLoading(false);
     }
@@ -45,32 +51,48 @@ export function AudienceCrmStudio() {
   async function handleAddTag(customer: AudienceCustomerDTO) {
     const clean = newTagInput.trim();
     if (!clean) return;
+    setError(null);
     const nextTags = Array.from(new Set([...customer.tags, clean]));
-    const res = await fetch("/api/crm/customers", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ customerId: customer.id, tags: nextTags }),
-    });
-    if (res.ok) {
-      setCustomers((prev) =>
-        prev.map((c) => (c.id === customer.id ? { ...c, tags: nextTags } : c))
-      );
-      setNewTagInput("");
-      setEditingId(null);
+    try {
+      const res = await fetch("/api/crm/customers", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ customerId: customer.id, tags: nextTags }),
+      });
+      const d = await res.json().catch(() => null);
+      if (res.ok && d?.success !== false) {
+        setCustomers((prev) =>
+          prev.map((c) => (c.id === customer.id ? { ...c, tags: nextTags } : c))
+        );
+        setNewTagInput("");
+        setEditingId(null);
+      } else {
+        setError(d?.error || "تعذر إضافة الوسم للعميل");
+      }
+    } catch {
+      setError("خطأ في الاتصال بالخادم أثناء إضافة الوسم");
     }
   }
 
   async function handleRemoveTag(customer: AudienceCustomerDTO, tagToRemove: string) {
+    setError(null);
     const nextTags = customer.tags.filter((t) => t !== tagToRemove);
-    const res = await fetch("/api/crm/customers", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ customerId: customer.id, tags: nextTags }),
-    });
-    if (res.ok) {
-      setCustomers((prev) =>
-        prev.map((c) => (c.id === customer.id ? { ...c, tags: nextTags } : c))
-      );
+    try {
+      const res = await fetch("/api/crm/customers", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ customerId: customer.id, tags: nextTags }),
+      });
+      const d = await res.json().catch(() => null);
+      if (res.ok && d?.success !== false) {
+        setCustomers((prev) =>
+          prev.map((c) => (c.id === customer.id ? { ...c, tags: nextTags } : c))
+        );
+      } else {
+        setError(d?.error || "تعذر إزالة الوسم");
+      }
+    } catch {
+      setError("خطأ في الاتصال بالخادم أثناء حذف الوسم");
     }
   }
 
@@ -142,6 +164,12 @@ export function AudienceCrmStudio() {
             ))}
           </div>
         </div>
+
+        {error && (
+          <div className="p-3 rounded-xl bg-error/10 border border-error/30 text-error text-xs font-bold">
+            {error}
+          </div>
+        )}
 
         {loading ? (
           <div className="py-12 flex items-center justify-center text-on-surface-variant gap-2 text-sm">

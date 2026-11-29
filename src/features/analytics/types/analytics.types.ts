@@ -26,8 +26,7 @@ export interface TopLinkPerformance {
   ctr: string;
   barWidth: string;
   barColor: string;
-  bounceRate: string;
-  avgStay: string;
+  clickShare: string;
   tag: string;
   tagColor: string;
 }

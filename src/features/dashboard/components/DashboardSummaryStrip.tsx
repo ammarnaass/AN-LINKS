@@ -39,7 +39,9 @@ export function DashboardSummaryStrip({ onServicesCount }: DashboardSummaryStrip
         <div className="min-w-0">
           <span className="text-[11px] text-on-surface-variant block">صافي المبيعات (30 يوم)</span>
           <strong className="text-sm font-black font-mono text-on-surface">
-            {summary ? `${summary.netRevenue30d.toLocaleString("ar-SA")} SAR` : "—"}
+            {summary
+              ? `${summary.netRevenue30d.toLocaleString("ar-SA")} ${summary.primaryCurrency || "SAR"}${(summary.currencyCount ?? 1) > 1 ? "+" : ""}`
+              : "—"}
           </strong>
         </div>
       </Link>

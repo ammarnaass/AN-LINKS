@@ -96,7 +96,8 @@ export function AffiliateLinksManager() {
           <p className="text-xs text-on-surface-variant text-center py-6">لا توجد روابط تسويقية منشأة بعد.</p>
         ) : (
           links.map((l) => {
-            const url = l.referralUrl || `https://anlinks.dev/ref/${l.affiliateCode}`;
+            const fallbackOrigin = typeof window !== "undefined" ? window.location.origin : "";
+            const url = l.referralUrl || `${fallbackOrigin}/ref/${l.affiliateCode}`;
             return (
               <div key={l.id} className="p-3.5 rounded-2xl bg-surface-container border border-outline-variant/20 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="space-y-1">

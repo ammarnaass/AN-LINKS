@@ -56,6 +56,26 @@ export function reorderLinkItems<T extends { id: string; position: number }>(
   }));
 }
 
+export function moveLinkById<T extends { id: string; position: number }>(
+  allLinks: T[],
+  sourceId: string,
+  targetId: string
+): T[] {
+  if (!sourceId || !targetId || sourceId === targetId) return allLinks;
+  const fromIndex = allLinks.findIndex((l) => l.id === sourceId);
+  const toIndex = allLinks.findIndex((l) => l.id === targetId);
+  if (fromIndex === -1 || toIndex === -1) return allLinks;
+
+  const result = [...allLinks];
+  const [moved] = result.splice(fromIndex, 1);
+  result.splice(toIndex, 0, moved);
+
+  return result.map((item, idx) => ({
+    ...item,
+    position: idx,
+  }));
+}
+
 export function reorderLinkById<T extends { id: string; position: number }>(
   allLinks: T[],
   targetId: string,

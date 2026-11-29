@@ -1,15 +1,10 @@
 "use client";
 
 import React from "react";
-import { Check } from "lucide-react";
+import Link from "next/link";
+import { ShoppingBag, Mail } from "lucide-react";
 
-interface SettingsHeaderProps {
-  onSave: () => void;
-  isSaving: boolean;
-  savedSuccess: boolean;
-}
-
-export function SettingsHeader({ onSave, isSaving, savedSuccess }: SettingsHeaderProps) {
+export function SettingsHeader() {
   return (
     <section className="relative bg-surface-container-low rounded-2xl p-6 lg:p-8 overflow-hidden shadow-xl border border-outline-variant/30">
       <div className="absolute -top-24 -left-24 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
@@ -31,25 +26,21 @@ export function SettingsHeader({ onSave, isSaving, savedSuccess }: SettingsHeade
           </p>
         </div>
 
-        <div className="flex items-center gap-3 w-full lg:w-auto">
-          <button
-            type="button"
-            onClick={onSave}
-            disabled={isSaving}
-            className="flex-1 lg:flex-none px-6 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-bold shadow-[0_0_24px_rgba(78,222,163,0.35)] hover:bg-primary-fixed transition flex items-center justify-center gap-2 disabled:opacity-50"
+        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+          <Link
+            href="/dashboard/orders?tab=products"
+            className="px-4 py-2 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface text-xs font-bold hover:bg-surface-container-high transition flex items-center gap-1.5"
           >
-            {savedSuccess ? (
-              <>
-                <Check className="w-4 h-4" />
-                <span>تم حفظ التغييرات</span>
-              </>
-            ) : (
-              <>
-                <span className="material-symbols-outlined text-[18px]">verified</span>
-                <span>{isSaving ? "جاري الحفظ..." : "حفظ كافة التغييرات"}</span>
-              </>
-            )}
-          </button>
+            <ShoppingBag className="w-3.5 h-3.5 text-primary" />
+            <span>إدارة المتجر والمنتجات</span>
+          </Link>
+          <Link
+            href="/dashboard/newsletter"
+            className="px-4 py-2 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface text-xs font-bold hover:bg-surface-container-high transition flex items-center gap-1.5"
+          >
+            <Mail className="w-3.5 h-3.5 text-primary" />
+            <span>النشرة البريدية</span>
+          </Link>
         </div>
       </div>
     </section>

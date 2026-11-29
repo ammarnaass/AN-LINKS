@@ -11,6 +11,7 @@ export default function AppearancePage() {
   const { preview, updateProfile } = usePreview();
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [lastAutoSaved, setLastAutoSaved] = useState<string | null>(null);
   const [showMobilePreview, setShowMobilePreview] = useState(false);
 
@@ -18,8 +19,7 @@ export default function AppearancePage() {
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const getProfilePayload = () => ({
-    displayName: preview.displayName, bio: preview.bio, avatarUrl: preview.avatarUrl,
+  const getAppearancePatchPayload = () => ({
     themeKey: preview.themeKey, accentColor: preview.accentColor, buttonStyle: preview.buttonStyle,
     borderRadius: preview.borderRadius, font: preview.font, backgroundType: preview.backgroundType,
     customBackground: preview.customBackground, buttonShadow: preview.buttonShadow,
@@ -36,16 +36,24 @@ export default function AppearancePage() {
     layoutMode: preview.layoutMode,
   });
 
+  const getCustomizerProfile = (): ProfileData => ({
+    displayName: preview.displayName,
+    bio: preview.bio,
+    avatarUrl: preview.avatarUrl,
+    ...getAppearancePatchPayload(),
+  });
+
   const saveProfile = async (isManual = false) => {
     if (abortControllerRef.current) abortControllerRef.current.abort();
     const controller = new AbortController();
     abortControllerRef.current = controller;
     setIsSaving(true);
+    setSaveError(null);
     try {
       const res = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(getProfilePayload()),
+        body: JSON.stringify(getAppearancePatchPayload()),
         signal: controller.signal,
       });
       if (res.ok) {
@@ -55,9 +63,13 @@ export default function AppearancePage() {
           setSavedSuccess(true);
           setTimeout(() => setSavedSuccess(false), 2500);
         }
+      } else {
+        setSaveError("تعذر حفظ تغييرات المظهر، يرجى المحاولة مجدداً.");
       }
     } catch (err: unknown) {
-      if (err instanceof Error && err.name !== "AbortError") console.error("Save failed", err);
+      if (err instanceof Error && err.name !== "AbortError") {
+        setSaveError("تعذر الاتصال بالخادم أثناء حفظ المظهر.");
+      }
     } finally {
       if (abortControllerRef.current === controller) setIsSaving(false);
     }
@@ -71,8 +83,7 @@ export default function AppearancePage() {
     return () => { if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current); };
   }, [
     preview.isLoaded, preview.themeKey, preview.accentColor, preview.buttonStyle,
-    preview.borderRadius, preview.font, preview.displayName, preview.bio,
-    preview.avatarUrl, preview.backgroundType, preview.customBackground,
+    preview.borderRadius, preview.font, preview.backgroundType, preview.customBackground,
     preview.buttonShadow, preview.socialPosition, preview.cardStyle, preview.bgOverlayOpacity,
     preview.avatarFrameShape, preview.avatarBorderWidth, preview.avatarBorderColor,
     preview.badgeEnabled, preview.badgeShape, preview.badgeSize, preview.badgeColor, preview.badgeIcon,
@@ -119,9 +130,15 @@ export default function AppearancePage() {
         onToggleMobilePreview={() => setShowMobilePreview(!showMobilePreview)}
       />
 
+      {saveError && (
+        <div className="p-3 rounded-xl bg-error/10 border border-error/30 text-error text-xs font-bold">
+          {saveError}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-7">
-          <ThemeCustomizer profile={getProfilePayload()} onProfileChange={handleProfileChange} />
+          <ThemeCustomizer profile={getCustomizerProfile()} onProfileChange={handleProfileChange} />
         </div>
 
         <div className="hidden lg:flex lg:col-span-5 justify-center sticky top-24">

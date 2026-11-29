@@ -25,9 +25,10 @@ export async function PUT(req: NextRequest) {
   if (raw && !/^\d{15}$/.test(raw)) {
     return NextResponse.json({ success: false, error: "الرقم الضريبي السعودي يتكون من 15 رقماً" }, { status: 400 });
   }
-  const updated = await prisma.profile.update({
+  const updated = await prisma.profile.upsert({
     where: { userId: session.user.id },
-    data: { vatNumber: raw || null },
+    create: { userId: session.user.id, displayName: session.user.name || "مبدع", vatNumber: raw || null },
+    update: { vatNumber: raw || null },
     select: { vatNumber: true },
   });
   return NextResponse.json({ success: true, vatNumber: updated.vatNumber || "" });

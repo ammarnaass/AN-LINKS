@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { usePathname } from "next/navigation";
 import type { LinkData, SocialItem } from "@/features/links/types/links.types";
 
 export type PreviewLinkItem = LinkData;
@@ -86,19 +87,26 @@ export function PreviewProvider({
   children: React.ReactNode;
   initialData?: Partial<PreviewState>;
 }) {
+  const pathname = usePathname() || "";
+  const hasCompleteInitialData = Boolean(initialData && Array.isArray(initialData.links) && initialData.username);
   const [preview, setPreview] = useState<PreviewState>({
     ...DEFAULT_PREVIEW,
     ...initialData,
-    isLoaded: Boolean(initialData),
+    isLoaded: hasCompleteInitialData,
   });
 
   useEffect(() => {
-    if (initialData) return;
+    if (hasCompleteInitialData) return;
+    const isPreviewRoute = pathname === "/dashboard" || pathname === "/dashboard/appearance";
+    if (!isPreviewRoute) return;
+
+    let active = true;
     Promise.all([
       fetch("/api/profile").then((r) => (r.ok ? r.json() : null)),
       fetch("/api/links").then((r) => (r.ok ? r.json() : null)),
     ])
       .then(([p, l]) => {
+        if (!active) return;
         if (p?.profile) {
           setPreview((prev) => ({
             ...prev,
@@ -140,9 +148,12 @@ export function PreviewProvider({
         }
       })
       .catch(() => {
-        setPreview((prev) => ({ ...prev, isLoaded: true }));
+        if (active) setPreview((prev) => ({ ...prev, isLoaded: true }));
       });
-  }, [initialData]);
+    return () => {
+      active = false;
+    };
+  }, [hasCompleteInitialData, pathname]);
 
   const updateProfile = useCallback((partial: Partial<PreviewState>) => {
     setPreview((prev) => ({ ...prev, ...partial }));
@@ -169,4 +180,8 @@ export function usePreview() {
     throw new Error("usePreview must be used within a PreviewProvider");
   }
   return context;
+}
+
+export function useOptionalPreview() {
+  return useContext(PreviewContext) ?? null;
 }

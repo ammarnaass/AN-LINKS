@@ -65,11 +65,27 @@ export async function middleware(request: NextRequest) {
     !pathname.startsWith("/api/bio/") &&
     !pathname.startsWith("/api/payments/") &&
     !pathname.startsWith("/api/subscriptions/webhooks/") &&
-    !pathname.startsWith("/api/newsletter/") &&
+    !pathname.startsWith("/api/newsletter/subscribe") &&
+    !pathname.startsWith("/api/newsletter/unsubscribe") &&
     !pathname.startsWith("/api/reports") &&
     !pathname.startsWith("/api/health") &&
     !pathname.startsWith("/api/cron/") &&
     !pathname.startsWith("/api/go/");
+
+  const requiresAuthenticatedTokenApi =
+    pathname.startsWith("/api/admin/") ||
+    pathname.startsWith("/api/settings/") ||
+    pathname.startsWith("/api/orders") ||
+    pathname.startsWith("/api/crm/") ||
+    pathname.startsWith("/api/appointments/") ||
+    pathname.startsWith("/api/affiliate/") ||
+    pathname.startsWith("/api/ai/") ||
+    pathname.startsWith("/api/nfc-card") ||
+    pathname.startsWith("/api/dashboard/") ||
+    pathname.startsWith("/api/links") ||
+    pathname.startsWith("/api/profile") ||
+    pathname.startsWith("/api/upload") ||
+    pathname.startsWith("/api/analytics");
 
   if (isDashboardRoute || isAdminRoute || isCheckoutRoute || isAuthFormRoute || isProtectedApiRoute) {
     const token = await getToken({
@@ -79,6 +95,10 @@ export async function middleware(request: NextRequest) {
 
     const hasValidIdentity = Boolean(token?.id || token?.sub);
     const resolvedUserId = String(token?.id || token?.sub || "");
+
+    if (requiresAuthenticatedTokenApi && (!token || !hasValidIdentity)) {
+      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+    }
 
     if (isProtectedApiRoute && token) {
       if (token.revoked) {

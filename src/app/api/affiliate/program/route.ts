@@ -24,17 +24,20 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const program = await getOrCreateAffiliateProgram(session.user.id);
 
+    const rawRate = Number(body.defaultCommissionRate);
+    const rawCookieDays = Number(body.cookieDurationDays);
+
     const updated = await prisma.creatorAffiliateProgram.update({
       where: { id: program.id },
       data: {
         isEnabled: body.isEnabled !== undefined ? Boolean(body.isEnabled) : program.isEnabled,
         defaultCommissionRate:
-          body.defaultCommissionRate !== undefined
-            ? Math.max(1, Math.min(90, Number(body.defaultCommissionRate)))
+          body.defaultCommissionRate !== undefined && Number.isFinite(rawRate)
+            ? Math.max(1, Math.min(90, rawRate))
             : program.defaultCommissionRate,
         cookieDurationDays:
-          body.cookieDurationDays !== undefined
-            ? Math.max(1, Math.min(180, Number(body.cookieDurationDays)))
+          body.cookieDurationDays !== undefined && Number.isFinite(rawCookieDays)
+            ? Math.max(1, Math.min(180, rawCookieDays))
             : program.cookieDurationDays,
         allowSelfReferrals:
           body.allowSelfReferrals !== undefined

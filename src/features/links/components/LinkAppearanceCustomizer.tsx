@@ -170,7 +170,7 @@ export function LinkAppearanceCustomizer({ link, onUpdate }: LinkAppearanceCusto
       </div>
 
       {/* 2. Color Overrides */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
         <div className="p-2.5 rounded-xl bg-surface-container-lowest/60 border border-outline-variant/30 space-y-2">
           <div className="flex items-center justify-between">
             <label className="font-semibold text-on-surface">لون خلفية الزر</label>
@@ -187,6 +187,25 @@ export function LinkAppearanceCustomizer({ link, onUpdate }: LinkAppearanceCusto
           <AdvancedColorPicker
             value={link.customBgColor || "#1e293b"}
             onChange={(hex) => onUpdate({ ...link, customBgColor: hex })}
+          />
+        </div>
+
+        <div className="p-2.5 rounded-xl bg-surface-container-lowest/60 border border-outline-variant/30 space-y-2">
+          <div className="flex items-center justify-between">
+            <label className="font-semibold text-on-surface">لون نص الزر</label>
+            {link.customTextColor && (
+              <button
+                type="button"
+                onClick={() => onUpdate({ ...link, customTextColor: null })}
+                className="text-[10px] text-on-surface-variant hover:text-error"
+              >
+                تلقائي
+              </button>
+            )}
+          </div>
+          <AdvancedColorPicker
+            value={link.customTextColor || "#ffffff"}
+            onChange={(hex) => onUpdate({ ...link, customTextColor: hex })}
           />
         </div>
 

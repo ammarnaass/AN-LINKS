@@ -7,6 +7,10 @@ import {
   AffiliateConversionDTO,
 } from "../types/creator-affiliate.types";
 
+export function getAppBaseUrl(): string {
+  return (process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "https://anlinks.dev").replace(/\/$/, "");
+}
+
 export function normalizeAffiliateCode(code: string): string {
   return code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
 }
@@ -87,7 +91,7 @@ export async function createAffiliateLink(
     targetType: created.targetType as any,
     createdAt: created.createdAt.toISOString(),
     updatedAt: created.updatedAt.toISOString(),
-    referralUrl: `https://anlinks.dev/ref/${cleanCode}`,
+    referralUrl: `${getAppBaseUrl()}/ref/${cleanCode}`,
   };
 }
 
@@ -99,12 +103,13 @@ export async function getAffiliateLinksForUser(
     orderBy: { createdAt: "desc" },
   });
 
+  const baseUrl = getAppBaseUrl();
   return links.map((link) => ({
     ...link,
     targetType: link.targetType as any,
     createdAt: link.createdAt.toISOString(),
     updatedAt: link.updatedAt.toISOString(),
-    referralUrl: `https://anlinks.dev/ref/${link.affiliateCode}`,
+    referralUrl: `${baseUrl}/ref/${link.affiliateCode}`,
   }));
 }
 
@@ -115,7 +120,7 @@ export async function resolveAffiliateDestinationUrl(
     program?: { user?: { username: string } };
   },
   creatorUsername: string,
-  baseUrl = "https://anlinks.dev"
+  baseUrl = getAppBaseUrl()
 ): Promise<string> {
   const u = link.program?.user?.username || creatorUsername;
   if (link.targetType === "PRODUCT" && link.targetId) {

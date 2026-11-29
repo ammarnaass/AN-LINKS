@@ -17,6 +17,7 @@ import { GoogleCalendarConnectCard } from "./GoogleCalendarConnectCard";
 export function AppointmentsStudio() {
   const [activeTab, setActiveTab] = useState<"bookings" | "services" | "availability" | "calendar">("bookings");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [stats, setStats] = useState<BookingOverviewStats>({
     totalBookings: 0,
     upcomingConfirmed: 0,
@@ -40,19 +41,22 @@ export function AppointmentsStudio() {
   const fetchOverview = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
       const res = await fetch("/api/appointments/overview");
-      if (res.ok) {
-        const data = await res.json();
-        if (data.success) {
-          setStats(data.stats);
-          setBookings(data.bookings || []);
-          setServices(data.services || []);
-          setAvailability(data.availability || []);
-          if (data.timezone) setTimezone(data.timezone);
-          setExceptions(data.exceptions || []);
-          if (data.quota) setQuota(data.quota);
-        }
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        setStats(data.stats);
+        setBookings(data.bookings || []);
+        setServices(data.services || []);
+        setAvailability(data.availability || []);
+        if (data.timezone) setTimezone(data.timezone);
+        setExceptions(data.exceptions || []);
+        if (data.quota) setQuota(data.quota);
+      } else {
+        setError(data?.error || "تعذر تحميل بيانات استوديو المواعيد");
       }
+    } catch {
+      setError("تعذر الاتصال بالخادم أثناء تحميل المواعيد");
     } finally {
       setLoading(false);
     }
@@ -67,13 +71,21 @@ export function AppointmentsStudio() {
     status: "COMPLETED" | "CANCELLED",
     cancelReason?: string
   ) => {
-    const res = await fetch(`/api/appointments/bookings/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status, cancelReason }),
-    });
-    if (res.ok) {
-      await fetchOverview();
+    setError(null);
+    try {
+      const res = await fetch(`/api/appointments/bookings/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status, cancelReason }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success !== false) {
+        await fetchOverview();
+      } else {
+        setError(data?.error || "تعذر تحديث حالة الحجز");
+      }
+    } catch {
+      setError("خطأ في الاتصال بالخادم أثناء تحديث الحجز");
     }
   };
 
@@ -81,13 +93,21 @@ export function AppointmentsStudio() {
     rules: AvailabilityRuleInput[],
     nextTimezone: string
   ) => {
-    const res = await fetch("/api/appointments/availability", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rules, timezone: nextTimezone }),
-    });
-    if (res.ok) {
-      await fetchOverview();
+    setError(null);
+    try {
+      const res = await fetch("/api/appointments/availability", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rules, timezone: nextTimezone }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success !== false) {
+        await fetchOverview();
+      } else {
+        setError(data?.error || "تعذر حفظ أوقات العمل والتوافر");
+      }
+    } catch {
+      setError("خطأ في الاتصال بالخادم أثناء حفظ أوقات العمل");
     }
   };
 
@@ -111,6 +131,12 @@ export function AppointmentsStudio() {
           <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-primary" : ""}`} />
         </button>
       </div>
+
+      {error && (
+        <div className="p-3.5 rounded-2xl bg-error/10 border border-error/30 text-error text-xs font-bold">
+          {error}
+        </div>
+      )}
 
       <AppointmentsStatsCards stats={stats} />
 

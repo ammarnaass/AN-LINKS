@@ -1,6 +1,5 @@
 export type SettingsTab =
   | "profile"
-  | "newsletter"
   | "subscription"
   | "payouts"
   | "ai-webhooks"

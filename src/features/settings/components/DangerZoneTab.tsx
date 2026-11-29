@@ -5,6 +5,8 @@ import { AlertTriangle, Download, FileSpreadsheet, FileJson } from "lucide-react
 
 export function DangerZoneTab() {
   const [isExporting, setIsExporting] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteFeedback, setDeleteFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const handleExport = (format: "json" | "csv") => {
     setIsExporting(format);
@@ -12,9 +14,24 @@ export function DangerZoneTab() {
     setTimeout(() => setIsExporting(null), 2000);
   };
 
-  const handleDeleteAccount = () => {
-    if (confirm("هل أنت متأكد تماماً من رغبتك في حذف الحساب نهائياً؟ هذا الإجراء لا يمكن الرجوع عنه.")) {
-      alert("تم استلام طلبك. حفاظاً على أمان بياناتك، سيتم مراجعة الطلب من قِبل إدارة الأمان خلال 24 ساعة.");
+  const handleDeleteAccount = async () => {
+    if (!confirm("هل أنت متأكد تماماً من رغبتك في حذف الحساب نهائياً؟ هذا الإجراء لا يمكن الرجوع عنه.")) {
+      return;
+    }
+    setIsDeleting(true);
+    setDeleteFeedback(null);
+    try {
+      const res = await fetch("/api/settings/delete-request", { method: "POST" });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        setDeleteFeedback({ type: "success", text: data.message });
+      } else {
+        setDeleteFeedback({ type: "error", text: data?.error || "تعذر تسجيل طلب حذف الحساب" });
+      }
+    } catch {
+      setDeleteFeedback({ type: "error", text: "خطأ في الاتصال بالخادم" });
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -62,20 +79,34 @@ export function DangerZoneTab() {
         </div>
 
         {/* Account Deletion */}
-        <div className="p-4 rounded-xl bg-error-container/10 border border-error/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h4 className="font-bold text-sm text-error">حذف الحساب نهائياً</h4>
-            <p className="text-xs text-on-surface-variant">
-              سيتم حذف صفحتك العامة وكافة الروابط والإحصاءات بشكل دائم من الخوادم.
-            </p>
+        <div className="p-4 rounded-xl bg-error-container/10 border border-error/30 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h4 className="font-bold text-sm text-error">حذف الحساب نهائياً</h4>
+              <p className="text-xs text-on-surface-variant">
+                سيتم حذف صفحتك العامة وكافة الروابط والإحصاءات بشكل دائم من الخوادم.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={isDeleting}
+              onClick={() => void handleDeleteAccount()}
+              className="px-4 py-2 rounded-xl bg-error hover:bg-red-700 disabled:opacity-50 text-white text-xs font-bold transition self-start sm:self-auto cursor-pointer"
+            >
+              {isDeleting ? "جاري تسجيل الطلب..." : "حذف الحساب نهائياً"}
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={handleDeleteAccount}
-            className="px-4 py-2 rounded-xl bg-error hover:bg-red-700 text-white text-xs font-bold transition self-start sm:self-auto"
-          >
-            حذف الحساب نهائياً
-          </button>
+          {deleteFeedback && (
+            <div
+              className={`p-3 rounded-xl text-xs font-bold ${
+                deleteFeedback.type === "success"
+                  ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
+                  : "bg-error/10 text-error border border-error/30"
+              }`}
+            >
+              {deleteFeedback.text}
+            </div>
+          )}
         </div>
       </div>
     </section>

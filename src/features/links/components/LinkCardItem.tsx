@@ -20,11 +20,25 @@ interface LinkCardItemProps {
   onUpdate: (updated: LinkData) => void;
   onDelete: (id: string) => void;
   onMove: (index: number, direction: "up" | "down") => void;
+  draggedId?: string | null;
+  onDragStartId?: (id: string | null) => void;
+  onDragReorder?: (sourceId: string, targetId: string) => void;
 }
 
-export function LinkCardItem({ link, index, totalCount, onUpdate, onDelete, onMove }: LinkCardItemProps) {
+export function LinkCardItem({
+  link,
+  index,
+  totalCount,
+  onUpdate,
+  onDelete,
+  onMove,
+  draggedId,
+  onDragStartId,
+  onDragReorder,
+}: LinkCardItemProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [isCustomizing, setIsCustomizing] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
   const [editTitle, setEditTitle] = useState(link.title);
   const [editUrl, setEditUrl] = useState(link.url);
   const [error, setError] = useState<string | null>(null);
@@ -89,10 +103,41 @@ export function LinkCardItem({ link, index, totalCount, onUpdate, onDelete, onMo
 
   return (
     <div
+      draggable={Boolean(onDragReorder)}
+      onDragStart={(e) => {
+        if (!onDragReorder) return;
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", link.id);
+        onDragStartId?.(link.id);
+      }}
+      onDragOver={(e) => {
+        if (!onDragReorder || !draggedId || draggedId === link.id) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        if (!isDragOver) setIsDragOver(true);
+      }}
+      onDragLeave={() => {
+        if (isDragOver) setIsDragOver(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setIsDragOver(false);
+        const sourceId = e.dataTransfer.getData("text/plain") || draggedId;
+        if (sourceId && sourceId !== link.id) {
+          onDragReorder?.(sourceId, link.id);
+        }
+        onDragStartId?.(null);
+      }}
+      onDragEnd={() => {
+        setIsDragOver(false);
+        onDragStartId?.(null);
+      }}
       className={`group relative overflow-hidden rounded-xl p-4 transition-all border ${
-        link.isActive
-          ? "bg-surface-container hover:bg-surface-container-high border-outline-variant/30 hover:border-outline-variant/50 shadow-md"
-          : "bg-surface-container-lowest/60 border-outline-variant/20 opacity-60 hover:opacity-85"
+        isDragOver
+          ? "ring-2 ring-primary/60 border-primary bg-surface-container-high"
+          : link.isActive
+            ? "bg-surface-container hover:bg-surface-container-high border-outline-variant/30 hover:border-outline-variant/50 shadow-md"
+            : "bg-surface-container-lowest/60 border-outline-variant/20 opacity-60 hover:opacity-85"
       }`}
     >
       <div className="flex items-start justify-between gap-3">

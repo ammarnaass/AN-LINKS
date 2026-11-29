@@ -61,8 +61,8 @@ export function TopLinksTable({ topLinks }: TopLinksTableProps) {
 
             <div className="flex items-center justify-between pt-2 border-t border-outline-variant/20 text-xs text-on-surface-variant">
               <div className="flex items-center gap-3">
-                <span>الارتداد: <strong className="text-on-surface">{link.bounceRate}</strong></span>
-                <span>متوسط البقاء: <strong className="text-primary">{link.avgStay}</strong></span>
+                <span>الحصة من النقرات: <strong className="text-on-surface">{link.clickShare}</strong></span>
+                <span>معدل النقر (CTR): <strong className="text-primary">{link.ctr}</strong></span>
               </div>
               <span className={`${link.tagColor} font-semibold flex items-center gap-0.5`}>
                 {link.tag}

@@ -1,5 +1,5 @@
-import { CreatorOrdersStudio } from "@/features/orders/components/CreatorOrdersStudio";
+import { StoreAndOrdersStudio } from "@/features/orders/components/StoreAndOrdersStudio";
 
 export default function DashboardOrdersPage() {
-  return <CreatorOrdersStudio />;
+  return <StoreAndOrdersStudio />;
 }

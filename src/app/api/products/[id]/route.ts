@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
-import { extractProductMarketingData } from "@/features/products/server/product-marketing.helper";
+import { extractProductMarketingData, validateOwnedProductReferences } from "@/features/products/server/product-marketing.helper";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -25,6 +25,16 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
     const body = await request.json().catch(() => ({}));
     const marketingFields = extractProductMarketingData(body, true);
+
+    const ownershipCheck = await validateOwnedProductReferences(
+      prisma,
+      session.user.id,
+      [],
+      marketingFields.orderBumpProductId
+    );
+    if (!ownershipCheck.valid) {
+      return NextResponse.json({ success: false, error: ownershipCheck.error }, { status: 403 });
+    }
 
     const product = await prisma.digitalProduct.update({
       where: { id },
