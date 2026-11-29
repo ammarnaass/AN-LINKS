@@ -58,61 +58,89 @@ export async function processBioAgentQuery(
   const displayName = user.profile.displayName || user.username;
   let reply = "";
 
+  if (intent === "APPOINTMENT" && user.consultations.length > 0) {
+    const topService = user.consultations[0];
+    actions.push({
+      type: "APPOINTMENT",
+      id: topService.id,
+      title: topService.title,
+      subtitle: `${topService.durationMinutes} دقيقة`,
+      price: topService.price,
+      currency: topService.currency,
+      url: `/${user.username}?service=${topService.id}`,
+    });
+  } else if (intent === "PRODUCT" && products.length > 0) {
+    const topProduct = products[0];
+    actions.push({
+      type: "PRODUCT",
+      id: topProduct.id,
+      title: topProduct.title,
+      subtitle: topProduct.description || "منتج رقمي متاح للتحميل الفوري",
+      price: topProduct.price,
+      currency: topProduct.currency,
+      url: `/${user.username}?product=${topProduct.id}`,
+    });
+  } else if (intent === "LINK" && user.links.length > 0) {
+    const topLink = user.links[0];
+    actions.push({
+      type: "LINK",
+      id: topLink.id,
+      title: topLink.title,
+      url: topLink.url,
+    });
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (apiKey) {
+    try {
+      const historyText = (input.history || [])
+        .slice(-6)
+        .map((m) => `${m.role === "user" ? "الزائر" : "المساعد"}: ${m.content}`)
+        .join("\n");
+      const prompt = `أنت المساعد الذكي لصفحة "${displayName}" (@${user.username}). النبذة: ${user.profile.bio || "صانع محتوى"}.
+المنتجات المتاحة: ${products.map((p) => `${p.title} (${p.price} ${p.currency})`).join("، ") || "لا يوجد"}.
+الاستشارات المتاحة: ${user.consultations.map((c) => `${c.title} (${c.price} ${c.currency}, ${c.durationMinutes}د)`).join("، ") || "لا يوجد"}.
+سجل المحادثة السابق:\n${historyText || "بداية المحادثة"}
+سؤال الزائر الحالي: "${input.message}"
+أجب بالعربية بأسلوب ودود ومختصر (2-3 جمل فقط) واستند للبيانات الحقيقية أعلاه.`;
+      const gRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+        {
+          method: "POST",
+          signal: AbortSignal.timeout(5000),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+        }
+      );
+      if (gRes.ok) {
+        const data = await gRes.json();
+        const llmReply = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (llmReply) {
+          return { reply: llmReply, intent, actions };
+        }
+      }
+    } catch {
+      // Fallback cleanly to deterministic replies
+    }
+  }
+
   if (intent === "APPOINTMENT") {
-    if (user.consultations.length > 0) {
-      const topService = user.consultations[0];
-      actions.push({
-        type: "APPOINTMENT",
-        id: topService.id,
-        title: topService.title,
-        subtitle: `${topService.durationMinutes} دقيقة`,
-        price: topService.price,
-        currency: topService.currency,
-        url: `/${user.username}?service=${topService.id}`,
-      });
-      reply = `يسعدني مساعدتك! يمكنك حجز جلسة استشارة مباشرة مع ${displayName} (${topService.title}) في الموعد الذي يناسبك عبر الزر أدناه:`;
-    } else {
-      reply = `حالياً لا توجد باقات استشارات نشطة، ولكن يمكنك متابعة الروابط أو إرسال استفسارك مباشرة عبر النشرة البريدية.`;
-    }
+    reply = user.consultations.length > 0
+      ? `يسعدني مساعدتك! يمكنك حجز جلسة استشارة مباشرة مع ${displayName} (${user.consultations[0].title}) في الموعد الذي يناسبك عبر الزر أدناه:`
+      : `حالياً لا توجد باقات استشارات نشطة، ولكن يمكنك متابعة الروابط أو إرسال استفسارك مباشرة عبر النشرة البريدية.`;
   } else if (intent === "PRODUCT") {
-    if (products.length > 0) {
-      const topProduct = products[0];
-      actions.push({
-        type: "PRODUCT",
-        id: topProduct.id,
-        title: topProduct.title,
-        subtitle: topProduct.description || "منتج رقمي متاح للتحميل الفوري",
-        price: topProduct.price,
-        currency: topProduct.currency,
-        url: `/${user.username}?product=${topProduct.id}`,
-      });
-      reply = `يتوفر لدى ${displayName} منتجات رقمية وقوالب متميزة مثل "${topProduct.title}". يمكنك الاطلاع عليها وإتمام الطلب فورياً:`;
-    } else {
-      reply = `لا توجد منتجات رقمية معروضة للبيع حالياً، ترقب التحديثات القادمة!`;
-    }
+    reply = products.length > 0
+      ? `يتوفر لدى ${displayName} منتجات رقمية وقوالب متميزة مثل "${products[0].title}". يمكنك الاطلاع عليها وإتمام الطلب فورياً:`
+      : `لا توجد منتجات رقمية معروضة للبيع حالياً، ترقب التحديثات القادمة!`;
   } else if (intent === "ABOUT") {
-    const bioText = user.profile.bio || "صانع محتوى وخبير في مجاله";
-    reply = `${displayName}: ${bioText}.\nيسعدني استقبال استفساراتك واقتراح الأنسب لك من الخدمات والروابط المتاحة.`;
+    reply = `${displayName}: ${user.profile.bio || "صانع محتوى وخبير في مجاله"}.\nيسعدني استقبال استفساراتك واقتراح الأنسب لك من الخدمات والروابط المتاحة.`;
   } else if (intent === "LINK") {
-    if (user.links.length > 0) {
-      const topLink = user.links[0];
-      actions.push({
-        type: "LINK",
-        id: topLink.id,
-        title: topLink.title,
-        url: topLink.url,
-      });
-      reply = `يمكنك زيارة أبرز الروابط الرسمية لـ ${displayName} مثل: ${topLink.title}`;
-    } else {
-      reply = `يمكنك تصفح الروابط المتاحة في الصفحة أعلاه.`;
-    }
+    reply = user.links.length > 0
+      ? `يمكنك زيارة أبرز الروابط الرسمية لـ ${displayName} مثل: ${user.links[0].title}`
+      : `يمكنك تصفح الروابط المتاحة في الصفحة أعلاه.`;
   } else {
     reply = `أهلاً بك! أنا المساعد الذكي الخاص بـ ${displayName}. يمكنك سؤالي عن حجز الاستشارات، المنتجات الرقمية، أو نبذة عن الخبرات والخدمات المتاحة. كيف يمكنني خدمتك اليوم؟`;
   }
 
-  return {
-    reply,
-    intent,
-    actions,
-  };
+  return { reply, intent, actions };
 }

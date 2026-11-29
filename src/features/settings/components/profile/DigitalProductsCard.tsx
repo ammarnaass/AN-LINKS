@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ShoppingBag, Plus, Trash2, Heart } from "lucide-react";
+import { ShoppingBag, Plus, Trash2, Heart, Sparkles } from "lucide-react";
 import { AppButton } from "@/shared/ui";
+import { ProductMarketingOptions, MarketingFormState } from "./ProductMarketingOptions";
+import { AiProductStudioModal } from "./AiProductStudioModal";
 
 interface CreatorProduct {
   id: string;
@@ -14,7 +16,20 @@ interface CreatorProduct {
   fileUrl?: string | null;
   isActive: boolean;
   salesCount: number;
+  isScarcityActive?: boolean;
+  isOrderBumpActive?: boolean;
 }
+
+const INITIAL_MARKETING: MarketingFormState = {
+  isScarcityActive: false,
+  flashSalePrice: "",
+  flashSaleHours: "24",
+  stockLimit: "",
+  isOrderBumpActive: false,
+  orderBumpProductId: "",
+  bumpPrice: "",
+  bumpHeadline: "",
+};
 
 /**
  * Creator Settings panel for publishing Digital Downloads and Tip Jar items on Bio pages.
@@ -25,6 +40,8 @@ export function DigitalProductsCard() {
   const [price, setPrice] = useState("49");
   const [productType, setProductType] = useState<"DIGITAL" | "TIP" | "LOCKED_MEDIA">("DIGITAL");
   const [fileUrl, setFileUrl] = useState("");
+  const [marketing, setMarketing] = useState<MarketingFormState>(INITIAL_MARKETING);
+  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,6 +61,12 @@ export function DigitalProductsCard() {
     setError(null);
     setIsSaving(true);
     try {
+      const hoursNum = Number(marketing.flashSaleHours);
+      const flashSaleEndsAt =
+        marketing.isScarcityActive && Number.isFinite(hoursNum) && hoursNum > 0
+          ? new Date(Date.now() + hoursNum * 3600_000).toISOString()
+          : undefined;
+
       const res = await fetch("/api/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -52,6 +75,14 @@ export function DigitalProductsCard() {
           price: Number(price),
           productType,
           fileUrl: productType !== "TIP" ? fileUrl : undefined,
+          isScarcityActive: marketing.isScarcityActive,
+          flashSalePrice: marketing.flashSalePrice ? Number(marketing.flashSalePrice) : undefined,
+          flashSaleEndsAt,
+          stockLimit: marketing.stockLimit ? Number(marketing.stockLimit) : undefined,
+          isOrderBumpActive: marketing.isOrderBumpActive,
+          orderBumpProductId: marketing.orderBumpProductId || undefined,
+          bumpPrice: marketing.bumpPrice ? Number(marketing.bumpPrice) : undefined,
+          bumpHeadline: marketing.bumpHeadline || undefined,
         }),
       });
       const data = await res.json();
@@ -62,6 +93,7 @@ export function DigitalProductsCard() {
       setProducts((prev) => [data.product, ...prev]);
       setTitle("");
       setFileUrl("");
+      setMarketing(INITIAL_MARKETING);
     } catch {
       setError("تعذر الاتصال بالخادم");
     } finally {
@@ -78,16 +110,26 @@ export function DigitalProductsCard() {
 
   return (
     <div className="p-6 rounded-3xl bg-surface-container-low border border-outline-variant/30 space-y-5">
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0">
-          <ShoppingBag className="w-5 h-5" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0">
+            <ShoppingBag className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-base font-bold text-on-surface">المتجر الرقمي وصندوق الدعم (Tip Jar)</h3>
+            <p className="text-xs text-on-surface-variant">
+              بع كتبك الإلكترونية وقوالبك أو استقبل الدعم المالي المباشر من جمهورك
+            </p>
+          </div>
         </div>
-        <div>
-          <h3 className="text-base font-bold text-on-surface">المتجر الرقمي وصندوق الدعم (Tip Jar)</h3>
-          <p className="text-xs text-on-surface-variant">
-            بع كتبك الإلكترونية وقوالبك أو استقبل الدعم المالي المباشر من جمهورك
-          </p>
-        </div>
+        <button
+          type="button"
+          onClick={() => setIsAiModalOpen(true)}
+          className="px-3.5 py-2 rounded-xl bg-primary/15 border border-primary/30 text-primary hover:bg-primary/25 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
+        >
+          <Sparkles className="w-4 h-4" />
+          <span>توليد منتج بالذكاء الاصطناعي</span>
+        </button>
       </div>
 
       <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
@@ -129,6 +171,14 @@ export function DigitalProductsCard() {
             onChange={(e) => setFileUrl(e.target.value)}
             dir="ltr"
             className="sm:col-span-9 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-on-surface"
+          />
+        )}
+
+        {productType !== "TIP" && (
+          <ProductMarketingOptions
+            state={marketing}
+            onChange={setMarketing}
+            existingProducts={products}
           />
         )}
 
@@ -181,6 +231,16 @@ export function DigitalProductsCard() {
           ))}
         </div>
       )}
+      <AiProductStudioModal
+        isOpen={isAiModalOpen}
+        onClose={() => setIsAiModalOpen(false)}
+        onPublished={(p) =>
+          setProducts((prev) => [
+            { ...p, productType: "DIGITAL", isActive: true, salesCount: 0 },
+            ...prev,
+          ])
+        }
+      />
     </div>
   );
 }

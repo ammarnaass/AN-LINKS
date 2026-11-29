@@ -1,4 +1,5 @@
 import { ProductBlueprintDTO } from "../types/ai-product-copilot.types";
+import { escapeHtml } from "@/lib/html-escape";
 
 function escapePdfText(text: string): string {
   return text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
@@ -63,4 +64,53 @@ export function synthesizePdfDocument(blueprint: ProductBlueprintDTO): Buffer {
   const fullPdfStr = header + obj1 + obj2 + obj3 + obj4 + obj5 + xref + trailer;
 
   return Buffer.from(fullPdfStr, "utf-8");
+}
+
+export function renderBlueprintHtmlGuide(
+  blueprint: ProductBlueprintDTO,
+  creatorName = "AN LINKS Creator"
+): string {
+  const chaptersHtml = blueprint.chapters
+    .map(
+      (ch) => `
+      <section style="margin-bottom:28px;padding:20px;border:1px solid #e2e8f0;border-radius:12px;background:#ffffff;break-inside:avoid;">
+        <h2 style="margin:0 0 8px 0;color:#0f172a;font-size:18px;">الفصل ${ch.chapterNumber}: ${escapeHtml(ch.title)}</h2>
+        <p style="margin:0 0 12px 0;color:#475569;line-height:1.7;">${escapeHtml(ch.summary)}</p>
+        <ul style="margin:0 0 12px 0;padding-right:20px;color:#0f172a;">
+          ${ch.keyTakeaways.map((k) => `<li style="margin-bottom:4px;">${escapeHtml(k)}</li>`).join("")}
+        </ul>
+        <div style="white-space:pre-wrap;font-size:14px;line-height:1.8;color:#334155;background:#f8fafc;padding:12px;border-radius:8px;">${escapeHtml(ch.contentMarkdown)}</div>
+      </section>`
+    )
+    .join("");
+
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${escapeHtml(blueprint.title)} | AN LINKS</title>
+  <style>
+    body { font-family: system-ui, -apple-system, 'Cairo', Tahoma, sans-serif; background:#f1f5f9; color:#0f172a; margin:0; padding:24px; }
+    .container { max-width:820px; margin:0 auto; }
+    .toolbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+    .btn { background:#10b981; color:#052e16; border:none; padding:10px 18px; border-radius:10px; font-weight:700; cursor:pointer; }
+    @media print { .toolbar { display:none; } body { background:#fff; padding:0; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="toolbar">
+      <span style="font-size:12px;color:#64748b;">بواسطة: ${escapeHtml(creatorName)} • AN LINKS Digital Edition</span>
+      <button class="btn" onclick="window.print()">حفظ / طباعة كملف PDF</button>
+    </div>
+    <header style="padding:28px;border-radius:16px;background:linear-gradient(135deg,#0f172a,#1e293b);color:#f8fafc;margin-bottom:24px;">
+      <h1 style="margin:0 0 8px 0;font-size:26px;color:#4edea3;">${escapeHtml(blueprint.title)}</h1>
+      <p style="margin:0 0 12px 0;font-size:15px;color:#cbd5e1;">${escapeHtml(blueprint.subtitle)}</p>
+      <span style="font-size:12px;background:rgba(78,222,163,0.15);color:#4edea3;padding:4px 10px;border-radius:999px;">الفئة المستهدفة: ${escapeHtml(blueprint.targetAudience)}</span>
+    </header>
+    ${chaptersHtml}
+  </div>
+</body>
+</html>`;
 }

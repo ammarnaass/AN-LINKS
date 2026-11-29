@@ -43,6 +43,7 @@ export function BioAiAgentWidget({
 
     setInputMessage("");
     const userEntry: ChatEntry = { role: "user", content: text };
+    const nextHistory = [...messages, userEntry].slice(-6).map((m) => ({ role: m.role, content: m.content }));
     setMessages((prev) => [...prev, userEntry]);
     setLoading(true);
 
@@ -50,7 +51,7 @@ export function BioAiAgentWidget({
       const res = await fetch(`/api/bio/${encodeURIComponent(username)}/ai-agent`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text }),
+        body: JSON.stringify({ message: text, history: nextHistory }),
       });
       const data = await res.json();
       if (data.success && data.reply) {

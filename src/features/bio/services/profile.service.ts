@@ -73,7 +73,7 @@ export async function getPublicProfileData(username: string) {
       isSensitive: Boolean(l.isSensitive),
     }));
 
-  const [products, services] = await Promise.all([
+  const [rawProducts, services, rawGateways] = await Promise.all([
     prisma.digitalProduct.findMany({
       where: { creatorId: user.id, isActive: true },
       orderBy: { createdAt: "desc" },
@@ -85,6 +85,15 @@ export async function getPublicProfileData(username: string) {
         currency: true,
         productType: true,
         salesCount: true,
+        isOrderBumpActive: true,
+        orderBumpProductId: true,
+        bumpPrice: true,
+        bumpHeadline: true,
+        bumpDescription: true,
+        isScarcityActive: true,
+        flashSalePrice: true,
+        flashSaleEndsAt: true,
+        stockLimit: true,
       },
     }),
     prisma.consultationService.findMany({
@@ -103,7 +112,27 @@ export async function getPublicProfileData(username: string) {
         isActive: true,
       },
     }),
+    typeof prisma.paymentGateway?.findMany === "function"
+      ? prisma.paymentGateway.findMany({
+          where: { isEnabled: true },
+          orderBy: { sortOrder: "asc" },
+          select: {
+            code: true,
+            nameAr: true,
+            nameEn: true,
+            isTestMode: true,
+            supportedCurrencies: true,
+          },
+        })
+      : Promise.resolve([]),
   ]);
+
+  const productTitleById = new Map(rawProducts.map((p) => [p.id, p.title]));
+  const products = rawProducts.map((p) => ({
+    ...p,
+    flashSaleEndsAt: p.flashSaleEndsAt ? p.flashSaleEndsAt.toISOString() : null,
+    bumpProductTitle: p.orderBumpProductId ? (productTitleById.get(p.orderBumpProductId) ?? null) : null,
+  }));
 
   return {
     user: {
@@ -115,6 +144,7 @@ export async function getPublicProfileData(username: string) {
     socials: user.socials,
     products,
     services,
+    storeGateways: rawGateways || [],
   };
 }
 

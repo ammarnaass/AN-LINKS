@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
+import { extractProductMarketingData } from "@/features/products/server/product-marketing.helper";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -23,11 +24,18 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     }
 
     const body = await request.json().catch(() => ({}));
+    const marketingFields = extractProductMarketingData(body, true);
+
     const product = await prisma.digitalProduct.update({
       where: { id },
       data: {
         ...(typeof body.isActive === "boolean" ? { isActive: body.isActive } : {}),
         ...(typeof body.title === "string" && body.title.trim() ? { title: body.title.trim() } : {}),
+        ...(typeof body.description === "string" ? { description: body.description.trim() || null } : {}),
+        ...(body.price !== undefined && Number.isFinite(Number(body.price)) && Number(body.price) > 0
+          ? { price: Number(Number(body.price).toFixed(2)) }
+          : {}),
+        ...marketingFields,
       },
     });
 

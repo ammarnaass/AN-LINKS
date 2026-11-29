@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
 import { sanitizeUrl } from "@/shared/utils/url-sanitizer";
+import { extractProductMarketingData } from "@/features/products/server/product-marketing.helper";
 
 /**
  * Lists and creates Digital Products / Tip Jar items for the authenticated creator.
@@ -66,6 +67,8 @@ export async function POST(request: NextRequest) {
       cleanFileUrl = check.normalizedUrl;
     }
 
+    const marketingFields = extractProductMarketingData(body, false);
+
     const product = await prisma.digitalProduct.create({
       data: {
         creatorId: session.user.id,
@@ -76,6 +79,7 @@ export async function POST(request: NextRequest) {
         productType,
         fileUrl: cleanFileUrl,
         isActive: true,
+        ...marketingFields,
       },
     });
 

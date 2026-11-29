@@ -88,3 +88,40 @@ export function convertAndFormatPrice(
     isEstimated,
   };
 }
+
+export function resolveEffectiveProductPrice(
+  product: {
+    price: number;
+    isScarcityActive?: boolean | null;
+    flashSalePrice?: number | null;
+    flashSaleEndsAt?: Date | string | null;
+  },
+  now = new Date()
+): number {
+  if (
+    product.isScarcityActive &&
+    typeof product.flashSalePrice === "number" &&
+    product.flashSalePrice > 0 &&
+    product.flashSalePrice < product.price &&
+    product.flashSaleEndsAt
+  ) {
+    const endsAtMs = new Date(product.flashSaleEndsAt).getTime();
+    if (!Number.isNaN(endsAtMs) && endsAtMs > now.getTime()) {
+      return product.flashSalePrice;
+    }
+  }
+  return product.price;
+}
+
+export function assertProductStockAvailable(product: {
+  stockLimit?: number | null;
+  salesCount?: number | null;
+}): void {
+  if (
+    typeof product.stockLimit === "number" &&
+    product.stockLimit > 0 &&
+    (product.salesCount ?? 0) >= product.stockLimit
+  ) {
+    throw new Error("STOCK_EXHAUSTED");
+  }
+}

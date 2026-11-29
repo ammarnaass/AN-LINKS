@@ -1,0 +1,106 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { Users, Save, Loader2 } from "lucide-react";
+import { CreatorAffiliateProgramDTO } from "../types/creator-affiliate.types";
+
+export function AffiliateProgramSettingsCard() {
+  const [program, setProgram] = useState<CreatorAffiliateProgramDTO | null>(null);
+  const [isEnabled, setIsEnabled] = useState(true);
+  const [rate, setRate] = useState("20");
+  const [cookieDays, setCookieDays] = useState("30");
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/affiliate/program")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.success && d.program) {
+          setProgram(d.program);
+          setIsEnabled(Boolean(d.program.isEnabled));
+          setRate(String(d.program.defaultCommissionRate ?? 20));
+          setCookieDays(String(d.program.cookieDurationDays ?? 30));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setMsg(null);
+    try {
+      const res = await fetch("/api/affiliate/program", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          isEnabled,
+          defaultCommissionRate: Number(rate),
+          cookieDurationDays: Number(cookieDays),
+        }),
+      });
+      const d = await res.json();
+      if (d?.success) {
+        setProgram(d.program);
+        setMsg("تم حفظ إعدادات برنامج عمولات منتجاتك بنجاح");
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSave} className="p-6 rounded-3xl bg-surface-container-low border border-outline-variant/30 space-y-5">
+      <div className="flex items-center justify-between border-b border-outline-variant/20 pb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-primary/15 text-primary flex items-center justify-center">
+            <Users className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-base font-bold text-on-surface">برنامج الشركاء لمنتجاتك (Creator Affiliate Mesh)</h3>
+            <p className="text-xs text-on-surface-variant">حدد نسبة العمولة التي تمنحها للمسوّقين مقابل بيع منتجاتك الرقمية</p>
+          </div>
+        </div>
+        <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
+          <input type="checkbox" checked={isEnabled} onChange={(e) => setIsEnabled(e.target.checked)} className="rounded text-primary" />
+          <span>{program && !isEnabled ? "معطل" : "مفعّل"}</span>
+        </label>
+      </div>
+
+      {msg && <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-500 text-xs font-semibold">{msg}</div>}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        <div className="space-y-1.5">
+          <label className="font-semibold text-on-surface-variant block">نسبة العمولة الافتراضية (%)</label>
+          <input
+            type="number"
+            min={1}
+            max={90}
+            value={rate}
+            onChange={(e) => setRate(e.target.value)}
+            className="w-full px-3.5 py-2 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface font-mono"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <label className="font-semibold text-on-surface-variant block">مدة بقاء الكوكي الإحالي (أيام)</label>
+          <input
+            type="number"
+            min={1}
+            max={180}
+            value={cookieDays}
+            onChange={(e) => setCookieDays(e.target.value)}
+            className="w-full px-3.5 py-2 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface font-mono"
+          />
+        </div>
+      </div>
+
+      <div className="flex justify-end">
+        <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          <span>حفظ الإعدادات</span>
+        </button>
+      </div>
+    </form>
+  );
+}

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { prisma } from "@/shared/db";
 import {
   normalizeText,
@@ -130,5 +130,51 @@ describe("Social Commerce Auto-DM Engine (Instagram / TikTok)", () => {
     vi.mocked(prisma.socialAutoDmRule.deleteMany).mockResolvedValueOnce({ count: 1 } as any);
     const deleted = await deleteAutoDmRule(testUserId, "rule_123");
     expect(deleted).toBe(true);
+  });
+
+  describe("Meta Graph API Live Dispatch", () => {
+    const origToken = process.env.META_ACCESS_TOKEN;
+    afterEach(() => {
+      process.env.META_ACCESS_TOKEN = origToken;
+      vi.restoreAllMocks();
+    });
+
+    it("executes real Graph API POST when META_ACCESS_TOKEN is present and records FAILED on HTTP error", async () => {
+      process.env.META_ACCESS_TOKEN = "meta_live_token_123";
+      vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
+        username: "ammar",
+        isSuspended: false,
+      } as any);
+      vi.mocked(prisma.socialAutoDmRule.findMany).mockResolvedValueOnce([
+        {
+          id: "rule_live",
+          userId: testUserId,
+          platform: "INSTAGRAM",
+          triggerKeyword: "رابط",
+          replyMessage: "تفضل {url}",
+          targetType: "BIO",
+          isActive: true,
+        } as any,
+      ]);
+      vi.mocked(prisma.$transaction).mockResolvedValueOnce([{}, {}] as any);
+
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: "Invalid recipient" } }), { status: 400 }));
+
+      const res = await dispatchAutoDmEvent({
+        userId: testUserId,
+        platform: "INSTAGRAM",
+        commentText: "ارسل الرابط",
+        commenterHandle: "17841400001",
+      });
+
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.stringContaining("https://graph.facebook.com/v21.0/me/messages"),
+        expect.objectContaining({ method: "POST" })
+      );
+      expect(res.matched).toBe(true);
+      expect(res.status).toBe("FAILED");
+    });
   });
 });

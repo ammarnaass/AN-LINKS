@@ -123,9 +123,33 @@ export async function dispatchAutoDmEvent(
     ? matchedRule.replyMessage.replace(/{url}/g, destinationUrl)
     : `${matchedRule.replyMessage}\n${destinationUrl}`;
 
-  // In production with META_APP_SECRET: sends Graph API message. Otherwise simulated.
-  const isSimulated = !process.env.META_ACCESS_TOKEN;
-  const status = isSimulated ? "SIMULATED" : "SENT";
+  const metaToken = process.env.META_ACCESS_TOKEN?.trim();
+  let status: "SENT" | "SIMULATED" | "FAILED" = metaToken ? "SENT" : "SIMULATED";
+  let errorReason: string | null = null;
+
+  if (metaToken) {
+    try {
+      const apiRes = await fetch(
+        `https://graph.facebook.com/v21.0/me/messages?access_token=${encodeURIComponent(metaToken)}`,
+        {
+          method: "POST",
+          signal: AbortSignal.timeout(5000),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            recipient: { id: input.commenterHandle.trim() },
+            message: { text: finalMessage },
+          }),
+        }
+      );
+      if (!apiRes.ok) {
+        status = "FAILED";
+        errorReason = `HTTP ${apiRes.status}`;
+      }
+    } catch (err) {
+      status = "FAILED";
+      errorReason = err instanceof Error ? err.message : "META_NETWORK_ERROR";
+    }
+  }
 
   await prisma.$transaction([
     prisma.socialAutoDmLog.create({
@@ -136,6 +160,7 @@ export async function dispatchAutoDmEvent(
         triggerKeyword: matchedRule.triggerKeyword,
         messageSent: finalMessage,
         status,
+        ...(errorReason ? { errorReason } : {}),
       },
     }),
     prisma.socialAutoDmRule.update({
@@ -150,6 +175,7 @@ export async function dispatchAutoDmEvent(
     triggerKeyword: matchedRule.triggerKeyword,
     messageSent: finalMessage,
     status,
+    ...(errorReason ? { error: errorReason } : {}),
   };
 }
 

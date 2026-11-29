@@ -80,6 +80,24 @@ export interface DigitalProductItem {
   currency: string;
   productType: string;
   salesCount: number;
+  isOrderBumpActive?: boolean;
+  orderBumpProductId?: string | null;
+  bumpPrice?: number | null;
+  bumpHeadline?: string | null;
+  bumpDescription?: string | null;
+  bumpProductTitle?: string | null;
+  isScarcityActive?: boolean;
+  flashSalePrice?: number | null;
+  flashSaleEndsAt?: string | Date | null;
+  stockLimit?: number | null;
+}
+
+export interface StoreGatewayOption {
+  code: string;
+  nameAr: string;
+  nameEn: string;
+  isTestMode: boolean;
+  supportedCurrencies: string[];
 }
 
 export interface ProfileMetadataInput {

@@ -1,10 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { prisma } from "@/shared/db";
 import {
   generateProductBlueprint,
   publishAiProductDirectly,
 } from "@/features/ai/server/ai-product-copilot.service";
-import { synthesizePdfDocument } from "@/features/ai/server/pdf-synthesizer";
+import {
+  synthesizePdfDocument,
+  renderBlueprintHtmlGuide,
+} from "@/features/ai/server/pdf-synthesizer";
 
 vi.mock("@/shared/db", () => ({
   prisma: {
@@ -13,6 +16,7 @@ vi.mock("@/shared/db", () => ({
     },
     digitalProduct: {
       create: vi.fn(),
+      update: vi.fn(),
     },
   },
 }));
@@ -112,6 +116,63 @@ describe("AI Digital Product Studio Co-Pilot", () => {
           }),
         })
       );
+    });
+  });
+
+  describe("Gemini LLM Blueprint & Arabic UTF-8 HTML Guide", () => {
+    const origKey = process.env.GEMINI_API_KEY;
+    afterEach(() => {
+      process.env.GEMINI_API_KEY = origKey;
+      vi.restoreAllMocks();
+    });
+
+    it("calls Gemini 2.5 Flash when GEMINI_API_KEY is configured and parses structured JSON", async () => {
+      process.env.GEMINI_API_KEY = "test_gemini_key";
+      const geminiPayload = {
+        title: "دليل التجارة بالذكاء الاصطناعي",
+        subtitle: "خارطة عملية من الصفر",
+        description: "دليل متكامل للتنفيذ.",
+        targetAudience: "رواد الأعمال",
+        suggestedPrice: 95,
+        currency: "SAR",
+        chapters: [
+          {
+            chapterNumber: 1,
+            title: "البداية الذكية",
+            summary: "ملخص عملي",
+            keyTakeaways: ["تحديد السوق"],
+            contentMarkdown: "# البداية",
+          },
+        ],
+        marketingCopy: {
+          headline: "ابدأ اليوم",
+          highlights: ["عملي", "مباشر", "محدّث"],
+          callToAction: "احصل على النسخة",
+        },
+      };
+
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            candidates: [{ content: { parts: [{ text: JSON.stringify(geminiPayload) }] } }],
+          }),
+          { status: 200 }
+        )
+      );
+
+      const bp = await generateProductBlueprint({ topic: "التجارة بالذكاء الاصطناعي" });
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(bp.title).toBe("دليل التجارة بالذكاء الاصطناعي");
+      expect(bp.suggestedPrice).toBe(95);
+    });
+
+    it("renders RTL UTF-8 Arabic printable guide HTML without corrupted glyph encoding", async () => {
+      const blueprint = await generateProductBlueprint({ topic: "التسويق بالمحتوى" });
+      const html = renderBlueprintHtmlGuide(blueprint, "أحمد");
+      expect(html).toContain('dir="rtl"');
+      expect(html).toContain("charset=\"utf-8\"");
+      expect(html).toContain("التسويق بالمحتوى");
+      expect(html).toContain("window.print()");
     });
   });
 });

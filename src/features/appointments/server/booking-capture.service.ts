@@ -1,5 +1,6 @@
 import { prisma } from "@/shared/db";
 import { dispatchBookingSideEffects, enqueueBookingWebhookTx } from "./booking-notifications.service";
+import { notifyNewBooking } from "@/features/notifications/server/web-push.service";
 
 /**
  * Transitions a PENDING_PAYMENT appointment booking to CONFIRMED idempotently
@@ -65,6 +66,11 @@ export async function confirmPendingBookingAtomic(paymentId: string) {
 
   if (result && !result.alreadyConfirmed && !result.alreadyClosed && result.existing) {
     const ex = result.existing;
+    void notifyNewBooking(ex.creatorId, {
+      clientName: result.booking.clientName,
+      serviceTitle: ex.service?.title || "استشارة",
+      bookingId: result.booking.id,
+    }).catch(() => {});
     await dispatchBookingSideEffects({
       kind: "confirmed",
       bookingId: result.booking.id,

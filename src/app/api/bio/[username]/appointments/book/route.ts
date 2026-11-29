@@ -10,6 +10,7 @@ import {
 } from "@/features/appointments";
 import { createLivePspCheckoutSession } from "@/features/payments/services/psp-adapters.service";
 import { resolveMediaEntitlementSecret } from "@/features/bio/services/gated-media.service";
+import { notifyNewBooking } from "@/features/notifications/server/web-push.service";
 
 export async function POST(
   req: NextRequest,
@@ -128,6 +129,11 @@ export async function POST(
     });
 
     if (!isPendingLive) {
+      void notifyNewBooking(user.id, {
+        clientName: booking.clientName,
+        serviceTitle: service.title,
+        bookingId: booking.id,
+      }).catch(() => {});
       await dispatchBookingSideEffects({
         kind: "confirmed",
         bookingId: booking.id,

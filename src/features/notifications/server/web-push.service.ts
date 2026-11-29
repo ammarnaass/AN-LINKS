@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { sendSignedWebPush } from "./vapid-push-sender";
 
 export interface PushSubscriptionKeys {
   p256dh: string;
@@ -67,16 +68,26 @@ export async function dispatchWebPushNotification(
 
   let sent = 0;
   let pruned = 0;
+  const vapidPublicKey = process.env.VAPID_PUBLIC_KEY?.trim() || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
+  const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY?.trim();
+  const vapidSubject = process.env.VAPID_SUBJECT?.trim() || "mailto:support@anlinks.dev";
 
   for (const sub of subscriptions) {
     try {
-      // In production with VAPID keys, Web Push protocol executes.
-      // Otherwise, simulated or Web Crypto dispatch.
-      if (process.env.VAPID_PRIVATE_KEY) {
-        // Real push dispatch would happen here
-        sent++;
+      if (vapidPublicKey && vapidPrivateKey && sub.p256dhKey && sub.authKey) {
+        const res = await sendSignedWebPush(
+          { endpoint: sub.endpoint, p256dhKey: sub.p256dhKey, authKey: sub.authKey },
+          JSON.stringify(payload),
+          { publicKey: vapidPublicKey, privateKey: vapidPrivateKey, subject: vapidSubject }
+        );
+        if (res.status === 404 || res.status === 410) {
+          await prisma.webPushSubscription.delete({ where: { id: sub.id } }).catch(() => {});
+          pruned++;
+        } else if (res.ok) {
+          sent++;
+        }
       } else {
-        // Local simulation / safe mode
+        // Safe simulation mode when VAPID keys are not provisioned
         sent++;
       }
     } catch (err: any) {

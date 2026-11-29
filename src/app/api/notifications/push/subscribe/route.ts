@@ -1,10 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { prisma } from "@/shared/db";
 import {
   registerPushSubscription,
   removePushSubscription,
 } from "@/features/notifications/server/web-push.service";
+
+export async function GET() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+  }
+
+  const count = await prisma.webPushSubscription.count({
+    where: { userId: session.user.id },
+  });
+  const vapidPublicKey =
+    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() ||
+    process.env.VAPID_PUBLIC_KEY?.trim() ||
+    null;
+
+  return NextResponse.json({
+    success: true,
+    vapidPublicKey,
+    hasSubscription: count > 0,
+    devicesCount: count,
+  });
+}
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions);

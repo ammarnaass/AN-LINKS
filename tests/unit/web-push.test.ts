@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import crypto from "node:crypto";
 import { prisma } from "@/shared/db";
 import {
   registerPushSubscription,
@@ -148,6 +149,65 @@ describe("PWA Mobile Web Push Hub", () => {
       });
 
       expect(res.sent).toBe(1);
+    });
+  });
+
+  describe("VAPID RFC-8291 Signed Push & 410 Pruning", () => {
+    const origPub = process.env.VAPID_PUBLIC_KEY;
+    const origPriv = process.env.VAPID_PRIVATE_KEY;
+
+    afterEach(() => {
+      process.env.VAPID_PUBLIC_KEY = origPub;
+      process.env.VAPID_PRIVATE_KEY = origPriv;
+      vi.restoreAllMocks();
+    });
+
+    it("sends encrypted aes128gcm payload with VAPID header and prunes 410 Gone endpoints", async () => {
+      const serverKeys = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
+      const pubJwk = serverKeys.publicKey.export({ format: "jwk" });
+      const privJwk = serverKeys.privateKey.export({ format: "jwk" });
+      const serverRawPub = Buffer.concat([
+        Buffer.from([0x04]),
+        Buffer.from(pubJwk.x!, "base64url"),
+        Buffer.from(pubJwk.y!, "base64url"),
+      ]);
+      process.env.VAPID_PUBLIC_KEY = serverRawPub.toString("base64url");
+      process.env.VAPID_PRIVATE_KEY = privJwk.d!;
+
+      const clientEcdh = crypto.createECDH("prime256v1");
+      clientEcdh.generateKeys();
+      const clientP256dh = clientEcdh.getPublicKey().toString("base64url");
+      const clientAuth = crypto.randomBytes(16).toString("base64url");
+
+      vi.mocked(prisma.webPushSubscription.findMany).mockResolvedValueOnce([
+        { id: "sub_ok", endpoint: "https://push.example/ok", p256dhKey: clientP256dh, authKey: clientAuth },
+        { id: "sub_gone", endpoint: "https://push.example/gone", p256dhKey: clientP256dh, authKey: clientAuth },
+      ] as any);
+      vi.mocked(prisma.webPushSubscription.delete).mockResolvedValueOnce({} as any);
+
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(new Response(null, { status: 201 }))
+        .mockResolvedValueOnce(new Response(null, { status: 410 }));
+
+      const res = await dispatchWebPushNotification("usr_1", {
+        title: "مبيعة حقيقية",
+        body: "150 ر.س",
+      });
+
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+      expect(fetchSpy.mock.calls[0][1]).toEqual(
+        expect.objectContaining({
+          method: "POST",
+          headers: expect.objectContaining({
+            "Content-Encoding": "aes128gcm",
+            Authorization: expect.stringMatching(/^vapid t=.*, k=/),
+          }),
+        })
+      );
+      expect(res.sent).toBe(1);
+      expect(res.pruned).toBe(1);
+      expect(prisma.webPushSubscription.delete).toHaveBeenCalledWith({ where: { id: "sub_gone" } });
     });
   });
 });

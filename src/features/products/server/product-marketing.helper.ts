@@ -1,0 +1,63 @@
+export interface ProductMarketingFields {
+  isOrderBumpActive?: boolean;
+  orderBumpProductId?: string | null;
+  bumpPrice?: number | null;
+  bumpHeadline?: string | null;
+  bumpDescription?: string | null;
+  isScarcityActive?: boolean;
+  flashSalePrice?: number | null;
+  flashSaleEndsAt?: Date | null;
+  stockLimit?: number | null;
+}
+
+/**
+ * Extracts and validates optional Order Bump & Scarcity fields from product API payloads.
+ */
+export function extractProductMarketingData(
+  body: Record<string, unknown>,
+  forPatch = false
+): ProductMarketingFields {
+  const out: ProductMarketingFields = {};
+
+  if (typeof body.isOrderBumpActive === "boolean") {
+    out.isOrderBumpActive = body.isOrderBumpActive;
+  }
+  if (typeof body.orderBumpProductId === "string" || body.orderBumpProductId === null) {
+    out.orderBumpProductId = typeof body.orderBumpProductId === "string" ? body.orderBumpProductId.trim() || null : null;
+  }
+  if (body.bumpPrice !== undefined) {
+    const bp = Number(body.bumpPrice);
+    out.bumpPrice = Number.isFinite(bp) && bp > 0 ? Number(bp.toFixed(2)) : null;
+  }
+  if (typeof body.bumpHeadline === "string" || body.bumpHeadline === null) {
+    out.bumpHeadline = typeof body.bumpHeadline === "string" ? body.bumpHeadline.trim() || null : null;
+  }
+  if (typeof body.bumpDescription === "string" || body.bumpDescription === null) {
+    out.bumpDescription = typeof body.bumpDescription === "string" ? body.bumpDescription.trim() || null : null;
+  }
+
+  if (typeof body.isScarcityActive === "boolean") {
+    out.isScarcityActive = body.isScarcityActive;
+  }
+  if (body.flashSalePrice !== undefined) {
+    const fp = Number(body.flashSalePrice);
+    out.flashSalePrice = Number.isFinite(fp) && fp > 0 ? Number(fp.toFixed(2)) : null;
+  }
+  if (body.flashSaleEndsAt !== undefined) {
+    if (!body.flashSaleEndsAt) {
+      out.flashSaleEndsAt = null;
+    } else {
+      const parsed = new Date(String(body.flashSaleEndsAt));
+      if (!Number.isNaN(parsed.getTime())) out.flashSaleEndsAt = parsed;
+    }
+  }
+  if (body.stockLimit !== undefined) {
+    const sl = Number(body.stockLimit);
+    out.stockLimit = Number.isInteger(sl) && sl > 0 ? sl : null;
+  }
+
+  if (!forPatch) {
+    return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined));
+  }
+  return out;
+}

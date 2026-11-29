@@ -535,6 +535,7 @@ model DigitalProduct {
   flashSalePrice     Float?
   flashSaleEndsAt    DateTime?
   stockLimit         Int?
+  aiBlueprint        Json?
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
   orders             DigitalOrder[]
@@ -562,6 +563,7 @@ model DigitalOrder {
   isOrderBump            Boolean        @default(false)
   parentOrderId          String?
   bumpReferenceId        String?
+  affiliateCode          String?
   createdAt              DateTime       @default(now())
 
   @@index([creatorId, createdAt])

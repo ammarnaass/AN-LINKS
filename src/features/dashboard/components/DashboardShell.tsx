@@ -10,6 +10,7 @@ import { PreviewProvider } from "../context/PreviewContext";
 import { DashboardSidebar } from "./DashboardSidebar";
 import { resolveDashboardPageTitle } from "./DashboardSidebarNav";
 import { DashboardPlanBadge } from "./DashboardPlanBadge";
+import { WebPushOptInBanner } from "@/features/notifications/components/WebPushOptInBanner";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/dashboard";
@@ -72,6 +73,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-8 py-6">
+          <WebPushOptInBanner />
           <PreviewProvider>{children}</PreviewProvider>
         </main>
       </div>

@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { notifyNewAffiliateCommission } from "@/features/notifications/server/web-push.service";
 import {
   CreatorAffiliateProgramDTO,
   AffiliateLinkDTO,
@@ -169,6 +170,7 @@ export async function recordAffiliateConversionIfAttributed(params: {
     return null;
   }
 
+  const sourceRef = params.orderId || params.bookingId || link.id;
   const commissionRate = link.customRate ?? link.program.defaultCommissionRate;
   const commissionAmount = Math.round((params.grossAmount * (commissionRate / 100)) * 100) / 100;
 
@@ -198,21 +200,38 @@ export async function recordAffiliateConversionIfAttributed(params: {
           userId: link.affiliateUserId,
           type: "CREDIT",
           sourceType: "AFFILIATE",
-          sourceId: params.orderId || params.bookingId || link.id,
+          sourceId: sourceRef,
           amount: commissionAmount,
           currency: "SAR",
           description: `عمولة تسويق بالعمولة (كود ${link.affiliateCode})`,
-          idempotencyKey: `aff_comm_${link.id}_${params.orderId || params.bookingId}`,
+          idempotencyKey: `aff_comm_${link.id}_${sourceRef}`,
+        },
+      }),
+      prisma.creatorLedgerEntry.create({
+        data: {
+          userId: params.creatorId,
+          type: "DEBIT",
+          sourceType: "AFFILIATE_COMMISSION_DEDUCTION",
+          sourceId: sourceRef,
+          amount: commissionAmount,
+          currency: "SAR",
+          description: `استقطاع عمولة مسوق بالعمولة (كود ${link.affiliateCode})`,
+          idempotencyKey: `aff_debit_${link.id}_${sourceRef}`,
         },
       }),
     ]);
+
+    void notifyNewAffiliateCommission(link.affiliateUserId, {
+      amount: commissionAmount,
+      linkCode: link.affiliateCode,
+    }).catch(() => {});
 
     return {
       ...conversion,
       createdAt: conversion.createdAt.toISOString(),
       status: conversion.status as any,
     };
-  } catch (err: any) {
+  } catch {
     // Unique constraint on [linkId, orderId] avoids duplicate attribution on retries
     return null;
   }

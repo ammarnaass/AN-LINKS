@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { detectUserIntent, processBioAgentQuery } from '@/features/ai/server/ai-bio-agent.service';
 import { prisma } from '@/shared/db';
 
@@ -198,6 +198,40 @@ describe('AI Bio-Agent Service', () => {
 
       expect(result.intent).toBe('GENERAL');
       expect(result.reply).toContain('المساعد الذكي الخاص بـ أحمد المطور');
+    });
+
+    describe('Gemini LLM Conversational Mode', () => {
+      const origKey = process.env.GEMINI_API_KEY;
+      afterEach(() => {
+        process.env.GEMINI_API_KEY = origKey;
+        vi.restoreAllMocks();
+      });
+
+      it('calls gemini-2.5-flash with conversation history and creator context when GEMINI_API_KEY is set', async () => {
+        process.env.GEMINI_API_KEY = 'gemini_key_live';
+        vi.mocked(prisma.user.findUnique).mockResolvedValueOnce(mockUser as any);
+        vi.mocked(prisma.digitalProduct.findMany).mockResolvedValueOnce(mockProducts as any);
+
+        const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              candidates: [{ content: { parts: [{ text: 'بكل سرور! دليل النظم الموزعة متاح بـ 120 ر.س مع تحميل فوري.' }] } }],
+            }),
+            { status: 200 }
+          )
+        );
+
+        const result = await processBioAgentQuery({
+          username: 'ahmad_dev',
+          message: 'كم سعر الكتاب وهل يناسب المبتدئين؟',
+          history: [{ role: 'user', content: 'مرحبا' }],
+        });
+
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+        expect(result.intent).toBe('PRODUCT');
+        expect(result.reply).toContain('120 ر.س');
+        expect(result.actions).toHaveLength(1);
+      });
     });
   });
 });

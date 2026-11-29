@@ -73,6 +73,7 @@ export default async function CustomDomainBioPage({ params }: PageProps) {
         links={data.links}
         socials={data.socials}
         products={data.products}
+        storeGateways={data.storeGateways}
         services={data.services}
         isPreview={false}
       />

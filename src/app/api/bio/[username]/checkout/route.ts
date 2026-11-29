@@ -17,6 +17,11 @@ import {
   createChildBumpOrderTx,
 } from "@/features/products/server/order-bump.service";
 import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate.service";
+import {
+  assertProductStockAvailable,
+  resolveEffectiveProductPrice,
+} from "@/features/scarcity/server/geo-pricing.service";
+import { notifyNewSale } from "@/features/notifications/server/web-push.service";
 
 interface RouteParams {
   params: Promise<{ username: string }>;
@@ -57,8 +62,17 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ success: false, error: "المنتج غير متاح حالياً" }, { status: 404 });
     }
 
-    const bumpRes = await resolveOrderBumpForCheckout(product, Boolean(body.includeOrderBump));
+    try {
+      assertProductStockAvailable(product);
+    } catch {
+      return NextResponse.json({ success: false, error: "نفدت الكمية المتاحة لهذا المنتج" }, { status: 409 });
+    }
+
+    const effectivePrice = resolveEffectiveProductPrice(product);
+    const pricedProduct = { ...product, price: effectivePrice };
+    const bumpRes = await resolveOrderBumpForCheckout(pricedProduct, Boolean(body.includeOrderBump));
     const totalPayableAmount = bumpRes.totalAmount;
+    const rawRefCode = request.cookies.get("anlinks_ref")?.value?.trim() || null;
 
     let resolvedGatewayCode = "free";
     let isSandboxOrder = false;
@@ -120,7 +134,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     const platformCommissionRate = await resolveCreatorPlanCommissionRate(prisma, creator.id);
     const { gatewayFeeAmount, creatorNetAmount } = calculateCommerceSettlement({
-      amount: product.price,
+      amount: effectivePrice,
       commissionRate: platformCommissionRate,
       gatewayFeePercentage,
       gatewayFeeFixed,
@@ -139,7 +153,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
           productId: product.id,
           creatorId: creator.id,
           buyerEmail,
-          amount: product.price,
+          amount: effectivePrice,
           currency: product.currency,
           status: isPendingLive ? "PENDING" : "PAID",
           gatewayCode: resolvedGatewayCode,
@@ -150,6 +164,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
           gatewayFeeAmount,
           creatorNetAmount,
           deliveryUrl: isPendingLive || isGatedMedia ? null : product.fileUrl,
+          affiliateCode: rawRefCode,
         },
       });
       if (!isPendingLive) {
@@ -173,7 +188,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       }
       if (bumpRes.hasBump && bumpRes.bumpProduct) {
         await createChildBumpOrderTx({
-          tx, mainProduct: product, bumpProduct: bumpRes.bumpProduct, parentOrderId: created.id,
+          tx, mainProduct: pricedProduct, bumpProduct: bumpRes.bumpProduct, parentOrderId: created.id,
           buyerEmail, bumpPrice: bumpRes.bumpPrice, gatewayCode: resolvedGatewayCode, gatewayTxId,
           clientReferenceId, isSandbox: isSandboxOrder, platformCommissionRate, isPendingLive,
         });
@@ -182,6 +197,12 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     });
 
     if (!isPendingLive) {
+      void notifyNewSale(creator.id, {
+        productTitle: product.title,
+        amount: totalPayableAmount,
+        orderId: order.id,
+      }).catch(() => {});
+
       void enqueueWebhookEvent({
         creatorId: creator.id,
         event: "order.completed",
@@ -192,11 +213,10 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         },
       }).catch((err) => console.error("Webhook order.completed failed:", err));
 
-      const refCode = request.cookies.get("anlinks_ref")?.value;
-      if (refCode) {
+      if (rawRefCode) {
         void recordAffiliateConversionIfAttributed({
-          orderId: order.id, creatorId: creator.id, grossAmount: totalPayableAmount, refCode, buyerEmail,
-        }).catch(() => { });
+          orderId: order.id, creatorId: creator.id, grossAmount: totalPayableAmount, refCode: rawRefCode, buyerEmail,
+        }).catch(() => {});
       }
     }
 

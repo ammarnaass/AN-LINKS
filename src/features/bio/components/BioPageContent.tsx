@@ -13,7 +13,7 @@ import { BioDigitalStoreCard } from "./BioDigitalStoreCard";
 import { BioOwnerBar } from "./BioOwnerBar";
 import { useTranslation } from "@/shared/i18n";
 import { resolveThemeStyles, ResolvedThemeStyles } from "@/features/appearance";
-import { ProfileData, SocialItem, LinkItem, DigitalProductItem } from "../types/bio.types";
+import { ProfileData, SocialItem, LinkItem, DigitalProductItem, StoreGatewayOption } from "../types/bio.types";
 import { BioBookingCard } from "./booking/BioBookingCard";
 import { ConsultationServiceItem } from "@/features/appointments/types/appointments.types";
 import { BioAiAgentWidget } from "./BioAiAgentWidget";
@@ -26,6 +26,7 @@ export interface BioPageContentProps {
   links?: LinkItem[];
   socials?: SocialItem[];
   products?: DigitalProductItem[];
+  storeGateways?: StoreGatewayOption[];
   services?: ConsultationServiceItem[];
   isPreview?: boolean;
 }
@@ -46,6 +47,7 @@ interface BioMainFrameProps {
   links: LinkItem[];
   socials: SocialItem[];
   products: DigitalProductItem[];
+  storeGateways?: StoreGatewayOption[];
   services?: ConsultationServiceItem[];
   styles: ResolvedThemeStyles;
   socialPosition: string;
@@ -60,6 +62,7 @@ function BioMainFrame({
   links,
   socials,
   products,
+  storeGateways,
   services = [],
   styles,
   socialPosition,
@@ -120,6 +123,7 @@ function BioMainFrame({
       <BioDigitalStoreCard
         username={username}
         products={products}
+        storeGateways={storeGateways}
         accentColor={profile.accentColor}
         isPreview={isPreview}
       />
@@ -177,6 +181,7 @@ export function BioPageContent({
   links = [],
   socials = [],
   products = [],
+  storeGateways = [],
   services = [],
   isPreview = false,
 }: BioPageContentProps) {
@@ -207,6 +212,7 @@ export function BioPageContent({
           links={links}
           socials={socials}
           products={products}
+          storeGateways={storeGateways}
           services={services}
           styles={styles}
           socialPosition={socialPosition}
