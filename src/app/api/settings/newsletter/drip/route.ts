@@ -1,0 +1,55 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import {
+  createDripStep,
+  deleteDripStep,
+  listCreatorDripSteps,
+} from "@/features/newsletter/server/email-drip.service";
+
+export async function GET() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+  }
+  const steps = await listCreatorDripSteps(session.user.id);
+  return NextResponse.json({ success: true, steps });
+}
+
+export async function POST(req: NextRequest) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+  }
+  try {
+    const body = await req.json();
+    const step = await createDripStep({
+      creatorId: session.user.id,
+      delayDays: Number(body.delayDays),
+      subject: String(body.subject || ""),
+      body: String(body.body || ""),
+    });
+    return NextResponse.json({ success: true, step });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "فشل حفظ خطوة التسلسل";
+    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+  }
+  const id = req.nextUrl.searchParams.get("id") || "";
+  if (!id) {
+    return NextResponse.json({ success: false, error: "معرف الخطوة مطلوب" }, { status: 400 });
+  }
+  try {
+    await deleteDripStep(session.user.id, id);
+    return NextResponse.json({ success: true });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "فشل حذف الخطوة";
+    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+  }
+}

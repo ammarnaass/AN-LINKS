@@ -5,6 +5,7 @@ import {
   resolveMediaEntitlementSecret,
 } from "@/features/bio/services/gated-media.service";
 import { runPaidOrderSideEffects } from "@/features/products/server/checkout-fulfillment.service";
+import { createSignedDownloadUrl } from "@/features/products/server/digital-vault.service";
 
 export async function captureDigitalOrderByGatewayTxId(gatewayTxId: string) {
   const existing = await prisma.digitalOrder.findFirst({
@@ -33,7 +34,12 @@ export async function captureDigitalOrderByGatewayTxId(gatewayTxId: string) {
       where: { id: existing.id },
       data: {
         status: "PAID",
-        deliveryUrl: existing.product.productType === "LOCKED_MEDIA" ? null : existing.product.fileUrl,
+        deliveryUrl:
+          existing.product.productType === "LOCKED_MEDIA"
+            ? null
+            : existing.product.vaultAssetKey
+              ? createSignedDownloadUrl(existing.productId, existing.buyerEmail)
+              : existing.product.fileUrl,
       },
     });
     await tx.digitalProduct.update({

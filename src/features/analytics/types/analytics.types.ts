@@ -70,5 +70,6 @@ export interface UserAnalyticsSummary {
   trafficSources?: TrafficSourceItem[];
   countries?: CountryItem[];
   devices?: { name: string; percentage: number; count: number }[];
+  utmClicks?: { source: string; clicks: number; percentage: number }[];
 }
 

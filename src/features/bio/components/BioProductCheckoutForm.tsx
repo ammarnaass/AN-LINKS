@@ -112,11 +112,10 @@ export function BioProductCheckoutForm({
             key={gw.code}
             type="button"
             onClick={() => onGatewayChange(gw.code)}
-            className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${
-              gatewayCode === gw.code
-                ? "bg-primary/15 border-primary text-on-surface"
-                : "bg-surface-container-lowest/70 border-outline-variant/30 text-on-surface-variant"
-            }`}
+            className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${gatewayCode === gw.code
+              ? "bg-primary/15 border-primary text-on-surface"
+              : "bg-surface-container-lowest/70 border-outline-variant/30 text-on-surface-variant"
+              }`}
           >
             {gw.nameAr}
             {gw.isTestMode ? " (تجريبي)" : ""}

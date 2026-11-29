@@ -51,6 +51,7 @@ model User {
   audienceCustomers   AudienceCustomer[]
   creatorCoupons      CreatorCoupon[]
   productReviews      ProductReview[]
+  emailDripSteps      EmailDripStep[]
 }
 
 model Profile {
@@ -499,6 +500,7 @@ model CreatorSubscriber {
   status    String   @default("ACTIVE") // ACTIVE | UNSUBSCRIBED
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
+  dripLogs  EmailDripDispatchLog[]
 
   @@unique([creatorId, email])
   @@index([creatorId, createdAt])
@@ -527,8 +529,11 @@ model DigitalProduct {
   description        String?
   price              Float
   currency           String         @default("SAR")
-  productType        String         @default("DIGITAL") // DIGITAL | TIP
+  productType        String         @default("DIGITAL") // DIGITAL | TIP | LOCKED_MEDIA | COURSE | MEMBERSHIP
   fileUrl            String?
+  vaultAssetKey      String?
+  vaultFileName      String?
+  vaultContentType   String?
   isActive           Boolean        @default(true)
   salesCount         Int            @default(0)
   isOrderBumpActive  Boolean        @default(false)
@@ -548,6 +553,7 @@ model DigitalProduct {
   enrollments        CourseEnrollment[]
   coupons            CreatorCoupon[]
   reviews            ProductReview[]
+  certificates       CourseCertificate[]
 
   @@index([creatorId, isActive])
 }
@@ -1110,6 +1116,48 @@ model ProductReview {
   @@unique([productId, buyerEmail])
   @@index([productId, isPublished])
   @@index([creatorId])
+}
+
+model EmailDripStep {
+  id        String                 @id @default(cuid())
+  creatorId String
+  creator   User                   @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  delayDays Int
+  subject   String
+  body      String                 @db.Text
+  isActive  Boolean                @default(true)
+  createdAt DateTime               @default(now())
+  updatedAt DateTime               @updatedAt
+  logs      EmailDripDispatchLog[]
+
+  @@index([creatorId, isActive, delayDays])
+}
+
+model EmailDripDispatchLog {
+  id           String            @id @default(cuid())
+  stepId       String
+  step         EmailDripStep     @relation(fields: [stepId], references: [id], onDelete: Cascade)
+  subscriberId String
+  subscriber   CreatorSubscriber @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+  sentAt       DateTime          @default(now())
+
+  @@unique([stepId, subscriberId])
+  @@index([subscriberId])
+}
+
+model CourseCertificate {
+  id              String         @id @default(cuid())
+  certificateCode String         @unique
+  productId       String
+  product         DigitalProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  enrollmentId    String
+  studentEmail    String
+  studentName     String?
+  courseTitle     String
+  issuedAt        DateTime       @default(now())
+
+  @@unique([productId, studentEmail])
+  @@index([certificateCode])
 }
 
 

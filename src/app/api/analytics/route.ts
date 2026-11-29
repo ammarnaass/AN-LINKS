@@ -104,7 +104,7 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => b.clicks - a.clicks);
 
     const userLinkIds = userLinks.map((l) => l.id);
-    const [{ trafficSources, countries, devices }, revenueFunnel] = await Promise.all([
+    const [{ trafficSources, countries, devices, utmClicks }, revenueFunnel] = await Promise.all([
       aggregateAnalyticsBreakdowns(userLinkIds, sinceDate),
       getCreatorRevenueFunnel({
         creatorId: session.user.id,
@@ -139,6 +139,7 @@ export async function GET(request: NextRequest) {
       trafficSources,
       countries,
       devices,
+      utmClicks,
     };
 
     return NextResponse.json({ success: true, analytics: summary });

@@ -8,30 +8,39 @@ interface TrafficSourcesTableProps {
 }
 
 export function TrafficSourcesTable({ sources }: TrafficSourcesTableProps) {
+  const topSource = sources[0];
+
   return (
     <div className="rounded-2xl bg-surface-container-low p-6 shadow-xl border border-outline-variant/30 space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="font-bold text-on-surface text-base">مصادر الزيارات الأساسية</h3>
-        <span className="text-xs text-primary font-semibold">المتصدر: إنستغرام</span>
+        {topSource && (
+          <span className="text-xs text-primary font-semibold">المتصدر: {topSource.name}</span>
+        )}
       </div>
 
-      <div className="space-y-3">
-        {sources.map((source) => (
-          <div key={source.name} className="space-y-1">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-on-surface flex items-center gap-1.5">
-                <span className={`w-2 h-2 rounded-full ${source.color}`} />
-                {source.name}
-              </span>
-              <span className={`font-bold ${source.text}`}>{source.percentage}%</span>
+      {sources.length === 0 ? (
+        <p className="text-xs text-on-surface-variant py-4">
+          لا توجد مصادر زيارات مسجلة خلال هذه الفترة بعد.
+        </p>
+      ) : (
+        <div className="space-y-3">
+          {sources.map((source) => (
+            <div key={source.name} className="space-y-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-on-surface flex items-center gap-1.5">
+                  <span className={`w-2 h-2 rounded-full ${source.color}`} />
+                  {source.name}
+                </span>
+                <span className={`font-bold ${source.text}`}>{source.percentage}%</span>
+              </div>
+              <div className="w-full bg-surface-container-lowest h-2 rounded-full overflow-hidden">
+                <div className={`${source.color} h-full rounded-full`} style={{ width: `${source.percentage}%` }} />
+              </div>
             </div>
-            <div className="w-full bg-surface-container-lowest h-2 rounded-full overflow-hidden">
-              <div className={`${source.color} h-full rounded-full`} style={{ width: `${source.percentage}%` }} />
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
-

@@ -7,6 +7,7 @@ import { ProductMarketingOptions, MarketingFormState } from "./ProductMarketingO
 import { AiProductStudioModal } from "./AiProductStudioModal";
 import { CourseCurriculumEditor } from "@/features/courses/components/CourseCurriculumEditor";
 import { DigitalProductsList } from "./DigitalProductsList";
+import { VaultFileUploader, type VaultUploadMeta } from "./VaultFileUploader";
 
 interface CreatorProduct {
   id: string;
@@ -42,6 +43,7 @@ export function DigitalProductsCard() {
   const [price, setPrice] = useState("49");
   const [productType, setProductType] = useState<"DIGITAL" | "TIP" | "LOCKED_MEDIA" | "COURSE" | "MEMBERSHIP">("DIGITAL");
   const [fileUrl, setFileUrl] = useState("");
+  const [vaultMeta, setVaultMeta] = useState<VaultUploadMeta | null>(null);
   const [marketing, setMarketing] = useState<MarketingFormState>(INITIAL_MARKETING);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<{ id: string; title: string } | null>(null);
@@ -78,6 +80,9 @@ export function DigitalProductsCard() {
           price: Number(price),
           productType,
           fileUrl: productType !== "TIP" ? fileUrl : undefined,
+          vaultAssetKey: vaultMeta?.vaultAssetKey,
+          vaultFileName: vaultMeta?.vaultFileName,
+          vaultContentType: vaultMeta?.vaultContentType,
           isScarcityActive: marketing.isScarcityActive,
           flashSalePrice: marketing.flashSalePrice ? Number(marketing.flashSalePrice) : undefined,
           flashSaleEndsAt,
@@ -96,6 +101,7 @@ export function DigitalProductsCard() {
       setProducts((prev) => [data.product, ...prev]);
       setTitle("");
       setFileUrl("");
+      setVaultMeta(null);
       setMarketing(INITIAL_MARKETING);
     } catch {
       setError("تعذر الاتصال بالخادم");
@@ -169,14 +175,17 @@ export function DigitalProductsCard() {
         />
 
         {productType !== "TIP" && (
-          <input
-            type="url"
-            placeholder={productType === "LOCKED_MEDIA" ? "رابط الفيديو/المحتوى الحصري (https://...)" : "رابط تحميل الملف (https://...)"}
-            value={fileUrl}
-            onChange={(e) => setFileUrl(e.target.value)}
-            dir="ltr"
-            className="sm:col-span-9 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-on-surface"
-          />
+          <div className="sm:col-span-9 space-y-2">
+            <input
+              type="url"
+              placeholder={productType === "LOCKED_MEDIA" ? "رابط الفيديو/المحتوى الحصري (https://...)" : "رابط تحميل الملف (https://...) أو ارفع للخزنة الآمنة أدناه"}
+              value={fileUrl}
+              onChange={(e) => setFileUrl(e.target.value)}
+              dir="ltr"
+              className="w-full px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-on-surface"
+            />
+            <VaultFileUploader value={vaultMeta} onUploaded={setVaultMeta} onError={setError} />
+          </div>
         )}
 
         {productType !== "TIP" && (

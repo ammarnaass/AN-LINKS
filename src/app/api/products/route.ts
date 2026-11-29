@@ -73,6 +73,10 @@ export async function POST(request: NextRequest) {
 
     const marketingFields = extractProductMarketingData(body, false);
 
+    const vaultAssetKey = typeof body.vaultAssetKey === "string" && body.vaultAssetKey.trim() ? body.vaultAssetKey.trim() : null;
+    const vaultFileName = typeof body.vaultFileName === "string" && body.vaultFileName.trim() ? body.vaultFileName.trim() : null;
+    const vaultContentType = typeof body.vaultContentType === "string" && body.vaultContentType.trim() ? body.vaultContentType.trim() : null;
+
     const product = await prisma.digitalProduct.create({
       data: {
         creatorId: session.user.id,
@@ -82,6 +86,9 @@ export async function POST(request: NextRequest) {
         currency,
         productType,
         fileUrl: cleanFileUrl,
+        vaultAssetKey,
+        vaultFileName,
+        vaultContentType,
         isActive: true,
         ...marketingFields,
       },

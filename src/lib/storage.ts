@@ -135,3 +135,70 @@ export async function uploadProcessedImage(
 
   return { url: `/uploads/${filename}`, provider: "local" };
 }
+
+/** Uploads a private digital product file to S3/R2 or isolated local `storage/vault` directory. */
+export async function uploadPrivateVaultObject(
+  buffer: Buffer,
+  objectKey: string,
+  contentType: string
+): Promise<void> {
+  const s3Config = getS3Config();
+  if (s3Config) {
+    await uploadToS3(buffer, objectKey, contentType, s3Config);
+    return;
+  }
+
+  if (process.env.VERCEL === "1") {
+    throw new Error("التخزين السحابي S3/R2 مطلوب على بيئة Vercel");
+  }
+
+  const vaultDir = path.join(process.cwd(), "storage", "vault");
+  const fullPath = path.resolve(vaultDir, objectKey);
+  if (!fullPath.startsWith(path.resolve(vaultDir))) {
+    throw new Error("مسار ملف غير مسموح");
+  }
+  await fs.mkdir(path.dirname(fullPath), { recursive: true });
+  await fs.writeFile(fullPath, buffer);
+}
+
+/** Reads a private digital product file from S3/R2 (signed GET) or isolated local `storage/vault`. */
+export async function readPrivateVaultObject(objectKey: string): Promise<Buffer | null> {
+  const s3Config = getS3Config();
+  if (s3Config) {
+    const targetUrl = new URL(`${s3Config.endpoint}/${s3Config.bucket}/${objectKey}`);
+    const now = new Date();
+    const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
+    const dateStamp = amzDate.slice(0, 8);
+    const emptyHash = sha256Hex("");
+    const canonicalHeaders = `host:${targetUrl.host}\nx-amz-content-sha256:${emptyHash}\nx-amz-date:${amzDate}\n`;
+    const signedHeaders = "host;x-amz-content-sha256;x-amz-date";
+    const canonicalRequest = ["GET", targetUrl.pathname, "", canonicalHeaders, signedHeaders, emptyHash].join("\n");
+    const scope = `${dateStamp}/${s3Config.region}/s3/aws4_request`;
+    const stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, sha256Hex(canonicalRequest)].join("\n");
+    const kSigning = hmacSha256(
+      hmacSha256(hmacSha256(hmacSha256(`AWS4${s3Config.secretAccessKey}`, dateStamp), s3Config.region), "s3"),
+      "aws4_request"
+    );
+    const sig = crypto.createHmac("sha256", kSigning).update(stringToSign).digest("hex");
+    const res = await fetch(targetUrl.toString(), {
+      method: "GET",
+      signal: AbortSignal.timeout(12000),
+      headers: {
+        "x-amz-content-sha256": emptyHash,
+        "x-amz-date": amzDate,
+        Authorization: `AWS4-HMAC-SHA256 Credential=${s3Config.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${sig}`,
+      },
+    });
+    if (!res.ok) return null;
+    return Buffer.from(await res.arrayBuffer());
+  }
+
+  const vaultDir = path.resolve(process.cwd(), "storage", "vault");
+  const fullPath = path.resolve(vaultDir, objectKey);
+  if (!fullPath.startsWith(vaultDir)) return null;
+  try {
+    return await fs.readFile(fullPath);
+  } catch {
+    return null;
+  }
+}

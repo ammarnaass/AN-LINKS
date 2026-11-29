@@ -52,12 +52,44 @@ export function aggregateDeviceBreakdown(
     .sort((a, b) => b.count - a.count);
 }
 
+export interface UtmClickBreakdownItem {
+  source: string;
+  clicks: number;
+  percentage: number;
+}
+
+/** Aggregates LinkClick.utmSource campaign tags without synthesizing fallback sources. */
+export function aggregateUtmClickBreakdown(
+  clicks: Array<{ utmSource?: string | null }>
+): UtmClickBreakdownItem[] {
+  const counts = new Map<string, number>();
+  let total = 0;
+
+  for (const c of clicks) {
+    const src = c.utmSource?.trim();
+    if (!src) continue;
+    counts.set(src, (counts.get(src) || 0) + 1);
+    total += 1;
+  }
+
+  if (total === 0) return [];
+
+  return Array.from(counts.entries())
+    .map(([source, clickCount]) => ({
+      source,
+      clicks: clickCount,
+      percentage: Math.round((clickCount / total) * 100),
+    }))
+    .sort((a, b) => b.clicks - a.clicks);
+}
+
 export async function aggregateAnalyticsBreakdowns(linkIds: string[], sinceDate: Date) {
   if (linkIds.length === 0) {
     return {
       trafficSources: getDefaultTrafficSources(),
       countries: getDefaultCountries(),
       devices: [] as DeviceBreakdownItem[],
+      utmClicks: [] as UtmClickBreakdownItem[],
     };
   }
 
@@ -71,7 +103,7 @@ export async function aggregateAnalyticsBreakdowns(linkIds: string[], sinceDate:
     }),
     prisma.linkClick.findMany({
       where: { linkId: { in: linkIds }, createdAt: { gte: sinceDate } },
-      select: { referer: true, device: true },
+      select: { referer: true, device: true, utmSource: true },
       take: 500,
     }),
   ]);
@@ -122,8 +154,9 @@ export async function aggregateAnalyticsBreakdowns(linkIds: string[], sinceDate:
   }
 
   const devices = aggregateDeviceBreakdown(clicks);
+  const utmClicks = aggregateUtmClickBreakdown(clicks);
 
-  return { trafficSources, countries, devices };
+  return { trafficSources, countries, devices, utmClicks };
 }
 
 function getDefaultTrafficSources(): TrafficSourceItem[] {

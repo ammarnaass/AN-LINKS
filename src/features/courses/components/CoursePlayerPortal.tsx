@@ -164,8 +164,9 @@ export function CoursePlayerPortal({ productId, token }: CoursePlayerPortalProps
       <CourseCertificateModal
         isOpen={showCert}
         onClose={() => setShowCert(false)}
+        productId={productId}
+        token={token}
         courseTitle={portal.title}
-        certificateId={`ANL-${productId.slice(-6).toUpperCase()}`}
       />
     </div>
   );
