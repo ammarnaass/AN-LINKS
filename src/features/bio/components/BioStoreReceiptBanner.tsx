@@ -8,6 +8,7 @@ export interface StoreReceiptBannerItem {
   message: string;
   deliveryUrl?: string | null;
   bumpItems?: { orderId: string; productTitle: string; deliveryUrl?: string | null }[];
+  bundleDeliverables?: { productId: string; productTitle: string; productType: string; accessUrl: string | null }[];
 }
 
 export function BioStoreReceiptBanner({ receipt }: { receipt: StoreReceiptBannerItem }) {
@@ -36,6 +37,16 @@ export function BioStoreReceiptBanner({ receipt }: { receipt: StoreReceiptBanner
             <span className="text-[11px] font-semibold">عرض إضافي: {b.productTitle}</span>
             <a href={b.deliveryUrl} target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold text-[10px]">
               تحميل
+            </a>
+          </div>
+        ) : null
+      )}
+      {receipt.bundleDeliverables?.map((item) =>
+        item.accessUrl ? (
+          <div key={item.productId} className="flex items-center justify-between gap-2 pt-1 border-t border-emerald-500/15">
+            <span className="text-[11px] font-semibold">📦 {item.productTitle}</span>
+            <a href={item.accessUrl} target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded bg-emerald-400 text-slate-950 font-bold text-[10px]">
+              فتح / تحميل
             </a>
           </div>
         ) : null

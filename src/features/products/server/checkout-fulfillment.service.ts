@@ -1,9 +1,11 @@
+import { prisma } from "@/shared/db";
 import { enqueueWebhookEvent } from "@/features/webhooks";
 import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate.service";
 import { notifyNewSale } from "@/features/notifications/server/web-push.service";
 import { sendWhatsAppMessage } from "@/features/notifications/server/whatsapp-cloud.service";
 import { provisionCourseEnrollment } from "@/features/courses/server/course-enrollment.service";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
+import { fulfillBundleDeliverables, type BundleDeliverableItem } from "./bundle-fulfillment.service";
 
 export interface CompletedOrderFulfillmentParams {
   orderId: string;
@@ -13,6 +15,7 @@ export interface CompletedOrderFulfillmentParams {
   productId: string;
   productTitle: string;
   productType: string;
+  bundleProductIds?: string[];
   buyerEmail: string;
   buyerPhone?: string | null;
   amount: number;
@@ -24,11 +27,43 @@ export interface CompletedOrderFulfillmentParams {
   deliveryUrl?: string | null;
 }
 
-/** Runs post-payment fulfillment: LMS enrollment, CRM upsert, Web Push, WhatsApp receipt, affiliate, and webhook. */
+/** Runs post-payment fulfillment: LMS enrollment, bundle items, lead magnet capture, CRM, Push, WhatsApp, affiliate, and webhook. */
 export async function runPaidOrderSideEffects(
   params: CompletedOrderFulfillmentParams
-): Promise<{ coursePortalUrl: string | null }> {
+): Promise<{ coursePortalUrl: string | null; bundleDeliverables: BundleDeliverableItem[] }> {
   let coursePortalUrl: string | null = null;
+  let bundleDeliverables: BundleDeliverableItem[] = [];
+
+  if (params.productType === "BUNDLE" && params.bundleProductIds?.length) {
+    bundleDeliverables = await fulfillBundleDeliverables({
+      creatorId: params.creatorId,
+      bundleProductIds: params.bundleProductIds,
+      buyerEmail: params.buyerEmail,
+      orderId: params.orderId,
+    }).catch(() => []);
+  }
+
+  if (params.productType === "LEAD_MAGNET" && typeof prisma.creatorSubscriber?.upsert === "function") {
+    await prisma.creatorSubscriber
+      .upsert({
+        where: { creatorId_email: { creatorId: params.creatorId, email: params.buyerEmail } },
+        create: { creatorId: params.creatorId, email: params.buyerEmail, source: "lead_magnet", status: "ACTIVE" },
+        update: { status: "ACTIVE" },
+      })
+      .catch(() => {});
+
+    void enqueueWebhookEvent({
+      creatorId: params.creatorId,
+      event: "lead.collected",
+      payload: {
+        email: params.buyerEmail,
+        phone: params.buyerPhone || null,
+        source: "lead_magnet",
+        productId: params.productId,
+        productTitle: params.productTitle,
+      },
+    }).catch(() => {});
+  }
 
   if (params.productType === "COURSE" || params.productType === "MEMBERSHIP") {
     const enrolled = await provisionCourseEnrollment({
@@ -104,7 +139,7 @@ export async function runPaidOrderSideEffects(
     }).catch(() => {});
   }
 
-  return { coursePortalUrl };
+  return { coursePortalUrl, bundleDeliverables };
 }
 
 /** Records sales counter, coupon usage, and creator ledger credit inside checkout transaction. */
@@ -155,6 +190,8 @@ export function buildCheckoutResponseMessage(params: {
   if (params.isPendingLive) return "جاري تحويلك لإتمام الدفع بأمان...";
   if (params.productType === "TIP") return "شكراً لدعمك الكريم! تم تسجيل مساهمتك بنجاح ❤️";
   if (params.isGatedMedia) return "تم فتح قفل المحتوى الحصري بنجاح 🎉";
+  if (params.productType === "LEAD_MAGNET") return "تم إرسال الدليل المجاني وتفعيله لك بنجاح 🎁";
+  if (params.productType === "BUNDLE") return "تم تفعيل الباقة الكاملة وجميع محتوياتها بنجاح 📦";
   if (params.coursePortalUrl) return "تم تسجيلك بنجاح! يمكنك بدء الدراسة والوصول لجميع الدروس الآن 🎓";
   return "تمت عملية الشراء بنجاح! يمكنك تحميل منتجك الآن 🎉";
 }

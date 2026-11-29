@@ -536,11 +536,12 @@ model DigitalProduct {
   description        String?
   price              Float
   currency           String         @default("SAR")
-  productType        String         @default("DIGITAL") // DIGITAL | TIP | LOCKED_MEDIA | COURSE | MEMBERSHIP
+  productType        String         @default("DIGITAL") // DIGITAL | TIP | LOCKED_MEDIA | COURSE | MEMBERSHIP | LEAD_MAGNET | BUNDLE
   fileUrl            String?
   vaultAssetKey      String?
   vaultFileName      String?
   vaultContentType   String?
+  bundleProductIds   String[]       @default([])
   isActive           Boolean        @default(true)
   salesCount         Int            @default(0)
   isOrderBumpActive  Boolean        @default(false)

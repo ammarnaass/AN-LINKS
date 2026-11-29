@@ -61,6 +61,14 @@ export function BioOwnerBar({ username }: BioOwnerBarProps) {
             <BarChart3 className="w-3.5 h-3.5" />
             <span>التحليلات</span>
           </Link>
+
+          <Link
+            href={`/${encodeURIComponent(username)}/media-kit`}
+            className="hidden md:flex items-center gap-1 px-2.5 py-1 rounded-xl bg-surface-container-high hover:bg-surface-container text-on-surface font-semibold transition-all text-[11px]"
+            title="معاينة ملف الإعلام للرعاة"
+          >
+            <span>ملف الإعلام</span>
+          </Link>
         </div>
       </div>
     </div>

@@ -210,16 +210,19 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     });
 
     let coursePortalUrl: string | null = null;
+    let bundleDeliverables: { productId: string; productTitle: string; productType: string; accessUrl: string | null }[] = [];
     if (!isPendingLive) {
       const sideEffects = await runPaidOrderSideEffects({
         orderId: order.id, createdAt: order.createdAt, creatorId: creator.id,
         whatsappEnabled: Boolean(creator.profile?.whatsappAlertsEnabled),
         productId: product.id, productTitle: product.title, productType: product.productType,
+        bundleProductIds: product.bundleProductIds,
         buyerEmail, buyerPhone, amount: totalPayableAmount, currency: product.currency,
         gatewayCode: resolvedGatewayCode, isSandbox: isSandboxOrder, hasOrderBump: bumpRes.hasBump,
         affiliateCode: rawRefCode, deliveryUrl: order.deliveryUrl,
       });
       coursePortalUrl = sideEffects.coursePortalUrl;
+      bundleDeliverables = sideEffects.bundleDeliverables;
     }
 
     const message = buildCheckoutResponseMessage({
@@ -229,7 +232,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const res = NextResponse.json({
       success: true, pending: isPendingLive, checkoutUrl: liveCheckoutUrl, claimRef: clientReferenceId,
       orderId: order.id, isSandbox: isSandboxOrder, gatewayCode: resolvedGatewayCode, entitlementToken,
-      hasOrderBump: bumpRes.hasBump, totalPaid: totalPayableAmount,
+      hasOrderBump: bumpRes.hasBump, totalPaid: totalPayableAmount, bundleDeliverables,
       deliveryUrl: isPendingLive || isGatedMedia ? null : (coursePortalUrl || order.deliveryUrl), message,
     });
     if (isPendingLive) {

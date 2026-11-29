@@ -8,6 +8,7 @@ import { AiProductStudioModal } from "./AiProductStudioModal";
 import { CourseCurriculumEditor } from "@/features/courses/components/CourseCurriculumEditor";
 import { DigitalProductsList } from "./DigitalProductsList";
 import { VaultFileUploader, type VaultUploadMeta } from "./VaultFileUploader";
+import { BundleProductsSelector } from "./BundleProductsSelector";
 
 interface CreatorProduct {
   id: string;
@@ -42,7 +43,8 @@ export function DigitalProductsCard() {
   const [products, setProducts] = useState<CreatorProduct[]>([]);
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("49");
-  const [productType, setProductType] = useState<"DIGITAL" | "TIP" | "LOCKED_MEDIA" | "COURSE" | "MEMBERSHIP">("DIGITAL");
+  const [productType, setProductType] = useState<"DIGITAL" | "TIP" | "LOCKED_MEDIA" | "COURSE" | "MEMBERSHIP" | "LEAD_MAGNET" | "BUNDLE">("DIGITAL");
+  const [bundleProductIds, setBundleProductIds] = useState<string[]>([]);
   const [fileUrl, setFileUrl] = useState("");
   const [vaultMeta, setVaultMeta] = useState<VaultUploadMeta | null>(null);
   const [marketing, setMarketing] = useState<MarketingFormState>(INITIAL_MARKETING);
@@ -78,9 +80,10 @@ export function DigitalProductsCard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title,
-          price: Number(price),
+          price: productType === "LEAD_MAGNET" ? 0 : Number(price),
           productType,
-          fileUrl: productType !== "TIP" ? fileUrl : undefined,
+          bundleProductIds: productType === "BUNDLE" ? bundleProductIds : undefined,
+          fileUrl: productType !== "TIP" && productType !== "BUNDLE" ? fileUrl : undefined,
           vaultAssetKey: vaultMeta?.vaultAssetKey,
           vaultFileName: vaultMeta?.vaultFileName,
           vaultContentType: vaultMeta?.vaultContentType,
@@ -150,6 +153,8 @@ export function DigitalProductsCard() {
           className="sm:col-span-3 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-on-surface"
         >
           <option value="DIGITAL">منتج رقمي (ملف/دليل)</option>
+          <option value="LEAD_MAGNET">دليل مجاني (Lead Magnet)</option>
+          <option value="BUNDLE">باقة مجمعة (Bundle)</option>
           <option value="COURSE">دورة مصغّرة (LMS)</option>
           <option value="MEMBERSHIP">عضوية شهرية</option>
           <option value="LOCKED_MEDIA">محتوى مقفل (LOCKED_MEDIA)</option>
@@ -167,16 +172,21 @@ export function DigitalProductsCard() {
 
         <input
           type="number"
-          min={1}
+          min={productType === "LEAD_MAGNET" ? 0 : 1}
           step="0.01"
           required
-          value={price}
+          disabled={productType === "LEAD_MAGNET"}
+          value={productType === "LEAD_MAGNET" ? "0" : price}
           onChange={(e) => setPrice(e.target.value)}
           placeholder="السعر (SAR)"
-          className="sm:col-span-2 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-on-surface font-mono"
+          className="sm:col-span-2 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-on-surface font-mono disabled:opacity-60"
         />
 
-        {productType !== "TIP" && (
+        {productType === "BUNDLE" && (
+          <BundleProductsSelector existingProducts={products} selectedIds={bundleProductIds} onChange={setBundleProductIds} />
+        )}
+
+        {productType !== "TIP" && productType !== "BUNDLE" && (
           <div className="sm:col-span-9 space-y-2">
             <input
               type="url"
@@ -190,23 +200,10 @@ export function DigitalProductsCard() {
           </div>
         )}
 
-        {productType !== "TIP" && (
-          <ProductMarketingOptions
-            state={marketing}
-            onChange={setMarketing}
-            existingProducts={products}
-          />
-        )}
+        {productType !== "TIP" && <ProductMarketingOptions state={marketing} onChange={setMarketing} existingProducts={products} />}
 
         <div className="sm:col-span-3">
-          <AppButton
-            type="submit"
-            variant="primary"
-            size="sm"
-            fullWidth
-            isLoading={isSaving}
-            leftIcon={<Plus className="w-3.5 h-3.5" />}
-          >
+          <AppButton type="submit" variant="primary" size="sm" fullWidth isLoading={isSaving} leftIcon={<Plus className="w-3.5 h-3.5" />}>
             إضافة للمتجر
           </AppButton>
         </div>
@@ -214,27 +211,9 @@ export function DigitalProductsCard() {
 
       {error && <p className="text-xs text-error font-medium">{error}</p>}
 
-      <DigitalProductsList
-        products={products}
-        onEditCourse={setEditingCourse}
-        onDelete={handleDelete}
-      />
-
-      <CourseCurriculumEditor
-        productId={editingCourse?.id || null}
-        productTitle={editingCourse?.title}
-        onClose={() => setEditingCourse(null)}
-      />
-      <AiProductStudioModal
-        isOpen={isAiModalOpen}
-        onClose={() => setIsAiModalOpen(false)}
-        onPublished={(p) =>
-          setProducts((prev) => [
-            { ...p, productType: "DIGITAL", isActive: true, salesCount: 0 },
-            ...prev,
-          ])
-        }
-      />
+      <DigitalProductsList products={products} onEditCourse={setEditingCourse} onDelete={handleDelete} />
+      <CourseCurriculumEditor productId={editingCourse?.id || null} productTitle={editingCourse?.title} onClose={() => setEditingCourse(null)} />
+      <AiProductStudioModal isOpen={isAiModalOpen} onClose={() => setIsAiModalOpen(false)} onPublished={(p) => setProducts((prev) => [{ ...p, productType: "DIGITAL", isActive: true, salesCount: 0 }, ...prev])} />
     </div>
   );
 }

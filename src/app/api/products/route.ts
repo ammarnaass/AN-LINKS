@@ -42,28 +42,29 @@ export async function POST(request: NextRequest) {
     const description = typeof body.description === "string" ? body.description.trim() : null;
     const price = Number(body.price);
     const currency = typeof body.currency === "string" ? body.currency.trim().toUpperCase() : "SAR";
-    const productType =
-      body.productType === "TIP"
-        ? "TIP"
-        : body.productType === "LOCKED_MEDIA"
-          ? "LOCKED_MEDIA"
-          : body.productType === "COURSE"
-            ? "COURSE"
-            : body.productType === "MEMBERSHIP"
-              ? "MEMBERSHIP"
-              : "DIGITAL";
+    const allowedTypes = new Set(["DIGITAL", "TIP", "LOCKED_MEDIA", "COURSE", "MEMBERSHIP", "LEAD_MAGNET", "BUNDLE"]);
+    const productType = allowedTypes.has(body.productType) ? body.productType : "DIGITAL";
     const rawFileUrl = typeof body.fileUrl === "string" ? body.fileUrl.trim() : "";
+    const bundleProductIds =
+      productType === "BUNDLE" && Array.isArray(body.bundleProductIds)
+        ? body.bundleProductIds.filter((x: unknown): x is string => typeof x === "string" && x.trim().length > 0).slice(0, 15)
+        : [];
 
     if (!title || title.length < 2) {
       return NextResponse.json({ success: false, error: "اسم المنتج أو الدعم مطلوب" }, { status: 400 });
     }
 
-    if (!Number.isFinite(price) || price <= 0 || price > 100000) {
+    const effectivePrice = productType === "LEAD_MAGNET" ? 0 : price;
+    if (productType !== "LEAD_MAGNET" && (!Number.isFinite(effectivePrice) || effectivePrice <= 0 || effectivePrice > 100000)) {
       return NextResponse.json({ success: false, error: "يرجى إدخال سعر صالح أكبر من 0" }, { status: 400 });
     }
 
+    if (productType === "BUNDLE" && bundleProductIds.length < 2) {
+      return NextResponse.json({ success: false, error: "يجب اختيار منتجين على الأقل لتكوين باقة" }, { status: 400 });
+    }
+
     let cleanFileUrl: string | null = null;
-    if ((productType === "DIGITAL" || productType === "LOCKED_MEDIA") && rawFileUrl) {
+    if ((productType === "DIGITAL" || productType === "LOCKED_MEDIA" || productType === "LEAD_MAGNET") && rawFileUrl) {
       const check = sanitizeUrl(rawFileUrl);
       if (!check.valid || !check.normalizedUrl) {
         return NextResponse.json({ success: false, error: check.error || "رابط الملف غير صالح" }, { status: 400 });
@@ -82,9 +83,10 @@ export async function POST(request: NextRequest) {
         creatorId: session.user.id,
         title,
         description,
-        price: Number(price.toFixed(2)),
+        price: Number(effectivePrice.toFixed(2)),
         currency,
         productType,
+        bundleProductIds,
         fileUrl: cleanFileUrl,
         vaultAssetKey,
         vaultFileName,

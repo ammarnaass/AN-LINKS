@@ -116,7 +116,7 @@ export function BioDigitalStoreCard({ username, products, storeGateways, accentC
         window.localStorage.setItem(`anlinks_media_token_${product.id}`, data.entitlementToken);
         window.dispatchEvent(new CustomEvent("anlinks-media-unlocked", { detail: { productId: product.id } }));
       }
-      setReceipt({ productId: product.id, message: data.message, deliveryUrl: data.deliveryUrl });
+      setReceipt({ productId: product.id, message: data.message, deliveryUrl: data.deliveryUrl, bundleDeliverables: data.bundleDeliverables });
       setActiveProductId(null);
       setBuyerEmail("");
       setIncludeOrderBump(false);
@@ -189,7 +189,7 @@ export function BioDigitalStoreCard({ username, products, storeGateways, accentC
                 className="px-3 py-1.5 rounded-xl text-[11px] font-bold text-slate-950 shrink-0 shadow-sm hover:brightness-110 disabled:opacity-50 transition cursor-pointer text-left"
                 style={{ backgroundColor: effectiveAccent }}
               >
-                {isSoldOut ? "نفدت الكمية" : (
+                {isSoldOut ? "نفدت الكمية" : effectivePrice === 0 ? "مجاني 🎁" : (
                   <span className="flex flex-col items-end">
                     <span>{converted.isEstimated ? `≈ ${converted.formattedText}` : `${effectivePrice} ${product.currency}`}</span>
                     {isFlashActive && <span className="text-[9px] line-through opacity-75">{product.price} {product.currency}</span>}

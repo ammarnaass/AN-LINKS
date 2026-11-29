@@ -1,4 +1,11 @@
-export type StoreCategoryFilter = "ALL" | "DIGITAL" | "COURSE" | "LOCKED_MEDIA" | "TIP";
+export type StoreCategoryFilter =
+  | "ALL"
+  | "DIGITAL"
+  | "COURSE"
+  | "BUNDLE"
+  | "LEAD_MAGNET"
+  | "LOCKED_MEDIA"
+  | "TIP";
 
 export interface StoreFilterableProduct {
   id: string;
@@ -9,6 +16,8 @@ export interface StoreFilterableProduct {
 
 export const STORE_CATEGORY_TABS: { id: StoreCategoryFilter; label: string }[] = [
   { id: "ALL", label: "الكل" },
+  { id: "LEAD_MAGNET", label: "مجاني 🎁" },
+  { id: "BUNDLE", label: "باقات مخفضة" },
   { id: "DIGITAL", label: "ملفات رقمية" },
   { id: "COURSE", label: "دورات وعضويات" },
   { id: "LOCKED_MEDIA", label: "محتوى حصري" },

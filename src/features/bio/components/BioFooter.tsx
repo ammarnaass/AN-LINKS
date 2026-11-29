@@ -23,12 +23,18 @@ export function BioFooter({ isPreview, onOpenReport }: BioFooterProps) {
       </div>
 
       {!isPreview && (
-        <button
-          onClick={onOpenReport}
-          className="text-[10px] text-outline hover:text-red-400 transition"
-        >
-          {t("bio.reportContent")}
-        </button>
+        <div className="flex items-center gap-3 text-[10px] text-outline">
+          <a href="/library" className="hover:text-primary transition">
+            استعادة مشترياتك
+          </a>
+          <span>•</span>
+          <button
+            onClick={onOpenReport}
+            className="hover:text-red-400 transition"
+          >
+            {t("bio.reportContent")}
+          </button>
+        </div>
       )}
     </div>
   );
