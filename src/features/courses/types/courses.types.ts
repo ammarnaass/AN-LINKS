@@ -1,3 +1,9 @@
+export interface LessonQuizItem {
+  question: string;
+  options: string[];
+  correctIndex: number;
+}
+
 export interface CourseLessonDTO {
   id: string;
   moduleId: string;
@@ -9,6 +15,7 @@ export interface CourseLessonDTO {
   position: number;
   isFreePreview: boolean;
   attachmentUrl?: string | null;
+  quizJson?: LessonQuizItem | null;
 }
 
 export interface CourseModuleDTO {
@@ -40,4 +47,5 @@ export interface CreateLessonInput {
   durationMinutes?: number;
   isFreePreview?: boolean;
   attachmentUrl?: string;
+  quizJson?: LessonQuizItem | null;
 }

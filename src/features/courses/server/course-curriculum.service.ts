@@ -86,6 +86,7 @@ export async function createCourseLesson(
       position: 0,
       isFreePreview: Boolean(input.isFreePreview),
       attachmentUrl: cleanAttachment,
+      quizJson: input.quizJson ? (input.quizJson as any) : undefined,
     },
   });
 }

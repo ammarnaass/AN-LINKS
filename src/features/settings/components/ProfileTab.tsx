@@ -9,6 +9,7 @@ import { CustomDomainCard } from "./profile/CustomDomainCard";
 import { SubscribersListCard } from "./profile/SubscribersListCard";
 import { DigitalProductsCard } from "./profile/DigitalProductsCard";
 import { CreatorCouponsCard } from "./profile/CreatorCouponsCard";
+import { TaxSettingsCard } from "./profile/TaxSettingsCard";
 
 export interface ProfileTabProps {
   displayName?: string;
@@ -105,6 +106,8 @@ export function ProfileTab(props?: ProfileTabProps) {
       <DigitalProductsCard />
 
       <CreatorCouponsCard />
+
+      <TaxSettingsCard />
     </section>
   );
 }

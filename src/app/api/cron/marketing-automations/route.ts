@@ -4,6 +4,7 @@ import {
   processAllCreatorsAbandonedRecovery,
   processPendingDripSequences,
 } from "@/features/newsletter/server/email-drip.service";
+import { processMembershipLifecycle } from "@/features/courses/server/membership-renewal.service";
 
 function isAuthorizedCronRequest(authHeader: string | null): boolean {
   const cronSecret = process.env.CRON_SECRET?.trim();
@@ -22,15 +23,17 @@ async function handleMarketingAutomations(req: NextRequest) {
     return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   }
 
-  const [dripResult, recoveryResult] = await Promise.all([
+  const [dripResult, recoveryResult, membershipResult] = await Promise.all([
     processPendingDripSequences(),
     processAllCreatorsAbandonedRecovery(),
+    processMembershipLifecycle(),
   ]);
 
   return NextResponse.json({
     success: true,
     drip: dripResult,
     recovery: recoveryResult,
+    memberships: membershipResult,
   });
 }
 

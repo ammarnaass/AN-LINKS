@@ -105,7 +105,7 @@ export async function GET(request: NextRequest) {
 
     const userLinkIds = userLinks.map((l) => l.id);
     const [{ trafficSources, countries, devices, utmClicks }, revenueFunnel] = await Promise.all([
-      aggregateAnalyticsBreakdowns(userLinkIds, sinceDate),
+      aggregateAnalyticsBreakdowns(userLinkIds, sinceDate, { includeFallback: false }),
       getCreatorRevenueFunnel({
         creatorId: session.user.id,
         username: user.username,

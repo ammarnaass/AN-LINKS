@@ -1,14 +1,16 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ShoppingBag, Loader2, DollarSign, TrendingUp, Sparkles } from "lucide-react";
+import { ShoppingBag, Loader2, DollarSign, TrendingUp, Sparkles, Receipt } from "lucide-react";
 import { CreatorOrderRowDTO, CreatorOrdersStatsDTO } from "../types/orders.types";
 import { AbandonedRecoveryBanner } from "./AbandonedRecoveryBanner";
+import { OrderReceiptModal } from "./OrderReceiptModal";
 
 export function CreatorOrdersStudio() {
   const [orders, setOrders] = useState<CreatorOrderRowDTO[]>([]);
   const [stats, setStats] = useState<CreatorOrdersStatsDTO | null>(null);
   const [loading, setLoading] = useState(true);
+  const [receiptOrderId, setReceiptOrderId] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/orders")
@@ -83,6 +85,7 @@ export function CreatorOrdersStudio() {
                   <th className="p-3 font-bold">البوابة</th>
                   <th className="p-3 font-bold">الحالة</th>
                   <th className="p-3 font-bold">التاريخ</th>
+                  <th className="p-3 font-bold">الإيصال</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant/15">
@@ -105,6 +108,11 @@ export function CreatorOrdersStudio() {
                       </span>
                     </td>
                     <td className="p-3 text-on-surface-variant font-mono">{new Date(ord.createdAt).toLocaleDateString("ar-SA")}</td>
+                    <td className="p-3">
+                      <button type="button" onClick={() => setReceiptOrderId(ord.id)} className="px-2 py-1 rounded-lg bg-primary/15 text-primary font-bold inline-flex items-center gap-1 cursor-pointer">
+                        <Receipt className="w-3 h-3" /><span>فاتورة</span>
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -112,6 +120,8 @@ export function CreatorOrdersStudio() {
           </div>
         )}
       </div>
+
+      <OrderReceiptModal orderId={receiptOrderId} onClose={() => setReceiptOrderId(null)} />
     </div>
   );
 }

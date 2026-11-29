@@ -15,10 +15,18 @@ export async function provisionCourseEnrollment(params: {
   const email = params.buyerEmail.trim().toLowerCase();
   const rawToken = crypto.randomBytes(24).toString("hex");
   const accessTokenHash = hashEnrollmentToken(rawToken);
-  const expiresAt =
-    params.productType === "MEMBERSHIP"
-      ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-      : null;
+  let expiresAt: Date | null = null;
+  if (params.productType === "MEMBERSHIP") {
+    const existing = await prisma.courseEnrollment.findUnique?.({
+      where: { productId_buyerEmail: { productId: params.productId, buyerEmail: email } },
+      select: { expiresAt: true },
+    });
+    const baseMs =
+      existing?.expiresAt && existing.expiresAt.getTime() > Date.now()
+        ? existing.expiresAt.getTime()
+        : Date.now();
+    expiresAt = new Date(baseMs + 30 * 24 * 60 * 60 * 1000);
+  }
 
   const enrollment = await prisma.courseEnrollment.upsert({
     where: {
@@ -40,6 +48,7 @@ export async function provisionCourseEnrollment(params: {
       accessTokenHash,
       status: "ACTIVE",
       expiresAt,
+      renewalReminderSentAt: null,
     },
   });
 
@@ -107,6 +116,7 @@ export async function verifyAndLoadCoursePortal(
         videoUrl: unlocked ? les.videoUrl : null,
         contentMarkdown: unlocked ? les.contentMarkdown : null,
         attachmentUrl: unlocked ? les.attachmentUrl : null,
+        quizJson: unlocked ? (les.quizJson as any) : null,
       };
     }),
   }));

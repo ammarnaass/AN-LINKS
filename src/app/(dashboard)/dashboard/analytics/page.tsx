@@ -12,6 +12,7 @@ import {
 } from "@/features/analytics";
 import { UserAnalyticsSummary } from "@/features/analytics/types/analytics.types";
 import { RevenueFunnelCard } from "@/features/analytics/components/RevenueFunnelCard";
+import { UtmClicksCard } from "@/features/analytics/components/UtmClicksCard";
 import { BarChart3 } from "lucide-react";
 
 export default function AnalyticsPage() {
@@ -122,6 +123,7 @@ export default function AnalyticsPage() {
 
         <div className="lg:col-span-5 space-y-6">
           <TrafficSourcesTable sources={analytics?.trafficSources || []} />
+          <UtmClicksCard items={analytics?.utmClicks || []} />
           <DevicesAndGeoBreakdown
             countries={analytics?.countries || []}
             devices={analytics?.devices || []}

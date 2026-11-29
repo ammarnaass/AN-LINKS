@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { BookOpen, CheckCircle2, Lock, Play, Loader2, Award } from "lucide-react";
 import { CourseLessonDTO, CoursePortalDataDTO } from "../types/courses.types";
 import { CourseCertificateModal } from "./CourseCertificateModal";
+import { LessonQuizPanel } from "./LessonQuizPanel";
 
 interface CoursePlayerPortalProps {
   productId: string;
@@ -152,6 +153,17 @@ export function CoursePlayerPortal({ productId, token }: CoursePlayerPortalProps
 
                 {activeLesson.contentMarkdown && (
                   <div className="p-4 rounded-2xl bg-surface-container text-xs leading-relaxed whitespace-pre-wrap">{activeLesson.contentMarkdown}</div>
+                )}
+
+                {activeLesson.quizJson && (
+                  <LessonQuizPanel
+                    quiz={activeLesson.quizJson}
+                    onPassed={() => {
+                      if (portal.hasAccess && token && !portal.completedLessonIds.includes(activeLesson.id)) {
+                        void handleToggleComplete(activeLesson.id);
+                      }
+                    }}
+                  />
                 )}
               </>
             ) : (

@@ -16,6 +16,8 @@ export function CourseCurriculumEditor({ productId, productTitle, onClose }: Cou
   const [selectedModId, setSelectedModId] = useState("");
   const [lessonTitle, setLessonTitle] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
+  const [quizQuestion, setQuizQuestion] = useState("");
+  const [quizOptionsText, setQuizOptionsText] = useState("");
   const [isFreePreview, setIsFreePreview] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -57,20 +59,20 @@ export function CourseCurriculumEditor({ productId, productTitle, onClose }: Cou
   const handleAddLesson = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedModId || !lessonTitle.trim()) return;
+    const opts = quizOptionsText.split("،").map((s) => s.trim()).filter(Boolean);
+    const quizJson = quizQuestion.trim() && opts.length >= 2
+      ? { question: quizQuestion.trim(), options: opts, correctIndex: 0 }
+      : null;
     const res = await fetch(`/api/courses/${encodeURIComponent(productId)}/curriculum`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        kind: "lesson",
-        moduleId: selectedModId,
-        title: lessonTitle,
-        videoUrl,
-        isFreePreview,
-      }),
+      body: JSON.stringify({ kind: "lesson", moduleId: selectedModId, title: lessonTitle, videoUrl, isFreePreview, quizJson }),
     });
     if (res.ok) {
       setLessonTitle("");
       setVideoUrl("");
+      setQuizQuestion("");
+      setQuizOptionsText("");
       setIsFreePreview(false);
       await loadCurriculum();
     }
@@ -125,6 +127,10 @@ export function CourseCurriculumEditor({ productId, productTitle, onClose }: Cou
               <input type="url" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="رابط الفيديو (YouTube/Vimeo/MP4)..." dir="ltr" className="flex-1 px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface" />
               <label className="flex items-center gap-1.5 cursor-pointer px-2"><input type="checkbox" checked={isFreePreview} onChange={(e) => setIsFreePreview(e.target.checked)} /><span>معاينة مجانية</span></label>
               <button type="submit" className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold cursor-pointer">حفظ الدرس</button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input type="text" value={quizQuestion} onChange={(e) => setQuizQuestion(e.target.value)} placeholder="سؤال اختبار سريع (اختياري)..." className="px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface" />
+              <input type="text" value={quizOptionsText} onChange={(e) => setQuizOptionsText(e.target.value)} placeholder="خيارات مفصولة بفاصلة (،) - الأول هو الصحيح" className="px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface" />
             </div>
           </form>
         )}

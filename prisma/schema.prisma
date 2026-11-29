@@ -108,6 +108,7 @@ model Profile {
   welcomeGiftUrl       String?
   timezone             String   @default("Asia/Riyadh")
   whatsappAlertsEnabled Boolean @default(false)
+  vatNumber            String?
   aiPreferences        Json?
 }
 
@@ -1035,6 +1036,7 @@ model CourseLesson {
   position        Int          @default(0)
   isFreePreview   Boolean      @default(false)
   attachmentUrl   String?
+  quizJson        Json?
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
 
@@ -1042,20 +1044,23 @@ model CourseLesson {
 }
 
 model CourseEnrollment {
-  id                 String         @id @default(cuid())
-  productId          String
-  product            DigitalProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
-  buyerEmail         String
-  orderId            String?
-  accessTokenHash    String         @unique
-  completedLessonIds String[]       @default([])
-  status             String         @default("ACTIVE") // ACTIVE | EXPIRED | REVOKED
-  expiresAt          DateTime?
-  createdAt          DateTime       @default(now())
-  updatedAt          DateTime       @updatedAt
+  id                    String         @id @default(cuid())
+  productId             String
+  product               DigitalProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  buyerEmail            String
+  orderId               String?
+  accessTokenHash       String         @unique
+  completedLessonIds    String[]       @default([])
+  status                String         @default("ACTIVE") // ACTIVE | EXPIRED | REVOKED
+  autoRenew             Boolean        @default(false)
+  expiresAt             DateTime?
+  renewalReminderSentAt DateTime?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
 
   @@unique([productId, buyerEmail])
   @@index([productId, status])
+  @@index([status, expiresAt])
 }
 
 model AudienceCustomer {

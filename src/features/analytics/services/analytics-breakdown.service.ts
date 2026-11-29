@@ -83,11 +83,16 @@ export function aggregateUtmClickBreakdown(
     .sort((a, b) => b.clicks - a.clicks);
 }
 
-export async function aggregateAnalyticsBreakdowns(linkIds: string[], sinceDate: Date) {
+export async function aggregateAnalyticsBreakdowns(
+  linkIds: string[],
+  sinceDate: Date,
+  options?: { includeFallback?: boolean }
+) {
+  const includeFallback = options?.includeFallback !== false;
   if (linkIds.length === 0) {
     return {
-      trafficSources: getDefaultTrafficSources(),
-      countries: getDefaultCountries(),
+      trafficSources: includeFallback ? getDefaultTrafficSources() : [],
+      countries: includeFallback ? getDefaultCountries() : [],
       devices: [] as DeviceBreakdownItem[],
       utmClicks: [] as UtmClickBreakdownItem[],
     };
@@ -124,7 +129,7 @@ export async function aggregateAnalyticsBreakdowns(linkIds: string[], sinceDate:
       };
     });
   } else {
-    countries = getDefaultCountries();
+    countries = includeFallback ? getDefaultCountries() : [];
   }
 
   // Process Referrers
@@ -148,9 +153,9 @@ export async function aggregateAnalyticsBreakdowns(linkIds: string[], sinceDate:
       { name: "مصادر أخرى (Other)", percentage: Math.round((other / totalClicksCount) * 100), color: "bg-blue-400", text: "text-blue-400" },
     ].filter((s) => s.percentage > 0);
 
-    if (trafficSources.length === 0) trafficSources = getDefaultTrafficSources();
+    if (trafficSources.length === 0) trafficSources = includeFallback ? getDefaultTrafficSources() : [];
   } else {
-    trafficSources = getDefaultTrafficSources();
+    trafficSources = includeFallback ? getDefaultTrafficSources() : [];
   }
 
   const devices = aggregateDeviceBreakdown(clicks);
