@@ -1,0 +1,65 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { RotateCcw, Send, Loader2, CheckCircle2 } from "lucide-react";
+
+export function AbandonedRecoveryBanner() {
+  const [eligibleCount, setEligibleCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/orders/recovery")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.success) setEligibleCount(Number(d.recoverableCount) || 0);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  async function handleRunRecovery() {
+    setSending(true);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/orders/recovery", { method: "POST" });
+      const d = await res.json();
+      if (d?.success) {
+        setMessage(`تم إرسال ${d.sentCount} تذكير استعادة عبر البريد/واتساب بنجاح`);
+        setEligibleCount(0);
+      }
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (loading || (eligibleCount === 0 && !message)) return null;
+
+  return (
+    <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center gap-2.5 text-xs">
+        <RotateCcw className="w-4 h-4 text-amber-400 shrink-0" />
+        {message ? (
+          <span className="text-emerald-400 font-bold flex items-center gap-1">
+            <CheckCircle2 className="w-3.5 h-3.5" /> {message}
+          </span>
+        ) : (
+          <span className="text-on-surface font-semibold">
+            يوجد <strong>{eligibleCount}</strong> طلب معلق (سلة متروكة) لم يكتمل دفعها منذ أكثر من 30 دقيقة.
+          </span>
+        )}
+      </div>
+      {eligibleCount > 0 && (
+        <button
+          type="button"
+          disabled={sending}
+          onClick={() => void handleRunRecovery()}
+          className="px-4 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+        >
+          {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+          <span>إرسال تذكير استعادة</span>
+        </button>
+      )}
+    </div>
+  );
+}

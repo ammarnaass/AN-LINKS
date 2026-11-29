@@ -24,6 +24,11 @@ interface BioProductCheckoutFormProps {
   onBuyerEmailChange: (email: string) => void;
   buyerPhone: string;
   onBuyerPhoneChange: (phone: string) => void;
+  couponCode: string;
+  onCouponCodeChange: (code: string) => void;
+  onApplyCoupon: () => void;
+  couponDiscount: number;
+  couponMessage?: string | null;
   includeOrderBump: boolean;
   onToggleOrderBump: (selected: boolean) => void;
   isProcessing: boolean;
@@ -40,6 +45,11 @@ export function BioProductCheckoutForm({
   onBuyerEmailChange,
   buyerPhone,
   onBuyerPhoneChange,
+  couponCode,
+  onCouponCodeChange,
+  onApplyCoupon,
+  couponDiscount,
+  couponMessage,
   includeOrderBump,
   onToggleOrderBump,
   isProcessing,
@@ -53,13 +63,36 @@ export function BioProductCheckoutForm({
 
   const hasOrderBump = Boolean(product.isOrderBumpActive && product.orderBumpProductId);
   const bumpAmount = product.bumpPrice ?? 0;
+  const discountedMain = Math.max(0, Math.round((effectivePrice - couponDiscount) * 100) / 100);
   const totalAmount = includeOrderBump && hasOrderBump
-    ? Math.round((effectivePrice + bumpAmount) * 100) / 100
-    : effectivePrice;
+    ? Math.round((discountedMain + bumpAmount) * 100) / 100
+    : discountedMain;
   const isTip = product.productType === "TIP";
 
   return (
     <form onSubmit={onSubmit} className="space-y-3 pt-1">
+      {!isTip && (
+        <div className="space-y-1">
+          <div className="flex gap-1.5">
+            <input
+              type="text"
+              dir="ltr"
+              value={couponCode}
+              onChange={(e) => onCouponCodeChange(e.target.value.toUpperCase())}
+              placeholder="كود خصم (اختياري)"
+              className="flex-1 bg-surface-container-lowest/85 border border-outline-variant/30 rounded-xl px-3 py-1.5 text-[11px] text-on-surface placeholder:text-outline"
+            />
+            <button
+              type="button"
+              onClick={onApplyCoupon}
+              className="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[11px] font-bold cursor-pointer"
+            >
+              تطبيق
+            </button>
+          </div>
+          {couponMessage && <p className="text-[10px] text-emerald-400 font-semibold">{couponMessage}</p>}
+        </div>
+      )}
       {hasOrderBump && (
         <OrderBumpCallout
           headline={product.bumpHeadline || "أضف العرض المكمل بسعر حصري"}

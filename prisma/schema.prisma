@@ -49,6 +49,8 @@ model User {
   affiliateLinks      AffiliateLink[]          @relation("UserAffiliateLinks")
   pushSubscriptions   WebPushSubscription[]
   audienceCustomers   AudienceCustomer[]
+  creatorCoupons      CreatorCoupon[]
+  productReviews      ProductReview[]
 }
 
 model Profile {
@@ -544,6 +546,8 @@ model DigitalProduct {
   orders             DigitalOrder[]
   courseModules      CourseModule[]
   enrollments        CourseEnrollment[]
+  coupons            CreatorCoupon[]
+  reviews            ProductReview[]
 
   @@index([creatorId, isActive])
 }
@@ -570,6 +574,9 @@ model DigitalOrder {
   parentOrderId          String?
   bumpReferenceId        String?
   affiliateCode          String?
+  couponCode             String?
+  discountAmount         Float          @default(0.0)
+  recoverySentAt         DateTime?
   utmSource              String?
   utmMedium              String?
   utmCampaign            String?
@@ -578,6 +585,7 @@ model DigitalOrder {
   @@index([creatorId, createdAt])
   @@index([productId])
   @@index([parentOrderId])
+  @@index([status, createdAt])
 }
 
 model OAuthProviderConfig {
@@ -1062,6 +1070,46 @@ model AudienceCustomer {
   @@unique([creatorId, email])
   @@index([creatorId, totalSpent])
   @@index([creatorId, lastInteractionAt])
+}
+
+model CreatorCoupon {
+  id            String          @id @default(cuid())
+  creatorId     String
+  creator       User            @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  productId     String?
+  product       DigitalProduct? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  code          String
+  discountType  String          @default("PERCENT") // PERCENT | FIXED
+  discountValue Float
+  maxUses       Int?
+  usedCount     Int             @default(0)
+  expiresAt     DateTime?
+  isActive      Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@unique([creatorId, code])
+  @@index([creatorId, isActive])
+}
+
+model ProductReview {
+  id          String         @id @default(cuid())
+  productId   String
+  product     DigitalProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  creatorId   String
+  creator     User           @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  orderId     String?
+  buyerEmail  String
+  buyerName   String
+  rating      Int
+  comment     String         @db.Text
+  isVerified  Boolean        @default(true)
+  isPublished Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+
+  @@unique([productId, buyerEmail])
+  @@index([productId, isPublished])
+  @@index([creatorId])
 }
 
 

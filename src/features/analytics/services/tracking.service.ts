@@ -21,6 +21,7 @@ export async function recordLinkClick(
     city?: string | null;
     platformId?: string | null;
     referer?: string | null;
+    utmSource?: string | null;
   }
 ) {
   if (!shouldCountClick(userAgent, headers)) {
@@ -63,6 +64,7 @@ export async function recordLinkClick(
           browser: parsedUA.browser,
           os: parsedUA.os,
           referer,
+          utmSource: options?.utmSource || null,
         },
       }),
       prisma.link.update({

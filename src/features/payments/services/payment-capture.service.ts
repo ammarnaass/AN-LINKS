@@ -40,6 +40,12 @@ export async function captureDigitalOrderByGatewayTxId(gatewayTxId: string) {
       where: { id: existing.productId },
       data: { salesCount: { increment: 1 } },
     });
+    if (order.couponCode && tx.creatorCoupon?.updateMany) {
+      await tx.creatorCoupon.updateMany({
+        where: { creatorId: order.creatorId, code: order.couponCode },
+        data: { usedCount: { increment: 1 } },
+      });
+    }
     if (tx.creatorLedgerEntry?.upsert && !order.isSandbox && netAmount > 0) {
       await tx.creatorLedgerEntry.upsert({
         where: { idempotencyKey: `order:${order.id}` },

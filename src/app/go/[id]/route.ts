@@ -49,6 +49,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const city = request.headers.get("x-vercel-ip-city") || null;
     const userAgent = request.headers.get("user-agent");
     const referer = request.headers.get("referer");
+    const utmSource = request.nextUrl.searchParams.get("utm_source")?.trim() || null;
 
     // Record click asynchronously without blocking redirect execution
     recordLinkClick(link.id, userAgent, request.headers, {
@@ -56,6 +57,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       city,
       platformId: link.platformId,
       referer,
+      utmSource,
     }).catch(() => {});
 
     // 302 Temporary Redirect to target destination while preserving UTM tracking params

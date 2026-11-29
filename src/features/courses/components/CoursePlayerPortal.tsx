@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { BookOpen, CheckCircle2, Lock, Play, Loader2 } from "lucide-react";
+import { BookOpen, CheckCircle2, Lock, Play, Loader2, Award } from "lucide-react";
 import { CourseLessonDTO, CoursePortalDataDTO } from "../types/courses.types";
+import { CourseCertificateModal } from "./CourseCertificateModal";
 
 interface CoursePlayerPortalProps {
   productId: string;
@@ -13,6 +14,7 @@ export function CoursePlayerPortal({ productId, token }: CoursePlayerPortalProps
   const [portal, setPortal] = useState<CoursePortalDataDTO | null>(null);
   const [activeLesson, setActiveLesson] = useState<CourseLessonDTO | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showCert, setShowCert] = useState(false);
 
   useEffect(() => {
     const query = token ? `?token=${encodeURIComponent(token)}` : "";
@@ -70,8 +72,20 @@ export function CoursePlayerPortal({ productId, token }: CoursePlayerPortalProps
             <h1 className="text-xl sm:text-2xl font-black mt-1">{portal.title}</h1>
           </div>
           {portal.hasAccess && (
-            <div className="px-4 py-2 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-bold text-emerald-500">
-              نسبة الإنجاز: {progressPct}% ({portal.completedLessonIds.length}/{totalLessons})
+            <div className="flex items-center gap-2">
+              <div className="px-4 py-2 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-bold text-emerald-500">
+                نسبة الإنجاز: {progressPct}% ({portal.completedLessonIds.length}/{totalLessons})
+              </div>
+              {progressPct === 100 && totalLessons > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowCert(true)}
+                  className="px-3.5 py-2 rounded-2xl bg-amber-500 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Award className="w-4 h-4" />
+                  <span>إصدار الشهادة</span>
+                </button>
+              )}
             </div>
           )}
         </header>
@@ -146,6 +160,13 @@ export function CoursePlayerPortal({ productId, token }: CoursePlayerPortalProps
           </section>
         </div>
       </div>
+
+      <CourseCertificateModal
+        isOpen={showCert}
+        onClose={() => setShowCert(false)}
+        courseTitle={portal.title}
+        certificateId={`ANL-${productId.slice(-6).toUpperCase()}`}
+      />
     </div>
   );
 }

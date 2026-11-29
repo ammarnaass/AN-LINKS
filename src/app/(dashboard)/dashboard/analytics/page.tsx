@@ -9,25 +9,10 @@ import {
   TrafficSourcesTable,
   DevicesAndGeoBreakdown,
   TopLinkPerformance,
-  TrafficSourceItem,
-  CountryItem,
 } from "@/features/analytics";
 import { UserAnalyticsSummary } from "@/features/analytics/types/analytics.types";
 import { RevenueFunnelCard } from "@/features/analytics/components/RevenueFunnelCard";
 import { BarChart3 } from "lucide-react";
-
-const TRAFFIC_SOURCES_DATA: TrafficSourceItem[] = [
-  { name: "زيارات مباشرة (Direct)", percentage: 65, color: "bg-primary", text: "text-primary" },
-  { name: "إنستغرام (Instagram)", percentage: 20, color: "bg-secondary", text: "text-secondary" },
-  { name: "تويتر / إكس (X)", percentage: 15, color: "bg-tertiary", text: "text-tertiary" },
-];
-
-const COUNTRIES_DATA: CountryItem[] = [
-  { name: "المملكة العربية السعودية", percentage: "78%", flag: "🇸🇦" },
-  { name: "الإمارات العربية المتحدة", percentage: "12%", flag: "🇦🇪" },
-  { name: "الكويت", percentage: "6%", flag: "🇰🇼" },
-  { name: "أخرى", percentage: "4%", flag: "🌍" },
-];
 
 export default function AnalyticsPage() {
   const [range, setRange] = useState<7 | 30>(7);
@@ -136,8 +121,11 @@ export default function AnalyticsPage() {
         </div>
 
         <div className="lg:col-span-5 space-y-6">
-          <TrafficSourcesTable sources={analytics?.trafficSources || TRAFFIC_SOURCES_DATA} />
-          <DevicesAndGeoBreakdown countries={analytics?.countries || COUNTRIES_DATA} />
+          <TrafficSourcesTable sources={analytics?.trafficSources || []} />
+          <DevicesAndGeoBreakdown
+            countries={analytics?.countries || []}
+            devices={analytics?.devices || []}
+          />
         </div>
       </div>
     </div>

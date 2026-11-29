@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { ShoppingBag, Heart, Globe } from "lucide-react";
+import { ShoppingBag, Heart, Globe, Star } from "lucide-react";
 import { DigitalProductItem, StoreGatewayOption } from "../types/bio.types";
 import { BioGatedMediaCard } from "./BioGatedMediaCard";
 import { BioProductCheckoutForm } from "./BioProductCheckoutForm";
 import { BioStoreReceiptBanner, type StoreReceiptBannerItem } from "./BioStoreReceiptBanner";
+import { ProductReviewsModal } from "./ProductReviewsModal";
+import { claimPendingStoreOrder, postStoreCheckoutRequest, validateStoreCouponRequest } from "../utils/store-checkout.client";
 import { FlashSaleCountdown } from "@/features/scarcity/components/FlashSaleCountdown";
 import { ScarcityBadge } from "@/features/scarcity/components/ScarcityBadge";
 import {
@@ -31,11 +33,15 @@ export function BioDigitalStoreCard({
   const [activeProductId, setActiveProductId] = useState<string | null>(null);
   const [buyerEmail, setBuyerEmail] = useState("");
   const [buyerPhone, setBuyerPhone] = useState("");
+  const [couponCode, setCouponCode] = useState("");
+  const [couponDiscount, setCouponDiscount] = useState(0);
+  const [couponMessage, setCouponMessage] = useState<string | null>(null);
   const [gatewayCode, setGatewayCode] = useState(storeGateways?.[0]?.code || "mada");
   const [includeOrderBump, setIncludeOrderBump] = useState(false);
   const [displayCurrency, setDisplayCurrency] = useState("SAR");
   const [isProcessing, setIsProcessing] = useState(false);
   const [receipt, setReceipt] = useState<StoreReceiptBannerItem | null>(null);
+  const [reviewProduct, setReviewProduct] = useState<{ id: string; title: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -43,28 +49,36 @@ export function BioDigitalStoreCard({
     const sp = new URLSearchParams(window.location.search);
     const ref = (sp.get("ref") || "").trim();
     if (sp.get("payment") !== "success" || !ref) return;
-
-    const email = window.sessionStorage.getItem(`anlinks_pending_order_${ref}`) || "";
-    fetch(`/api/bio/${encodeURIComponent(username)}/checkout/claim`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ref, kind: "order", email }),
-    })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d?.success && !d.pending) {
-          if (d.entitlementToken) {
-            window.localStorage.setItem(`anlinks_media_token_${d.productId}`, d.entitlementToken);
-            window.dispatchEvent(new CustomEvent("anlinks-media-unlocked", { detail: { productId: d.productId } }));
-          }
-          setReceipt({ productId: d.productId, message: d.message, deliveryUrl: d.deliveryUrl, bumpItems: d.bumpItems });
-        }
-      })
-      .catch(() => {});
+    void claimPendingStoreOrder(username, ref).then((d) => {
+      if (d) setReceipt({ productId: d.productId, message: d.message, deliveryUrl: d.deliveryUrl, bumpItems: d.bumpItems });
+    });
   }, [username, isPreview]);
 
   if (!products || products.length === 0) return null;
   const effectiveAccent = accentColor || "#4edea3";
+
+  const openCheckoutForProduct = (productId: string | null) => {
+    setError(null);
+    setIncludeOrderBump(false);
+    setCouponCode("");
+    setCouponDiscount(0);
+    setCouponMessage(null);
+    setActiveProductId(productId);
+  };
+
+  const handleApplyCoupon = async (productId: string) => {
+    setError(null);
+    setCouponMessage(null);
+    if (!couponCode.trim()) return;
+    const res = await validateStoreCouponRequest(username, productId, couponCode);
+    if (!res.ok) {
+      setCouponDiscount(0);
+      setError(res.error || "كود الخصم غير صالح");
+      return;
+    }
+    setCouponDiscount(res.discountAmount);
+    setCouponMessage(`تم تطبيق الكود ${res.code}: خصم ${res.discountAmount}`);
+  };
 
   const handleCheckout = async (e: React.FormEvent, product: DigitalProductItem) => {
     e.preventDefault();
@@ -77,23 +91,16 @@ export function BioDigitalStoreCard({
 
     try {
       setIsProcessing(true);
-      const sp = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
-      const res = await fetch(`/api/bio/${encodeURIComponent(username)}/checkout`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          productId: product.id,
-          buyerEmail,
-          buyerPhone: buyerPhone.trim() || undefined,
-          gatewayCode,
-          includeOrderBump,
-          utmSource: sp?.get("utm_source") || undefined,
-          utmMedium: sp?.get("utm_medium") || undefined,
-          utmCampaign: sp?.get("utm_campaign") || undefined,
-        }),
+      const { ok, data } = await postStoreCheckoutRequest({
+        username,
+        productId: product.id,
+        buyerEmail,
+        buyerPhone: buyerPhone.trim() || undefined,
+        couponCode: couponDiscount > 0 ? couponCode.trim() : undefined,
+        gatewayCode,
+        includeOrderBump,
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      if (!ok) {
         setError(data.error || "تعذر إتمام العملية");
         return;
       }
@@ -128,16 +135,8 @@ export function BioDigitalStoreCard({
         </span>
         <div className="flex items-center gap-1 text-[11px] bg-surface-container/60 border border-outline-variant/30 rounded-lg px-2 py-0.5">
           <Globe className="w-3 h-3 text-primary" />
-          <select
-            aria-label="عملة العرض"
-            value={displayCurrency}
-            onChange={(e) => setDisplayCurrency(e.target.value)}
-            className="bg-transparent text-on-surface font-mono font-bold focus:outline-none cursor-pointer"
-          >
-            <option value="SAR">SAR</option>
-            <option value="AED">AED</option>
-            <option value="KWD">KWD</option>
-            <option value="USD">USD</option>
+          <select aria-label="عملة العرض" value={displayCurrency} onChange={(e) => setDisplayCurrency(e.target.value)} className="bg-transparent text-on-surface font-mono font-bold focus:outline-none cursor-pointer">
+            {["SAR", "AED", "KWD", "USD"].map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
       </div>
@@ -154,18 +153,7 @@ export function BioDigitalStoreCard({
         const isSoldOut = Boolean(product.stockLimit && product.salesCount >= product.stockLimit);
 
         if (isLockedMedia && !isBuying) {
-          return (
-            <BioGatedMediaCard
-              key={product.id}
-              product={product}
-              username={username}
-              onOpenCheckout={() => {
-                setError(null);
-                setIncludeOrderBump(false);
-                setActiveProductId(product.id);
-              }}
-            />
-          );
+          return <BioGatedMediaCard key={product.id} product={product} username={username} onOpenCheckout={() => openCheckoutForProduct(product.id)} />;
         }
 
         return (
@@ -179,6 +167,11 @@ export function BioDigitalStoreCard({
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <h4 className="text-xs font-bold text-on-surface truncate">{product.title}</h4>
                     <ScarcityBadge stockLimit={product.stockLimit} salesCount={product.salesCount} isUrgent={isFlashActive} />
+                    {!isTip && (
+                      <button type="button" onClick={() => setReviewProduct({ id: product.id, title: product.title })} className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-400 hover:underline cursor-pointer">
+                        <Star className="w-3 h-3 fill-amber-400" /> التقييمات
+                      </button>
+                    )}
                   </div>
                   {product.description && <p className="text-[11px] text-on-surface-variant line-clamp-2">{product.description}</p>}
                 </div>
@@ -187,11 +180,7 @@ export function BioDigitalStoreCard({
               <button
                 type="button"
                 disabled={isSoldOut}
-                onClick={() => {
-                  setError(null);
-                  setIncludeOrderBump(false);
-                  setActiveProductId(isBuying ? null : product.id);
-                }}
+                onClick={() => openCheckoutForProduct(isBuying ? null : product.id)}
                 className="px-3 py-1.5 rounded-xl text-[11px] font-bold text-slate-950 shrink-0 shadow-sm hover:brightness-110 disabled:opacity-50 transition cursor-pointer text-left"
                 style={{ backgroundColor: effectiveAccent }}
               >
@@ -219,6 +208,11 @@ export function BioDigitalStoreCard({
                 onBuyerEmailChange={setBuyerEmail}
                 buyerPhone={buyerPhone}
                 onBuyerPhoneChange={setBuyerPhone}
+                couponCode={couponCode}
+                onCouponCodeChange={setCouponCode}
+                onApplyCoupon={() => handleApplyCoupon(product.id)}
+                couponDiscount={couponDiscount}
+                couponMessage={couponMessage}
                 includeOrderBump={includeOrderBump}
                 onToggleOrderBump={setIncludeOrderBump}
                 isProcessing={isProcessing}
@@ -232,6 +226,13 @@ export function BioDigitalStoreCard({
           </div>
         );
       })}
+
+      <ProductReviewsModal
+        username={username}
+        productId={reviewProduct?.id || null}
+        productTitle={reviewProduct?.title}
+        onClose={() => setReviewProduct(null)}
+      />
     </div>
   );
 }

@@ -1,0 +1,59 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import {
+  createCreatorCoupon,
+  deleteCreatorCoupon,
+  listCreatorCoupons,
+} from "@/features/products/server/creator-coupon.service";
+
+export async function GET() {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+  }
+  const coupons = await listCreatorCoupons(session.user.id);
+  return NextResponse.json({ success: true, coupons });
+}
+
+export async function POST(req: NextRequest) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json();
+    const coupon = await createCreatorCoupon({
+      creatorId: session.user.id,
+      code: String(body.code || ""),
+      discountType: body.discountType === "FIXED" ? "FIXED" : "PERCENT",
+      discountValue: Number(body.discountValue),
+      productId: typeof body.productId === "string" && body.productId ? body.productId : null,
+      maxUses: body.maxUses ? Number(body.maxUses) : null,
+      expiresAt: typeof body.expiresAt === "string" && body.expiresAt ? body.expiresAt : null,
+    });
+    return NextResponse.json({ success: true, coupon });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "فشل إنشاء الكوبون";
+    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+  }
+  const id = req.nextUrl.searchParams.get("id") || "";
+  if (!id) {
+    return NextResponse.json({ success: false, error: "معرف الكوبون مطلوب" }, { status: 400 });
+  }
+  try {
+    await deleteCreatorCoupon(session.user.id, id);
+    return NextResponse.json({ success: true });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "فشل حذف الكوبون";
+    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+  }
+}

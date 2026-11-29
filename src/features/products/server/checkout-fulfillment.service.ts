@@ -94,3 +94,55 @@ export async function runPaidOrderSideEffects(
 
   return { coursePortalUrl };
 }
+
+/** Records sales counter, coupon usage, and creator ledger credit inside checkout transaction. */
+export async function applyImmediateOrderPaidEffectsTx(params: {
+  tx: any;
+  productId: string;
+  productTitle: string;
+  creatorId: string;
+  orderId: string;
+  currency: string;
+  appliedCouponCode: string | null;
+  isSandboxOrder: boolean;
+  creatorNetAmount: number;
+}) {
+  const { tx } = params;
+  await tx.digitalProduct.update({ where: { id: params.productId }, data: { salesCount: { increment: 1 } } });
+  if (params.appliedCouponCode && tx.creatorCoupon?.updateMany) {
+    await tx.creatorCoupon.updateMany({
+      where: { creatorId: params.creatorId, code: params.appliedCouponCode },
+      data: { usedCount: { increment: 1 } },
+    });
+  }
+  if (typeof tx.creatorLedgerEntry?.upsert === "function" && !params.isSandboxOrder && params.creatorNetAmount > 0) {
+    await tx.creatorLedgerEntry.upsert({
+      where: { idempotencyKey: `order:${params.orderId}` },
+      update: {},
+      create: {
+        userId: params.creatorId,
+        type: "CREDIT",
+        sourceType: "DIGITAL_ORDER",
+        sourceId: params.orderId,
+        amount: params.creatorNetAmount,
+        currency: params.currency,
+        description: `بيع منتج رقمي: ${params.productTitle}`,
+        idempotencyKey: `order:${params.orderId}`,
+      },
+    });
+  }
+}
+
+/** Resolves the localized confirmation message returned from digital store checkout. */
+export function buildCheckoutResponseMessage(params: {
+  isPendingLive: boolean;
+  productType: string;
+  isGatedMedia: boolean;
+  coursePortalUrl: string | null;
+}): string {
+  if (params.isPendingLive) return "جاري تحويلك لإتمام الدفع بأمان...";
+  if (params.productType === "TIP") return "شكراً لدعمك الكريم! تم تسجيل مساهمتك بنجاح ❤️";
+  if (params.isGatedMedia) return "تم فتح قفل المحتوى الحصري بنجاح 🎉";
+  if (params.coursePortalUrl) return "تم تسجيلك بنجاح! يمكنك بدء الدراسة والوصول لجميع الدروس الآن 🎓";
+  return "تمت عملية الشراء بنجاح! يمكنك تحميل منتجك الآن 🎉";
+}

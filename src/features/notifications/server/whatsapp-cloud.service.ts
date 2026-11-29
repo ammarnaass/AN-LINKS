@@ -1,6 +1,13 @@
+export interface WhatsAppTemplatePayload {
+  name: string;
+  languageCode?: string;
+  bodyParams?: string[];
+}
+
 export interface WhatsAppSendInput {
   to: string;
   text: string;
+  template?: WhatsAppTemplatePayload;
 }
 
 export interface WhatsAppSendResult {
@@ -52,9 +59,36 @@ export async function sendWhatsAppMessage(input: WhatsAppSendInput): Promise<Wha
   }
 
   const text = input.text.trim();
-  if (!text) {
+  if (!text && !input.template?.name) {
     return { sent: false, skipped: true, reason: "empty_text" };
   }
+
+  const messagePayload = input.template?.name
+    ? {
+        messaging_product: "whatsapp",
+        to: normalizedPhone,
+        type: "template",
+        template: {
+          name: input.template.name,
+          language: { code: input.template.languageCode || "ar" },
+          ...(input.template.bodyParams && input.template.bodyParams.length > 0
+            ? {
+                components: [
+                  {
+                    type: "body",
+                    parameters: input.template.bodyParams.map((p) => ({ type: "text", text: p })),
+                  },
+                ],
+              }
+            : {}),
+        },
+      }
+    : {
+        messaging_product: "whatsapp",
+        to: normalizedPhone,
+        type: "text",
+        text: { preview_url: false, body: text },
+      };
 
   try {
     const response = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(phoneNumberId)}/messages`, {
@@ -63,12 +97,7 @@ export async function sendWhatsAppMessage(input: WhatsAppSendInput): Promise<Wha
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        messaging_product: "whatsapp",
-        to: normalizedPhone,
-        type: "text",
-        text: { preview_url: false, body: text },
-      }),
+      body: JSON.stringify(messagePayload),
     });
 
     if (!response.ok) {

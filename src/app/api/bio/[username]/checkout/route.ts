@@ -19,7 +19,12 @@ import {
   assertProductStockAvailable,
   resolveEffectiveProductPrice,
 } from "@/features/scarcity/server/geo-pricing.service";
-import { runPaidOrderSideEffects } from "@/features/products/server/checkout-fulfillment.service";
+import {
+  applyImmediateOrderPaidEffectsTx,
+  buildCheckoutResponseMessage,
+  runPaidOrderSideEffects,
+} from "@/features/products/server/checkout-fulfillment.service";
+import { validateCreatorCoupon } from "@/features/products/server/creator-coupon.service";
 
 interface RouteParams {
   params: Promise<{ username: string }>;
@@ -71,7 +76,18 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     }
 
     const effectivePrice = resolveEffectiveProductPrice(product);
-    const pricedProduct = { ...product, price: effectivePrice };
+    const couponCodeInput = typeof body.couponCode === "string" ? body.couponCode.trim() : "";
+    let finalUnitAmount = effectivePrice;
+    let discountAmount = 0;
+    let appliedCouponCode: string | null = null;
+    if (couponCodeInput) {
+      const cpn = await validateCreatorCoupon({ creatorId: creator.id, productId: product.id, code: couponCodeInput, originalAmount: effectivePrice });
+      if (!cpn.valid) return NextResponse.json({ success: false, error: cpn.error || "كود الخصم غير صالح" }, { status: 400 });
+      finalUnitAmount = cpn.finalAmount;
+      discountAmount = cpn.discountAmount;
+      appliedCouponCode = cpn.code || null;
+    }
+    const pricedProduct = { ...product, price: finalUnitAmount };
     const bumpRes = await resolveOrderBumpForCheckout(pricedProduct, Boolean(body.includeOrderBump));
     const totalPayableAmount = bumpRes.totalAmount;
     const rawRefCode = request.cookies.get("anlinks_ref")?.value?.trim() || null;
@@ -136,7 +152,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     const platformCommissionRate = await resolveCreatorPlanCommissionRate(prisma, creator.id);
     const { gatewayFeeAmount, creatorNetAmount } = calculateCommerceSettlement({
-      amount: effectivePrice,
+      amount: finalUnitAmount,
       commissionRate: platformCommissionRate,
       gatewayFeePercentage,
       gatewayFeeFixed,
@@ -156,10 +172,12 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
           creatorId: creator.id,
           buyerEmail,
           buyerPhone,
+          couponCode: appliedCouponCode,
+          discountAmount,
           utmSource,
           utmMedium,
           utmCampaign,
-          amount: effectivePrice,
+          amount: finalUnitAmount,
           currency: product.currency,
           status: isPendingLive ? "PENDING" : "PAID",
           gatewayCode: resolvedGatewayCode,
@@ -174,23 +192,10 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         },
       });
       if (!isPendingLive) {
-        await tx.digitalProduct.update({ where: { id: product.id }, data: { salesCount: { increment: 1 } } });
-        if (typeof tx.creatorLedgerEntry?.upsert === "function" && !isSandboxOrder && creatorNetAmount > 0) {
-          await tx.creatorLedgerEntry.upsert({
-            where: { idempotencyKey: `order:${created.id}` },
-            update: {},
-            create: {
-              userId: creator.id,
-              type: "CREDIT",
-              sourceType: "DIGITAL_ORDER",
-              sourceId: created.id,
-              amount: creatorNetAmount,
-              currency: product.currency,
-              description: `بيع منتج رقمي: ${product.title}`,
-              idempotencyKey: `order:${created.id}`,
-            },
-          });
-        }
+        await applyImmediateOrderPaidEffectsTx({
+          tx, productId: product.id, productTitle: product.title, creatorId: creator.id,
+          orderId: created.id, currency: product.currency, appliedCouponCode, isSandboxOrder, creatorNetAmount,
+        });
       }
       if (bumpRes.hasBump && bumpRes.bumpProduct) {
         await createChildBumpOrderTx({
@@ -215,11 +220,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       coursePortalUrl = sideEffects.coursePortalUrl;
     }
 
-    const message = isPendingLive ? "جاري تحويلك لإتمام الدفع بأمان..."
-      : product.productType === "TIP" ? "شكراً لدعمك الكريم! تم تسجيل مساهمتك بنجاح ❤️"
-        : isGatedMedia ? "تم فتح قفل المحتوى الحصري بنجاح 🎉"
-          : coursePortalUrl ? "تم تسجيلك بنجاح! يمكنك بدء الدراسة والوصول لجميع الدروس الآن 🎓"
-            : "تمت عملية الشراء بنجاح! يمكنك تحميل منتجك الآن 🎉";
+    const message = buildCheckoutResponseMessage({
+      isPendingLive, productType: product.productType, isGatedMedia, coursePortalUrl,
+    });
 
     const res = NextResponse.json({
       success: true, pending: isPendingLive, checkoutUrl: liveCheckoutUrl, claimRef: clientReferenceId,
@@ -229,9 +232,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     });
     if (isPendingLive) {
       const sig = crypto.createHmac("sha256", resolveMediaEntitlementSecret()).update(`claim:${clientReferenceId}`).digest("hex");
-      res.cookies.set("anlinks_claim_sig", sig, {
-        httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 3600,
-      });
+      res.cookies.set("anlinks_claim_sig", sig, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 3600 });
     }
     return res;
   } catch (error) {

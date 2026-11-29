@@ -17,11 +17,47 @@ const COUNTRY_NAMES: Record<string, { name: string; flag: string }> = {
   GB: { name: "المملكة المتحدة", flag: "🇬🇧" },
 };
 
+export interface DeviceBreakdownItem {
+  name: string;
+  percentage: number;
+  count: number;
+}
+
+const DEVICE_LABELS: Record<string, string> = {
+  mobile: "هواتف ذكية",
+  desktop: "أجهزة مكتبية",
+  tablet: "أجهزة لوحية",
+};
+
+/** Computes real percentage shares for visitor devices without inventing fallback metrics. */
+export function aggregateDeviceBreakdown(
+  clicks: Array<{ device?: string | null }>
+): DeviceBreakdownItem[] {
+  const total = clicks.length;
+  if (total === 0) return [];
+
+  const counts = new Map<string, number>();
+  for (const c of clicks) {
+    const raw = (c.device || "desktop").trim().toLowerCase();
+    const key = DEVICE_LABELS[raw] ? raw : raw.includes("mob") ? "mobile" : raw.includes("tab") ? "tablet" : "desktop";
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+
+  return Array.from(counts.entries())
+    .map(([key, count]) => ({
+      name: DEVICE_LABELS[key] || "أخرى",
+      percentage: Math.round((count / total) * 100),
+      count,
+    }))
+    .sort((a, b) => b.count - a.count);
+}
+
 export async function aggregateAnalyticsBreakdowns(linkIds: string[], sinceDate: Date) {
   if (linkIds.length === 0) {
     return {
       trafficSources: getDefaultTrafficSources(),
       countries: getDefaultCountries(),
+      devices: [] as DeviceBreakdownItem[],
     };
   }
 
@@ -35,7 +71,7 @@ export async function aggregateAnalyticsBreakdowns(linkIds: string[], sinceDate:
     }),
     prisma.linkClick.findMany({
       where: { linkId: { in: linkIds }, createdAt: { gte: sinceDate } },
-      select: { referer: true },
+      select: { referer: true, device: true },
       take: 500,
     }),
   ]);
@@ -85,7 +121,9 @@ export async function aggregateAnalyticsBreakdowns(linkIds: string[], sinceDate:
     trafficSources = getDefaultTrafficSources();
   }
 
-  return { trafficSources, countries };
+  const devices = aggregateDeviceBreakdown(clicks);
+
+  return { trafficSources, countries, devices };
 }
 
 function getDefaultTrafficSources(): TrafficSourceItem[] {

@@ -1,0 +1,43 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/shared/db";
+import { resolveEffectiveProductPrice } from "@/features/scarcity/server/geo-pricing.service";
+import { validateCreatorCoupon } from "@/features/products/server/creator-coupon.service";
+
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ username: string }> }
+) {
+  const { username } = await params;
+  const body = await req.json().catch(() => ({}));
+  const productId = typeof body?.productId === "string" ? body.productId.trim() : "";
+  const code = typeof body?.code === "string" ? body.code.trim() : "";
+
+  const creator = await prisma.user.findUnique({
+    where: { username: username.toLowerCase().trim() },
+    select: { id: true, isSuspended: true },
+  });
+  if (!creator || creator.isSuspended) {
+    return NextResponse.json({ success: false, error: "المتجر غير متاح" }, { status: 404 });
+  }
+
+  const product = await prisma.digitalProduct.findFirst({
+    where: { id: productId, creatorId: creator.id, isActive: true },
+  });
+  if (!product) {
+    return NextResponse.json({ success: false, error: "المنتج غير موجود" }, { status: 404 });
+  }
+
+  const effectivePrice = resolveEffectiveProductPrice(product);
+  const result = await validateCreatorCoupon({
+    creatorId: creator.id,
+    productId: product.id,
+    code,
+    originalAmount: effectivePrice,
+  });
+
+  if (!result.valid) {
+    return NextResponse.json({ success: false, error: result.error }, { status: 400 });
+  }
+
+  return NextResponse.json({ success: true, ...result });
+}

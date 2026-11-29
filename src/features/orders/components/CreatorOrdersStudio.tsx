@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { ShoppingBag, Loader2, DollarSign, TrendingUp, Sparkles } from "lucide-react";
 import { CreatorOrderRowDTO, CreatorOrdersStatsDTO } from "../types/orders.types";
+import { AbandonedRecoveryBanner } from "./AbandonedRecoveryBanner";
 
 export function CreatorOrdersStudio() {
   const [orders, setOrders] = useState<CreatorOrderRowDTO[]>([]);
@@ -62,6 +63,8 @@ export function CreatorOrdersStudio() {
           </div>
         </div>
       )}
+
+      <AbandonedRecoveryBanner />
 
       <div className="rounded-2xl bg-surface-container-low border border-outline-variant/30 overflow-hidden">
         {orders.length === 0 ? (
