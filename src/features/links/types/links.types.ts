@@ -48,6 +48,11 @@ export interface LinkData {
   scheduledEnd?: string | null;
   pinCode?: string | null;
   isSensitive?: boolean;
+  abTestEnabled?: boolean;
+  abVariantTitle?: string | null;
+  abVariantUrl?: string | null;
+  abClicksA?: number;
+  abClicksB?: number;
 }
 
 export interface SocialItem {
@@ -82,6 +87,11 @@ export interface CreateLinkInput {
   scheduledEnd?: string | null;
   pinCode?: string | null;
   isSensitive?: boolean;
+  abTestEnabled?: boolean;
+  abVariantTitle?: string | null;
+  abVariantUrl?: string | null;
+  abClicksA?: number;
+  abClicksB?: number;
 }
 
 export interface UpdateLinkInput {
@@ -105,6 +115,11 @@ export interface UpdateLinkInput {
   scheduledEnd?: string | null;
   pinCode?: string | null;
   isSensitive?: boolean;
+  abTestEnabled?: boolean;
+  abVariantTitle?: string | null;
+  abVariantUrl?: string | null;
+  abClicksA?: number;
+  abClicksB?: number;
 }
 
 export interface BatchReorderInput {

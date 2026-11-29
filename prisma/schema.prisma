@@ -173,6 +173,11 @@ model Link {
   scheduledEnd      DateTime?
   pinCode           String?
   isSensitive       Boolean         @default(false)
+  abTestEnabled     Boolean         @default(false)
+  abVariantTitle    String?
+  abVariantUrl      String?
+  abClicksA         Int             @default(0)
+  abClicksB         Int             @default(0)
   createdAt         DateTime        @default(now())
   updatedAt   DateTime        @default(now()) @updatedAt
 
@@ -450,6 +455,7 @@ model PayoutRequest {
   sarieAckCode       String?
   sarieTxRef         String?
   sarieExecutionTime DateTime?
+  externalPayoutRef  String?
   requestedAt        DateTime  @default(now())
   processedAt        DateTime?
   updatedAt          DateTime  @updatedAt
@@ -1055,6 +1061,8 @@ model CourseEnrollment {
   autoRenew             Boolean        @default(false)
   expiresAt             DateTime?
   renewalReminderSentAt DateTime?
+  providerSubscriptionId String?
+  providerCustomerId     String?
   createdAt             DateTime       @default(now())
   updatedAt             DateTime       @updatedAt
 

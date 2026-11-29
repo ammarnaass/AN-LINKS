@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { captureStoreOrBookingPayment } from "@/features/payments/services/payment-capture.service";
+import { handleRecurringSubscriptionWebhook } from "@/features/courses/server/recurring-webhook.service";
 import {
   classifyWebhookEventKind,
   extractWebhookLookupRefs,
@@ -39,6 +40,27 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       });
       if (!ok) {
         return NextResponse.json({ success: false, error: "Invalid webhook signature" }, { status: 401 });
+      }
+    }
+
+    // Process recurring membership subscription webhooks (invoice.paid, subscription.deleted, etc.)
+    const rawEventType = String(payload.type || payload.event_type || payload.event || "");
+    if (rawEventType.startsWith("invoice.") || rawEventType.includes("subscription")) {
+      const subId = payload.data?.object?.subscription || payload.subscription || payload.subscription_id || payload.subscriptionId;
+      const customerEmail = payload.data?.object?.customer_email || payload.customer_email || payload.customerEmail || payload.email;
+      if (subId || customerEmail) {
+        const subRes = await handleRecurringSubscriptionWebhook({
+          type: rawEventType,
+          subscriptionId: subId,
+          customerEmail,
+          customerId: payload.data?.object?.customer || payload.customer,
+          nextBillingDate: payload.data?.object?.lines?.data?.[0]?.period?.end
+            ? new Date(payload.data.object.lines.data[0].period.end * 1000)
+            : undefined,
+        });
+        if (subRes.success) {
+          return NextResponse.json({ success: true, recurring: true, action: subRes.action, enrollmentId: subRes.enrollmentId });
+        }
       }
     }
 

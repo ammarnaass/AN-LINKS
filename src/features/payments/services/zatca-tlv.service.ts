@@ -54,12 +54,13 @@ export function resolvePlatformTaxConfig() {
  */
 export function computeVatBreakdown(params: {
   netSubtotal: number;
-  currency: string;
+  currency?: string;
   timestamp?: Date;
   vatRateOverride?: number;
 }): VatBreakdown {
   const cfg = resolvePlatformTaxConfig();
-  const isSaudiTaxable = params.currency.toUpperCase() === "SAR" || Boolean(cfg.vatNumber);
+  const safeCurrency = (params.currency || "SAR").toUpperCase();
+  const isSaudiTaxable = safeCurrency === "SAR" || Boolean(cfg.vatNumber);
   const rate =
     typeof params.vatRateOverride === "number"
       ? params.vatRateOverride

@@ -1,0 +1,110 @@
+"use client";
+
+import React from "react";
+import { Split, TrendingUp, BarChart2 } from "lucide-react";
+import { LinkData } from "../types/links.types";
+import { calculateAbTestPerformance } from "../server/link-ab.service";
+
+interface LinkAbTestingPanelProps {
+  link: LinkData;
+  onUpdate: (updated: LinkData) => void;
+}
+
+export function LinkAbTestingPanel({ link, onUpdate }: LinkAbTestingPanelProps) {
+  const isEnabled = Boolean(link.abTestEnabled);
+  const clicksA = link.abClicksA ?? 0;
+  const clicksB = link.abClicksB ?? 0;
+  const stats = calculateAbTestPerformance(clicksA, clicksB);
+
+  return (
+    <div className="mt-3 pt-3 border-t border-outline-variant/25 space-y-3 text-xs">
+      <div className="flex items-center justify-between">
+        <label className="font-semibold text-on-surface flex items-center gap-1.5 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={isEnabled}
+            onChange={(e) =>
+              onUpdate({
+                ...link,
+                abTestEnabled: e.target.checked,
+              })
+            }
+            className="rounded border-outline-variant text-primary focus:ring-primary w-4 h-4"
+          />
+          <Split className="w-3.5 h-3.5 text-primary" />
+          <span>تفعيل اختبار التقسيم (A/B Testing 50/50)</span>
+        </label>
+
+        {isEnabled && stats.totalClicks > 0 && (
+          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center gap-1">
+            <TrendingUp className="w-3 h-3" />
+            {stats.winningVariant
+              ? `النسخة الفائزة: (${stats.winningVariant}) بزيادة ${stats.conversionLiftPercent}%`
+              : "النتائج متساوية حالياً"}
+          </span>
+        )}
+      </div>
+
+      {isEnabled && (
+        <div className="p-3 rounded-xl bg-surface-container-lowest/80 border border-outline-variant/30 space-y-3 animate-in fade-in duration-200">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="font-medium text-on-surface-variant text-[11px]">
+                عنوان النسخة البديلة (Variant B)
+              </label>
+              <input
+                type="text"
+                placeholder="مثال: خصم 30% لفترة محدودة"
+                value={link.abVariantTitle || ""}
+                onChange={(e) =>
+                  onUpdate({
+                    ...link,
+                    abVariantTitle: e.target.value,
+                  })
+                }
+                className="w-full px-2.5 py-1.5 rounded-lg bg-surface-container border border-outline-variant/40 text-on-surface text-xs"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="font-medium text-on-surface-variant text-[11px]">
+                رابط الوجهة البديلة (Variant B URL)
+              </label>
+              <input
+                type="url"
+                placeholder="https://example.com/promo-b"
+                value={link.abVariantUrl || ""}
+                onChange={(e) =>
+                  onUpdate({
+                    ...link,
+                    abVariantUrl: e.target.value,
+                  })
+                }
+                dir="ltr"
+                className="w-full px-2.5 py-1.5 rounded-lg bg-surface-container border border-outline-variant/40 text-on-surface text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-outline-variant/20">
+            <div className="p-2 rounded-lg bg-surface-container-low border border-outline-variant/20 flex items-center justify-between">
+              <div>
+                <span className="text-[10px] font-medium text-on-surface-variant block">النسخة الأساسية (A)</span>
+                <span className="text-sm font-bold font-mono text-on-surface">{clicksA} نقرة</span>
+              </div>
+              <span className="text-xs font-mono font-bold text-on-surface-variant">{stats.splitA.percentage}%</span>
+            </div>
+
+            <div className="p-2 rounded-lg bg-surface-container-low border border-outline-variant/20 flex items-center justify-between">
+              <div>
+                <span className="text-[10px] font-medium text-on-surface-variant block">النسخة البديلة (B)</span>
+                <span className="text-sm font-bold font-mono text-primary">{clicksB} نقرة</span>
+              </div>
+              <span className="text-xs font-mono font-bold text-primary">{stats.splitB.percentage}%</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

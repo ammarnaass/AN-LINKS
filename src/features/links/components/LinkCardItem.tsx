@@ -9,6 +9,7 @@ import { detectPlatform, DEFAULT_PLATFORM_PATTERNS } from "../services/platform-
 import { getSocialIcon } from "@/shared/ui";
 import { LinkAppearanceCustomizer } from "./LinkAppearanceCustomizer";
 import { LinkScheduleAndLockPanel } from "./LinkScheduleAndLockPanel";
+import { LinkAbTestingPanel } from "./LinkAbTestingPanel";
 import { LinkInlineEdit } from "./LinkInlineEdit";
 import { LinkCardActions } from "./LinkCardActions";
 
@@ -205,6 +206,7 @@ export function LinkCardItem({ link, index, totalCount, onUpdate, onDelete, onMo
         <>
           <LinkAppearanceCustomizer link={link} onUpdate={onUpdate} />
           <LinkScheduleAndLockPanel link={link} onUpdate={onUpdate} />
+          <LinkAbTestingPanel link={link} onUpdate={onUpdate} />
         </>
       )}
     </div>

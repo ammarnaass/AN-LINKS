@@ -58,6 +58,13 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
           ? { pinCode: body.pinCode ? body.pinCode.trim() : null }
           : {}),
         ...(typeof body.isSensitive === "boolean" ? { isSensitive: body.isSensitive } : {}),
+        ...(typeof body.abTestEnabled === "boolean" ? { abTestEnabled: body.abTestEnabled } : {}),
+        ...(typeof body.abVariantTitle !== "undefined"
+          ? { abVariantTitle: body.abVariantTitle ? body.abVariantTitle.trim() : null }
+          : {}),
+        ...(typeof body.abVariantUrl !== "undefined"
+          ? { abVariantUrl: body.abVariantUrl ? body.abVariantUrl.trim() : null }
+          : {}),
       },
     });
 

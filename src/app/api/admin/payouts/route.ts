@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { dispatchInstantSariePayout } from "@/features/settings/server/instant-payout.service";
+import { processAutomatedPayout } from "@/features/settings/server/payout-gateway.service";
 
 export async function GET() {
   const guard = await requireAdminSession();
@@ -33,7 +34,7 @@ export async function PATCH(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const { payoutId, action, transferReference, rejectionReason } = body;
 
-    if (!payoutId || !["APPROVE", "TRANSFERRED", "REJECT", "SARIE_DISPATCH"].includes(action)) {
+    if (!payoutId || !["APPROVE", "TRANSFERRED", "REJECT", "SARIE_DISPATCH", "AUTO_PAYOUT"].includes(action)) {
       return NextResponse.json({ success: false, error: "بيانات طلب السحب غير صالحة" }, { status: 400 });
     }
 
@@ -42,7 +43,10 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ success: true, payout: result });
     }
 
-    const existing = await prisma.payoutRequest.findUnique({ where: { id: payoutId } });
+    const existing = await prisma.payoutRequest.findUnique({
+      where: { id: payoutId },
+      include: { user: { include: { payoutProfile: true } } },
+    });
     if (!existing) {
       return NextResponse.json({ success: false, error: "الطلب غير موجود" }, { status: 404 });
     }
@@ -50,8 +54,21 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ success: false, error: "تم إغلاق هذا الطلب مسبقاً" }, { status: 409 });
     }
 
-    const nextStatus =
-      action === "APPROVE" ? "APPROVED" : action === "TRANSFERRED" ? "TRANSFERRED" : "REJECTED";
+    let automatedRef: string | null = null;
+    let nextStatus = action === "APPROVE" ? "APPROVED" : action === "TRANSFERRED" ? "TRANSFERRED" : "REJECTED";
+
+    if (action === "AUTO_PAYOUT") {
+      const autoRes = await processAutomatedPayout(existing, {
+        iban: existing.user?.payoutProfile?.iban,
+        beneficiaryName: existing.user?.payoutProfile?.beneficiaryName,
+        bankName: existing.user?.payoutProfile?.bankName,
+      });
+      if (!autoRes.success) {
+        return NextResponse.json({ success: false, error: autoRes.error || "فشل التحويل التلقائي" }, { status: 400 });
+      }
+      nextStatus = autoRes.status;
+      automatedRef = autoRes.externalPayoutRef || null;
+    }
 
     const updated = await prisma.$transaction(async (tx) => {
       const row = await tx.payoutRequest.update({
@@ -60,6 +77,7 @@ export async function PATCH(req: NextRequest) {
           status: nextStatus,
           processedAt: nextStatus !== "APPROVED" ? new Date() : existing.processedAt,
           transferReference: transferReference?.trim() || existing.transferReference,
+          externalPayoutRef: automatedRef || existing.externalPayoutRef,
           rejectionReason: nextStatus === "REJECTED" ? rejectionReason?.trim() || "مرفوض إدارياً" : null,
         },
       });

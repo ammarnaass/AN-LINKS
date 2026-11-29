@@ -3,6 +3,7 @@ import { prisma } from "@/shared/db";
 import { recordLinkClick } from "@/features/analytics/services/tracking.service";
 import { appendTrackingParams } from "@/shared/utils/url-sanitizer";
 import { isLinkWithinSchedule } from "@/features/bio/utils/link-schedule";
+import { resolveLinkVariant, recordVariantClickTx } from "@/features/links/server/link-ab.service";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -51,6 +52,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const referer = request.headers.get("referer");
     const utmSource = request.nextUrl.searchParams.get("utm_source")?.trim() || null;
 
+    // Resolve A/B variant if A/B testing is enabled for this link
+    const resolved = resolveLinkVariant(link);
+
     // Record click asynchronously without blocking redirect execution
     recordLinkClick(link.id, userAgent, request.headers, {
       country,
@@ -60,8 +64,12 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       utmSource,
     }).catch(() => {});
 
+    if (link.abTestEnabled && link.abVariantUrl) {
+      recordVariantClickTx(prisma, link.id, resolved.variant).catch(() => {});
+    }
+
     // 302 Temporary Redirect to target destination while preserving UTM tracking params
-    const destinationUrl = appendTrackingParams(link.url, request.nextUrl.searchParams);
+    const destinationUrl = appendTrackingParams(resolved.url, request.nextUrl.searchParams);
     return NextResponse.redirect(destinationUrl, 302);
   } catch (error) {
     console.error("Redirect error:", error);

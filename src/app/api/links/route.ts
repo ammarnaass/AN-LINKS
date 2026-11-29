@@ -71,6 +71,11 @@ export async function GET() {
       scheduledEnd: l.scheduledEnd ? l.scheduledEnd.toISOString() : null,
       pinCode: l.pinCode,
       isSensitive: l.isSensitive,
+      abTestEnabled: l.abTestEnabled,
+      abVariantTitle: l.abVariantTitle,
+      abVariantUrl: l.abVariantUrl,
+      abClicksA: l.abClicksA,
+      abClicksB: l.abClicksB,
     }));
 
     return NextResponse.json({
@@ -129,6 +134,9 @@ export async function POST(request: NextRequest) {
         scheduledEnd: body.scheduledEnd ? new Date(body.scheduledEnd) : null,
         pinCode: body.pinCode?.trim() || null,
         isSensitive: body.isSensitive ?? false,
+        abTestEnabled: Boolean(body.abTestEnabled),
+        abVariantTitle: body.abVariantTitle?.trim() || null,
+        abVariantUrl: body.abVariantUrl?.trim() || null,
       },
       include: {
         platform: true,
