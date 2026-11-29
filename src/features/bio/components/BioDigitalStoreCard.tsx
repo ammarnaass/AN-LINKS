@@ -1,19 +1,18 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { ShoppingBag, Heart, Globe, Star } from "lucide-react";
+import React, { useState, useEffect, useMemo } from "react";
+import { ShoppingBag, Heart, Star } from "lucide-react";
 import { DigitalProductItem, StoreGatewayOption } from "../types/bio.types";
 import { BioGatedMediaCard } from "./BioGatedMediaCard";
 import { BioProductCheckoutForm } from "./BioProductCheckoutForm";
 import { BioStoreReceiptBanner, type StoreReceiptBannerItem } from "./BioStoreReceiptBanner";
+import { BioStoreCategoryTabs } from "./BioStoreCategoryTabs";
 import { ProductReviewsModal } from "./ProductReviewsModal";
+import { filterStorefrontProducts, type StoreCategoryFilter } from "../utils/store-filter";
 import { claimPendingStoreOrder, postStoreCheckoutRequest, validateStoreCouponRequest } from "../utils/store-checkout.client";
 import { FlashSaleCountdown } from "@/features/scarcity/components/FlashSaleCountdown";
 import { ScarcityBadge } from "@/features/scarcity/components/ScarcityBadge";
-import {
-  convertAndFormatPrice,
-  resolveEffectiveProductPrice,
-} from "@/features/scarcity/server/geo-pricing.service";
+import { convertAndFormatPrice, resolveEffectiveProductPrice } from "@/features/scarcity/server/geo-pricing.service";
 
 interface BioDigitalStoreCardProps {
   username: string;
@@ -23,13 +22,7 @@ interface BioDigitalStoreCardProps {
   isPreview?: boolean;
 }
 
-export function BioDigitalStoreCard({
-  username,
-  products,
-  storeGateways,
-  accentColor = "#4edea3",
-  isPreview = false,
-}: BioDigitalStoreCardProps) {
+export function BioDigitalStoreCard({ username, products, storeGateways, accentColor = "#4edea3", isPreview = false }: BioDigitalStoreCardProps) {
   const [activeProductId, setActiveProductId] = useState<string | null>(null);
   const [buyerEmail, setBuyerEmail] = useState("");
   const [buyerPhone, setBuyerPhone] = useState("");
@@ -42,7 +35,15 @@ export function BioDigitalStoreCard({
   const [isProcessing, setIsProcessing] = useState(false);
   const [receipt, setReceipt] = useState<StoreReceiptBannerItem | null>(null);
   const [reviewProduct, setReviewProduct] = useState<{ id: string; title: string } | null>(null);
+  const [activeCategory, setActiveCategory] = useState<StoreCategoryFilter>("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
+
+  const availableTypes = useMemo(() => new Set(products.map((p) => p.productType)), [products]);
+  const filteredProducts = useMemo(
+    () => filterStorefrontProducts(products, { category: activeCategory, query: searchQuery }),
+    [products, activeCategory, searchQuery]
+  );
 
   useEffect(() => {
     if (isPreview || typeof window === "undefined") return;
@@ -128,20 +129,23 @@ export function BioDigitalStoreCard({
 
   return (
     <div className="w-full my-3 space-y-2.5">
-      <div className="flex items-center justify-between px-1 gap-2">
-        <span className="text-xs font-bold text-on-surface flex items-center gap-1.5">
-          <ShoppingBag className="w-3.5 h-3.5" style={{ color: effectiveAccent }} />
-          <span>المتجر الرقمي والدعم المباشر</span>
-        </span>
-        <div className="flex items-center gap-1 text-[11px] bg-surface-container/60 border border-outline-variant/30 rounded-lg px-2 py-0.5">
-          <Globe className="w-3 h-3 text-primary" />
-          <select aria-label="عملة العرض" value={displayCurrency} onChange={(e) => setDisplayCurrency(e.target.value)} className="bg-transparent text-on-surface font-mono font-bold focus:outline-none cursor-pointer">
-            {["SAR", "AED", "KWD", "USD"].map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </div>
-      </div>
+      <BioStoreCategoryTabs
+        activeCategory={activeCategory}
+        onCategoryChange={setActiveCategory}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        showSearch={products.length >= 3}
+        availableTypes={availableTypes}
+        displayCurrency={displayCurrency}
+        onCurrencyChange={setDisplayCurrency}
+        accentColor={effectiveAccent}
+      />
 
-      {products.map((product) => {
+      {filteredProducts.length === 0 && (
+        <p className="text-[11px] text-center text-on-surface-variant py-3">لا توجد منتجات مطابقة لبحثك</p>
+      )}
+
+      {filteredProducts.map((product) => {
         const isTip = product.productType === "TIP";
         const isLockedMedia = product.productType === "LOCKED_MEDIA";
         const isBuying = activeProductId === product.id;
@@ -167,6 +171,7 @@ export function BioDigitalStoreCard({
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <h4 className="text-xs font-bold text-on-surface truncate">{product.title}</h4>
                     <ScarcityBadge stockLimit={product.stockLimit} salesCount={product.salesCount} isUrgent={isFlashActive} />
+                    {product.pppEnabled && <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[9px] font-bold">PPP متاح</span>}
                     {!isTip && (
                       <button type="button" onClick={() => setReviewProduct({ id: product.id, title: product.title })} className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-400 hover:underline cursor-pointer">
                         <Star className="w-3 h-3 fill-amber-400" /> التقييمات
@@ -227,12 +232,7 @@ export function BioDigitalStoreCard({
         );
       })}
 
-      <ProductReviewsModal
-        username={username}
-        productId={reviewProduct?.id || null}
-        productTitle={reviewProduct?.title}
-        onClose={() => setReviewProduct(null)}
-      />
+      <ProductReviewsModal username={username} productId={reviewProduct?.id || null} productTitle={reviewProduct?.title} onClose={() => setReviewProduct(null)} />
     </div>
   );
 }

@@ -39,6 +39,18 @@ export async function runPaidOrderSideEffects(
     }).catch(() => null);
     if (enrolled) {
       coursePortalUrl = enrolled.portalUrl;
+      void enqueueWebhookEvent({
+        creatorId: params.creatorId,
+        event: "course.enrolled",
+        payload: {
+          orderId: params.orderId,
+          productId: params.productId,
+          productTitle: params.productTitle,
+          productType: params.productType,
+          buyerEmail: params.buyerEmail,
+          portalUrl: enrolled.portalUrl,
+        },
+      }).catch(() => {});
     }
   }
 

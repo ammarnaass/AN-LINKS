@@ -11,6 +11,8 @@ export const GCC_EXCHANGE_RATES: Record<string, GeoCurrencyRate> = {
   QAR: { code: "QAR", nameAr: "ريال قطري", symbol: "ر.ق", sarRate: 0.97 },
   BHD: { code: "BHD", nameAr: "دينار بحريني", symbol: "د.ب", sarRate: 0.10 },
   OMR: { code: "OMR", nameAr: "ريال عماني", symbol: "ر.ع", sarRate: 0.103 },
+  EGP: { code: "EGP", nameAr: "جنيه مصري", symbol: "ج.م", sarRate: 13.1 },
+  JOD: { code: "JOD", nameAr: "دينار أردني", symbol: "د.أ", sarRate: 0.189 },
   USD: { code: "USD", nameAr: "دولار أمريكي", symbol: "$", sarRate: 0.267 },
   EUR: { code: "EUR", nameAr: "يورو", symbol: "€", sarRate: 0.25 },
 };
@@ -25,6 +27,8 @@ export function detectCurrencyFromCountry(countryCode?: string | null): string {
     QA: "QAR",
     BH: "BHD",
     OM: "OMR",
+    EG: "EGP",
+    JO: "JOD",
     US: "USD",
     GB: "USD",
     CA: "USD",
@@ -124,4 +128,51 @@ export function assertProductStockAvailable(product: {
   ) {
     throw new Error("STOCK_EXHAUSTED");
   }
+}
+
+export interface PppDiscountResult {
+  discountPercent: number;
+  discountAmount: number;
+  finalAmount: number;
+  tierLabel: string | null;
+}
+
+const PPP_TIER_30_COUNTRIES = new Set(["EG", "JO", "MA", "TN", "DZ", "LB", "IQ", "PS", "SD", "YE"]);
+const PPP_TIER_40_COUNTRIES = new Set(["IN", "PK", "BD", "ID", "NG"]);
+
+/**
+ * Computes regional Purchasing Power Parity (PPP) discount when enabled by the creator.
+ * Base GCC and high-income markets pay standard pricing; eligible developing regions receive automatic parity relief.
+ */
+export function resolveRegionalPppDiscount(
+  countryCode: string | null | undefined,
+  baseAmount: number,
+  pppEnabled: boolean | null | undefined
+): PppDiscountResult {
+  const safeAmount = Math.max(0, Number(baseAmount) || 0);
+  const code = (countryCode || "").toUpperCase().trim();
+
+  if (!pppEnabled || !code || safeAmount <= 0) {
+    return { discountPercent: 0, discountAmount: 0, finalAmount: safeAmount, tierLabel: null };
+  }
+
+  let discountPercent = 0;
+  let tierLabel: string | null = null;
+
+  if (PPP_TIER_30_COUNTRIES.has(code)) {
+    discountPercent = 30;
+    tierLabel = `خصم تكافؤ القوة الشرائية (${code})`;
+  } else if (PPP_TIER_40_COUNTRIES.has(code)) {
+    discountPercent = 40;
+    tierLabel = `خصم تكافؤ القوة الشرائية (${code})`;
+  }
+
+  if (discountPercent === 0) {
+    return { discountPercent: 0, discountAmount: 0, finalAmount: safeAmount, tierLabel: null };
+  }
+
+  const discountAmount = Math.round(((safeAmount * discountPercent) / 100) * 100) / 100;
+  const finalAmount = Math.max(1, Math.round((safeAmount - discountAmount) * 100) / 100);
+
+  return { discountPercent, discountAmount, finalAmount, tierLabel };
 }

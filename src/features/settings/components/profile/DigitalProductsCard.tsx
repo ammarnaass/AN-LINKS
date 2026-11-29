@@ -32,6 +32,7 @@ const INITIAL_MARKETING: MarketingFormState = {
   orderBumpProductId: "",
   bumpPrice: "",
   bumpHeadline: "",
+  pppEnabled: false,
 };
 
 /**
@@ -91,6 +92,7 @@ export function DigitalProductsCard() {
           orderBumpProductId: marketing.orderBumpProductId || undefined,
           bumpPrice: marketing.bumpPrice ? Number(marketing.bumpPrice) : undefined,
           bumpHeadline: marketing.bumpHeadline || undefined,
+          pppEnabled: marketing.pppEnabled,
         }),
       });
       const data = await res.json();

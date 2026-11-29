@@ -90,6 +90,7 @@ export interface DigitalProductItem {
   flashSalePrice?: number | null;
   flashSaleEndsAt?: string | Date | null;
   stockLimit?: number | null;
+  pppEnabled?: boolean;
 }
 
 export interface StoreGatewayOption {

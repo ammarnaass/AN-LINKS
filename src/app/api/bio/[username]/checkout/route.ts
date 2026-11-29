@@ -15,16 +15,13 @@ import {
   resolveOrderBumpForCheckout,
   createChildBumpOrderTx,
 } from "@/features/products/server/order-bump.service";
-import {
-  assertProductStockAvailable,
-  resolveEffectiveProductPrice,
-} from "@/features/scarcity/server/geo-pricing.service";
+import { assertProductStockAvailable } from "@/features/scarcity/server/geo-pricing.service";
+import { resolveCheckoutUnitPricing } from "@/features/products/server/checkout-pricing.helper";
 import {
   applyImmediateOrderPaidEffectsTx,
   buildCheckoutResponseMessage,
   runPaidOrderSideEffects,
 } from "@/features/products/server/checkout-fulfillment.service";
-import { validateCreatorCoupon } from "@/features/products/server/creator-coupon.service";
 import { createSignedDownloadUrl } from "@/features/products/server/digital-vault.service";
 
 interface RouteParams {
@@ -76,18 +73,17 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ success: false, error: "نفدت الكمية المتاحة لهذا المنتج" }, { status: 409 });
     }
 
-    const effectivePrice = resolveEffectiveProductPrice(product);
-    const couponCodeInput = typeof body.couponCode === "string" ? body.couponCode.trim() : "";
-    let finalUnitAmount = effectivePrice;
-    let discountAmount = 0;
-    let appliedCouponCode: string | null = null;
-    if (couponCodeInput) {
-      const cpn = await validateCreatorCoupon({ creatorId: creator.id, productId: product.id, code: couponCodeInput, originalAmount: effectivePrice });
-      if (!cpn.valid) return NextResponse.json({ success: false, error: cpn.error || "كود الخصم غير صالح" }, { status: 400 });
-      finalUnitAmount = cpn.finalAmount;
-      discountAmount = cpn.discountAmount;
-      appliedCouponCode = cpn.code || null;
+    const countryHeader = request.headers.get("cf-ipcountry") || request.headers.get("x-vercel-ip-country");
+    const pricing = await resolveCheckoutUnitPricing({
+      creatorId: creator.id,
+      product,
+      countryHeader,
+      couponCodeInput: typeof body.couponCode === "string" ? body.couponCode : "",
+    });
+    if (!pricing.ok) {
+      return NextResponse.json({ success: false, error: pricing.error || "كود الخصم غير صالح" }, { status: 400 });
     }
+    const { finalUnitAmount, discountAmount, appliedCouponCode } = pricing;
     const pricedProduct = { ...product, price: finalUnitAmount };
     const bumpRes = await resolveOrderBumpForCheckout(pricedProduct, Boolean(body.includeOrderBump));
     const totalPayableAmount = bumpRes.totalAmount;

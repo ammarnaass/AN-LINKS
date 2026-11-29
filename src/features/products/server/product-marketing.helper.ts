@@ -8,6 +8,7 @@ export interface ProductMarketingFields {
   flashSalePrice?: number | null;
   flashSaleEndsAt?: Date | null;
   stockLimit?: number | null;
+  pppEnabled?: boolean;
 }
 
 /**
@@ -54,6 +55,9 @@ export function extractProductMarketingData(
   if (body.stockLimit !== undefined) {
     const sl = Number(body.stockLimit);
     out.stockLimit = Number.isInteger(sl) && sl > 0 ? sl : null;
+  }
+  if (typeof body.pppEnabled === "boolean") {
+    out.pppEnabled = body.pppEnabled;
   }
 
   if (!forPatch) {

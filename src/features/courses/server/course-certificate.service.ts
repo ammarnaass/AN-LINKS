@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { prisma } from "@/shared/db";
 import { hashEnrollmentToken } from "./course-enrollment.service";
+import { enqueueWebhookEvent } from "@/features/webhooks";
 
 /** Issues or returns a persisted verifiable certificate when 100% of course lessons are complete. */
 export async function issueCourseCertificate(
@@ -30,6 +31,7 @@ export async function issueCourseCertificate(
     where: { id: productId },
     select: {
       id: true,
+      creatorId: true,
       title: true,
       courseModules: { select: { lessons: { select: { id: true } } } },
     },
@@ -52,7 +54,7 @@ export async function issueCourseCertificate(
 
   const certificateCode = `ANL-CERT-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
 
-  return prisma.courseCertificate.upsert({
+  const certificate = await prisma.courseCertificate.upsert({
     where: {
       productId_studentEmail: {
         productId,
@@ -72,6 +74,23 @@ export async function issueCourseCertificate(
       courseTitle: product.title,
     },
   });
+
+  if (product.creatorId) {
+    void enqueueWebhookEvent({
+      creatorId: product.creatorId,
+      event: "course.completed",
+      payload: {
+        certificateId: certificate.id,
+        certificateCode: certificate.certificateCode,
+        productId,
+        courseTitle: product.title,
+        studentEmail: enrollment.buyerEmail,
+        studentName: certificate.studentName,
+      },
+    }).catch(() => {});
+  }
+
+  return certificate;
 }
 
 export async function verifyPublicCertificate(code: string) {

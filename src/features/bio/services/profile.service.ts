@@ -5,7 +5,8 @@ import { isLinkWithinSchedule } from "../utils/link-schedule";
 export function generateProfileMetadata(input: ProfileMetadataInput) {
   const title = `${input.displayName} (@${input.username}) | AN LINKS`;
   const description = input.bio || `صفحة الروابط الرسمية لـ ${input.displayName}`;
-  const images = input.avatarUrl ? [input.avatarUrl] : [];
+  const ogUrl = `/api/og/${encodeURIComponent(input.username.toLowerCase().trim())}`;
+  const images = input.avatarUrl ? [ogUrl, input.avatarUrl] : [ogUrl];
 
   return {
     title,
@@ -17,7 +18,7 @@ export function generateProfileMetadata(input: ProfileMetadataInput) {
       type: "profile",
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image" as const,
       title,
       description,
       images,
@@ -94,6 +95,7 @@ export async function getPublicProfileData(username: string) {
         flashSalePrice: true,
         flashSaleEndsAt: true,
         stockLimit: true,
+        pppEnabled: true,
       },
     }),
     prisma.consultationService.findMany({

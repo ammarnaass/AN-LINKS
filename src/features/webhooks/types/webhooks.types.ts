@@ -4,7 +4,9 @@ export type WebhookEventType =
   | "booking.confirmed"
   | "booking.cancelled"
   | "booking.rescheduled"
-  | "subscription.created";
+  | "subscription.created"
+  | "course.enrolled"
+  | "course.completed";
 
 export interface CreatorWebhookConfig {
   id: string;

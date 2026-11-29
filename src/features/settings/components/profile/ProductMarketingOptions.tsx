@@ -12,6 +12,7 @@ export interface MarketingFormState {
   orderBumpProductId: string;
   bumpPrice: string;
   bumpHeadline: string;
+  pppEnabled: boolean;
 }
 
 interface ProductMarketingOptionsProps {
@@ -51,6 +52,16 @@ export function ProductMarketingOptions({
             <span>عرض إضافي بالسلة (1-Click Order Bump)</span>
           </label>
         )}
+
+        <label className="flex items-center gap-2 cursor-pointer font-bold text-on-surface">
+          <input
+            type="checkbox"
+            checked={state.pppEnabled}
+            onChange={(e) => onChange({ ...state, pppEnabled: e.target.checked })}
+            className="rounded text-primary"
+          />
+          <span>تسعير القوة الشرائية الإقليمية (PPP)</span>
+        </label>
       </div>
 
       {state.isScarcityActive && (

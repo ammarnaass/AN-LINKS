@@ -10,6 +10,8 @@ const AVAILABLE_EVENTS = [
   { id: "booking.confirmed", label: "تأكيد حجز استشارة (Booking Confirmed)" },
   { id: "booking.rescheduled", label: "إعادة جدولة موعد (Booking Rescheduled)" },
   { id: "booking.cancelled", label: "إلغاء حجز موعد (Booking Cancelled)" },
+  { id: "course.enrolled", label: "تسجيل طالب بدورة أو عضوية (Course Enrolled)" },
+  { id: "course.completed", label: "إتمام دورة وإصدار شهادة (Course Completed)" },
 ];
 
 export function CreatorWebhooksCard() {
