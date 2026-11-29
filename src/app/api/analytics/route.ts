@@ -4,6 +4,7 @@ import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
 import { UserAnalyticsSummary } from "@/features/analytics/types/analytics.types";
 import { aggregateAnalyticsBreakdowns } from "@/features/analytics/services/analytics-breakdown.service";
+import { getCreatorRevenueFunnel } from "@/features/analytics/services/revenue-analytics.service";
 
 export async function GET(request: NextRequest) {
   try {
@@ -25,8 +26,10 @@ export async function GET(request: NextRequest) {
     const rangeDays = rawRange === 7 || rawRange === 30 ? rawRange : 14;
     const sinceDate = new Date();
     sinceDate.setDate(sinceDate.getDate() - rangeDays);
+    const prevSinceDate = new Date(sinceDate);
+    prevSinceDate.setDate(prevSinceDate.getDate() - rangeDays);
 
-    const [dailyViews, userLinks] = await Promise.all([
+    const [dailyViews, userLinks, prevLinkStats] = await Promise.all([
       prisma.dailyProfileStat.findMany({
         where: {
           username: user.username,
@@ -41,6 +44,13 @@ export async function GET(request: NextRequest) {
             where: { date: { gte: sinceDate } },
           },
         },
+      }),
+      prisma.dailyLinkStat.aggregate({
+        where: {
+          link: { userId: session.user.id },
+          date: { gte: prevSinceDate, lt: sinceDate },
+        },
+        _sum: { clicks: true },
       }),
     ]);
 
@@ -94,12 +104,36 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => b.clicks - a.clicks);
 
     const userLinkIds = userLinks.map((l) => l.id);
-    const { trafficSources, countries } = await aggregateAnalyticsBreakdowns(userLinkIds, sinceDate);
+    const [{ trafficSources, countries }, revenueFunnel] = await Promise.all([
+      aggregateAnalyticsBreakdowns(userLinkIds, sinceDate),
+      getCreatorRevenueFunnel({
+        creatorId: session.user.id,
+        username: user.username,
+        sinceDate,
+        prevSinceDate,
+        currentViews: totalViews,
+      }),
+    ]);
+
+    const prevClicks = prevLinkStats._sum.clicks ?? 0;
+    const clicksGrowthPct =
+      prevClicks > 0
+        ? Math.round(((totalClicks - prevClicks) / prevClicks) * 1000) / 10
+        : totalClicks > 0
+          ? 100
+          : 0;
+    const topLinkClicks = topLinks[0]?.clicks ?? 0;
+    const topLinkSharePct =
+      totalClicks > 0 ? Math.round((topLinkClicks / totalClicks) * 1000) / 10 : 0;
 
     const summary: UserAnalyticsSummary = {
       totalViews,
       totalClicks,
       averageCtr,
+      viewsGrowthPct: revenueFunnel.viewsGrowthPct,
+      clicksGrowthPct,
+      topLinkSharePct,
+      revenueFunnel,
       chartData,
       topLinks,
       trafficSources,

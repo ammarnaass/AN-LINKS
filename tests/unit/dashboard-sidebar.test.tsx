@@ -23,11 +23,14 @@ vi.mock("next-auth/react", () => ({
 }));
 
 describe("Dashboard Sidebar Suite", () => {
-  it("renders all 7 dashboard navigation links in sidebar", () => {
+  it("renders all 10 dashboard navigation links in sidebar", () => {
     const html = renderToStaticMarkup(<DashboardSidebar currentPath="/dashboard" />);
-    expect(DASHBOARD_NAV_ITEMS).toHaveLength(7);
+    expect(DASHBOARD_NAV_ITEMS).toHaveLength(10);
     expect(html).toContain('href="/dashboard"');
+    expect(html).toContain('href="/dashboard/orders"');
+    expect(html).toContain('href="/dashboard/crm"');
     expect(html).toContain('href="/dashboard/bookings"');
+    expect(html).toContain('href="/dashboard/affiliate"');
     expect(html).toContain('href="/dashboard/newsletter"');
     expect(html).toContain('href="/dashboard/appearance"');
     expect(html).toContain('href="/dashboard/nfc-card"');

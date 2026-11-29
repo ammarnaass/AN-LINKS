@@ -130,7 +130,7 @@ export async function POST(
       productId: order.productId,
       productType: order.product.productType,
       entitlementToken,
-      deliveryUrl: isGated ? null : order.product.fileUrl,
+      deliveryUrl: isGated ? null : (order.deliveryUrl || order.product.fileUrl),
       hasBumpItems: bumpItems.length > 0,
       bumpItems,
       message: isGated

@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { ShoppingBag, Heart, CheckCircle2, Download, Globe } from "lucide-react";
+import { ShoppingBag, Heart, Globe } from "lucide-react";
 import { DigitalProductItem, StoreGatewayOption } from "../types/bio.types";
 import { BioGatedMediaCard } from "./BioGatedMediaCard";
 import { BioProductCheckoutForm } from "./BioProductCheckoutForm";
+import { BioStoreReceiptBanner, type StoreReceiptBannerItem } from "./BioStoreReceiptBanner";
 import { FlashSaleCountdown } from "@/features/scarcity/components/FlashSaleCountdown";
 import { ScarcityBadge } from "@/features/scarcity/components/ScarcityBadge";
 import {
@@ -20,13 +21,6 @@ interface BioDigitalStoreCardProps {
   isPreview?: boolean;
 }
 
-interface StoreReceiptState {
-  productId: string;
-  message: string;
-  deliveryUrl?: string | null;
-  bumpItems?: { orderId: string; productTitle: string; deliveryUrl?: string | null }[];
-}
-
 export function BioDigitalStoreCard({
   username,
   products,
@@ -36,11 +30,12 @@ export function BioDigitalStoreCard({
 }: BioDigitalStoreCardProps) {
   const [activeProductId, setActiveProductId] = useState<string | null>(null);
   const [buyerEmail, setBuyerEmail] = useState("");
+  const [buyerPhone, setBuyerPhone] = useState("");
   const [gatewayCode, setGatewayCode] = useState(storeGateways?.[0]?.code || "mada");
   const [includeOrderBump, setIncludeOrderBump] = useState(false);
   const [displayCurrency, setDisplayCurrency] = useState("SAR");
   const [isProcessing, setIsProcessing] = useState(false);
-  const [receipt, setReceipt] = useState<StoreReceiptState | null>(null);
+  const [receipt, setReceipt] = useState<StoreReceiptBannerItem | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -82,10 +77,20 @@ export function BioDigitalStoreCard({
 
     try {
       setIsProcessing(true);
+      const sp = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
       const res = await fetch(`/api/bio/${encodeURIComponent(username)}/checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId: product.id, buyerEmail, gatewayCode, includeOrderBump }),
+        body: JSON.stringify({
+          productId: product.id,
+          buyerEmail,
+          buyerPhone: buyerPhone.trim() || undefined,
+          gatewayCode,
+          includeOrderBump,
+          utmSource: sp?.get("utm_source") || undefined,
+          utmMedium: sp?.get("utm_medium") || undefined,
+          utmCampaign: sp?.get("utm_campaign") || undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
@@ -212,6 +217,8 @@ export function BioDigitalStoreCard({
                 onGatewayChange={setGatewayCode}
                 buyerEmail={buyerEmail}
                 onBuyerEmailChange={setBuyerEmail}
+                buyerPhone={buyerPhone}
+                onBuyerPhoneChange={setBuyerPhone}
                 includeOrderBump={includeOrderBump}
                 onToggleOrderBump={setIncludeOrderBump}
                 isProcessing={isProcessing}
@@ -221,24 +228,7 @@ export function BioDigitalStoreCard({
 
             {isBuying && error && <p className="text-[11px] text-error font-medium">{error}</p>}
 
-            {itemReceipt && (
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-xs space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 font-semibold"><CheckCircle2 className="w-4 h-4 shrink-0" /><span>{itemReceipt.message}</span></span>
-                  {itemReceipt.deliveryUrl && (
-                    <a href={itemReceipt.deliveryUrl} target="_blank" rel="noopener noreferrer" className="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[11px] flex items-center gap-1 shrink-0">
-                      <Download className="w-3 h-3" /><span>تحميل</span>
-                    </a>
-                  )}
-                </div>
-                {itemReceipt.bumpItems?.map((b) => b.deliveryUrl ? (
-                  <div key={b.orderId} className="flex items-center justify-between gap-2 pt-1 border-t border-emerald-500/15">
-                    <span className="text-[11px] font-semibold">عرض إضافي: {b.productTitle}</span>
-                    <a href={b.deliveryUrl} target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold text-[10px]">تحميل</a>
-                  </div>
-                ) : null)}
-              </div>
-            )}
+            {itemReceipt && <BioStoreReceiptBanner receipt={itemReceipt} />}
           </div>
         );
       })}

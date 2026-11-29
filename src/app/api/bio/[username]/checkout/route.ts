@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/lib/rate-limiter";
-import { enqueueWebhookEvent } from "@/features/webhooks";
 import {
   createEntitlementToken,
   resolveMediaEntitlementSecret,
@@ -16,12 +15,11 @@ import {
   resolveOrderBumpForCheckout,
   createChildBumpOrderTx,
 } from "@/features/products/server/order-bump.service";
-import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate.service";
 import {
   assertProductStockAvailable,
   resolveEffectiveProductPrice,
 } from "@/features/scarcity/server/geo-pricing.service";
-import { notifyNewSale } from "@/features/notifications/server/web-push.service";
+import { runPaidOrderSideEffects } from "@/features/products/server/checkout-fulfillment.service";
 
 interface RouteParams {
   params: Promise<{ username: string }>;
@@ -41,6 +39,10 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const body = await request.json().catch(() => ({}));
     const productId = typeof body.productId === "string" ? body.productId.trim() : "";
     const buyerEmail = typeof body.buyerEmail === "string" ? body.buyerEmail.trim().toLowerCase() : "";
+    const buyerPhone = typeof body.buyerPhone === "string" && body.buyerPhone.trim() ? body.buyerPhone.trim() : null;
+    const utmSource = typeof body.utmSource === "string" && body.utmSource.trim() ? body.utmSource.trim() : null;
+    const utmMedium = typeof body.utmMedium === "string" && body.utmMedium.trim() ? body.utmMedium.trim() : null;
+    const utmCampaign = typeof body.utmCampaign === "string" && body.utmCampaign.trim() ? body.utmCampaign.trim() : null;
     const gatewayCodeInput = typeof body.gatewayCode === "string" ? body.gatewayCode.trim() : "";
 
     if (!productId || !buyerEmail || !EMAIL_REGEX.test(buyerEmail)) {
@@ -49,7 +51,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     const creator = await prisma.user.findUnique({
       where: { username: username.toLowerCase().trim() },
-      select: { id: true, isSuspended: true },
+      select: { id: true, isSuspended: true, profile: { select: { whatsappAlertsEnabled: true } } },
     });
     if (!creator || creator.isSuspended) {
       return NextResponse.json({ success: false, error: "الحساب غير متاح" }, { status: 404 });
@@ -153,6 +155,10 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
           productId: product.id,
           creatorId: creator.id,
           buyerEmail,
+          buyerPhone,
+          utmSource,
+          utmMedium,
+          utmCampaign,
           amount: effectivePrice,
           currency: product.currency,
           status: isPendingLive ? "PENDING" : "PAID",
@@ -196,40 +202,30 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       return created;
     });
 
+    let coursePortalUrl: string | null = null;
     if (!isPendingLive) {
-      void notifyNewSale(creator.id, {
-        productTitle: product.title,
-        amount: totalPayableAmount,
-        orderId: order.id,
-      }).catch(() => {});
-
-      void enqueueWebhookEvent({
-        creatorId: creator.id,
-        event: "order.completed",
-        payload: {
-          orderId: order.id, productId: product.id, productTitle: product.title, productType: product.productType,
-          buyerEmail, amount: totalPayableAmount, currency: product.currency, gatewayCode: resolvedGatewayCode,
-          isSandbox: isSandboxOrder, createdAt: order.createdAt, hasOrderBump: bumpRes.hasBump,
-        },
-      }).catch((err) => console.error("Webhook order.completed failed:", err));
-
-      if (rawRefCode) {
-        void recordAffiliateConversionIfAttributed({
-          orderId: order.id, creatorId: creator.id, grossAmount: totalPayableAmount, refCode: rawRefCode, buyerEmail,
-        }).catch(() => {});
-      }
+      const sideEffects = await runPaidOrderSideEffects({
+        orderId: order.id, createdAt: order.createdAt, creatorId: creator.id,
+        whatsappEnabled: Boolean(creator.profile?.whatsappAlertsEnabled),
+        productId: product.id, productTitle: product.title, productType: product.productType,
+        buyerEmail, buyerPhone, amount: totalPayableAmount, currency: product.currency,
+        gatewayCode: resolvedGatewayCode, isSandbox: isSandboxOrder, hasOrderBump: bumpRes.hasBump,
+        affiliateCode: rawRefCode, deliveryUrl: order.deliveryUrl,
+      });
+      coursePortalUrl = sideEffects.coursePortalUrl;
     }
 
     const message = isPendingLive ? "جاري تحويلك لإتمام الدفع بأمان..."
       : product.productType === "TIP" ? "شكراً لدعمك الكريم! تم تسجيل مساهمتك بنجاح ❤️"
         : isGatedMedia ? "تم فتح قفل المحتوى الحصري بنجاح 🎉"
-          : "تمت عملية الشراء بنجاح! يمكنك تحميل منتجك الآن 🎉";
+          : coursePortalUrl ? "تم تسجيلك بنجاح! يمكنك بدء الدراسة والوصول لجميع الدروس الآن 🎓"
+            : "تمت عملية الشراء بنجاح! يمكنك تحميل منتجك الآن 🎉";
 
     const res = NextResponse.json({
       success: true, pending: isPendingLive, checkoutUrl: liveCheckoutUrl, claimRef: clientReferenceId,
       orderId: order.id, isSandbox: isSandboxOrder, gatewayCode: resolvedGatewayCode, entitlementToken,
       hasOrderBump: bumpRes.hasBump, totalPaid: totalPayableAmount,
-      deliveryUrl: isPendingLive || isGatedMedia ? null : order.deliveryUrl, message,
+      deliveryUrl: isPendingLive || isGatedMedia ? null : (coursePortalUrl || order.deliveryUrl), message,
     });
     if (isPendingLive) {
       const sig = crypto.createHmac("sha256", resolveMediaEntitlementSecret()).update(`claim:${clientReferenceId}`).digest("hex");

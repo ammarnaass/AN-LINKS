@@ -13,6 +13,7 @@ import {
   CountryItem,
 } from "@/features/analytics";
 import { UserAnalyticsSummary } from "@/features/analytics/types/analytics.types";
+import { RevenueFunnelCard } from "@/features/analytics/components/RevenueFunnelCard";
 import { BarChart3 } from "lucide-react";
 
 const TRAFFIC_SOURCES_DATA: TrafficSourceItem[] = [
@@ -105,7 +106,12 @@ export default function AnalyticsPage() {
         totalClicks={totalClicks}
         ctr={ctr}
         topLinkTitle={topLinks[0]?.title || "لا توجد روابط نشطة"}
+        viewsGrowthPct={analytics?.viewsGrowthPct}
+        clicksGrowthPct={analytics?.clicksGrowthPct}
+        topLinkSharePct={analytics?.topLinkSharePct}
       />
+
+      <RevenueFunnelCard funnel={analytics?.revenueFunnel} />
 
       {isEmpty && (
         <div className="p-8 rounded-2xl bg-surface-container-low border border-outline-variant/30 text-center space-y-3">

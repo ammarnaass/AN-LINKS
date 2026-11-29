@@ -3,6 +3,7 @@ import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import { sendTransactionalEmail } from "@/lib/mailer";
 import { enqueueWebhookEvent } from "@/features/webhooks";
+import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
 import {
   createUnsubscribeSignature,
   escapeHtml,
@@ -121,6 +122,13 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         html,
       }).catch((err) => console.error("Welcome email dispatch failed:", err));
     }
+
+    void upsertAudienceCustomer({
+      creatorId: creator.id,
+      email,
+      name,
+      tag: "مشترك-نشرة",
+    }).catch((err) => console.error("CRM customer upsert failed:", err));
 
     // Enqueue outgoing webhook event for creators with integrations
     void enqueueWebhookEvent({

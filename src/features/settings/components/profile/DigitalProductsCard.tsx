@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ShoppingBag, Plus, Trash2, Heart, Sparkles } from "lucide-react";
+import { ShoppingBag, Plus, Sparkles } from "lucide-react";
 import { AppButton } from "@/shared/ui";
 import { ProductMarketingOptions, MarketingFormState } from "./ProductMarketingOptions";
 import { AiProductStudioModal } from "./AiProductStudioModal";
+import { CourseCurriculumEditor } from "@/features/courses/components/CourseCurriculumEditor";
+import { DigitalProductsList } from "./DigitalProductsList";
 
 interface CreatorProduct {
   id: string;
@@ -38,10 +40,11 @@ export function DigitalProductsCard() {
   const [products, setProducts] = useState<CreatorProduct[]>([]);
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("49");
-  const [productType, setProductType] = useState<"DIGITAL" | "TIP" | "LOCKED_MEDIA">("DIGITAL");
+  const [productType, setProductType] = useState<"DIGITAL" | "TIP" | "LOCKED_MEDIA" | "COURSE" | "MEMBERSHIP">("DIGITAL");
   const [fileUrl, setFileUrl] = useState("");
   const [marketing, setMarketing] = useState<MarketingFormState>(INITIAL_MARKETING);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+  const [editingCourse, setEditingCourse] = useState<{ id: string; title: string } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -135,10 +138,12 @@ export function DigitalProductsCard() {
       <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
         <select
           value={productType}
-          onChange={(e) => setProductType(e.target.value as "DIGITAL" | "TIP" | "LOCKED_MEDIA")}
+          onChange={(e) => setProductType(e.target.value as any)}
           className="sm:col-span-3 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-on-surface"
         >
-          <option value="DIGITAL">منتج رقمي (ملف/دورة)</option>
+          <option value="DIGITAL">منتج رقمي (ملف/دليل)</option>
+          <option value="COURSE">دورة مصغّرة (LMS)</option>
+          <option value="MEMBERSHIP">عضوية شهرية</option>
           <option value="LOCKED_MEDIA">محتوى مقفل (LOCKED_MEDIA)</option>
           <option value="TIP">دعم مالي (Tip Jar)</option>
         </select>
@@ -198,39 +203,17 @@ export function DigitalProductsCard() {
 
       {error && <p className="text-xs text-error font-medium">{error}</p>}
 
-      {products.length > 0 && (
-        <div className="space-y-2">
-          {products.map((p) => (
-            <div
-              key={p.id}
-              className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-surface-container-lowest/60 border border-white/5 text-xs"
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                {p.productType === "TIP" ? (
-                  <Heart className="w-4 h-4 text-rose-400 shrink-0" />
-                ) : (
-                  <ShoppingBag className="w-4 h-4 text-primary shrink-0" />
-                )}
-                <span className="font-bold text-on-surface truncate">{p.title}</span>
-                <span className="px-2 py-0.5 rounded-full bg-primary/15 text-primary font-mono text-[11px]">
-                  {p.price} {p.currency}
-                </span>
-                <span className="text-[11px] text-on-surface-variant">
-                  ({p.salesCount} عملية)
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleDelete(p.id)}
-                className="p-1.5 rounded-lg text-on-surface-variant hover:text-error hover:bg-error-container/20 transition"
-                title="حذف المنتج"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+      <DigitalProductsList
+        products={products}
+        onEditCourse={setEditingCourse}
+        onDelete={handleDelete}
+      />
+
+      <CourseCurriculumEditor
+        productId={editingCourse?.id || null}
+        productTitle={editingCourse?.title}
+        onClose={() => setEditingCourse(null)}
+      />
       <AiProductStudioModal
         isOpen={isAiModalOpen}
         onClose={() => setIsAiModalOpen(false)}

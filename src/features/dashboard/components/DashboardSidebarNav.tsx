@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Link2, Palette, BarChart3, Settings, Shield, Globe, ExternalLink, Nfc, Mail, Calendar, ShoppingBag, Users, LucideIcon } from "lucide-react";
+import { Link2, Palette, BarChart3, Settings, Shield, Globe, ExternalLink, Nfc, Mail, Calendar, ShoppingBag, Users, UserCheck, LucideIcon } from "lucide-react";
 
 export interface DashboardNavItem {
   href: string;
@@ -14,6 +14,7 @@ export interface DashboardNavItem {
 export const DASHBOARD_NAV_ITEMS: DashboardNavItem[] = [
   { href: "/dashboard", label: "الروابط", icon: Link2, exact: true },
   { href: "/dashboard/orders", label: "المبيعات والطلبات", icon: ShoppingBag },
+  { href: "/dashboard/crm", label: "العملاء (CRM)", icon: UserCheck },
   { href: "/dashboard/bookings", label: "حجز المواعيد", icon: Calendar },
   { href: "/dashboard/affiliate", label: "التسويق بالعمولة", icon: Users },
   { href: "/dashboard/newsletter", label: "النشرة البريدية", icon: Mail },

@@ -1,6 +1,7 @@
 import { sendTransactionalEmail } from "@/lib/mailer";
 import { processPendingOutboxBatch } from "@/features/webhooks/services/webhook-outbox.service";
 import { WebhookEventType } from "@/features/webhooks/types/webhooks.types";
+import { sendWhatsAppMessage } from "@/features/notifications/server/whatsapp-cloud.service";
 import {
   generateGoogleCalendarUrl,
   generateOutlookCalendarUrl,
@@ -80,6 +81,8 @@ export interface BookingEmailDispatchParams {
   endTime: Date;
   creatorTimezone: string;
   cancelReason?: string | null;
+  clientPhone?: string | null;
+  whatsappEnabled?: boolean;
 }
 
 export async function dispatchBookingSideEffects(params: BookingEmailDispatchParams) {
@@ -150,6 +153,13 @@ export async function dispatchBookingSideEffects(params: BookingEmailDispatchPar
         html: creatorHtml,
       })
     );
+  }
+
+  if (params.whatsappEnabled && params.clientPhone && params.kind !== "cancelled") {
+    const waText = params.meetingUrl
+      ? `أهلاً ${params.clientName}! تم تأكيد موعد "${params.serviceTitle}" مع ${params.creatorName} بتاريخ ${formattedDate}. رابط الاجتماع: ${params.meetingUrl}`
+      : `أهلاً ${params.clientName}! تم تأكيد موعد "${params.serviceTitle}" مع ${params.creatorName} بتاريخ ${formattedDate}.`;
+    tasks.push(sendWhatsAppMessage({ to: params.clientPhone, text: waText }));
   }
 
   await Promise.allSettled(tasks);

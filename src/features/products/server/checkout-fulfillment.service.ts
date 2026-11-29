@@ -1,0 +1,96 @@
+import { enqueueWebhookEvent } from "@/features/webhooks";
+import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate.service";
+import { notifyNewSale } from "@/features/notifications/server/web-push.service";
+import { sendWhatsAppMessage } from "@/features/notifications/server/whatsapp-cloud.service";
+import { provisionCourseEnrollment } from "@/features/courses/server/course-enrollment.service";
+import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
+
+export interface CompletedOrderFulfillmentParams {
+  orderId: string;
+  createdAt: Date;
+  creatorId: string;
+  whatsappEnabled?: boolean;
+  productId: string;
+  productTitle: string;
+  productType: string;
+  buyerEmail: string;
+  buyerPhone?: string | null;
+  amount: number;
+  currency: string;
+  gatewayCode: string;
+  isSandbox: boolean;
+  hasOrderBump: boolean;
+  affiliateCode?: string | null;
+  deliveryUrl?: string | null;
+}
+
+/** Runs post-payment fulfillment: LMS enrollment, CRM upsert, Web Push, WhatsApp receipt, affiliate, and webhook. */
+export async function runPaidOrderSideEffects(
+  params: CompletedOrderFulfillmentParams
+): Promise<{ coursePortalUrl: string | null }> {
+  let coursePortalUrl: string | null = null;
+
+  if (params.productType === "COURSE" || params.productType === "MEMBERSHIP") {
+    const enrolled = await provisionCourseEnrollment({
+      productId: params.productId,
+      buyerEmail: params.buyerEmail,
+      orderId: params.orderId,
+      productType: params.productType,
+    }).catch(() => null);
+    if (enrolled) {
+      coursePortalUrl = enrolled.portalUrl;
+    }
+  }
+
+  void upsertAudienceCustomer({
+    creatorId: params.creatorId,
+    email: params.buyerEmail,
+    phone: params.buyerPhone,
+    tag: params.productType === "COURSE" || params.productType === "MEMBERSHIP" ? "طالب-دورة" : "مشتري-منتج",
+    orderAmount: params.isSandbox ? 0 : params.amount,
+  }).catch((err) => console.error("CRM customer upsert failed:", err));
+
+  void notifyNewSale(params.creatorId, {
+    productTitle: params.productTitle,
+    amount: params.amount,
+    orderId: params.orderId,
+  }).catch(() => {});
+
+  if (params.whatsappEnabled && params.buyerPhone) {
+    const finalLink = coursePortalUrl || params.deliveryUrl || "";
+    const msg = finalLink
+      ? `تم تأكيد طلبك لـ "${params.productTitle}" بنجاح! رابط الوصول: ${finalLink}`
+      : `شكراً لشرائك "${params.productTitle}" (${params.amount} ${params.currency}). تم تأكيد طلبك بنجاح.`;
+    void sendWhatsAppMessage({ to: params.buyerPhone, text: msg }).catch(() => {});
+  }
+
+  void enqueueWebhookEvent({
+    creatorId: params.creatorId,
+    event: "order.completed",
+    payload: {
+      orderId: params.orderId,
+      productId: params.productId,
+      productTitle: params.productTitle,
+      productType: params.productType,
+      buyerEmail: params.buyerEmail,
+      amount: params.amount,
+      currency: params.currency,
+      gatewayCode: params.gatewayCode,
+      isSandbox: params.isSandbox,
+      createdAt: params.createdAt,
+      hasOrderBump: params.hasOrderBump,
+    },
+  }).catch((err) => console.error("Webhook order.completed failed:", err));
+
+  if (params.affiliateCode) {
+    void recordAffiliateConversionIfAttributed({
+      orderId: params.orderId,
+      creatorId: params.creatorId,
+      grossAmount: params.amount,
+      refCode: params.affiliateCode,
+      buyerEmail: params.buyerEmail,
+    }).catch(() => {});
+  }
+
+  return { coursePortalUrl };
+}

@@ -22,6 +22,8 @@ interface BioProductCheckoutFormProps {
   onGatewayChange: (code: string) => void;
   buyerEmail: string;
   onBuyerEmailChange: (email: string) => void;
+  buyerPhone: string;
+  onBuyerPhoneChange: (phone: string) => void;
   includeOrderBump: boolean;
   onToggleOrderBump: (selected: boolean) => void;
   isProcessing: boolean;
@@ -36,6 +38,8 @@ export function BioProductCheckoutForm({
   onGatewayChange,
   buyerEmail,
   onBuyerEmailChange,
+  buyerPhone,
+  onBuyerPhoneChange,
   includeOrderBump,
   onToggleOrderBump,
   isProcessing,
@@ -87,26 +91,36 @@ export function BioProductCheckoutForm({
         ))}
       </div>
 
-      <div className="flex gap-2">
+      <div className="space-y-2">
         <input
-          type="email"
-          required
-          value={buyerEmail}
-          onChange={(e) => onBuyerEmailChange(e.target.value)}
-          placeholder="أدخل بريدك لاستلام الإيصال والملف..."
-          className="flex-1 bg-surface-container-lowest/85 border border-outline-variant/30 rounded-xl px-3 py-2 text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-primary"
+          type="tel"
+          dir="ltr"
+          value={buyerPhone}
+          onChange={(e) => onBuyerPhoneChange(e.target.value)}
+          placeholder="رقم الجوال / واتساب (اختياري): 05XXXXXXXX"
+          className="w-full bg-surface-container-lowest/85 border border-outline-variant/30 rounded-xl px-3 py-2 text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-primary"
         />
-        <button
-          type="submit"
-          disabled={isProcessing}
-          className="px-3.5 py-2 rounded-xl text-xs font-bold bg-primary text-on-primary flex items-center gap-1 shrink-0 cursor-pointer"
-        >
-          {isProcessing ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          ) : (
-            <span>{isTip ? "ادعم" : `ادفع ${totalAmount} ${product.currency}`}</span>
-          )}
-        </button>
+        <div className="flex gap-2">
+          <input
+            type="email"
+            required
+            value={buyerEmail}
+            onChange={(e) => onBuyerEmailChange(e.target.value)}
+            placeholder="أدخل بريدك لاستلام الإيصال والملف..."
+            className="flex-1 bg-surface-container-lowest/85 border border-outline-variant/30 rounded-xl px-3 py-2 text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-primary"
+          />
+          <button
+            type="submit"
+            disabled={isProcessing}
+            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-primary text-on-primary flex items-center gap-1 shrink-0 cursor-pointer"
+          >
+            {isProcessing ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <span>{isTip ? "ادعم" : `ادفع ${totalAmount} ${product.currency}`}</span>
+            )}
+          </button>
+        </div>
       </div>
     </form>
   );

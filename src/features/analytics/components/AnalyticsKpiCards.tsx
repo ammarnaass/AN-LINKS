@@ -7,6 +7,9 @@ interface AnalyticsKpiCardsProps {
   totalClicks: number;
   ctr: number;
   topLinkTitle: string;
+  viewsGrowthPct?: number;
+  clicksGrowthPct?: number;
+  topLinkSharePct?: number;
 }
 
 export function AnalyticsKpiCards({
@@ -14,7 +17,11 @@ export function AnalyticsKpiCards({
   totalClicks,
   ctr,
   topLinkTitle,
+  viewsGrowthPct = 0,
+  clicksGrowthPct = 0,
+  topLinkSharePct = 0,
 }: AnalyticsKpiCardsProps) {
+  const formatGrowth = (val: number) => `${val > 0 ? "+" : ""}${val}%`;
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {/* Card 1: Total Views */}
@@ -34,7 +41,7 @@ export function AnalyticsKpiCards({
         <div className="flex items-center justify-between mt-4 pt-1">
           <div className="flex items-center gap-1 text-primary text-xs font-semibold">
             <span className="material-symbols-outlined text-[15px] [transform:scaleX(-1)]">trending_up</span>
-            <span dir="ltr">+18.4%</span>
+            <span dir="ltr">{formatGrowth(viewsGrowthPct)}</span>
             <span className="text-on-surface-variant mr-1 text-[11px]">مقارنة بالفترة السابقة</span>
           </div>
           <svg className="w-16 h-5 text-primary overflow-visible" fill="none" viewBox="0 0 60 20">
@@ -60,8 +67,8 @@ export function AnalyticsKpiCards({
         <div className="flex items-center justify-between mt-4 pt-1">
           <div className="flex items-center gap-1 text-primary text-xs font-semibold">
             <span className="material-symbols-outlined text-[15px] [transform:scaleX(-1)]">trending_up</span>
-            <span dir="ltr">+24.1%</span>
-            <span className="text-on-surface-variant mr-1 text-[11px]">نمو ممتاز</span>
+            <span dir="ltr">{formatGrowth(clicksGrowthPct)}</span>
+            <span className="text-on-surface-variant mr-1 text-[11px]">مقارنة بالفترة السابقة</span>
           </div>
           <svg className="w-16 h-5 text-primary-fixed overflow-visible" fill="none" viewBox="0 0 60 20">
             <path d="M1 18L14 13L25 15L38 6L49 8L59 2" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
@@ -86,8 +93,7 @@ export function AnalyticsKpiCards({
         <div className="flex items-center justify-between mt-4 pt-1">
           <div className="flex items-center gap-1 text-tertiary text-xs font-semibold">
             <span className="material-symbols-outlined text-[15px] [transform:scaleX(-1)]">trending_up</span>
-            <span dir="ltr">+4.2%</span>
-            <span className="text-on-surface-variant mr-1 text-[11px]">تحسن مستمر</span>
+            <span className="text-on-surface-variant mr-1 text-[11px]">نسبة النقرات من الزيارات</span>
           </div>
           <svg className="w-16 h-5 text-tertiary overflow-visible" fill="none" viewBox="0 0 60 20">
             <path d="M1 12L13 14L27 10L39 11L48 5L59 4" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
@@ -111,7 +117,7 @@ export function AnalyticsKpiCards({
         </div>
         <div className="flex items-center justify-between mt-4 pt-1">
           <div className="flex items-center gap-1 text-on-surface-variant text-xs">
-            <span className="text-secondary font-bold">45%</span>
+            <span className="text-secondary font-bold">{topLinkSharePct}%</span>
             <span>من مجموع نقراتك</span>
           </div>
           <span className="px-2 py-0.5 rounded-full bg-secondary-container/40 text-on-secondary-container text-[10px] font-semibold">

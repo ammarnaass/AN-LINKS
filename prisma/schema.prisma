@@ -48,6 +48,7 @@ model User {
   affiliateProgram    CreatorAffiliateProgram?
   affiliateLinks      AffiliateLink[]          @relation("UserAffiliateLinks")
   pushSubscriptions   WebPushSubscription[]
+  audienceCustomers   AudienceCustomer[]
 }
 
 model Profile {
@@ -103,6 +104,7 @@ model Profile {
   welcomeBody          String?
   welcomeGiftUrl       String?
   timezone             String   @default("Asia/Riyadh")
+  whatsappAlertsEnabled Boolean @default(false)
   aiPreferences        Json?
 }
 
@@ -204,6 +206,7 @@ model LinkClick {
   browser     String?   // Chrome, Safari, Firefox, Edge, Other
   os          String?   // iOS, Android, Windows, macOS, Linux, Other
   referer     String?
+  utmSource   String?
   createdAt   DateTime  @default(now())
 
   @@index([linkId, createdAt])
@@ -539,6 +542,8 @@ model DigitalProduct {
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
   orders             DigitalOrder[]
+  courseModules      CourseModule[]
+  enrollments        CourseEnrollment[]
 
   @@index([creatorId, isActive])
 }
@@ -549,6 +554,7 @@ model DigitalOrder {
   product                DigitalProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
   creatorId              String
   buyerEmail             String
+  buyerPhone             String?
   amount                 Float
   currency               String         @default("SAR")
   status                 String         @default("PAID")
@@ -564,6 +570,9 @@ model DigitalOrder {
   parentOrderId          String?
   bumpReferenceId        String?
   affiliateCode          String?
+  utmSource              String?
+  utmMedium              String?
+  utmCampaign            String?
   createdAt              DateTime       @default(now())
 
   @@index([creatorId, createdAt])
@@ -985,6 +994,74 @@ model WebPushSubscription {
   updatedAt DateTime @updatedAt
 
   @@index([userId])
+}
+
+model CourseModule {
+  id        String         @id @default(cuid())
+  productId String
+  product   DigitalProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  title     String
+  position  Int            @default(0)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  lessons   CourseLesson[]
+
+  @@index([productId, position])
+}
+
+model CourseLesson {
+  id              String       @id @default(cuid())
+  moduleId        String
+  module          CourseModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  title           String
+  description     String?
+  videoUrl        String?
+  contentMarkdown String?      @db.Text
+  durationMinutes Int          @default(5)
+  position        Int          @default(0)
+  isFreePreview   Boolean      @default(false)
+  attachmentUrl   String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([moduleId, position])
+}
+
+model CourseEnrollment {
+  id                 String         @id @default(cuid())
+  productId          String
+  product            DigitalProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  buyerEmail         String
+  orderId            String?
+  accessTokenHash    String         @unique
+  completedLessonIds String[]       @default([])
+  status             String         @default("ACTIVE") // ACTIVE | EXPIRED | REVOKED
+  expiresAt          DateTime?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  @@unique([productId, buyerEmail])
+  @@index([productId, status])
+}
+
+model AudienceCustomer {
+  id                String   @id @default(cuid())
+  creatorId         String
+  creator           User     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  email             String
+  name              String?
+  phone             String?
+  tags              String[] @default([])
+  totalSpent        Float    @default(0.0)
+  ordersCount       Int      @default(0)
+  bookingsCount     Int      @default(0)
+  lastInteractionAt DateTime @default(now())
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([creatorId, email])
+  @@index([creatorId, totalSpent])
+  @@index([creatorId, lastInteractionAt])
 }
 
 

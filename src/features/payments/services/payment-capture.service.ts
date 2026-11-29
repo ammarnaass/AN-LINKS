@@ -1,12 +1,10 @@
 import { prisma } from "@/shared/db";
 import { confirmPendingBookingAtomic } from "@/features/appointments";
-import { enqueueWebhookEvent } from "@/features/webhooks";
 import {
   createEntitlementToken,
   resolveMediaEntitlementSecret,
 } from "@/features/bio/services/gated-media.service";
-import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate.service";
-import { notifyNewSale } from "@/features/notifications/server/web-push.service";
+import { runPaidOrderSideEffects } from "@/features/products/server/checkout-fulfillment.service";
 
 export async function captureDigitalOrderByGatewayTxId(gatewayTxId: string) {
   const existing = await prisma.digitalOrder.findFirst({
@@ -106,38 +104,38 @@ export async function captureDigitalOrderByGatewayTxId(gatewayTxId: string) {
     ? createEntitlementToken(existing.productId, existing.buyerEmail, resolveMediaEntitlementSecret())
     : null;
 
-  if (existing.affiliateCode) {
-    void recordAffiliateConversionIfAttributed({
-      orderId: updated.id,
-      creatorId: updated.creatorId,
-      grossAmount: totalGrossAmount,
-      refCode: existing.affiliateCode,
-      buyerEmail: updated.buyerEmail,
-    }).catch(() => {});
-  }
+  const creatorProfile = updated.buyerPhone
+    ? await prisma.profile?.findUnique?.({
+      where: { userId: updated.creatorId },
+      select: { whatsappAlertsEnabled: true },
+    }).catch(() => null)
+    : null;
 
-  void notifyNewSale(updated.creatorId, {
-    productTitle: existing.product.title,
-    amount: totalGrossAmount,
+  const { coursePortalUrl } = await runPaidOrderSideEffects({
     orderId: updated.id,
-  }).catch(() => {});
-
-  void enqueueWebhookEvent({
+    createdAt: updated.createdAt,
     creatorId: updated.creatorId,
-    event: "order.completed",
-    payload: {
-      orderId: updated.id,
-      productId: updated.productId,
-      productTitle: existing.product.title,
-      productType: existing.product.productType,
-      buyerEmail: updated.buyerEmail,
-      amount: totalGrossAmount,
-      currency: updated.currency,
-      gatewayCode: updated.gatewayCode,
-      isSandbox: updated.isSandbox,
-      createdAt: updated.createdAt,
-    },
-  }).catch((err) => console.error("Webhook order.completed failed:", err));
+    whatsappEnabled: Boolean(creatorProfile?.whatsappAlertsEnabled),
+    productId: updated.productId,
+    productTitle: existing.product.title,
+    productType: existing.product.productType,
+    buyerEmail: updated.buyerEmail,
+    buyerPhone: updated.buyerPhone,
+    amount: totalGrossAmount,
+    currency: updated.currency,
+    gatewayCode: updated.gatewayCode || "unknown",
+    isSandbox: updated.isSandbox,
+    hasOrderBump: false,
+    affiliateCode: existing.affiliateCode,
+    deliveryUrl: updated.deliveryUrl,
+  });
+
+  if (coursePortalUrl) {
+    await prisma.digitalOrder.update({
+      where: { id: updated.id },
+      data: { deliveryUrl: coursePortalUrl },
+    }).catch(() => { });
+  }
 
   return { alreadyPaid: false, order: updated, entitlementToken };
 }

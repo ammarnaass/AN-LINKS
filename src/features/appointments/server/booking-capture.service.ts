@@ -1,6 +1,7 @@
 import { prisma } from "@/shared/db";
 import { dispatchBookingSideEffects, enqueueBookingWebhookTx } from "./booking-notifications.service";
 import { notifyNewBooking } from "@/features/notifications/server/web-push.service";
+import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
 
 /**
  * Transitions a PENDING_PAYMENT appointment booking to CONFIRMED idempotently
@@ -12,7 +13,11 @@ export async function confirmPendingBookingAtomic(paymentId: string) {
       where: { OR: [{ paymentId }, { clientReferenceId: paymentId }] },
       include: {
         service: true,
-        creator: { include: { profile: { select: { displayName: true, timezone: true } } } },
+        creator: {
+          include: {
+            profile: { select: { displayName: true, timezone: true, whatsappAlertsEnabled: true } },
+          },
+        },
       },
     });
     if (!existing) return null;
@@ -71,11 +76,22 @@ export async function confirmPendingBookingAtomic(paymentId: string) {
       serviceTitle: ex.service?.title || "استشارة",
       bookingId: result.booking.id,
     }).catch(() => {});
+    void upsertAudienceCustomer({
+      creatorId: ex.creatorId,
+      email: result.booking.clientEmail,
+      name: result.booking.clientName,
+      phone: result.booking.clientPhone,
+      tag: "حجز-موعد",
+      orderAmount: result.booking.isSandbox ? 0 : result.booking.amountPaid,
+      isBooking: true,
+    }).catch(() => {});
     await dispatchBookingSideEffects({
       kind: "confirmed",
       bookingId: result.booking.id,
       clientName: result.booking.clientName,
       clientEmail: result.booking.clientEmail,
+      clientPhone: result.booking.clientPhone,
+      whatsappEnabled: Boolean(ex.creator?.profile?.whatsappAlertsEnabled),
       creatorEmail: ex.creator?.email,
       creatorName: ex.creator?.profile?.displayName || ex.creator?.username || "Creator",
       serviceTitle: ex.service?.title || "استشارة",

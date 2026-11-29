@@ -47,7 +47,11 @@ export async function POST(request: NextRequest) {
         ? "TIP"
         : body.productType === "LOCKED_MEDIA"
           ? "LOCKED_MEDIA"
-          : "DIGITAL";
+          : body.productType === "COURSE"
+            ? "COURSE"
+            : body.productType === "MEMBERSHIP"
+              ? "MEMBERSHIP"
+              : "DIGITAL";
     const rawFileUrl = typeof body.fileUrl === "string" ? body.fileUrl.trim() : "";
 
     if (!title || title.length < 2) {

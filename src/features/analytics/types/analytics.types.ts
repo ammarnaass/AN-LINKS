@@ -45,10 +45,16 @@ export interface CountryItem {
   flag: string;
 }
 
+import type { CreatorRevenueFunnel } from "../services/revenue-analytics.service";
+
 export interface UserAnalyticsSummary {
   totalViews: number;
   totalClicks: number;
   averageCtr: number;
+  viewsGrowthPct?: number;
+  clicksGrowthPct?: number;
+  topLinkSharePct?: number;
+  revenueFunnel?: CreatorRevenueFunnel;
   chartData: {
     date: string;
     views: number;

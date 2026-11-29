@@ -1,0 +1,39 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { getCreatorCustomers, updateCustomerTags } from "@/features/crm/server/audience-crm.service";
+
+export async function GET(req: NextRequest) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(req.url);
+  const query = searchParams.get("q") ?? undefined;
+  const tag = searchParams.get("tag") ?? undefined;
+
+  const data = await getCreatorCustomers(session.user.id, { query, tag });
+  return NextResponse.json({ success: true, ...data });
+}
+
+export async function PATCH(req: NextRequest) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+  }
+
+  try {
+    const body = await req.json();
+    const customerId = typeof body?.customerId === "string" ? body.customerId : "";
+    const tags = Array.isArray(body?.tags) ? body.tags.filter((t: unknown): t is string => typeof t === "string") : [];
+    if (!customerId) {
+      return NextResponse.json({ success: false, error: "معرف العميل مطلوب" }, { status: 400 });
+    }
+    const customer = await updateCustomerTags(session.user.id, customerId, tags);
+    return NextResponse.json({ success: true, customer });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "فشل تحديث الوسوم";
+    return NextResponse.json({ success: false, error: message }, { status: 400 });
+  }
+}
