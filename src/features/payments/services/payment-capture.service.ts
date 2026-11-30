@@ -119,7 +119,15 @@ export async function captureDigitalOrderByGatewayTxId(
           where: { id: bump.id },
           data: {
             status: "PAID",
-            deliveryUrl: bump.product?.productType === "LOCKED_MEDIA" ? null : bump.product?.fileUrl || null,
+            deliveryUrl: bump.product
+              ? resolveDigitalDeliveryUrl({
+                  productId: bump.productId,
+                  buyerEmail: bump.buyerEmail,
+                  productType: bump.product.productType,
+                  vaultAssetKey: bump.product.vaultAssetKey,
+                  fileUrl: bump.product.fileUrl,
+                })
+              : null,
           },
         });
         await tx.digitalProduct.update({

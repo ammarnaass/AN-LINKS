@@ -73,6 +73,7 @@ export function AdminSidebarNavList({
     { key: "currencies", label: "العملات وأسعار الصرف", icon: <Coins className="w-4 h-4 shrink-0" /> },
     { key: "coupons", label: "أكواد وقسائم الخصم", icon: <Tag className="w-4 h-4 shrink-0" /> },
     { key: "bookings", label: "الحجوزات والمواعيد", icon: <Calendar className="w-4 h-4 shrink-0" /> },
+    { key: "nfc_orders", label: "طلبات بطاقات NFC", icon: <Package className="w-4 h-4 shrink-0" /> },
     { key: "payments", label: "العمليات المالية والفواتير", icon: <Receipt className="w-4 h-4 shrink-0" />, matches: ["payments", "transactions"] },
   ];
 

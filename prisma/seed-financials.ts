@@ -144,13 +144,13 @@ export async function seedFinancials(prisma: PrismaClient): Promise<void> {
   }
   console.log(`✅ Seeded ${gateways.length} payment gateways.`);
 
-  // 2. Seed Currencies
+  // 2. Seed Currencies (units per 1 USD — consistent with live-exchange-rates.service.ts & Admin UI)
   const currencies = [
     {
       code: "SAR",
       nameAr: "ريال سعودي",
       symbol: "ر.س",
-      exchangeRateToUSD: 0.2667,
+      exchangeRateToUSD: 3.7508,
       isBaseCurrency: true,
       isActive: true,
       autoDetectCountries: ["SA"],
@@ -159,7 +159,7 @@ export async function seedFinancials(prisma: PrismaClient): Promise<void> {
       code: "AED",
       nameAr: "درهم إماراتي",
       symbol: "د.إ",
-      exchangeRateToUSD: 0.2723,
+      exchangeRateToUSD: 3.6725,
       isBaseCurrency: false,
       isActive: true,
       autoDetectCountries: ["AE"],
@@ -168,7 +168,7 @@ export async function seedFinancials(prisma: PrismaClient): Promise<void> {
       code: "KWD",
       nameAr: "دينار كويتي",
       symbol: "د.ك",
-      exchangeRateToUSD: 3.25,
+      exchangeRateToUSD: 0.3075,
       isBaseCurrency: false,
       isActive: true,
       autoDetectCountries: ["KW"],
@@ -177,7 +177,7 @@ export async function seedFinancials(prisma: PrismaClient): Promise<void> {
       code: "EGP",
       nameAr: "جنيه مصري",
       symbol: "ج.م",
-      exchangeRateToUSD: 0.020,
+      exchangeRateToUSD: 50.25,
       isBaseCurrency: false,
       isActive: true,
       autoDetectCountries: ["EG"],
@@ -195,7 +195,7 @@ export async function seedFinancials(prisma: PrismaClient): Promise<void> {
       code: "EUR",
       nameAr: "يورو أوروبي",
       symbol: "€",
-      exchangeRateToUSD: 1.08,
+      exchangeRateToUSD: 0.955,
       isBaseCurrency: false,
       isActive: true,
       autoDetectCountries: ["FR", "DE", "ES", "IT"],

@@ -66,6 +66,36 @@ export async function createAffiliateLink(
   if (!program.isEnabled) {
     throw new Error("برنامج التسويق بالعمولة معطل حالياً من قِبل صانع المحتوى");
   }
+  if (!program.allowSelfReferrals && input.affiliateUserId === creator.id) {
+    throw new Error("لا يسمح هذا البرنامج بإنشاء رابط إحالة ذاتي لنفس الحساب");
+  }
+
+  const targetType = (input.targetType || "BIO").toUpperCase();
+  if (!["BIO", "PRODUCT", "SERVICE"].includes(targetType)) {
+    throw new Error("نوع الهدف المطلوب للإحالة غير صالح");
+  }
+  const cleanTargetId = typeof input.targetId === "string" ? input.targetId.trim() || null : null;
+  if (targetType === "PRODUCT") {
+    if (!cleanTargetId || typeof (prisma.digitalProduct as unknown as { findFirst?: unknown })?.findFirst === "function") {
+      const prod = cleanTargetId
+        ? await prisma.digitalProduct.findFirst({
+            where: { id: cleanTargetId, creatorId: creator.id },
+            select: { id: true },
+          })
+        : null;
+      if (!prod) throw new Error("المنتج المحدد غير تابع لهذا المتجر");
+    }
+  } else if (targetType === "SERVICE") {
+    if (!cleanTargetId || typeof (prisma.consultationService as unknown as { findFirst?: unknown })?.findFirst === "function") {
+      const svc = cleanTargetId
+        ? await prisma.consultationService.findFirst({
+            where: { id: cleanTargetId, creatorId: creator.id },
+            select: { id: true },
+          })
+        : null;
+      if (!svc) throw new Error("الخدمة المحددة غير تابعة لهذا المتجر");
+    }
+  }
 
   const existingCode = await prisma.affiliateLink.findUnique({
     where: { affiliateCode: cleanCode },
@@ -74,14 +104,21 @@ export async function createAffiliateLink(
     throw new Error("رمز الإحالة مستخدم بالفعل، يرجى اختيار رمز آخر");
   }
 
+  const boundedRate =
+    input.affiliateUserId === creator.id &&
+    typeof input.customRate === "number" &&
+    Number.isFinite(input.customRate)
+      ? Math.max(1, Math.min(90, input.customRate))
+      : null;
+
   const created = await prisma.affiliateLink.create({
     data: {
       programId: program.id,
       affiliateUserId: input.affiliateUserId,
       affiliateCode: cleanCode,
-      targetType: input.targetType || "BIO",
-      targetId: input.targetId || null,
-      customRate: input.customRate || null,
+      targetType,
+      targetId: targetType === "BIO" ? null : cleanTargetId,
+      customRate: boundedRate,
       isActive: true,
     },
   });
@@ -156,6 +193,7 @@ export async function recordAffiliateConversionIfAttributed(params: {
   bookingId?: string;
   creatorId: string;
   grossAmount: number;
+  currency?: string;
   refCode?: string | null;
   buyerEmail?: string;
 }): Promise<AffiliateConversionDTO | null> {
@@ -170,14 +208,25 @@ export async function recordAffiliateConversionIfAttributed(params: {
   if (!link || !link.isActive || !link.program.isEnabled) return null;
   if (link.program.userId !== params.creatorId) return null; // Different creator
 
-  // Self-referral guard
+  // Self-referral guard (creator ID and matching affiliate buyer email)
   if (!link.program.allowSelfReferrals && link.affiliateUserId === params.creatorId) {
     return null;
   }
+  if (!link.program.allowSelfReferrals && params.buyerEmail && typeof prisma.user?.findUnique === "function") {
+    const affUser = await prisma.user.findUnique({
+      where: { id: link.affiliateUserId },
+      select: { email: true },
+    });
+    if (affUser?.email && affUser.email.trim().toLowerCase() === params.buyerEmail.trim().toLowerCase()) {
+      return null;
+    }
+  }
 
   const sourceRef = params.orderId || params.bookingId || link.id;
-  const commissionRate = link.customRate ?? link.program.defaultCommissionRate;
+  const rawRate = link.customRate ?? link.program.defaultCommissionRate;
+  const commissionRate = Math.max(0, Math.min(90, Number(rawRate) || 0));
   const commissionAmount = Math.round((params.grossAmount * (commissionRate / 100)) * 100) / 100;
+  const currency = (params.currency || "SAR").toUpperCase();
 
   try {
     const [conversion] = await prisma.$transaction([
@@ -189,7 +238,7 @@ export async function recordAffiliateConversionIfAttributed(params: {
           grossAmount: params.grossAmount,
           commissionRate,
           commissionAmount,
-          currency: "SAR",
+          currency,
           status: "APPROVED",
         },
       }),
@@ -204,10 +253,10 @@ export async function recordAffiliateConversionIfAttributed(params: {
         data: {
           userId: link.affiliateUserId,
           type: "CREDIT",
-          sourceType: "AFFILIATE",
+          sourceType: "CREATOR_AFFILIATE_CREDIT",
           sourceId: sourceRef,
           amount: commissionAmount,
-          currency: "SAR",
+          currency,
           description: `عمولة تسويق بالعمولة (كود ${link.affiliateCode})`,
           idempotencyKey: `aff_comm_${link.id}_${sourceRef}`,
         },
@@ -219,7 +268,7 @@ export async function recordAffiliateConversionIfAttributed(params: {
           sourceType: "AFFILIATE_COMMISSION_DEDUCTION",
           sourceId: sourceRef,
           amount: commissionAmount,
-          currency: "SAR",
+          currency,
           description: `استقطاع عمولة مسوق بالعمولة (كود ${link.affiliateCode})`,
           idempotencyKey: `aff_debit_${link.id}_${sourceRef}`,
         },

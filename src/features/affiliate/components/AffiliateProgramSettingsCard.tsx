@@ -83,7 +83,7 @@ export function AffiliateProgramSettingsCard() {
         </div>
         <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
           <input type="checkbox" checked={isEnabled} onChange={(e) => setIsEnabled(e.target.checked)} className="rounded text-primary" />
-          <span>{program && !isEnabled ? "معطل" : "مفعّل"}</span>
+          <span>{isEnabled ? "مفعّل" : "معطل"}</span>
         </label>
       </div>
 
@@ -117,7 +117,7 @@ export function AffiliateProgramSettingsCard() {
       </div>
 
       <div className="flex justify-end">
-        <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+        <button type="submit" disabled={saving || loading} className="px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           <span>حفظ الإعدادات</span>
         </button>

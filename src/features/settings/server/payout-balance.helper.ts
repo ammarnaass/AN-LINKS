@@ -28,7 +28,7 @@ export async function computeBalanceWithDb(db: any, userId: string) {
         include: { plan: { include: { quotas: true } } },
       }),
       db.payoutRequest.findMany({
-        where: { userId, status: { in: ["PENDING", "APPROVED", "TRANSFERRED"] } },
+        where: { userId, status: { in: ["PENDING", "APPROVED", "PROCESSING", "TRANSFERRED"] } },
         select: { id: true, amount: true, status: true },
       }),
       db.affiliateCommissionLog.aggregate({
@@ -37,7 +37,12 @@ export async function computeBalanceWithDb(db: any, userId: string) {
       }),
       typeof db.creatorLedgerEntry?.findMany === "function"
         ? db.creatorLedgerEntry.findMany({
-            where: { userId, sourceType: { in: ["REFUND", "ADJUSTMENT"] } },
+            where: {
+              userId,
+              sourceType: {
+                in: ["REFUND", "ADJUSTMENT", "CREATOR_AFFILIATE_CREDIT", "AFFILIATE_COMMISSION_DEDUCTION"],
+              },
+            },
             select: { type: true, sourceType: true, sourceId: true, amount: true, currency: true },
           })
         : Promise.resolve([]),
@@ -48,19 +53,26 @@ export async function computeBalanceWithDb(db: any, userId: string) {
 
   const sarRate =
     Array.isArray(currencies)
-      ? currencies.find((c: any) => c.code === "SAR")?.exchangeRateToUSD || 0.2667
-      : 0.2667;
+      ? currencies.find((c: any) => c.code === "SAR")?.exchangeRateToUSD || 3.7508
+      : 3.7508;
   const toSar = (amount: number, currency?: string | null) => {
     const code = (currency || "SAR").toUpperCase();
     if (code === "SAR") return amount;
     const rate = Array.isArray(currencies)
       ? currencies.find((c: any) => c.code === code)?.exchangeRateToUSD
       : undefined;
-    if (!rate) {
-      const defaults: Record<string, number> = { USD: 3.75, AED: 1.021, KWD: 12.2, EGP: 0.075, EUR: 4.05 };
-      return amount * (defaults[code] ?? 1);
+    if (!rate || rate <= 0) {
+      const defaults: Record<string, number> = {
+        USD: 1.0,
+        AED: 3.6725,
+        KWD: 0.3075,
+        EGP: 50.25,
+        EUR: 0.955,
+      };
+      const def = defaults[code];
+      return def ? (amount / def) * sarRate : amount;
     }
-    return (amount * rate) / sarRate;
+    return (amount / rate) * sarRate;
   };
 
   const commissionRate = userSub?.plan?.quotas?.storeCommissionRate ?? 10.0;
@@ -100,8 +112,7 @@ export async function computeBalanceWithDb(db: any, userId: string) {
 
   const grossSales = ordersGross + bookingsGross;
   const netStoreEarnings = ordersNet + bookingsNet;
-  const settledAffiliateEarnings = affiliateAgg?._sum?.commissionAmount ?? 0;
-  const totalEarnings = netStoreEarnings + settledAffiliateEarnings;
+  let creatorAffiliateCredits = 0;
 
   const activeRequestIds = new Set(requests.map((r: any) => r.id).filter(Boolean));
   let refundClawbacks = 0;
@@ -110,6 +121,10 @@ export async function computeBalanceWithDb(db: any, userId: string) {
     const amtSar = toSar(Number(entry.amount) || 0, entry.currency);
     if (entry.sourceType === "REFUND" && entry.type === "DEBIT") {
       refundClawbacks += amtSar;
+    } else if (entry.sourceType === "AFFILIATE_COMMISSION_DEDUCTION" && entry.type === "DEBIT") {
+      ledgerAdjustments -= amtSar;
+    } else if (entry.sourceType === "CREATOR_AFFILIATE_CREDIT" && entry.type === "CREDIT") {
+      creatorAffiliateCredits += amtSar;
     } else if (entry.sourceType === "ADJUSTMENT") {
       if (!activeRequestIds.has(entry.sourceId) && entry.type === "CREDIT") {
         continue;
@@ -118,12 +133,15 @@ export async function computeBalanceWithDb(db: any, userId: string) {
     }
   }
 
+  const settledAffiliateEarnings = (affiliateAgg?._sum?.commissionAmount ?? 0) + creatorAffiliateCredits;
+  const totalEarnings = netStoreEarnings + settledAffiliateEarnings;
+
   const totalWithdrawn = requests
     .filter((r: any) => r.status === "TRANSFERRED")
     .reduce((sum: number, r: any) => sum + r.amount, 0);
 
   const pendingWithdrawal = requests
-    .filter((r: any) => r.status === "PENDING" || r.status === "APPROVED")
+    .filter((r: any) => r.status === "PENDING" || r.status === "APPROVED" || r.status === "PROCESSING")
     .reduce((sum: number, r: any) => sum + r.amount, 0);
 
   const availableBalance = Math.max(

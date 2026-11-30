@@ -160,7 +160,7 @@ export interface FinancialOverviewStats {
 }
 
 export interface AdminTransactionsQuery {
-  page?: number; limit?: number; status?: string; gateway?: string;
+  page?: number; limit?: number; status?: string; gateway?: string; search?: string;
 }
 
 export interface AdminTransactionItem {

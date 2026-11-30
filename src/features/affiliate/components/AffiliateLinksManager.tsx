@@ -9,20 +9,31 @@ export function AffiliateLinksManager() {
   const [creatorUsername, setCreatorUsername] = useState("");
   const [affiliateCode, setAffiliateCode] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     fetch("/api/affiliate/links")
       .then(async (r) => {
         const d = await r.json().catch(() => null);
+        if (!active) return;
         if (r.ok && d?.success) {
           setLinks(d.links || []);
         } else {
           setError(d?.error || "تعذر تحميل روابط الإحالة");
         }
       })
-      .catch(() => setError("تعذر الاتصال بالخادم أثناء تحميل الروابط"));
+      .catch(() => {
+        if (active) setError("تعذر الاتصال بالخادم أثناء تحميل الروابط");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -35,9 +46,9 @@ export function AffiliateLinksManager() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ creatorUsername, affiliateCode, targetType: "BIO" }),
       });
-      const d = await res.json();
-      if (!res.ok || !d.success) {
-        setError(d.error || "تعذر إنشاء رابط الإحالة");
+      const d = await res.json().catch(() => null);
+      if (!res.ok || !d?.success) {
+        setError(d?.error || "تعذر إنشاء رابط الإحالة");
         return;
       }
       setLinks((prev) => [d.link, ...prev]);
@@ -119,7 +130,7 @@ export function AffiliateLinksManager() {
                     className="px-3 py-1.5 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-bold flex items-center gap-1 cursor-pointer"
                   >
                     {copiedId === l.id ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedId === l.id ? "نسخ" : "نسخ الرابط"}</span>
+                    <span>{copiedId === l.id ? "تم النسخ" : "نسخ الرابط"}</span>
                   </button>
                 </div>
               </div>

@@ -103,7 +103,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       const safeGiftUrl = sanitizeHttpUrl(creator.profile.welcomeGiftUrl);
       const safeCreatorName = escapeHtml(creator.profile.displayName || cleanUsername);
       const safeBody = escapeHtml(body).replace(/\n/g, "<br/>");
-      const baseUrl = (process.env.NEXTAUTH_URL || "").replace(/\/$/, "");
+      const baseUrl = (process.env.NEXTAUTH_URL || request.nextUrl.origin || "").replace(/\/$/, "");
       const unsubSig = createUnsubscribeSignature(creator.id, email);
       const unsubUrl = `${baseUrl}/api/bio/${encodeURIComponent(cleanUsername)}/unsubscribe?email=${encodeURIComponent(email)}&sig=${encodeURIComponent(unsubSig)}`;
 

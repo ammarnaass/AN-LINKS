@@ -83,11 +83,12 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-    const usdToTarget = currConfig?.exchangeRateToUSD
-      ? 1 / currConfig.exchangeRateToUSD
-      : currency === "USD"
-        ? 1.0
-        : 3.75;
+    const usdToTarget =
+      currConfig?.exchangeRateToUSD && currConfig.exchangeRateToUSD > 0
+        ? currConfig.exchangeRateToUSD
+        : currency === "USD"
+          ? 1.0
+          : 3.75;
 
     const matchedPrice =
       plan.prices?.find(
@@ -100,9 +101,10 @@ export async function POST(request: NextRequest) {
         amountSubtotal = matchedPrice.amount;
       } else {
         const srcCfg = await prisma.currencyConfig.findUnique({ where: { code: matchedPrice.currency.toUpperCase() } });
+        const srcRate = srcCfg?.exchangeRateToUSD && srcCfg.exchangeRateToUSD > 0 ? srcCfg.exchangeRateToUSD : 3.75;
         const usdVal = matchedPrice.currency.toUpperCase() === "USD"
           ? matchedPrice.amount
-          : matchedPrice.amount * (srcCfg?.exchangeRateToUSD || 0.2667);
+          : matchedPrice.amount / srcRate;
         amountSubtotal = Math.round(usdVal * usdToTarget * 100) / 100;
       }
     } else {

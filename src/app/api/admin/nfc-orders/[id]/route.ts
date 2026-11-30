@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { updateNfcOrderStatusByAdmin } from "@/features/nfc-card/server/nfc-fulfillment.service";
+import { logFinancialAudit } from "@/features/admin/server/financials/audit.service";
 import { NfcOrderStatus } from "@/features/nfc-card/types/nfc-orders.types";
 
 interface RouteParams {
@@ -13,19 +14,22 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
 
   try {
     const { id } = await params;
-    const body = await req.json();
+    const body = await req.json().catch(() => ({}));
 
     const order = await updateNfcOrderStatusByAdmin(id, {
       status: body.status as NfcOrderStatus | undefined,
-      trackingNumber: body.trackingNumber,
+      trackingNumber: typeof body.trackingNumber === "string" ? body.trackingNumber : undefined,
     });
 
+    await logFinancialAudit(guard.user.id, "UPDATE_NFC_ORDER", "NfcCardOrder", id, {
+      status: order.status,
+      trackingNumber: order.trackingNumber,
+    }).catch(() => {});
+
     return NextResponse.json({ success: true, order });
-  } catch (error: any) {
-    console.error("PATCH /api/admin/nfc-orders/[id] error:", error);
-    return NextResponse.json(
-      { success: false, error: error?.message || "فشل تحديث حالة الشحنة" },
-      { status: 500 }
-    );
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : "فشل تحديث حالة الشحنة";
+    const status = msg.includes("غير موجود") ? 404 : msg.includes("غير صالحة") ? 400 : 500;
+    return NextResponse.json({ success: false, error: msg }, { status });
   }
 }

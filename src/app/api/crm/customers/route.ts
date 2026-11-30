@@ -24,9 +24,11 @@ export async function PATCH(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
-    const customerId = typeof body?.customerId === "string" ? body.customerId : "";
-    const tags = Array.isArray(body?.tags) ? body.tags.filter((t: unknown): t is string => typeof t === "string") : [];
+    const body = await req.json().catch(() => ({}));
+    const customerId = typeof body?.customerId === "string" ? body.customerId.trim() : "";
+    const tags = Array.isArray(body?.tags)
+      ? body.tags.filter((t: unknown): t is string => typeof t === "string").slice(0, 20)
+      : [];
     if (!customerId) {
       return NextResponse.json({ success: false, error: "معرف العميل مطلوب" }, { status: 400 });
     }

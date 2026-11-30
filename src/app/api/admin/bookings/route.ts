@@ -58,11 +58,13 @@ export async function GET(req: NextRequest) {
       prisma.currencyConfig.findMany({ select: { code: true, exchangeRateToUSD: true } }),
     ]);
 
-    const sarRate = currencies.find((c) => c.code === "SAR")?.exchangeRateToUSD || 0.2667;
+    const sarRate = currencies.find((c) => c.code === "SAR")?.exchangeRateToUSD || 3.7508;
     const toSar = (amount: number, currency: string) => {
-      if (currency === "SAR") return amount;
-      const r = currencies.find((c) => c.code === currency)?.exchangeRateToUSD || 1;
-      return (amount * r) / sarRate;
+      const code = (currency || "SAR").toUpperCase();
+      if (code === "SAR") return amount;
+      const r = currencies.find((c) => c.code === code)?.exchangeRateToUSD;
+      if (!r || r <= 0) return code === "USD" ? amount * sarRate : amount;
+      return (amount / r) * sarRate;
     };
 
     let totalGmvSar = 0;

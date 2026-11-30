@@ -60,7 +60,8 @@ export function NfcCard3DViewer({ card, liveQrSvg }: NfcCard3DViewerProps) {
 
     animId = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(animId);
-  }, [isAutoRotating, rotateY]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAutoRotating]);
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {

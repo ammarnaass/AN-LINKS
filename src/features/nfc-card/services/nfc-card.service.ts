@@ -147,7 +147,9 @@ export async function updateUserNfcCard(
   }
 
   const nextTitle =
-    input.cardTitle !== undefined ? input.cardTitle.trim() || current.cardTitle : current.cardTitle;
+    input.cardTitle !== undefined
+      ? input.cardTitle.trim().slice(0, 80) || current.cardTitle
+      : current.cardTitle;
   const nextBarcode =
     input.barcodeValue !== undefined
       ? input.barcodeValue.replace(/[^\x20-\x7e]/g, "").trim().slice(0, 32) || current.barcodeValue
@@ -159,7 +161,9 @@ export async function updateUserNfcCard(
       isEnabled: input.isEnabled !== undefined ? Boolean(input.isEnabled) : current.isEnabled,
       cardTitle: nextTitle,
       cardSubtitle:
-        input.cardSubtitle !== undefined ? input.cardSubtitle.trim() : current.cardSubtitle,
+        input.cardSubtitle !== undefined
+          ? input.cardSubtitle.trim().slice(0, 120)
+          : current.cardSubtitle,
       material:
         input.material && VALID_MATERIALS.has(input.material) ? input.material : current.material,
       orientation:

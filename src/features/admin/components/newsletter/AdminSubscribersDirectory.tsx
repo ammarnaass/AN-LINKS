@@ -34,16 +34,26 @@ export function AdminSubscribersDirectory({
   });
 
   const exportCsv = () => {
+    const safeCell = (val: unknown) => {
+      const s = String(val ?? "");
+      const guarded = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+      return `"${guarded.replace(/"/g, '""')}"`;
+    };
     const headers = "ID,Email,Name,CreatorId,Status,CreatedAt\n";
     const rows = filtered
-      .map((s) => `"${s.id}","${s.email}","${s.name || ""}","${s.creatorId}","${s.status}","${s.createdAt}"`)
+      .map((s) =>
+        [s.id, s.email, s.name || "", s.creatorId, s.status, s.createdAt].map(safeCell).join(",")
+      )
       .join("\n");
-    const blob = new Blob([headers + rows], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob(["\uFEFF" + headers + rows], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
     link.download = `platform_subscribers_${Date.now()}.csv`;
+    document.body.appendChild(link);
     link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   return (

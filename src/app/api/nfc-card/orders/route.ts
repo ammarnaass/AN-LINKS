@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
 
-    const body: CreateNfcOrderInput = await req.json();
+    const body = (await req.json().catch(() => ({}))) as Partial<CreateNfcOrderInput>;
 
     if (!body.recipientName?.trim()) {
       return NextResponse.json({ success: false, error: "اسم المستلم مطلوب" }, { status: 400 });
@@ -135,7 +135,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const order = await createNfcCardOrder(session.user.id, { ...body, cardId: verifiedCardId ?? undefined });
+    const order = await createNfcCardOrder(session.user.id, { ...(body as CreateNfcOrderInput), cardId: verifiedCardId ?? undefined });
     return NextResponse.json({ success: true, order }, { status: 201 });
   } catch (error) {
     console.error("POST /api/nfc-card/orders error:", error);

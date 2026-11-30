@@ -3,13 +3,14 @@
 import React, { useState } from "react";
 import { AdminUserItem } from "../types/admin.types";
 import { AppBadge, AppButton, AppInput } from "@/shared/ui";
-import { Search, Shield, UserCheck, UserX, ExternalLink, ShieldCheck, MapPin } from "lucide-react";
+import { Search, Shield, UserCheck, UserX, ExternalLink, ShieldCheck, MapPin, Trash2 } from "lucide-react";
 import { AdminEditLocationModal } from "./AdminEditLocationModal";
 
 export interface AdminUsersTabProps {
   users: AdminUserItem[];
-  onToggleSuspend: (userId: string, currentSuspended: boolean) => void;
-  onToggleRole: (userId: string, currentRole: string) => void;
+  onToggleSuspend: (userId: string, currentSuspended: boolean) => Promise<void> | void;
+  onToggleRole: (userId: string, currentRole: string) => Promise<void> | void;
+  onDeleteUser?: (userId: string) => Promise<void> | void;
   onUpdateLocation?: (userId: string, location: string | null) => Promise<void> | void;
   isUpdatingId?: string | null;
 }
@@ -18,12 +19,27 @@ export function AdminUsersTab({
   users,
   onToggleSuspend,
   onToggleRole,
+  onDeleteUser,
   onUpdateLocation,
   isUpdatingId,
 }: AdminUsersTabProps) {
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"all" | "active" | "suspended" | "admin">("all");
+  const [filter, setFilter] = useState<"all" | "active" | "suspended" | "admin" | "deletion_requested">("all");
   const [editingLocationUser, setEditingLocationUser] = useState<AdminUserItem | null>(null);
+  const [localUpdatingId, setLocalUpdatingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const runAction = async (userId: string, fn: () => Promise<void> | void) => {
+    setActionError(null);
+    setLocalUpdatingId(userId);
+    try {
+      await fn();
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : "تعذر تنفيذ الإجراء");
+    } finally {
+      setLocalUpdatingId(null);
+    }
+  };
 
   const filtered = users.filter((u) => {
     const matchesSearch =
@@ -36,11 +52,18 @@ export function AdminUsersTab({
     if (filter === "active") return !u.isSuspended;
     if (filter === "suspended") return u.isSuspended;
     if (filter === "admin") return u.role === "ADMIN";
+    if (filter === "deletion_requested") return Boolean(u.deletionRequestedAt);
     return true;
   });
 
   return (
     <div className="space-y-4 font-cairo" dir="rtl">
+      {actionError && (
+        <div className="p-3 rounded-xl bg-error/10 border border-error/30 text-error text-xs font-semibold">
+          {actionError}
+        </div>
+      )}
+
       {/* Search & Filters Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30">
         <div className="flex-1 max-w-md">
@@ -52,12 +75,13 @@ export function AdminUsersTab({
           />
         </div>
 
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-surface-container border border-outline-variant/20 text-xs">
+        <div className="flex items-center flex-wrap gap-1.5 p-1 rounded-xl bg-surface-container border border-outline-variant/20 text-xs">
           {[
             { key: "all", label: "الجميع" },
             { key: "active", label: "النشطين" },
             { key: "suspended", label: "الموقوفين" },
             { key: "admin", label: "المدراء" },
+            { key: "deletion_requested", label: "طلبات الحذف" },
           ].map((f) => (
             <button
               key={f.key}
@@ -92,7 +116,7 @@ export function AdminUsersTab({
           <tbody className="divide-y divide-outline-variant/20">
             {filtered.map((u) => {
               const isAdmin = u.role === "ADMIN";
-              const isUpdating = isUpdatingId === u.id;
+              const isUpdating = isUpdatingId === u.id || localUpdatingId === u.id;
 
               return (
                 <tr key={u.id} className="hover:bg-surface-container/40 transition-colors">
@@ -156,11 +180,16 @@ export function AdminUsersTab({
                   </td>
                   <td className="py-3 px-4 font-bold text-on-surface">{u.linksCount}</td>
                   <td className="py-3 px-4">
-                    {u.isSuspended ? (
-                      <AppBadge variant="error" size="sm" dot>موقوف</AppBadge>
-                    ) : (
-                      <AppBadge variant="success" size="sm" dot>نشط</AppBadge>
-                    )}
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {u.isSuspended ? (
+                        <AppBadge variant="error" size="sm" dot>موقوف</AppBadge>
+                      ) : (
+                        <AppBadge variant="success" size="sm" dot>نشط</AppBadge>
+                      )}
+                      {u.deletionRequestedAt && (
+                        <AppBadge variant="warning" size="sm">طلب حذف</AppBadge>
+                      )}
+                    </div>
                   </td>
                   <td className="py-3 px-4 text-left">
                     <div className="inline-flex items-center gap-2">
@@ -168,7 +197,7 @@ export function AdminUsersTab({
                         variant={isAdmin ? "outline" : "secondary"}
                         size="sm"
                         isLoading={isUpdating}
-                        onClick={() => onToggleRole(u.id, u.role)}
+                        onClick={() => void runAction(u.id, () => onToggleRole(u.id, u.role))}
                         leftIcon={<ShieldCheck className="w-3.5 h-3.5" />}
                         title={isAdmin ? "تنزيل إلى عميل عادي" : "ترقية إلى مدير النظام"}
                       >
@@ -179,11 +208,27 @@ export function AdminUsersTab({
                         variant={u.isSuspended ? "outline" : "danger"}
                         size="sm"
                         isLoading={isUpdating}
-                        onClick={() => onToggleSuspend(u.id, u.isSuspended)}
+                        onClick={() => void runAction(u.id, () => onToggleSuspend(u.id, u.isSuspended))}
                         leftIcon={u.isSuspended ? <UserCheck className="w-3.5 h-3.5" /> : <UserX className="w-3.5 h-3.5" />}
                       >
                         {u.isSuspended ? "تنشيط" : "إيقاف"}
                       </AppButton>
+
+                      {u.deletionRequestedAt && onDeleteUser && (
+                        <AppButton
+                          variant="danger"
+                          size="sm"
+                          isLoading={isUpdating}
+                          onClick={() => {
+                            if (window.confirm(`حذف حساب @${u.username} نهائياً؟`)) {
+                              void runAction(u.id, () => onDeleteUser(u.id));
+                            }
+                          }}
+                          leftIcon={<Trash2 className="w-3.5 h-3.5" />}
+                        >
+                          حذف نهائي
+                        </AppButton>
+                      )}
                     </div>
                   </td>
                 </tr>

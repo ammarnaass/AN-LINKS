@@ -10,15 +10,25 @@ import { logFinancialAudit } from "./audit.service";
 import { refundLivePspPayment } from "@/features/payments/services/psp-webhooks.service";
 
 export async function getAdminTransactions(
-  query: AdminTransactionsQuery = {}
+  query: AdminTransactionsQuery & { search?: string } = {}
 ): Promise<AdminTransactionsResult> {
-  const page = Math.max(1, query.page ?? 1);
-  const limit = Math.max(1, Math.min(100, query.limit ?? 20));
+  const rawPage = Number(query.page);
+  const rawLimit = Number(query.limit);
+  const page = Math.max(1, Number.isFinite(rawPage) ? rawPage : 1);
+  const limit = Math.max(1, Math.min(100, Number.isFinite(rawLimit) ? rawLimit : 20));
   const skip = (page - 1) * limit;
 
   const where: Prisma.FinancialInvoiceWhereInput = {};
   if (query.status && query.status !== "all") where.status = query.status;
   if (query.gateway && query.gateway !== "all") where.gatewayCode = query.gateway;
+  if (query.search?.trim()) {
+    const s = query.search.trim();
+    where.OR = [
+      { invoiceNumber: { contains: s, mode: "insensitive" } },
+      { user: { email: { contains: s, mode: "insensitive" } } },
+      { user: { username: { contains: s, mode: "insensitive" } } },
+    ];
+  }
 
   const [invoices, total] = await Promise.all([
     prisma.financialInvoice.findMany({
@@ -130,6 +140,19 @@ export async function refundAdminInvoice(
           });
         }
       }
+    }
+
+    if (tx.userSubscription?.updateMany && invoice.planId) {
+      await tx.userSubscription.updateMany({
+        where: { userId: invoice.userId, planId: invoice.planId, status: { in: ["ACTIVE", "TRIAL"] } },
+        data: { status: "CANCELED", cancelAtPeriodEnd: true },
+      });
+    }
+    if (tx.user?.updateMany && invoice.planId) {
+      await tx.user.updateMany({
+        where: { id: invoice.userId, role: "PRO" },
+        data: { role: "USER" },
+      });
     }
 
     return row;

@@ -82,13 +82,19 @@ export async function getCreatorCustomers(
     ];
   }
 
-  const allCustomers = await prisma.audienceCustomer.findMany({
-    where: whereFilter,
-    orderBy: [{ totalSpent: "desc" }, { lastInteractionAt: "desc" }],
-    take: 200,
-  });
+  const [filteredCustomers, allCustomersForSummary] = await Promise.all([
+    prisma.audienceCustomer.findMany({
+      where: whereFilter,
+      orderBy: [{ totalSpent: "desc" }, { lastInteractionAt: "desc" }],
+      take: 200,
+    }),
+    prisma.audienceCustomer.findMany({
+      where: { creatorId },
+      select: { totalSpent: true, ordersCount: true, bookingsCount: true, tags: true },
+    }),
+  ]);
 
-  const summary: CrmSummaryStats = allCustomers.reduce(
+  const summary: CrmSummaryStats = allCustomersForSummary.reduce(
     (acc, c) => {
       acc.totalCustomers += 1;
       acc.totalLtv += c.totalSpent;
@@ -103,12 +109,14 @@ export async function getCreatorCustomers(
     { totalCustomers: 0, vipCount: 0, totalLtv: 0, repeatBuyers: 0 }
   );
 
-  return { customers: allCustomers, summary };
+  return { customers: filteredCustomers, summary };
 }
 
 /** Replaces the tag list on an existing customer owned by the creator. */
 export async function updateCustomerTags(creatorId: string, customerId: string, tags: string[]) {
-  const cleanTags = Array.from(new Set(tags.map((t) => t.trim()).filter(Boolean)));
+  const cleanTags = Array.from(
+    new Set(tags.map((t) => t.trim().slice(0, 40)).filter(Boolean))
+  ).slice(0, 20);
   const existing = await prisma.audienceCustomer.findFirst({
     where: { id: customerId, creatorId },
   });

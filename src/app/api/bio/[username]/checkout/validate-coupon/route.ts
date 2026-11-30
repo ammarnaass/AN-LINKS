@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import { resolveEffectiveProductPrice } from "@/features/scarcity/server/geo-pricing.service";
 import { validateCreatorCoupon } from "@/features/products/server/creator-coupon.service";
 
@@ -7,6 +8,12 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ username: string }> }
 ) {
+  const limited = await enforceRateLimitAsync(req, "checkout_validate_coupon", {
+    maxAttempts: 20,
+    windowMs: 5 * 60 * 1000,
+  });
+  if (limited) return limited;
+
   const { username } = await params;
   const body = await req.json().catch(() => ({}));
   const productId = typeof body?.productId === "string" ? body.productId.trim() : "";

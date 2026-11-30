@@ -10,13 +10,31 @@ import type {
 import { logFinancialAudit } from "./audit.service";
 
 const DEFAULT_QUOTAS: AdminPlanQuotaConfig = {
-  maxLinks: 10, allowCustomDomain: false, allowRemoveBranding: false, allowAdvancedThemes: false,
-  allowDetailedAnalytics: false, allowPrioritySupport: false, customCssAllowed: false, storeCommissionRate: 5.0,
+  maxLinks: 10,
+  allowCustomDomain: false,
+  allowRemoveBranding: false,
+  allowAdvancedThemes: false,
+  allowDetailedAnalytics: false,
+  allowPrioritySupport: false,
+  customCssAllowed: false,
+  storeCommissionRate: 5.0,
+  allowAppointments: true,
+  allowOutgoingWebhooks: false,
+  allowAiCopilot: false,
 };
 
 const QUOTA_FIELDS = [
-  "maxLinks", "allowCustomDomain", "allowRemoveBranding", "allowAdvancedThemes",
-  "allowDetailedAnalytics", "allowPrioritySupport", "customCssAllowed", "storeCommissionRate",
+  "maxLinks",
+  "allowCustomDomain",
+  "allowRemoveBranding",
+  "allowAdvancedThemes",
+  "allowDetailedAnalytics",
+  "allowPrioritySupport",
+  "customCssAllowed",
+  "storeCommissionRate",
+  "allowAppointments",
+  "allowOutgoingWebhooks",
+  "allowAiCopilot",
 ] as const;
 
 function buildQuotaUpdate(q?: Partial<AdminPlanQuotaConfig>): Prisma.PlanQuotaUpdateInput {
@@ -35,10 +53,32 @@ function buildQuotaCreate(planId: string, q?: Partial<AdminPlanQuotaConfig>): Pr
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function extractQuotas(q: any): AdminPlanQuotaConfig {
   if (!q) return DEFAULT_QUOTAS;
-  const { maxLinks, allowCustomDomain, allowRemoveBranding, allowAdvancedThemes,
-    allowDetailedAnalytics, allowPrioritySupport, customCssAllowed, storeCommissionRate } = q;
-  return { maxLinks, allowCustomDomain, allowRemoveBranding, allowAdvancedThemes,
-    allowDetailedAnalytics, allowPrioritySupport, customCssAllowed, storeCommissionRate };
+  const {
+    maxLinks,
+    allowCustomDomain,
+    allowRemoveBranding,
+    allowAdvancedThemes,
+    allowDetailedAnalytics,
+    allowPrioritySupport,
+    customCssAllowed,
+    storeCommissionRate,
+    allowAppointments,
+    allowOutgoingWebhooks,
+    allowAiCopilot,
+  } = q;
+  return {
+    maxLinks,
+    allowCustomDomain,
+    allowRemoveBranding,
+    allowAdvancedThemes,
+    allowDetailedAnalytics,
+    allowPrioritySupport,
+    customCssAllowed,
+    storeCommissionRate,
+    allowAppointments: Boolean(allowAppointments ?? true),
+    allowOutgoingWebhooks: Boolean(allowOutgoingWebhooks ?? false),
+    allowAiCopilot: Boolean(allowAiCopilot ?? false),
+  };
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -16,17 +16,23 @@ const STATUS_MAP: Record<string, { label: string; color: string; step: number }>
 export function NfcOrdersTrackerCard() {
   const [orders, setOrders] = useState<NfcOrderDTO[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchOrders = () => {
     setIsLoading(true);
+    setError(null);
     fetch("/api/nfc-card/orders")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.success && Array.isArray(data.orders)) {
+      .then(async (r) => {
+        const data = await r.json().catch(() => null);
+        if (!r.ok || !data?.success) {
+          setError(data?.error || "تعذر تحميل طلبات بطاقات NFC");
+          return;
+        }
+        if (Array.isArray(data.orders)) {
           setOrders(data.orders);
         }
       })
-      .catch(() => {})
+      .catch(() => setError("تعذر الاتصال بالخادم أثناء تحميل طلبات البطاقات"))
       .finally(() => setIsLoading(false));
   };
 
@@ -36,6 +42,15 @@ export function NfcOrdersTrackerCard() {
 
   if (isLoading && orders.length === 0) {
     return null;
+  }
+
+  if (error) {
+    return (
+      <div className="p-4 rounded-2xl bg-error/10 border border-error/30 text-error text-xs font-semibold flex items-center justify-between">
+        <span>{error}</span>
+        <button type="button" onClick={fetchOrders} className="underline cursor-pointer">إعادة المحاولة</button>
+      </div>
+    );
   }
 
   if (orders.length === 0) {

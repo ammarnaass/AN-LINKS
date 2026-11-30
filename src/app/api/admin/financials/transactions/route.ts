@@ -10,13 +10,16 @@ export async function GET(request: NextRequest) {
   if (!guard.authorized) return guard.response;
 
   const searchParams = request.nextUrl.searchParams;
-  const pageParam = searchParams.get("page");
-  const limitParam = searchParams.get("limit");
+  const pageRaw = searchParams.get("page");
+  const limitRaw = searchParams.get("limit");
   const statusParam = searchParams.get("status");
   const gatewayParam = searchParams.get("gateway");
+  const searchParam = searchParams.get("search")?.trim() || undefined;
 
-  const page = pageParam ? parseInt(pageParam, 10) : undefined;
-  const limit = limitParam ? parseInt(limitParam, 10) : undefined;
+  const parsedPage = pageRaw ? Number(pageRaw) : undefined;
+  const parsedLimit = limitRaw ? Number(limitRaw) : undefined;
+  const page = parsedPage && Number.isFinite(parsedPage) && parsedPage >= 1 ? Math.floor(parsedPage) : undefined;
+  const limit = parsedLimit && Number.isFinite(parsedLimit) && parsedLimit >= 1 ? Math.floor(parsedLimit) : undefined;
   const status = statusParam || undefined;
   const gateway = gatewayParam || undefined;
 
@@ -26,7 +29,8 @@ export async function GET(request: NextRequest) {
       limit,
       status,
       gateway,
-    });
+      search: searchParam,
+    } as Parameters<typeof getAdminTransactions>[0]);
 
     return NextResponse.json({ success: true, data: result, ...result });
   } catch (error) {

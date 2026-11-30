@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { createSignedDownloadUrl } from "./digital-vault.service";
+import { resolveDigitalDeliveryUrl } from "./digital-vault.service";
 import { provisionCourseEnrollment } from "@/features/courses/server/course-enrollment.service";
 
 export interface BundleDeliverableItem {
@@ -56,9 +56,13 @@ export async function fulfillBundleDeliverables(params: {
         accessUrl: enrolled?.portalUrl || null,
       });
     } else {
-      const accessUrl = child.vaultAssetKey
-        ? createSignedDownloadUrl(child.id, params.buyerEmail)
-        : child.fileUrl || null;
+      const accessUrl = resolveDigitalDeliveryUrl({
+        productId: child.id,
+        buyerEmail: params.buyerEmail,
+        productType: child.productType,
+        vaultAssetKey: child.vaultAssetKey,
+        fileUrl: child.fileUrl,
+      });
 
       deliverables.push({
         productId: child.id,

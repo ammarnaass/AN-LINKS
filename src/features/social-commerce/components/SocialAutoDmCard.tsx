@@ -10,20 +10,32 @@ export function SocialAutoDmCard() {
   const [triggerKeyword, setTriggerKeyword] = useState("");
   const [replyMessage, setReplyMessage] = useState("أهلاً بك! تفضل الرابط المطلوب مباشرة: {url}");
   const [customUrl, setCustomUrl] = useState("");
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     fetch("/api/settings/social-autodm/rules")
       .then(async (r) => {
         const d = await r.json().catch(() => null);
+        if (!active) return;
         if (r.ok && d?.success) {
           setRules(d.rules || []);
         } else {
           setError(d?.error || "تعذر تحميل قواعد الرد التلقائي");
         }
       })
-      .catch(() => setError("تعذر الاتصال بالخادم أثناء تحميل القواعد"));
+      .catch(() => {
+        if (active) setError("تعذر الاتصال بالخادم أثناء تحميل القواعد");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleAdd = async (e: React.FormEvent) => {
@@ -58,8 +70,10 @@ export function SocialAutoDmCard() {
   };
 
   const handleDelete = async (id: string) => {
+    if (deletingId === id) return;
     if (!window.confirm("هل تريد حذف قاعدة الرد التلقائي هذه؟")) return;
     setError(null);
+    setDeletingId(id);
     try {
       const res = await fetch(`/api/settings/social-autodm/rules?id=${encodeURIComponent(id)}`, { method: "DELETE" });
       if (!res.ok) {
@@ -70,6 +84,8 @@ export function SocialAutoDmCard() {
       setRules((prev) => prev.filter((r) => r.id !== id));
     } catch {
       setError("تعذر الاتصال بالخادم أثناء حذف القاعدة");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -128,6 +144,11 @@ export function SocialAutoDmCard() {
       </form>
 
       <div className="space-y-2">
+        {loading ? (
+          <div className="py-4 text-center text-xs text-on-surface-variant">جارٍ تحميل القواعد...</div>
+        ) : rules.length === 0 ? (
+          <div className="py-4 text-center text-xs text-on-surface-variant">لا توجد قواعد رد تلقائي مضافة بعد.</div>
+        ) : null}
         {rules.map((r) => (
           <div key={r.id} className="p-3 rounded-xl bg-surface-container border border-outline-variant/20 flex items-center justify-between gap-3 text-xs">
             <div className="space-y-0.5 min-w-0">

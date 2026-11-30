@@ -134,6 +134,7 @@ export async function runPaidOrderSideEffects(
       orderId: params.orderId,
       creatorId: params.creatorId,
       grossAmount: params.amount,
+      currency: params.currency,
       refCode: params.affiliateCode,
       buyerEmail: params.buyerEmail,
     }).catch(() => { });

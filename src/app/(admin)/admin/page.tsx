@@ -30,6 +30,7 @@ import {
 } from "@/features/admin";
 import { useAdminConsole } from "@/features/admin/hooks/useAdminConsole";
 import { AdminSessionsTab } from "@/features/admin/components/AdminSessionsTab";
+import { AdminNfcOrdersTab } from "@/features/admin/components/nfc/AdminNfcOrdersTab";
 import { useAdminSidebar } from "@/features/admin/hooks/useAdminSidebar";
 import { AdminSidebarPullHandle } from "@/features/admin/components/AdminSidebarPullHandle";
 
@@ -54,6 +55,7 @@ export default function AdminConsolePage() {
     linksCount,
     handleToggleRole,
     handleToggleSuspend,
+    handleDeleteUser,
     handleUpdateUserLocation,
     handleSaveSettings,
     handleRevokeSession,
@@ -163,6 +165,7 @@ export default function AdminConsolePage() {
               users={users}
               onToggleSuspend={handleToggleSuspend}
               onToggleRole={handleToggleRole}
+              onDeleteUser={handleDeleteUser}
               onUpdateLocation={handleUpdateUserLocation}
             />
           )}
@@ -186,6 +189,7 @@ export default function AdminConsolePage() {
           {activeTab === "currencies" && <AdminCurrenciesTab />}
           {activeTab === "transactions" && <AdminTransactionsTab />}
           {activeTab === "bookings" && <AdminBookingsTab />}
+          {activeTab === "nfc_orders" && <AdminNfcOrdersTab />}
 
           {activeTab === "payments" && (
             <AdminPaymentsTab

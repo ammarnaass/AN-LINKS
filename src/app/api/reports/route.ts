@@ -12,7 +12,13 @@ export async function POST(request: NextRequest) {
     });
     if (limited) return limited;
 
-    const body = await request.json();
+    const body = await request.json().catch(() => ({}));
+    if (typeof body?.username !== "string" || typeof body?.reason !== "string") {
+      return NextResponse.json(
+        { success: false, error: "اسم المستخدم وسبب البلاغ مطلوبان" },
+        { status: 400 }
+      );
+    }
     const validation = validateReportInput(body);
 
     if (!validation.valid) {

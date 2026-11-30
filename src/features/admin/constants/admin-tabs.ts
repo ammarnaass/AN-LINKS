@@ -13,6 +13,7 @@ export const ADMIN_TAB_TITLES: Record<AdminTabKey, string> = {
   coupons: "كوبونات وأكواد الخصم الترويجية",
   transactions: "سجل العمليات المالية والفواتير",
   bookings: "إدارة الحجوزات والخدمات والعمولات",
+  nfc_orders: "إدارة طلبات بطاقات NFC والشحن",
   links: "إدارة الروابط والمنصات وحوكمة المحتوى",
   settings: "إعدادات المنصة والسياسات",
   auth_providers: "إعدادات نظام الدخول الخارجي (Google / Facebook / Apple)",

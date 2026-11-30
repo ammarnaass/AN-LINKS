@@ -204,6 +204,7 @@ export async function fetchAdminTransactions(
   if (query?.limit !== undefined) params.set("limit", String(query.limit));
   if (query?.status) params.set("status", query.status);
   if (query?.gateway) params.set("gateway", query.gateway);
+  if (query?.search) params.set("search", query.search);
 
   const qs = params.toString();
   const url = qs

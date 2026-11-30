@@ -8,7 +8,11 @@ export interface VCardInput {
 }
 
 function escapeVCardText(value: string): string {
-  return value.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/;/g, "\\;").replace(/,/g, "\\,");
+  return value.replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/;/g, "\\;").replace(/,/g, "\\,");
+}
+
+function stripVCardControlChars(value: string): string {
+  return value.replace(/[\r\n\0]/g, "").trim();
 }
 
 /**
@@ -29,12 +33,12 @@ export function buildVCardPayload(input: VCardInput): string {
     lines.push(`TITLE:${escapeVCardText(input.title.trim())}`);
   }
   if (input.phone?.trim()) {
-    lines.push(`TEL;TYPE=CELL:${input.phone.trim()}`);
+    lines.push(`TEL;TYPE=CELL:${stripVCardControlChars(input.phone)}`);
   }
   if (input.email?.trim()) {
-    lines.push(`EMAIL;TYPE=INTERNET:${input.email.trim()}`);
+    lines.push(`EMAIL;TYPE=INTERNET:${stripVCardControlChars(input.email)}`);
   }
-  lines.push(`URL:${input.profileUrl}`);
+  lines.push(`URL:${stripVCardControlChars(input.profileUrl)}`);
   lines.push("END:VCARD");
 
   return `${lines.join("\r\n")}\r\n`;

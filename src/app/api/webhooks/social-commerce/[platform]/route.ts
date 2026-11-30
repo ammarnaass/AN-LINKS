@@ -1,6 +1,40 @@
+import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import { dispatchAutoDmEvent } from "@/features/social-commerce/server/social-autodm.service";
 import { SocialPlatform } from "@/features/social-commerce/types/social-autodm.types";
+
+const ALLOWED_PLATFORMS = new Set<SocialPlatform>(["INSTAGRAM", "TIKTOK", "X"]);
+
+function safeTimingEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+}
+
+function verifySocialWebhookSignature(rawBody: string, req: NextRequest): boolean {
+  const metaSecret = process.env.META_APP_SECRET?.trim() || "";
+  const sharedSecret = process.env.SOCIAL_WEBHOOK_SECRET?.trim() || "";
+  const hubSig = req.headers.get("x-hub-signature-256")?.trim() || "";
+  const headerSecret = req.headers.get("x-webhook-secret")?.trim() || "";
+
+  if (!metaSecret && !sharedSecret) {
+    return process.env.NODE_ENV === "test";
+  }
+
+  if (metaSecret && hubSig.startsWith("sha256=")) {
+    const expected = "sha256=" + crypto.createHmac("sha256", metaSecret).update(rawBody).digest("hex");
+    if (safeTimingEqual(hubSig.toLowerCase(), expected.toLowerCase())) {
+      return true;
+    }
+  }
+
+  if (sharedSecret && headerSecret && safeTimingEqual(headerSecret, sharedSecret)) {
+    return true;
+  }
+
+  return false;
+}
 
 export async function GET(
   req: NextRequest,
@@ -11,26 +45,54 @@ export async function GET(
   const token = searchParams.get("hub.verify_token");
   const challenge = searchParams.get("hub.challenge");
 
-  const verifyToken = process.env.META_WEBHOOK_VERIFY_TOKEN || "anlinks_verify_social";
-  if (mode === "subscribe" && token === verifyToken) {
-    return new Response(challenge || "ok", { status: 200 });
+  if (mode === "subscribe") {
+    const verifyToken = process.env.META_WEBHOOK_VERIFY_TOKEN?.trim();
+    if (!verifyToken) {
+      return NextResponse.json({ success: false, error: "Webhook verify token not configured" }, { status: 503 });
+    }
+    if (token && safeTimingEqual(token, verifyToken)) {
+      return new Response(challenge || "ok", { status: 200 });
+    }
+    return NextResponse.json({ success: false, error: "Invalid verify token" }, { status: 403 });
   }
 
   const { platform } = await params;
-  return NextResponse.json({ success: true, platform: platform.toUpperCase(), active: true });
+  const normalized = platform.toUpperCase() as SocialPlatform;
+  if (!ALLOWED_PLATFORMS.has(normalized)) {
+    return NextResponse.json({ success: false, error: "Unsupported platform" }, { status: 400 });
+  }
+  return NextResponse.json({ success: true, platform: normalized, active: true });
 }
 
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ platform: string }> }
 ) {
+  const limited = await enforceRateLimitAsync(req, "social_commerce_webhook", {
+    maxAttempts: 60,
+    windowMs: 60 * 1000,
+  });
+  if (limited) return limited;
+
   try {
     const { platform: rawPlatform } = await params;
     const platform = rawPlatform.toUpperCase() as SocialPlatform;
-    const body = await req.json().catch(() => ({}));
+    if (!ALLOWED_PLATFORMS.has(platform)) {
+      return NextResponse.json({ success: false, error: "منصة غير مدعومة" }, { status: 400 });
+    }
 
-    // Standardized payload: { userId, commentText, commenterHandle }
-    // Or Meta webhook payload: { entry: [...] }
+    const rawBody = await req.text();
+    if (!verifySocialWebhookSignature(rawBody, req)) {
+      return NextResponse.json({ success: false, error: "توقيع الويب هوك غير صالح أو مفقود" }, { status: 401 });
+    }
+
+    let body: Record<string, any> = {};
+    try {
+      body = JSON.parse(rawBody);
+    } catch {
+      return NextResponse.json({ success: false, error: "حمولة JSON غير صالحة" }, { status: 400 });
+    }
+
     let userId = body.userId;
     let commentText = body.commentText;
     let commenterHandle = body.commenterHandle;
@@ -42,28 +104,32 @@ export async function POST(
       userId = body.creatorUserId || body.entry[0]?.id;
     }
 
-    if (!userId || !commentText || !commenterHandle) {
+    if (
+      typeof userId !== "string" ||
+      !userId.trim() ||
+      typeof commentText !== "string" ||
+      !commentText.trim() ||
+      typeof commenterHandle !== "string" ||
+      !commenterHandle.trim()
+    ) {
       return NextResponse.json(
         { success: false, error: "بيانات الحدث أو التعليق غير مكتملة" },
         { status: 400 }
       );
     }
 
-    const baseUrl = process.env.NEXTAUTH_URL || req.nextUrl.origin || "https://anlinks.dev";
+    const baseUrl = (process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "https://anlinks.dev").replace(/\/$/, "");
     const result = await dispatchAutoDmEvent({
-      userId,
+      userId: userId.trim(),
       platform,
-      commentText,
-      commenterHandle,
+      commentText: commentText.slice(0, 1000),
+      commenterHandle: commenterHandle.slice(0, 100),
       baseUrl,
     });
 
     return NextResponse.json({ success: true, result });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Social commerce webhook error:", error);
-    return NextResponse.json(
-      { success: false, error: error?.message || "فشل معالجة الويب هوك" },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: "فشل معالجة الويب هوك" }, { status: 500 });
   }
 }

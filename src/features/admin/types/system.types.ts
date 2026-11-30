@@ -11,6 +11,7 @@ export type AdminTabKey =
   | "coupons"
   | "transactions"
   | "bookings"
+  | "nfc_orders"
   | "links"
   | "settings"
   | "auth_providers"

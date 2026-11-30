@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import { verifyUnsubscribeSignature } from "@/lib/html-escape";
 
 interface RouteParams {
@@ -10,6 +11,12 @@ async function handleUnsubscribe(
   request: NextRequest,
   { params }: RouteParams
 ): Promise<NextResponse> {
+  const limited = await enforceRateLimitAsync(request, "creator_unsubscribe", {
+    maxAttempts: 20,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (limited) return limited;
+
   const { username } = await params;
   const email = request.nextUrl.searchParams.get("email")?.trim().toLowerCase() || "";
   const sig = request.nextUrl.searchParams.get("sig")?.trim() || "";

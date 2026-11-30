@@ -21,8 +21,12 @@ export async function POST(request: Request) {
     });
     if (limited) return limited;
 
-    const body = await request.json();
-    const { email, password, username, displayName, referralCode } = body;
+    const body = await request.json().catch(() => ({}));
+    const email = typeof body.email === "string" ? body.email : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const username = typeof body.username === "string" ? body.username : "";
+    const displayName = typeof body.displayName === "string" ? body.displayName : "";
+    const referralCode = body.referralCode;
     const rawRef =
       (typeof referralCode === "string" && referralCode.trim()) ||
       readCookieValue(request.headers.get("cookie"), "anlinks_ref");

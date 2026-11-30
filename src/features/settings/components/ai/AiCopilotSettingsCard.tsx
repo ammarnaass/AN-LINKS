@@ -237,11 +237,10 @@ export function AiCopilotSettingsCard() {
           </div>
           {testFeedback && (
             <div
-              className={`p-2.5 rounded-lg border text-xs font-medium ${
-                testFeedback.type === "success"
-                  ? "bg-surface-container-high border-primary/20 text-primary"
-                  : "bg-error/10 border-error/30 text-error"
-              }`}
+              className={`p-2.5 rounded-lg border text-xs font-medium ${testFeedback.type === "success"
+                ? "bg-surface-container-high border-primary/20 text-primary"
+                : "bg-error/10 border-error/30 text-error"
+                }`}
             >
               {testFeedback.type === "success" ? `💡 النتيجة: ${testFeedback.text}` : testFeedback.text}
             </div>

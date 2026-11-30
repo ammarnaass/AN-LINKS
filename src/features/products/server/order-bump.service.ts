@@ -1,5 +1,6 @@
 import { prisma } from "@/shared/db";
 import { DigitalProduct, DigitalOrder } from "@prisma/client";
+import { resolveDigitalDeliveryUrl } from "./digital-vault.service";
 
 export interface ResolvedBumpResult {
   hasBump: boolean;
@@ -102,7 +103,15 @@ export async function createChildBumpOrderTx(
       isSandbox,
       platformCommissionRate,
       creatorNetAmount: bumpNetAmount,
-      deliveryUrl: isPendingLive ? null : bumpProduct.fileUrl,
+      deliveryUrl: isPendingLive
+        ? null
+        : resolveDigitalDeliveryUrl({
+            productId: bumpProduct.id,
+            buyerEmail,
+            productType: bumpProduct.productType,
+            vaultAssetKey: bumpProduct.vaultAssetKey,
+            fileUrl: bumpProduct.fileUrl,
+          }),
       isOrderBump: true,
       parentOrderId,
       bumpReferenceId: clientReferenceId,

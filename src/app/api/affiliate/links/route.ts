@@ -24,7 +24,12 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json().catch(() => ({}));
-    if (!body.creatorUsername || !body.affiliateCode) {
+    if (
+      typeof body.creatorUsername !== "string" ||
+      !body.creatorUsername.trim() ||
+      typeof body.affiliateCode !== "string" ||
+      !body.affiliateCode.trim()
+    ) {
       return NextResponse.json(
         { success: false, error: "اسم صانع المحتوى وكود الإحالة مطلوبان" },
         { status: 400 }
@@ -36,15 +41,13 @@ export async function POST(req: NextRequest) {
       creatorUsername: body.creatorUsername,
       affiliateCode: body.affiliateCode,
       targetType: body.targetType || "BIO",
-      targetId: body.targetId || null,
-      customRate: body.customRate ? Number(body.customRate) : undefined,
+      targetId: typeof body.targetId === "string" ? body.targetId.trim() || null : null,
+      // customRate cannot be self-assigned by external affiliates
     });
 
     return NextResponse.json({ success: true, link }, { status: 201 });
-  } catch (err: any) {
-    return NextResponse.json(
-      { success: false, error: err?.message || "فشل إنشاء رابط الإحالة" },
-      { status: 400 }
-    );
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "فشل إنشاء رابط الإحالة";
+    return NextResponse.json({ success: false, error: msg }, { status: 400 });
   }
 }

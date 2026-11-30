@@ -88,13 +88,13 @@ export async function createNfcCardOrder(userId: string, input: CreateNfcOrderIn
     data: {
       userId,
       cardId: input.cardId || null,
-      recipientName: input.recipientName.trim(),
-      phoneNumber: input.phoneNumber.trim(),
+      recipientName: input.recipientName.trim().slice(0, 100),
+      phoneNumber: input.phoneNumber.trim().slice(0, 30),
       country: "SA",
-      city: input.city.trim(),
-      district: input.district?.trim() || null,
-      streetAddress: input.streetAddress.trim(),
-      postalCode: input.postalCode?.trim() || null,
+      city: input.city.trim().slice(0, 60),
+      district: input.district?.trim().slice(0, 60) || null,
+      streetAddress: input.streetAddress.trim().slice(0, 200),
+      postalCode: input.postalCode?.trim().slice(0, 20) || null,
       carrier: carrier.code,
       status: "PAID_PENDING_PRINT", // Default for simulated/authenticated order checkout
       amountTotal,
@@ -115,6 +115,33 @@ export async function getUserNfcOrders(userId: string): Promise<NfcOrderDTO[]> {
   return orders.map(formatNfcOrderDTO);
 }
 
+export async function listAdminNfcOrders(statusFilter?: string) {
+  const validStatus =
+    statusFilter && statusFilter !== "ALL" ? statusFilter.trim().toUpperCase() : undefined;
+  const rows = await prisma.nfcCardOrder.findMany({
+    where: validStatus ? { status: validStatus as NfcOrderStatus } : {},
+    include: {
+      user: { select: { id: true, username: true, email: true } },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+  return rows.map((row) => ({
+    ...formatNfcOrderDTO(row),
+    username: row.user?.username || "",
+    userEmail: row.user?.email || "",
+  }));
+}
+
+const VALID_NFC_ORDER_STATUSES = new Set<NfcOrderStatus>([
+  "PENDING_PAYMENT",
+  "PAID_PENDING_PRINT",
+  "PRINTED",
+  "IN_TRANSIT",
+  "DELIVERED",
+  "CANCELLED",
+]);
+
 export async function updateNfcOrderStatusByAdmin(
   orderId: string,
   data: {
@@ -125,12 +152,16 @@ export async function updateNfcOrderStatusByAdmin(
   const existing = await prisma.nfcCardOrder.findUnique({ where: { id: orderId } });
   if (!existing) throw new Error("طلب بطاقة NFC غير موجود");
 
+  if (data.status && !VALID_NFC_ORDER_STATUSES.has(data.status)) {
+    throw new Error("حالة طلب NFC غير صالحة");
+  }
+
   const carrier = resolveCarrierInfo(existing.carrier);
   const now = new Date();
   const nextStatus = data.status || existing.status;
   const trackingNumber =
     typeof data.trackingNumber === "string" && data.trackingNumber.trim()
-      ? data.trackingNumber.trim()
+      ? data.trackingNumber.trim().slice(0, 64)
       : nextStatus === "IN_TRANSIT" && !existing.trackingNumber
         ? generateTrackingNumber(carrier.code)
         : existing.trackingNumber;

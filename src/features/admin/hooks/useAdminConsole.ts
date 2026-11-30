@@ -62,8 +62,8 @@ export function useAdminConsole() {
       body: JSON.stringify({ role: newRole }),
     });
     if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.error || "فشل تعديل الرتبة");
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err?.error || "فشل تعديل الرتبة");
     }
     setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, role: newRole } : u)));
   };
@@ -76,10 +76,21 @@ export function useAdminConsole() {
       body: JSON.stringify({ isSuspended: newSuspended }),
     });
     if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.error || "فشل تعديل حالة الحساب");
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err?.error || "فشل تعديل حالة الحساب");
     }
     setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, isSuspended: newSuspended } : u)));
+  };
+
+  const handleDeleteUser = async (userId: string) => {
+    const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/delete`, {
+      method: "DELETE",
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err?.error || "فشل تنفيذ حذف الحساب");
+    }
+    setUsers((prev) => prev.filter((u) => u.id !== userId));
   };
 
   const handleUpdateUserLocation = async (userId: string, location: string | null) => {
@@ -140,6 +151,7 @@ export function useAdminConsole() {
     linksCount,
     handleToggleRole,
     handleToggleSuspend,
+    handleDeleteUser,
     handleUpdateUserLocation,
     handleSaveSettings,
     handleRevokeSession,

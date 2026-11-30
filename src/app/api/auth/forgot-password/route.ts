@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
     });
     if (limited) return limited;
 
-    const body = await request.json();
+    const body = await request.json().catch(() => ({}));
     const email = body?.email;
 
     if (!email || typeof email !== "string" || !email.includes("@")) {
@@ -26,8 +26,10 @@ export async function POST(request: NextRequest) {
       {
         success: true,
         message: "إذا كان هذا البريد مسجلاً لدينا، فستصلك تعليمات استعادة كلمة المرور خلال لحظات.",
-        // Include resetToken in dev/test environment for easy previewing
-        resetToken: process.env.NODE_ENV !== "production" ? result.token : undefined,
+        resetToken:
+          process.env.EXPOSE_DEV_RESET_TOKEN === "true" && process.env.NODE_ENV !== "production"
+            ? result.token
+            : undefined,
       },
       { status: 200 }
     );

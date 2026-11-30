@@ -6,6 +6,8 @@ import {
   createEntitlementToken,
   resolveMediaEntitlementSecret,
 } from "@/features/bio/services/gated-media.service";
+import { PAID_ORDER_STATUSES, PAID_ORDER_STATUS_SET } from "@/features/orders/server/revenue-aggregation.helper";
+import { resolveDigitalDeliveryUrl } from "@/features/products/server/digital-vault.service";
 
 function verifyClaimCookie(cookieVal: string | undefined, ref: string): boolean {
   if (!cookieVal || !ref) return false;
@@ -14,11 +16,6 @@ function verifyClaimCookie(cookieVal: string | undefined, ref: string): boolean 
   const a = Buffer.from(cookieVal);
   const b = Buffer.from(expected);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
-
-function signClaimCookieValue(ref: string): string {
-  const secret = resolveMediaEntitlementSecret();
-  return crypto.createHmac("sha256", secret).update(`claim:${ref}`).digest("hex");
 }
 
 export async function POST(
@@ -100,7 +97,7 @@ export async function POST(
     if (!cookieMatch && (!email || order.buyerEmail.toLowerCase() !== email)) {
       return NextResponse.json({ success: false, error: "تعذر التحقق من ملكية الطلب" }, { status: 403 });
     }
-    if (order.status !== "PAID") {
+    if (!PAID_ORDER_STATUS_SET.has(order.status)) {
       return NextResponse.json({ success: true, pending: true, status: order.status });
     }
 
@@ -110,19 +107,37 @@ export async function POST(
       : null;
 
     const bumpOrders = await prisma.digitalOrder.findMany({
-      where: { parentOrderId: order.id, status: "PAID" },
+      where: { parentOrderId: order.id, status: { in: [...PAID_ORDER_STATUSES] } },
       include: { product: true },
     });
 
-    const bumpItems = bumpOrders.map((b) => ({
-      orderId: b.id,
-      productId: b.productId,
-      productTitle: b.product.title,
-      productType: b.product.productType,
-      deliveryUrl: b.deliveryUrl || b.product.fileUrl,
-      amount: b.amount,
-      isOrderBump: true,
-    }));
+    const bumpItems = bumpOrders.map((b) => {
+      const resolvedBump = resolveDigitalDeliveryUrl({
+        productId: b.productId,
+        buyerEmail: order.buyerEmail,
+        productType: b.product.productType,
+        vaultAssetKey: b.product.vaultAssetKey,
+        fileUrl: b.product.fileUrl,
+      });
+      return {
+        orderId: b.id,
+        productId: b.productId,
+        productTitle: b.product.title,
+        productType: b.product.productType,
+        deliveryUrl:
+          b.product.productType === "LOCKED_MEDIA" ? resolvedBump : resolvedBump || b.deliveryUrl || null,
+        amount: b.amount,
+        isOrderBump: true,
+      };
+    });
+
+    const resolvedMain = resolveDigitalDeliveryUrl({
+      productId: order.productId,
+      buyerEmail: order.buyerEmail,
+      productType: order.product.productType,
+      vaultAssetKey: order.product.vaultAssetKey,
+      fileUrl: order.product.fileUrl,
+    });
 
     return NextResponse.json({
       success: true,
@@ -130,7 +145,7 @@ export async function POST(
       productId: order.productId,
       productType: order.product.productType,
       entitlementToken,
-      deliveryUrl: isGated ? null : (order.deliveryUrl || order.product.fileUrl),
+      deliveryUrl: isGated ? null : resolvedMain || order.deliveryUrl || null,
       hasBumpItems: bumpItems.length > 0,
       bumpItems,
       message: isGated

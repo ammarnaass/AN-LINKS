@@ -1,10 +1,7 @@
 import { prisma } from "@/shared/db";
 import { sendTransactionalEmail } from "@/lib/mailer";
+import { createUnsubscribeSignature, escapeHtml } from "@/lib/html-escape";
 import { processAbandonedCheckoutsRecovery } from "@/features/products/server/checkout-recovery.service";
-
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
 
 export async function listCreatorDripSteps(creatorId: string) {
   return prisma.emailDripStep.findMany({
@@ -64,12 +61,17 @@ export async function processPendingDripSequences() {
 
     const senderName = step.creator?.profile?.displayName || step.creator?.username || "AN LINKS";
     const safeBody = escapeHtml(step.body).replace(/\n/g, "<br/>");
+    const appBaseUrl = (process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
+    const creatorSlug = step.creator?.username || step.creatorId;
 
     for (const sub of eligibleSubscribers) {
+      const sig = createUnsubscribeSignature(step.creatorId, sub.email);
+      const unsubUrl = `${appBaseUrl}/api/bio/${encodeURIComponent(creatorSlug)}/unsubscribe?email=${encodeURIComponent(sub.email)}&sig=${encodeURIComponent(sig)}`;
       const html = `
         <div dir="rtl" style="font-family: sans-serif; line-height: 1.7; color: #1e293b;">
           <p>${safeBody}</p>
           <p style="margin-top: 20px; font-size: 13px; color: #64748b;">مع تحيات، ${escapeHtml(senderName)}</p>
+          <p style="margin-top: 12px; font-size: 11px; color: #94a3b8;"><a href="${escapeHtml(unsubUrl)}">إلغاء الاشتراك</a></p>
         </div>
       `;
       try {
@@ -77,6 +79,7 @@ export async function processPendingDripSequences() {
           to: sub.email,
           subject: step.subject,
           html,
+          headers: appBaseUrl ? { "List-Unsubscribe": `<${unsubUrl}>` } : undefined,
         });
         await prisma.emailDripDispatchLog.create({
           data: { stepId: step.id, subscriberId: sub.id },

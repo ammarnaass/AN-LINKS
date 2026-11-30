@@ -18,6 +18,7 @@ export function AudienceCrmStudio() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [updatingCustomerId, setUpdatingCustomerId] = useState<string | null>(null);
   const [newTagInput, setNewTagInput] = useState("");
 
   const fetchCustomers = useCallback(async () => {
@@ -50,10 +51,11 @@ export function AudienceCrmStudio() {
   }, [fetchCustomers]);
 
   async function handleAddTag(customer: AudienceCustomerDTO) {
-    const clean = newTagInput.trim();
-    if (!clean) return;
+    const clean = newTagInput.trim().slice(0, 40);
+    if (!clean || updatingCustomerId === customer.id) return;
     setError(null);
-    const nextTags = Array.from(new Set([...customer.tags, clean]));
+    setUpdatingCustomerId(customer.id);
+    const nextTags = Array.from(new Set([...customer.tags, clean])).slice(0, 20);
     try {
       const res = await fetch("/api/crm/customers", {
         method: "PATCH",
@@ -72,11 +74,15 @@ export function AudienceCrmStudio() {
       }
     } catch {
       setError("خطأ في الاتصال بالخادم أثناء إضافة الوسم");
+    } finally {
+      setUpdatingCustomerId(null);
     }
   }
 
   async function handleRemoveTag(customer: AudienceCustomerDTO, tagToRemove: string) {
+    if (updatingCustomerId === customer.id) return;
     setError(null);
+    setUpdatingCustomerId(customer.id);
     const nextTags = customer.tags.filter((t) => t !== tagToRemove);
     try {
       const res = await fetch("/api/crm/customers", {
@@ -94,6 +100,8 @@ export function AudienceCrmStudio() {
       }
     } catch {
       setError("خطأ في الاتصال بالخادم أثناء حذف الوسم");
+    } finally {
+      setUpdatingCustomerId(null);
     }
   }
 
@@ -113,8 +121,10 @@ export function AudienceCrmStudio() {
     const a = document.createElement("a");
     a.href = url;
     a.download = `crm-customers-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const presetTags = ["", "مشتري-منتج", "حجز-موعد", "مشترك-نشرة", "VIP"];
@@ -263,13 +273,20 @@ export function AudienceCrmStudio() {
                               type="text"
                               value={newTagInput}
                               onChange={(e) => setNewTagInput(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  void handleAddTag(c);
+                                }
+                              }}
                               placeholder="وسم..."
                               className="w-20 px-2 py-0.5 text-xs rounded-lg bg-surface border border-primary/50"
                             />
                             <button
                               type="button"
+                              disabled={updatingCustomerId === c.id}
                               onClick={() => void handleAddTag(c)}
-                              className="px-2 py-0.5 rounded-lg bg-primary text-on-primary text-[11px]"
+                              className="px-2 py-0.5 rounded-lg bg-primary text-on-primary text-[11px] disabled:opacity-50"
                             >
                               حفظ
                             </button>
