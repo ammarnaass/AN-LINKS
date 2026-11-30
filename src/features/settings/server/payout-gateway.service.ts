@@ -64,6 +64,14 @@ export async function processAutomatedPayout(
 
   // When SARIE_INSTANT rail is selected
   if (payout.payoutRail === "SARIE_INSTANT") {
+    if (process.env.NODE_ENV === "production" && process.env.ENABLE_SANDBOX_SARIE_WIRE !== "true") {
+      return {
+        success: false,
+        status: "FAILED",
+        error: "التحويل الفوري عبر سريع (SARIE) معطّل مؤقتاً في الإنتاج حتى تفعيل الربط البنكي المباشر؛ استخدم الاعتماد اليدوي.",
+      };
+    }
+
     return {
       success: true,
       status: "TRANSFERRED",

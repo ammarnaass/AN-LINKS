@@ -31,6 +31,7 @@ vi.mock("@/lib/rate-limiter", async (orig) => {
 
 import { checkDnsRecords } from "@/features/domains/services/dns-verification.service";
 import { dispatchInstantSariePayout } from "@/features/settings/server/instant-payout.service";
+import { processAutomatedPayout } from "@/features/settings/server/payout-gateway.service";
 import { POST as bioCheckoutPost } from "@/app/api/bio/[username]/checkout/route";
 import { POST as bookAppointmentPost } from "@/app/api/bio/[username]/appointments/book/route";
 import { GET as redirectGoGet } from "@/app/go/[id]/route";
@@ -58,6 +59,13 @@ describe("Phase 23 Hardening Regression Suite", () => {
 
     await expect(dispatchInstantSariePayout("payout_1")).rejects.toThrow("SARIE");
     expect(mockPrisma.payoutRequest.findUnique).not.toHaveBeenCalled();
+
+    const autoRes = await processAutomatedPayout(
+      { id: "payout_1", userId: "u_1", amount: 250, currency: "SAR", payoutRail: "SARIE_INSTANT" },
+      { iban: "SA0380000000608010167519", beneficiaryName: "Creator" }
+    );
+    expect(autoRes.success).toBe(false);
+    expect(autoRes.status).toBe("FAILED");
   });
 
   it("requires exact normalized CNAME hostname instead of substring match", async () => {
