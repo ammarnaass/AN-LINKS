@@ -7,6 +7,7 @@ import {
 } from "@/features/subscriptions";
 import {
   classifyWebhookEventKind,
+  extractWebhookAmountCurrency,
   extractWebhookLookupRefs,
   finalizeGatewayCaptureSideEffects,
   verifyGatewayWebhookAuth,
@@ -28,20 +29,26 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     }
 
     const paymentGateway = await prisma.paymentGateway.findUnique({ where: { code: gateway } });
-    if (process.env.NODE_ENV === "production" && !paymentGateway?.webhookSecret) {
+    if (process.env.NODE_ENV !== "test" && !paymentGateway?.webhookSecret) {
       return NextResponse.json({ success: false, error: "Gateway webhook secret not configured" }, { status: 401 });
     }
 
     if (paymentGateway?.webhookSecret) {
-      const sigHeader =
+      const hasAnyAuthProof = Boolean(
         req.headers.get("stripe-signature") ||
         req.headers.get("x-signature") ||
+        req.headers.get("x-webhook-secret") ||
         req.headers.get("x-moyasar-signature") ||
         req.headers.get("x-tap-signature") ||
         req.headers.get("x-tabby-signature") ||
+        req.headers.get("x-webhook-signature") ||
+        req.headers.get("hashstring") ||
+        req.headers.get("signature") ||
         req.headers.get("authorization") ||
-        req.nextUrl.searchParams.get("tamaraToken");
-      if (!sigHeader) {
+        req.nextUrl.searchParams.get("tamaraToken") ||
+        typeof payload?.secret_token === "string"
+      );
+      if (!hasAnyAuthProof) {
         return NextResponse.json({ success: false, error: "Missing webhook signature or token" }, { status: 401 });
       }
 
@@ -102,6 +109,23 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ success: false, error: "Gateway authorization/capture failed" }, { status: 502 });
     }
 
+    const { amount: paidAmount, currency: paidCurrency } = extractWebhookAmountCurrency(gateway, payload);
+    if (
+      paidCurrency &&
+      invoice.currency &&
+      paidCurrency.toUpperCase() !== invoice.currency.toUpperCase()
+    ) {
+      return NextResponse.json({ success: false, error: "WEBHOOK_CURRENCY_MISMATCH" }, { status: 400 });
+    }
+    if (
+      typeof paidAmount === "number" &&
+      Number.isFinite(paidAmount) &&
+      invoice.amountTotal > 0 &&
+      paidAmount + 0.05 < invoice.amountTotal
+    ) {
+      return NextResponse.json({ success: false, error: "WEBHOOK_AMOUNT_UNDERPAID" }, { status: 400 });
+    }
+
     const now = new Date();
     const billingCycle = (invoice.billingCycle || payload.billingCycle || "MONTHLY").toUpperCase();
     const periodEnd = new Date(now);
@@ -118,7 +142,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       gatewayCode: gateway,
       now,
       periodEnd,
-      couponCode: payload.couponCode,
+      couponCode: (invoice as { couponCode?: string | null }).couponCode ?? null,
     });
 
     return NextResponse.json({

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import {
   verifyAndLoadCoursePortal,
   toggleLessonCompletion,
@@ -8,11 +9,17 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ productId: string }> }
 ) {
+  const limited = await enforceRateLimitAsync(req, "course_portal_get", {
+    maxAttempts: 60,
+    windowMs: 60 * 1000,
+  });
+  if (limited) return limited;
+
   const { productId } = await params;
   const token = req.nextUrl.searchParams.get("token");
   const data = await verifyAndLoadCoursePortal(productId, token);
   if (!data) {
-    return NextResponse.json({ success: false, error: "الدورة غير موجودة" }, { status: 404 });
+    return NextResponse.json({ success: false, error: "الدورة غير موجودة أو غير متاحة" }, { status: 404 });
   }
   return NextResponse.json({ success: true, portal: data });
 }
@@ -21,6 +28,12 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ productId: string }> }
 ) {
+  const limited = await enforceRateLimitAsync(req, "course_progress_post", {
+    maxAttempts: 40,
+    windowMs: 60 * 1000,
+  });
+  if (limited) return limited;
+
   try {
     const { productId } = await params;
     const body = await req.json().catch(() => ({}));
@@ -31,7 +44,8 @@ export async function POST(
       Boolean(body.completed ?? true)
     );
     return NextResponse.json({ success: true, completedLessonIds: updated.completedLessonIds });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err?.message || "تعذر تحديث التقدم" }, { status: 403 });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "تعذر تحديث التقدم";
+    return NextResponse.json({ success: false, error: msg }, { status: 403 });
   }
 }

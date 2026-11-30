@@ -36,7 +36,10 @@ export function NewsletterSubscribersTable({
   onDelete,
 }: NewsletterSubscribersTableProps) {
   const handleExportCsv = () => {
-    window.open("/api/settings/subscribers?format=csv", "_blank");
+    const params = new URLSearchParams({ format: "csv" });
+    if (searchQuery) params.set("q", searchQuery);
+    if (statusFilter && statusFilter !== "ALL") params.set("status", statusFilter);
+    window.open(`/api/settings/subscribers?${params.toString()}`, "_blank");
   };
 
   return (

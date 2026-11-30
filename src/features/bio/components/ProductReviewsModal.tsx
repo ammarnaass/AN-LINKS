@@ -29,6 +29,7 @@ export function ProductReviewsModal({
   const [averageRating, setAverageRating] = useState(0);
   const [loading, setLoading] = useState(false);
   const [buyerEmail, setBuyerEmail] = useState("");
+  const [orderId, setOrderId] = useState("");
   const [buyerName, setBuyerName] = useState("");
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
@@ -60,7 +61,14 @@ export function ProductReviewsModal({
       const res = await fetch(`/api/bio/${encodeURIComponent(username)}/reviews`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId, buyerEmail, buyerName, rating, comment }),
+        body: JSON.stringify({
+          productId,
+          buyerEmail,
+          orderId: orderId.trim() || undefined,
+          buyerName,
+          rating,
+          comment,
+        }),
       });
       const d = await res.json();
       if (!res.ok || !d.success) {
@@ -95,13 +103,22 @@ export function ProductReviewsModal({
 
         <form onSubmit={handleSubmit} className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30 space-y-2.5">
           <p className="text-xs font-bold text-on-surface">أضف تقييمك (مخصص للمشترين الموثقين)</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <input
               type="email"
               required
               value={buyerEmail}
               onChange={(e) => setBuyerEmail(e.target.value)}
               placeholder="بريدك المستخدم عند الشراء"
+              className="px-3 py-2 rounded-xl bg-surface border border-outline-variant/30 text-xs"
+            />
+            <input
+              type="text"
+              required
+              dir="ltr"
+              value={orderId}
+              onChange={(e) => setOrderId(e.target.value)}
+              placeholder="رقم الطلب (Order ID)"
               className="px-3 py-2 rounded-xl bg-surface border border-outline-variant/30 text-xs"
             />
             <input

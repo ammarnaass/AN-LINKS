@@ -46,7 +46,7 @@ export async function readAiPrefsAndCheckQuota(
     };
   } catch {
     return {
-      allowed: process.env.NODE_ENV !== "production",
+      allowed: process.env.NODE_ENV === "test",
       dailyUsed: 0,
       dailyLimit,
       prefs: {},

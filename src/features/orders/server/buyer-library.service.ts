@@ -1,10 +1,9 @@
 import crypto from "node:crypto";
 import { prisma } from "@/shared/db";
 import { resolveMediaEntitlementSecret } from "@/features/bio/services/gated-media.service";
-import { createSignedDownloadUrl } from "@/features/products/server/digital-vault.service";
+import { resolveDigitalDeliveryUrl } from "@/features/products/server/digital-vault.service";
+import { PAID_ORDER_STATUSES } from "@/features/orders/server/revenue-aggregation.helper";
 import { sendTransactionalEmail } from "@/lib/mailer";
-
-const PAID_ORDER_STATUSES = ["PAID", "DELIVERED", "COMPLETED"];
 
 export interface BuyerLibraryOrderItem {
   orderId: string;
@@ -70,7 +69,11 @@ export function verifyBuyerLibraryToken(
 export async function sendBuyerLibraryRecoveryEmail(email: string, baseUrl: string): Promise<void> {
   const cleanEmail = email.trim().toLowerCase();
   const count = await prisma.digitalOrder.count({
-    where: { buyerEmail: cleanEmail, status: { in: PAID_ORDER_STATUSES } },
+    where: {
+      buyerEmail: cleanEmail,
+      status: { in: [...PAID_ORDER_STATUSES] },
+      ...(process.env.NODE_ENV === "production" ? { isSandbox: false } : {}),
+    },
   });
   if (count === 0) return;
 
@@ -89,10 +92,18 @@ export async function sendBuyerLibraryRecoveryEmail(email: string, baseUrl: stri
 }
 
 /** Lists all paid digital orders for a verified buyer email with refreshed signed vault & receipt links. */
-export async function getBuyerPurchasedOrders(email: string): Promise<BuyerLibraryOrderItem[]> {
+export async function getBuyerPurchasedOrders(
+  email: string,
+  libraryToken?: string
+): Promise<BuyerLibraryOrderItem[]> {
   const cleanEmail = email.trim().toLowerCase();
+  const receiptToken = libraryToken?.trim() || createBuyerLibraryToken(cleanEmail);
   const orders = await prisma.digitalOrder.findMany({
-    where: { buyerEmail: cleanEmail, status: { in: PAID_ORDER_STATUSES } },
+    where: {
+      buyerEmail: cleanEmail,
+      status: { in: [...PAID_ORDER_STATUSES] },
+      ...(process.env.NODE_ENV === "production" ? { isSandbox: false } : {}),
+    },
     include: {
       product: {
         select: {
@@ -108,23 +119,33 @@ export async function getBuyerPurchasedOrders(email: string): Promise<BuyerLibra
   });
 
   return orders.map((o) => {
-    let downloadUrl = o.deliveryUrl || null;
-    if (o.product?.vaultAssetKey) {
-      downloadUrl = createSignedDownloadUrl(o.productId, cleanEmail);
-    } else if (!downloadUrl && o.product?.fileUrl) {
-      downloadUrl = o.product.fileUrl;
-    }
+    const productType = o.product?.productType || "DIGITAL";
+    const resolved = o.product
+      ? resolveDigitalDeliveryUrl({
+          productId: o.productId,
+          buyerEmail: cleanEmail,
+          productType,
+          vaultAssetKey: o.product.vaultAssetKey,
+          fileUrl: o.product.fileUrl,
+        })
+      : null;
+
+    // Preserve signed/stored deliveryUrl for digital/course orders, never expose raw fileUrl for LOCKED_MEDIA
+    const downloadUrl =
+      productType === "LOCKED_MEDIA"
+        ? resolved
+        : resolved || o.deliveryUrl || null;
 
     return {
       orderId: o.id,
       productId: o.productId,
       productTitle: o.product?.title || "منتج رقمي",
-      productType: o.product?.productType || "DIGITAL",
+      productType,
       amount: o.amount,
       currency: o.currency,
       createdAt: o.createdAt.toISOString(),
       downloadUrl,
-      receiptUrl: `/api/orders/${encodeURIComponent(o.id)}/receipt`,
+      receiptUrl: `/api/orders/${encodeURIComponent(o.id)}/receipt?token=${encodeURIComponent(receiptToken)}`,
     };
   });
 }

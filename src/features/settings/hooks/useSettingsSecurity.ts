@@ -12,6 +12,7 @@ import {
 export function useSettingsSecurity() {
   const [is2FAEnabled, setIs2FAEnabled] = useState(false);
   const [is2FALoading, setIs2FALoading] = useState(true);
+  const [isStartingSetup, setIsStartingSetup] = useState(false);
   const [passwordState, setPasswordState] = useState({
     currentPassword: "",
     newPassword: "",
@@ -19,6 +20,10 @@ export function useSettingsSecurity() {
   });
   const [isSubmittingPassword, setIsSubmittingPassword] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [twoFactorFeedback, setTwoFactorFeedback] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
@@ -37,7 +42,11 @@ export function useSettingsSecurity() {
       .then((res) => {
         if (mounted && res.data) setIs2FAEnabled(res.data.isEnabled);
       })
-      .catch(() => {})
+      .catch(() => {
+        if (mounted) {
+          setTwoFactorFeedback({ type: "error", text: "تعذر التحقق من حالة المصادقة الثنائية حالياً" });
+        }
+      })
       .finally(() => {
         if (mounted) setIs2FALoading(false);
       });
@@ -67,13 +76,18 @@ export function useSettingsSecurity() {
   };
 
   const start2FASetup = async () => {
+    if (isStartingSetup) return;
+    setIsStartingSetup(true);
+    setTwoFactorFeedback(null);
     try {
       const data = await setupTwoFactorAuth();
       setSetupData(data);
       setIsModalOpen(true);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "تعذر بدء الإعداد";
-      setStatusMessage({ type: "error", text: msg });
+      setTwoFactorFeedback({ type: "error", text: msg });
+    } finally {
+      setIsStartingSetup(false);
     }
   };
 
@@ -81,22 +95,24 @@ export function useSettingsSecurity() {
     await verifyTwoFactorAuth(token);
     setIs2FAEnabled(true);
     setIsModalOpen(false);
-    setStatusMessage({ type: "success", text: "تم تفعيل المصادقة الثنائية بنجاح" });
+    setTwoFactorFeedback({ type: "success", text: "تم تفعيل المصادقة الثنائية بنجاح" });
   };
 
   const disable2FA = async (password: string) => {
     await disableTwoFactorAuth(password);
     setIs2FAEnabled(false);
-    setStatusMessage({ type: "success", text: "تم تعطيل المصادقة الثنائية" });
+    setTwoFactorFeedback({ type: "success", text: "تم تعطيل المصادقة الثنائية" });
   };
 
   return {
     is2FAEnabled,
     is2FALoading,
+    isStartingSetup,
     passwordState,
     setPasswordState,
     isSubmittingPassword,
     statusMessage,
+    twoFactorFeedback,
     handlePasswordSubmit,
     isModalOpen,
     setIsModalOpen,

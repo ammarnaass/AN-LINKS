@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "node:crypto";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
@@ -76,6 +77,12 @@ export async function POST(request: NextRequest) {
     }
 
     const currConfig = await prisma.currencyConfig.findUnique({ where: { code: currency } });
+    if (!currConfig?.exchangeRateToUSD && currency !== "USD" && currency !== "SAR") {
+      return NextResponse.json(
+        { success: false, error: `تعذر تحديد سعر صرف العملة المطلوبة (${currency})` },
+        { status: 400 }
+      );
+    }
     const usdToTarget = currConfig?.exchangeRateToUSD
       ? 1 / currConfig.exchangeRateToUSD
       : currency === "USD"
@@ -110,10 +117,16 @@ export async function POST(request: NextRequest) {
       const code = body.couponCode.trim().toUpperCase();
       const coupon = await prisma.promotionCoupon.findUnique({ where: { code } });
       const now = new Date();
-      const userUses =
-        coupon && typeof prisma.userSubscription?.count === "function"
-          ? await prisma.userSubscription.count({ where: { userId, couponCode: code } })
-          : 0;
+      const fiClient = prisma.financialInvoice as unknown as {
+        count?: (args: unknown) => Promise<number>;
+      };
+      const userUses = !coupon
+        ? 0
+        : typeof fiClient?.count === "function"
+          ? await fiClient.count({ where: { userId, couponCode: code, status: "PAID" } })
+          : typeof prisma.userSubscription?.count === "function"
+            ? await prisma.userSubscription.count({ where: { userId, couponCode: code } })
+            : 0;
 
       if (
         coupon &&
@@ -144,7 +157,7 @@ export async function POST(request: NextRequest) {
     const netSubtotal = Math.max(0, Math.round((amountSubtotal - discountAmount) * 100) / 100);
     const vat = computeVatBreakdown({ netSubtotal, currency, timestamp: now });
     const amountTotal = vat.amountTotal;
-    const invoiceNumber = `INV-${Date.now()}`;
+    const invoiceNumber = `INV-${Date.now()}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
     const clientReferenceId = `tx_${gateway.code}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     let gatewayTxId = clientReferenceId;
     let liveCheckoutUrl: string | undefined;
@@ -187,6 +200,7 @@ export async function POST(request: NextRequest) {
         userId,
         planId: plan.id,
         billingCycle: cycle,
+        couponCode: validCouponCode || null,
         invoiceNumber,
         amountSubtotal,
         discountAmount,

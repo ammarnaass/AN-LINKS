@@ -121,3 +121,24 @@
 ::-webkit-scrollbar {
   display: none;
 }
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  .print-invoice-sheet,
+  .print-invoice-sheet * {
+    visibility: visible !important;
+  }
+  .print-invoice-sheet {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 24px !important;
+  }
+}

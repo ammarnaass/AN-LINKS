@@ -11,6 +11,8 @@ export function SubscriptionTab() {
   const {
     sub,
     invoices,
+    vatNumber,
+    sellerName,
     isLoading,
     statusMessage,
     cancelSubscription,
@@ -51,8 +53,9 @@ export function SubscriptionTab() {
 
       <InvoicePrintModal
         invoice={selectedInvoice}
+        sellerName={sellerName}
         onClose={() => setSelectedInvoice(null)}
-        vatNumber={process.env.NEXT_PUBLIC_ZATCA_VAT_NUMBER || undefined}
+        vatNumber={vatNumber || process.env.NEXT_PUBLIC_ZATCA_VAT_NUMBER || undefined}
       />
     </section>
   );

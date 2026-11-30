@@ -43,7 +43,13 @@ async function verifyEdge2faProof(
     const hex = Array.from(new Uint8Array(sig))
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
-    return cookieVal === `${userId}:${hex}`;
+    const expected = `${userId}:${hex}`;
+    if (cookieVal.length !== expected.length) return false;
+    let diff = 0;
+    for (let i = 0; i < expected.length; i++) {
+      diff |= cookieVal.charCodeAt(i) ^ expected.charCodeAt(i);
+    }
+    return diff === 0;
   } catch {
     return false;
   }

@@ -199,6 +199,6 @@ describe("Phase 16: Buyer Self-Service Purchase Library", () => {
     const items = await getBuyerPurchasedOrders("buyer@example.com");
     expect(items).toHaveLength(1);
     expect(items[0].downloadUrl).toContain("/api/products/download/prod-pdf");
-    expect(items[0].receiptUrl).toBe("/api/orders/ord-100/receipt");
+    expect(items[0].receiptUrl).toContain("/api/orders/ord-100/receipt?token=");
   });
 });

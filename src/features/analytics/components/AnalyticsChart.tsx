@@ -9,7 +9,7 @@ interface AnalyticsChartProps {
 }
 
 export function AnalyticsChart({ viewsSeries, clicksSeries }: AnalyticsChartProps) {
-  const [hoverIndex, setHoverIndex] = useState<number | null>(3);
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
   const maxView = Math.max(...viewsSeries.map((d) => d.count), 1);
   const maxClick = Math.max(...clicksSeries.map((d) => d.count), 1);
@@ -51,14 +51,24 @@ export function AnalyticsChart({ viewsSeries, clicksSeries }: AnalyticsChartProp
   };
 
   const viewsLinePath = buildSmoothPath(viewCoords);
-  const viewsAreaPath = `${viewsLinePath} L ${viewCoords[viewCoords.length - 1]?.x || width} ${chartHeight} L ${viewCoords[0]?.x || 0} ${chartHeight} Z`;
+  const viewsAreaPath = viewsLinePath
+    ? `${viewsLinePath} L ${viewCoords[viewCoords.length - 1]?.x ?? width} ${chartHeight} L ${viewCoords[0]?.x ?? 0} ${chartHeight} Z`
+    : "";
 
   const clicksLinePath = buildSmoothPath(clickCoords);
-  const clicksAreaPath = `${clicksLinePath} L ${clickCoords[clickCoords.length - 1]?.x || width} ${chartHeight} L ${clickCoords[0]?.x || 0} ${chartHeight} Z`;
+  const clicksAreaPath = clicksLinePath
+    ? `${clicksLinePath} L ${clickCoords[clickCoords.length - 1]?.x ?? width} ${chartHeight} L ${clickCoords[0]?.x ?? 0} ${chartHeight} Z`
+    : "";
 
-  const activeIdx = hoverIndex !== null && hoverIndex < pointsCount ? hoverIndex : Math.floor(pointsCount / 2);
-  const activeView = viewCoords[activeIdx];
-  const activeClick = clickCoords[activeIdx];
+  const activeIdx =
+    pointsCount === 0
+      ? -1
+      : hoverIndex !== null
+        ? Math.min(Math.max(hoverIndex, 0), pointsCount - 1)
+        : Math.floor(pointsCount / 2);
+  const activeView = activeIdx >= 0 ? viewCoords[activeIdx] : undefined;
+  const activeClick = activeIdx >= 0 && activeIdx < clickCoords.length ? clickCoords[activeIdx] : undefined;
+  const clampedTooltipPct = activeView ? Math.min(88, Math.max(12, (activeView.x / width) * 100)) : 50;
 
   return (
     <div className="w-full rounded-2xl bg-surface-container-low p-6 shadow-xl border border-outline-variant/30 flex flex-col gap-6 relative overflow-hidden">
@@ -89,7 +99,7 @@ export function AnalyticsChart({ viewsSeries, clicksSeries }: AnalyticsChartProp
         {activeView && (
           <div
             className="absolute top-2 z-20 pointer-events-none transform -translate-x-1/2 flex flex-col items-center transition-all duration-150"
-            style={{ left: `${(activeView.x / width) * 100}%` }}
+            style={{ left: `${clampedTooltipPct}%` }}
           >
             <div className="p-2.5 rounded-xl bg-surface-container-highest/95 backdrop-blur-md shadow-2xl border border-outline-variant/40 flex flex-col gap-1 min-w-[130px]">
               <span className="text-[11px] text-on-surface-variant text-center font-mono" dir="ltr">
@@ -175,20 +185,24 @@ export function AnalyticsChart({ viewsSeries, clicksSeries }: AnalyticsChartProp
 
         <div className="flex items-center justify-between pt-3 text-xs text-on-surface-variant font-mono" dir="ltr">
           {viewsSeries.map((point, idx) => {
+            const stride = pointsCount > 10 ? Math.ceil(pointsCount / 7) : 1;
+            const showLabel = idx === 0 || idx === pointsCount - 1 || idx % stride === 0;
+            if (!showLabel) return null;
             const parts = point.date.split("-");
             const label = parts.length === 3 ? `${parts[2]}/${parts[1]}` : point.date;
             const isSelected = idx === activeIdx;
 
             return (
-              <span
+              <button
+                type="button"
                 key={point.date}
-                className={`transition-colors cursor-pointer ${
+                className={`transition-colors cursor-pointer whitespace-nowrap ${
                   isSelected ? "text-primary font-bold" : "hover:text-on-surface"
                 }`}
                 onClick={() => setHoverIndex(idx)}
               >
                 {label}
-              </span>
+              </button>
             );
           })}
         </div>

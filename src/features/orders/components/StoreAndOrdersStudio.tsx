@@ -28,10 +28,10 @@ export function StoreAndOrdersStudio() {
   const [visitedTabs, setVisitedTabs] = useState<Set<StoreTab>>(() => new Set([initialTab]));
 
   useEffect(() => {
-    if (tabParam === "orders" || tabParam === "products" || tabParam === "coupons") {
-      setActiveTab(tabParam);
-      setVisitedTabs((prev) => (prev.has(tabParam) ? prev : new Set(prev).add(tabParam)));
-    }
+    const resolvedTab: StoreTab =
+      tabParam === "orders" || tabParam === "products" || tabParam === "coupons" ? tabParam : "orders";
+    setActiveTab(resolvedTab);
+    setVisitedTabs((prev) => (prev.has(resolvedTab) ? prev : new Set(prev).add(resolvedTab)));
   }, [tabParam]);
 
   const handleSelectTab = (tab: StoreTab) => {
@@ -47,6 +47,7 @@ export function StoreAndOrdersStudio() {
   return (
     <div className="space-y-6" dir="rtl">
       <nav
+        role="tablist"
         aria-label="أقسام المتجر والطلبات"
         className="flex flex-wrap items-center gap-1.5 bg-surface-container-lowest p-1.5 rounded-2xl border border-outline-variant/30"
       >
@@ -57,6 +58,8 @@ export function StoreAndOrdersStudio() {
             <button
               key={tab.id}
               type="button"
+              role="tab"
+              aria-selected={isActive}
               onClick={() => handleSelectTab(tab.id)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 isActive
@@ -71,9 +74,11 @@ export function StoreAndOrdersStudio() {
         })}
       </nav>
 
-      <div className={activeTab === "orders" ? "block" : "hidden"}>
-        <CreatorOrdersStudio />
-      </div>
+      {visitedTabs.has("orders") && (
+        <div className={activeTab === "orders" ? "block" : "hidden"}>
+          <CreatorOrdersStudio />
+        </div>
+      )}
 
       {visitedTabs.has("products") && (
         <div className={activeTab === "products" ? "block" : "hidden"}>

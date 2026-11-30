@@ -134,7 +134,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const baseUrl = (process.env.NEXTAUTH_URL || "").replace(/\/$/, "");
+    const baseUrl = (process.env.NEXTAUTH_URL || request.nextUrl.origin || "").replace(/\/$/, "");
     const creatorSlug = creator?.username || session.user.id;
     const startedAt = Date.now();
     let timedOutPartial = false;

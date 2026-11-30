@@ -49,6 +49,8 @@ export interface InvoiceDTO {
 export function useSettingsSubscription() {
   const [sub, setSub] = useState<SubscriptionDTO | null>(null);
   const [invoices, setInvoices] = useState<InvoiceDTO[]>([]);
+  const [vatNumber, setVatNumber] = useState<string | null>(null);
+  const [sellerName, setSellerName] = useState<string | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(true);
   const [statusMessage, setStatusMessage] = useState<{
     type: "success" | "error";
@@ -59,14 +61,18 @@ export function useSettingsSubscription() {
   const loadData = () => {
     setIsLoading(true);
     fetch("/api/settings/subscription")
-      .then((r) => r.json())
-      .then((res) => {
-        if (res.success && res.data) {
-          setSub(res.data.subscription);
-          setInvoices(res.data.invoices || []);
+      .then(async (r) => {
+        const res = await r.json().catch(() => null);
+        if (!r.ok || !res?.success || !res?.data) {
+          setStatusMessage({ type: "error", text: res?.error || "تعذر تحميل بيانات الاشتراك والفواتير" });
+          return;
         }
+        setSub(res.data.subscription);
+        setInvoices(res.data.invoices || []);
+        setVatNumber(res.data.vatNumber ?? null);
+        setSellerName(res.data.sellerName || undefined);
       })
-      .catch((err) => setStatusMessage({ type: "error", text: err.message }))
+      .catch((err) => setStatusMessage({ type: "error", text: err?.message || "خطأ في الاتصال بالخادم" }))
       .finally(() => setIsLoading(false));
   };
 
@@ -78,22 +84,30 @@ export function useSettingsSubscription() {
     if (!confirm("هل أنت متأكد من إلغاء التجديد التلقائي؟ ستستمر ميزات باقتك حتى نهاية الفترة.")) {
       return;
     }
-    const res = await fetch("/api/settings/subscription", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "cancel" }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.success) {
-      throw new Error(data.error || "فشل إلغاء الاشتراك");
+    setStatusMessage(null);
+    try {
+      const res = await fetch("/api/settings/subscription", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cancel" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        setStatusMessage({ type: "error", text: data.error || "فشل إلغاء الاشتراك" });
+        return;
+      }
+      setStatusMessage({ type: "success", text: "تم إلغاء التجديد التلقائي بنجاح" });
+      loadData();
+    } catch {
+      setStatusMessage({ type: "error", text: "تعذر الاتصال بالخادم أثناء إلغاء الاشتراك" });
     }
-    setStatusMessage({ type: "success", text: "تم إلغاء التجديد التلقائي بنجاح" });
-    loadData();
   };
 
   return {
     sub,
     invoices,
+    vatNumber,
+    sellerName,
     isLoading,
     statusMessage,
     cancelSubscription,

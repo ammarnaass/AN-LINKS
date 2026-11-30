@@ -15,12 +15,12 @@ export async function provisionCourseEnrollment(params: {
   const email = params.buyerEmail.trim().toLowerCase();
   const rawToken = crypto.randomBytes(24).toString("hex");
   const accessTokenHash = hashEnrollmentToken(rawToken);
+  const existing = await prisma.courseEnrollment.findUnique?.({
+    where: { productId_buyerEmail: { productId: params.productId, buyerEmail: email } },
+    select: { expiresAt: true, accessTokenHash: true },
+  });
   let expiresAt: Date | null = null;
   if (params.productType === "MEMBERSHIP") {
-    const existing = await prisma.courseEnrollment.findUnique?.({
-      where: { productId_buyerEmail: { productId: params.productId, buyerEmail: email } },
-      select: { expiresAt: true },
-    });
     const baseMs =
       existing?.expiresAt && existing.expiresAt.getTime() > Date.now()
         ? existing.expiresAt.getTime()
@@ -28,6 +28,7 @@ export async function provisionCourseEnrollment(params: {
     expiresAt = new Date(baseMs + 30 * 24 * 60 * 60 * 1000);
   }
 
+  const preserveExistingToken = Boolean(existing?.accessTokenHash);
   const enrollment = await prisma.courseEnrollment.upsert({
     where: {
       productId_buyerEmail: {
@@ -45,7 +46,7 @@ export async function provisionCourseEnrollment(params: {
     },
     update: {
       orderId: params.orderId || undefined,
-      accessTokenHash,
+      ...(!preserveExistingToken ? { accessTokenHash } : {}),
       status: "ACTIVE",
       expiresAt,
       renewalReminderSentAt: null,
@@ -97,6 +98,9 @@ export async function verifyAndLoadCoursePortal(
   }
 
   const hasAccess = Boolean(enrollment);
+  if ((product as { isActive?: boolean }).isActive === false && !hasAccess) {
+    return null;
+  }
 
   const sanitizedModules = product.courseModules.map((mod) => ({
     id: mod.id,
@@ -154,6 +158,19 @@ export async function toggleLessonCompletion(
     (enrollment.expiresAt && enrollment.expiresAt.getTime() <= Date.now())
   ) {
     throw new Error("الاشتراك غير صالح أو منتهي الصلاحية");
+  }
+
+  const lessonClient = prisma.courseLesson as unknown as {
+    findFirst?: (args: unknown) => Promise<{ id: string } | null>;
+  };
+  if (typeof lessonClient?.findFirst === "function") {
+    const lesson = await lessonClient.findFirst({
+      where: { id: lessonId, module: { productId } },
+      select: { id: true },
+    });
+    if (!lesson) {
+      throw new Error("الدرس غير موجود ضمن هذه الدورة");
+    }
   }
 
   const current = new Set(enrollment.completedLessonIds || []);

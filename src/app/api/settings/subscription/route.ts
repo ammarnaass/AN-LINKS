@@ -6,6 +6,7 @@ import {
   cancelSubscriptionAtPeriodEnd,
   getUserInvoices,
 } from "@/features/settings/server/subscription.service";
+import { resolvePlatformTaxConfig } from "@/features/payments/services/zatca-tlv.service";
 
 export async function GET() {
   try {
@@ -18,10 +19,16 @@ export async function GET() {
       getActiveSubscription(session.user.id),
       getUserInvoices(session.user.id),
     ]);
+    const taxConfig = resolvePlatformTaxConfig();
 
     return NextResponse.json({
       success: true,
-      data: { subscription, invoices },
+      data: {
+        subscription,
+        invoices,
+        vatNumber: taxConfig.vatNumber || null,
+        sellerName: taxConfig.sellerName,
+      },
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "فشل جلب بيانات الاشتراك والفواتير";
@@ -36,14 +43,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
 
-    const body = await req.json();
+    const body = await req.json().catch(() => ({}));
     const { action } = body;
 
     if (action === "cancel") {
       const canceled = await cancelSubscriptionAtPeriodEnd(session.user.id);
       return NextResponse.json({
         success: true,
-        data: canceled,
+        data: {
+          status: canceled.status,
+          cancelAtPeriodEnd: canceled.cancelAtPeriodEnd,
+          currentPeriodEnd: canceled.currentPeriodEnd,
+        },
         message: "تم تعيين إلغاء الاشتراك بنهاية الفترة الحالية بنجاح",
       });
     }

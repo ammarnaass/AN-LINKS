@@ -706,6 +706,7 @@ describe("Public Subscription APIs & Webhook Processor", () => {
           currency: "SAR",
           amountTotal: 49,
           discountAmount: 10,
+          couponCode: "SAVE10",
           gatewayTxId: "tx_mada_success_99",
           status: "PENDING",
         } as any);

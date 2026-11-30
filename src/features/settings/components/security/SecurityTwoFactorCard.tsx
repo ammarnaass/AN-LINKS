@@ -6,6 +6,8 @@ import { Lock } from "lucide-react";
 interface SecurityTwoFactorCardProps {
   isEnabled: boolean;
   isLoading: boolean;
+  isStartingSetup?: boolean;
+  feedback?: { type: "success" | "error"; text: string } | null;
   onStartSetup: () => void;
   onDisable: (password: string) => Promise<void>;
 }
@@ -13,6 +15,8 @@ interface SecurityTwoFactorCardProps {
 export function SecurityTwoFactorCard({
   isEnabled,
   isLoading,
+  isStartingSetup = false,
+  feedback = null,
   onStartSetup,
   onDisable,
 }: SecurityTwoFactorCardProps) {
@@ -61,6 +65,18 @@ export function SecurityTwoFactorCard({
           حماية إضافية لحسابك تتطلب إدخال رمز ديناميكي من تطبيق المصادقة في هاتفك عند كل تسجيل دخول.
         </p>
 
+        {feedback && (
+          <div
+            className={`p-2.5 rounded-xl text-xs font-semibold ${
+              feedback.type === "success"
+                ? "bg-primary/10 text-primary border border-primary/20"
+                : "bg-error/10 text-error border border-error/20"
+            }`}
+          >
+            {feedback.text}
+          </div>
+        )}
+
         {error && <p className="text-xs text-error">{error}</p>}
 
         {showDisablePrompt && (
@@ -83,7 +99,11 @@ export function SecurityTwoFactorCard({
               </button>
               <button
                 type="button"
-                onClick={() => setShowDisablePrompt(false)}
+                onClick={() => {
+                  setShowDisablePrompt(false);
+                  setPassword("");
+                  setError(null);
+                }}
                 className="px-3 py-1.5 rounded-lg bg-surface-container text-xs text-on-surface"
               >
                 إلغاء
@@ -107,10 +127,10 @@ export function SecurityTwoFactorCard({
             <button
               type="button"
               onClick={onStartSetup}
-              disabled={isLoading}
+              disabled={isLoading || isStartingSetup}
               className="px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-semibold shadow hover:opacity-90 transition disabled:opacity-50"
             >
-              تفعيل المصادقة الثنائية الآن
+              {isStartingSetup ? "جاري التجهيز..." : "تفعيل المصادقة الثنائية الآن"}
             </button>
           )}
         </div>

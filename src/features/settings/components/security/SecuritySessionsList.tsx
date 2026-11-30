@@ -14,11 +14,15 @@ export function SecuritySessionsList() {
   const loadSessions = () => {
     setIsLoading(true);
     fetch("/api/auth/sessions")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
+      .then(async (r) => {
+        const data = await r.json().catch(() => null);
+        if (!r.ok) {
+          setFeedback({ type: "error", message: data?.error || "تعذر تحميل الجلسات النشطة" });
+          return;
+        }
         if (data?.sessions) setSessions(data.sessions);
       })
-      .catch((err) => console.error("Fetch sessions error:", err))
+      .catch(() => setFeedback({ type: "error", message: "خطأ في الاتصال بالخادم أثناء تحميل الجلسات" }))
       .finally(() => setIsLoading(false));
   };
 
@@ -35,12 +39,14 @@ export function SecuritySessionsList() {
     }
     try {
       const res = await fetch(`/api/auth/sessions/${s.id}`, { method: "DELETE" });
+      const data = await res.json().catch(() => null);
       if (res.ok) {
         setSessions((prev) => prev.filter((item) => item.id !== s.id));
         setFeedback({ type: "success", message: "تم إنهاء الجلسة بنجاح" });
+      } else {
+        setFeedback({ type: "error", message: data?.error || "فشل إنهاء الجلسة" });
       }
-    } catch (err) {
-      console.error("Revoke session error:", err);
+    } catch {
       setFeedback({ type: "error", message: "فشل إنهاء الجلسة" });
     }
   };

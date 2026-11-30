@@ -21,14 +21,31 @@ export function InvoicePrintModal({
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     if (!invoice?.zatcaQr) {
       setQrDataUrl(null);
       return;
     }
     QRCode.toDataURL(invoice.zatcaQr, { width: 96, margin: 1 })
-      .then((url) => setQrDataUrl(url))
-      .catch(() => setQrDataUrl(null));
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch(() => {
+        if (active) setQrDataUrl(null);
+      });
+    return () => {
+      active = false;
+    };
   }, [invoice?.zatcaQr]);
+
+  useEffect(() => {
+    if (!invoice) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [invoice, onClose]);
 
   if (!invoice) return null;
 
@@ -40,8 +57,18 @@ export function InvoicePrintModal({
         : 0;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-surface-container rounded-2xl max-w-lg w-full p-6 space-y-6 border border-outline-variant/30 shadow-2xl relative text-on-surface">
+    <div
+      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+      dir="rtl"
+      role="dialog"
+      aria-modal="true"
+      aria-label={vatNumber ? "فاتورة ضريبية مبسطة" : "إيصال سداد إلكتروني"}
+      onClick={onClose}
+    >
+      <div
+        className="bg-surface-container rounded-2xl max-w-lg w-full p-6 space-y-6 border border-outline-variant/30 shadow-2xl relative text-on-surface print:border-none print:shadow-none print:bg-white print:p-0"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between pb-3 border-b border-outline-variant/20 print:hidden">
           <div className="flex items-center gap-2">
             <h3 className="text-base font-bold text-on-surface">
@@ -65,7 +92,7 @@ export function InvoicePrintModal({
           </div>
         </div>
 
-        <div className="space-y-5 bg-white text-neutral-900 p-6 rounded-xl shadow border border-neutral-200 text-xs">
+        <div className="print-invoice-sheet space-y-5 bg-white text-neutral-900 p-6 rounded-xl shadow border border-neutral-200 text-xs">
           <div className="flex justify-between items-start border-b border-neutral-200 pb-4">
             <div>
               <h2 className="text-lg font-black tracking-tight text-neutral-900">{sellerName}</h2>

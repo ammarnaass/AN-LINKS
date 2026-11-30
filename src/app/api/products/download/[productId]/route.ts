@@ -1,56 +1,105 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import {
   readDigitalVaultFile,
   verifySignedDownloadToken,
 } from "@/features/products/server/digital-vault.service";
+import { PAID_ORDER_STATUSES } from "@/features/orders/server/revenue-aggregation.helper";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ productId: string }> }
 ) {
-  const { productId } = await params;
-  const token = req.nextUrl.searchParams.get("token");
-
-  const check = verifySignedDownloadToken(token, productId);
-  if (!check.valid) {
-    return NextResponse.json(
-      { success: false, error: "رابط التحميل غير صالح أو منتهي الصلاحية" },
-      { status: 403 }
-    );
-  }
-
-  const product = await prisma.digitalProduct.findUnique({
-    where: { id: productId },
-    select: { vaultAssetKey: true, vaultFileName: true, vaultContentType: true, fileUrl: true },
+  const limited = await enforceRateLimitAsync(req, "product_vault_download", {
+    maxAttempts: 40,
+    windowMs: 60 * 1000,
   });
+  if (limited) return limited;
 
-  if (!product) {
-    return NextResponse.json({ success: false, error: "المنتج غير موجود" }, { status: 404 });
-  }
+  try {
+    const { productId } = await params;
+    const token = req.nextUrl.searchParams.get("token");
 
-  if (!product.vaultAssetKey) {
-    if (product.fileUrl) {
-      return NextResponse.redirect(product.fileUrl);
+    const check = verifySignedDownloadToken(token, productId);
+    if (!check.valid || !check.buyerEmail) {
+      return NextResponse.json(
+        { success: false, error: "رابط التحميل غير صالح أو منتهي الصلاحية" },
+        { status: 403 }
+      );
     }
-    return NextResponse.json({ success: false, error: "لا يوجد ملف مرفق لهذا المنتج" }, { status: 404 });
+
+    const paidOrder = await prisma.digitalOrder.findFirst({
+      where: {
+        buyerEmail: check.buyerEmail.toLowerCase().trim(),
+        status: { in: [...PAID_ORDER_STATUSES] },
+        ...(process.env.NODE_ENV === "production" ? { isSandbox: false } : {}),
+        OR: [
+          { productId },
+          { product: { productType: "BUNDLE", bundleProductIds: { has: productId } } },
+        ],
+      },
+      select: { id: true },
+    });
+
+    if (!paidOrder) {
+      return NextResponse.json(
+        { success: false, error: "لا يوجد طلب مدفوع نشط يتيح تحميل هذا الملف" },
+        { status: 403 }
+      );
+    }
+
+    const product = await prisma.digitalProduct.findUnique({
+      where: { id: productId },
+      select: { vaultAssetKey: true, vaultFileName: true, vaultContentType: true, fileUrl: true },
+    });
+
+    if (!product) {
+      return NextResponse.json({ success: false, error: "المنتج غير موجود" }, { status: 404 });
+    }
+
+    if (!product.vaultAssetKey) {
+      if (product.fileUrl) {
+        const rawUrl = product.fileUrl.trim();
+        if (rawUrl.startsWith("/")) {
+          const target = new URL(rawUrl, req.nextUrl.origin);
+          if (target.pathname.endsWith("/guide") && token) {
+            target.searchParams.set("token", token);
+          }
+          return NextResponse.redirect(target);
+        }
+        try {
+          const parsed = new URL(rawUrl);
+          if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+            return NextResponse.redirect(parsed);
+          }
+        } catch {
+          // Fall through to 404 below for malformed fileUrl
+        }
+      }
+      return NextResponse.json({ success: false, error: "لا يوجد ملف مرفق لهذا المنتج" }, { status: 404 });
+    }
+
+    const buffer = await readDigitalVaultFile(product.vaultAssetKey);
+    if (!buffer) {
+      return NextResponse.json({ success: false, error: "تعذر الوصول للملف من الخزنة" }, { status: 404 });
+    }
+
+    const fileName = product.vaultFileName || "download.bin";
+    const asciiFallback = fileName.replace(/[^\x20-\x7E]/g, "_").replace(/["\\]/g, "_") || "download.bin";
+    const contentType = product.vaultContentType || "application/octet-stream";
+
+    return new NextResponse(new Uint8Array(buffer), {
+      status: 200,
+      headers: {
+        "Content-Type": contentType,
+        "Content-Disposition": `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  } catch (error) {
+    console.error("Vault download error:", error);
+    return NextResponse.json({ success: false, error: "تعذر تحميل الملف حالياً" }, { status: 500 });
   }
-
-  const buffer = await readDigitalVaultFile(product.vaultAssetKey);
-  if (!buffer) {
-    return NextResponse.json({ success: false, error: "تعذر الوصول للملف من الخزنة" }, { status: 404 });
-  }
-
-  const fileName = product.vaultFileName || "download.bin";
-  const asciiFallback = fileName.replace(/[^\x20-\x7E]/g, "_").replace(/["\\]/g, "_") || "download.bin";
-  const contentType = product.vaultContentType || "application/octet-stream";
-
-  return new NextResponse(new Uint8Array(buffer), {
-    status: 200,
-    headers: {
-      "Content-Type": contentType,
-      "Content-Disposition": `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
-      "Cache-Control": "private, no-store",
-    },
-  });
 }

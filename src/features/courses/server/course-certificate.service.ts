@@ -52,6 +52,25 @@ export async function issueCourseCertificate(
     throw new Error("يجب إتمام 100% من دروس الدورة لإصدار الشهادة الموثقة");
   }
 
+  const certClient = prisma.courseCertificate as unknown as {
+    findUnique?: (args: unknown) => Promise<any>;
+    upsert: typeof prisma.courseCertificate.upsert;
+  };
+  if (typeof certClient.findUnique === "function") {
+    const existing = await certClient.findUnique({
+      where: {
+        productId_studentEmail: {
+          productId,
+          studentEmail: enrollment.buyerEmail,
+        },
+      },
+    });
+    if (existing) {
+      return existing;
+    }
+  }
+
+  const cleanStudentName = studentName?.trim().slice(0, 100) || null;
   const certificateCode = `ANL-CERT-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
 
   const certificate = await prisma.courseCertificate.upsert({
@@ -66,11 +85,10 @@ export async function issueCourseCertificate(
       productId,
       enrollmentId: enrollment.id,
       studentEmail: enrollment.buyerEmail,
-      studentName: studentName?.trim() || null,
+      studentName: cleanStudentName,
       courseTitle: product.title,
     },
     update: {
-      ...(studentName?.trim() ? { studentName: studentName.trim() } : {}),
       courseTitle: product.title,
     },
   });

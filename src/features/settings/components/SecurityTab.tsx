@@ -11,10 +11,12 @@ export function SecurityTab() {
   const {
     is2FAEnabled,
     is2FALoading,
+    isStartingSetup,
     passwordState,
     setPasswordState,
     isSubmittingPassword,
     statusMessage,
+    twoFactorFeedback,
     handlePasswordSubmit,
     isModalOpen,
     setIsModalOpen,
@@ -31,6 +33,8 @@ export function SecurityTab() {
           <SecurityTwoFactorCard
             isEnabled={is2FAEnabled}
             isLoading={is2FALoading}
+            isStartingSetup={isStartingSetup}
+            feedback={twoFactorFeedback}
             onStartSetup={start2FASetup}
             onDisable={disable2FA}
           />

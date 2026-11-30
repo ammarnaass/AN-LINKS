@@ -13,11 +13,18 @@ export function AbandonedRecoveryBanner() {
   useEffect(() => {
     let active = true;
     fetch("/api/orders/recovery")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (active && d?.success) setEligibleCount(Number(d.recoverableCount) || 0);
+      .then(async (r) => {
+        const d = await r.json().catch(() => null);
+        if (!active) return;
+        if (!r.ok || !d?.success) {
+          setErrorMsg(d?.error || "تعذر فحص السلات المتروكة");
+          return;
+        }
+        setEligibleCount(Number(d.recoverableCount) || 0);
       })
-      .catch(() => {})
+      .catch(() => {
+        if (active) setErrorMsg("تعذر الاتصال بالخادم لفحص السلات المتروكة");
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -34,8 +41,13 @@ export function AbandonedRecoveryBanner() {
       const res = await fetch("/api/orders/recovery", { method: "POST" });
       const d = await res.json().catch(() => null);
       if (res.ok && d?.success) {
-        setMessage(`تم إرسال ${d.sentCount} تذكير استعادة عبر البريد/واتساب بنجاح`);
-        setEligibleCount(0);
+        const sent = Number(d.sentCount) || 0;
+        if (sent === 0) {
+          setErrorMsg("لم يتم إرسال أي تذكيرات صالحة حالياً؛ يرجى مراجعة بيانات المشترين.");
+        } else {
+          setMessage(`تم إرسال ${sent} تذكير استعادة عبر البريد/واتساب بنجاح`);
+          setEligibleCount(0);
+        }
       } else {
         setErrorMsg(d?.error || "تعذر إرسال تذكيرات السلة المتروكة");
       }

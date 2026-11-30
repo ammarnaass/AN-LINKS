@@ -1,10 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import {
   getBuyerPurchasedOrders,
   verifyBuyerLibraryToken,
 } from "@/features/orders/server/buyer-library.service";
 
 export async function GET(request: NextRequest) {
+  const limited = await enforceRateLimitAsync(request, "library_orders_get", {
+    maxAttempts: 30,
+    windowMs: 5 * 60 * 1000,
+  });
+  if (limited) return limited;
+
   try {
     const token = request.nextUrl.searchParams.get("token")?.trim();
     const check = verifyBuyerLibraryToken(token);
@@ -16,7 +23,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const orders = await getBuyerPurchasedOrders(check.email);
+    const orders = await getBuyerPurchasedOrders(check.email, token);
     return NextResponse.json({
       success: true,
       email: check.email,

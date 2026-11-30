@@ -18,12 +18,30 @@ export interface ProcessPaymentSuccessParams {
 export async function processPaymentSuccess(params: ProcessPaymentSuccessParams) {
   let subscriptionId: string | null = null;
   let planSlug = "";
+  let claimed = true;
 
   await prisma.$transaction(async (tx) => {
-    await tx.financialInvoice.update({
-      where: { id: params.invoiceId },
-      data: { status: "PAID", paidAt: params.now },
-    });
+    const txInvoice = tx.financialInvoice as unknown as {
+      updateMany?: (args: {
+        where: { id: string; status: { not: string } };
+        data: { status: string; paidAt: Date };
+      }) => Promise<{ count: number }>;
+    };
+    if (typeof txInvoice.updateMany === "function") {
+      const claim = await txInvoice.updateMany({
+        where: { id: params.invoiceId, status: { not: "PAID" } },
+        data: { status: "PAID", paidAt: params.now },
+      });
+      if (claim.count === 0) {
+        claimed = false;
+        return;
+      }
+    } else {
+      await tx.financialInvoice.update({
+        where: { id: params.invoiceId },
+        data: { status: "PAID", paidAt: params.now },
+      });
+    }
 
     if (params.planId) {
       const plan = await tx.subscriptionPlan.findUnique({ where: { id: params.planId } });
@@ -72,6 +90,8 @@ export async function processPaymentSuccess(params: ProcessPaymentSuccessParams)
       });
     }
   });
+
+  if (!claimed) return;
 
   const baseCommissionable =
     typeof params.commissionableAmount === "number"

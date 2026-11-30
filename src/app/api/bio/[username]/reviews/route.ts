@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import { prisma } from "@/shared/db";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { verifyBuyerLibraryToken } from "@/features/orders/server/buyer-library.service";
 import {
   createVerifiedProductReview,
   listStorefrontProductReviews,
@@ -28,6 +32,12 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ username: string }> }
 ) {
+  const limited = await enforceRateLimitAsync(req, "storefront_review_post", {
+    maxAttempts: 5,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (limited) return limited;
+
   const { username } = await params;
   const body = await req.json().catch(() => ({}));
 
@@ -39,14 +49,38 @@ export async function POST(
     return NextResponse.json({ success: false, error: "الحساب غير متاح" }, { status: 404 });
   }
 
+  const buyerEmail = String(body.buyerEmail || "").trim().toLowerCase();
+  const orderId = typeof body.orderId === "string" ? body.orderId.trim() : "";
+  const proofToken = typeof body.proofToken === "string" ? body.proofToken.trim() : "";
+
+  const tokenCheck = proofToken ? verifyBuyerLibraryToken(proofToken) : { valid: false };
+  const session = await getServerSession(authOptions);
+  const sessionMatches = Boolean(
+    session?.user?.email && session.user.email.trim().toLowerCase() === buyerEmail
+  );
+  const hasOwnershipProof =
+    (tokenCheck.valid && tokenCheck.email?.toLowerCase() === buyerEmail) || sessionMatches;
+
+  if (!hasOwnershipProof && !orderId) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: "يرجى إدخال رقم الطلب (Order ID) أو استخدام رابط مكتبة المشتريات لتأكيد ملكية التقييم",
+      },
+      { status: 403 }
+    );
+  }
+
   try {
     const review = await createVerifiedProductReview({
       productId: String(body.productId || ""),
       creatorId: creator.id,
-      buyerEmail: String(body.buyerEmail || ""),
+      buyerEmail,
       buyerName: String(body.buyerName || ""),
       rating: Number(body.rating || 5),
       comment: String(body.comment || ""),
+      orderId: orderId || undefined,
+      hasOwnershipProof,
     });
     return NextResponse.json({ success: true, review });
   } catch (err: unknown) {

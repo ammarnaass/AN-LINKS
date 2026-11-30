@@ -10,9 +10,14 @@ export async function GET(request: NextRequest) {
   const search = searchParams.get("search") || undefined;
   const statusParam = searchParams.get("status");
   const status =
-    statusParam === "active" || statusParam === "suspended" ? statusParam : "all";
+    statusParam === "active" ||
+    statusParam === "suspended" ||
+    statusParam === "admin" ||
+    statusParam === "pro" ||
+    statusParam === "deletion_requested"
+      ? statusParam
+      : "all";
 
   const users = await getAdminUsersList({ search, status });
   return NextResponse.json({ success: true, users }, { status: 200 });
 }
-

@@ -57,7 +57,7 @@ export interface RoleUpdateInput { role: "ADMIN" | "USER"; }
 export interface SuspendUserInput { isSuspended: boolean; }
 export interface UserLocationUpdateInput { location: string | null; }
 export interface ReportUpdateInput { status: "RESOLVED" | "DISMISSED"; }
-export interface AdminUsersQuery { search?: string; status?: "all" | "active" | "suspended" | "admin" | "pro"; }
+export interface AdminUsersQuery { search?: string; status?: "all" | "active" | "suspended" | "admin" | "pro" | "deletion_requested"; }
 
 export interface AdminUserItem {
   id: string;
@@ -70,6 +70,7 @@ export interface AdminUserItem {
   location: string | null;
   linksCount: number;
   reportsCount: number;
+  deletionRequestedAt?: string | null;
 }
 
 export interface AdminReportItem {

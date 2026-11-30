@@ -21,6 +21,26 @@ export async function getAdminUsersList(query: AdminUsersQuery = {}): Promise<Ad
   if (status === "suspended") where.isSuspended = true;
   if (status === "admin") where.role = "ADMIN";
 
+  const deletionRequestMap = new Map<string, string>();
+  const auditClient = prisma.securityAuditLog as unknown as {
+    findMany?: (args: unknown) => Promise<Array<{ userId: string; createdAt: Date }>>;
+  };
+  if (typeof auditClient?.findMany === "function") {
+    const deletionLogs = await auditClient.findMany({
+      where: { eventType: "ACCOUNT_DELETION_REQUESTED" },
+      orderBy: { createdAt: "desc" },
+      select: { userId: true, createdAt: true },
+    });
+    for (const log of deletionLogs) {
+      if (!deletionRequestMap.has(log.userId)) {
+        deletionRequestMap.set(log.userId, log.createdAt.toISOString());
+      }
+    }
+  }
+  if (status === "deletion_requested") {
+    where.id = { in: Array.from(deletionRequestMap.keys()) };
+  }
+
   if (search?.trim()) {
     const s = search.trim();
     where.OR = [
@@ -57,7 +77,39 @@ export async function getAdminUsersList(query: AdminUsersQuery = {}): Promise<Ad
     location: u.profile?.location ?? null,
     linksCount: u._count.links,
     reportsCount: reportCountMap.get(u.username) ?? 0,
+    deletionRequestedAt: deletionRequestMap.get(u.id) ?? null,
   }));
+}
+
+export async function getPendingDeletionRequests() {
+  const auditClient = prisma.securityAuditLog as unknown as {
+    findMany?: (args: unknown) => Promise<Array<{ id: string; userId: string; createdAt: Date; details: unknown }>>;
+  };
+  if (typeof auditClient?.findMany !== "function") return [];
+
+  const logs = await auditClient.findMany({
+    where: { eventType: "ACCOUNT_DELETION_REQUESTED" },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, userId: true, createdAt: true, details: true },
+  });
+  const seen = new Set<string>();
+  return logs.filter((l) => {
+    if (seen.has(l.userId)) return false;
+    seen.add(l.userId);
+    return true;
+  });
+}
+
+export async function executeAccountDeletion(targetUserId: string, currentAdminId: string) {
+  if (targetUserId === currentAdminId) {
+    return { ok: false, status: 400, error: "لا يمكن للمشغّل حذف حسابه الشخصي" };
+  }
+  const user = await prisma.user.findUnique({ where: { id: targetUserId }, select: { id: true, email: true, username: true } });
+  if (!user) {
+    return { ok: false, status: 404, error: "المستخدم غير موجود" };
+  }
+  await prisma.user.delete({ where: { id: targetUserId } });
+  return { ok: true, status: 200, deletedUsername: user.username };
 }
 
 export async function toggleUserSuspension(

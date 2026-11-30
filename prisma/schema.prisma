@@ -398,6 +398,7 @@ model FinancialInvoice {
   user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   planId         String?
   billingCycle   String?
+  couponCode     String?
   amountSubtotal Float
   discountAmount Float     @default(0.0)
   vatRate        Float     @default(0.15)
@@ -412,6 +413,11 @@ model FinancialInvoice {
   pdfUrl         String?
   paidAt         DateTime?
   createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([gatewayTxId])
+  @@index([status])
 }
 
 model FinancialAuditLog {

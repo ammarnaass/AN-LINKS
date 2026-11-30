@@ -109,65 +109,88 @@ export function useNewsletterManagement() {
 
   const handleSaveSettings = async (overrides?: Partial<NewsletterSettings>) => {
     setIsSavingSettings(true);
-    const toSave = overrides ? { ...settings, ...overrides } : settings;
-    const res = await service.updateNewsletterSettings(toSave);
-    if (res.success) {
-      if (overrides) setSettings(toSave);
-      showNotification("success", "تم حفظ إعدادات النشرة بنجاح");
-    } else {
-      showNotification("error", res.error || "فشل حفظ إعدادات النشرة");
+    try {
+      const toSave = overrides ? { ...settings, ...overrides } : settings;
+      const res = await service.updateNewsletterSettings(toSave);
+      if (res.success) {
+        if (overrides) setSettings(toSave);
+        showNotification("success", "تم حفظ إعدادات النشرة بنجاح");
+      } else {
+        showNotification("error", res.error || "فشل حفظ إعدادات النشرة");
+      }
+    } catch {
+      showNotification("error", "تعذر الاتصال بالخادم أثناء حفظ الإعدادات");
+    } finally {
+      setIsSavingSettings(false);
     }
-    setIsSavingSettings(false);
   };
 
   const handleAddSubscriber = async (email: string, name?: string) => {
-    const res = await service.addSubscriber(email, name);
-    if (res.success) {
-      showNotification("success", "تمت إضافة المشترك بنجاح");
-      setIsAddModalOpen(false);
-      await loadSubscribers();
-      return true;
+    try {
+      const res = await service.addSubscriber(email, name);
+      if (res.success) {
+        showNotification("success", "تمت إضافة المشترك بنجاح");
+        setIsAddModalOpen(false);
+        await loadSubscribers();
+        return true;
+      }
+      showNotification("error", res.error || "فشل إضافة المشترك");
+      return false;
+    } catch {
+      showNotification("error", "تعذر الاتصال بالخادم أثناء إضافة المشترك");
+      return false;
     }
-    showNotification("error", res.error || "فشل إضافة المشترك");
-    return false;
   };
 
   const handleToggleSubscriberStatus = async (sub: SubscriberItem) => {
-    const nextStatus = sub.status === "ACTIVE" ? "UNSUBSCRIBED" : "ACTIVE";
-    const res = await service.updateSubscriberStatus(sub.id, nextStatus);
-    if (res.success) {
-      showNotification("success", `تم تحديث حالة ${sub.email}`);
-      await loadSubscribers();
-    } else {
-      showNotification("error", res.error || "فشل تحديث الحالة");
+    try {
+      const nextStatus = sub.status === "ACTIVE" ? "UNSUBSCRIBED" : "ACTIVE";
+      const res = await service.updateSubscriberStatus(sub.id, nextStatus);
+      if (res.success) {
+        showNotification("success", `تم تحديث حالة ${sub.email}`);
+        await loadSubscribers();
+      } else {
+        showNotification("error", res.error || "فشل تحديث الحالة");
+      }
+    } catch {
+      showNotification("error", "تعذر الاتصال بالخادم أثناء تحديث الحالة");
     }
   };
 
   const handleDeleteSubscriber = async (id: string) => {
-    const res = await service.deleteSubscriber(id);
-    if (res.success) {
-      showNotification("success", "تم حذف المشترك بنجاح");
-      await loadSubscribers();
-    } else {
-      showNotification("error", res.error || "فشل حذف المشترك");
+    try {
+      const res = await service.deleteSubscriber(id);
+      if (res.success) {
+        showNotification("success", "تم حذف المشترك بنجاح");
+        await loadSubscribers();
+      } else {
+        showNotification("error", res.error || "فشل حذف المشترك");
+      }
+    } catch {
+      showNotification("error", "تعذر الاتصال بالخادم أثناء حذف المشترك");
     }
   };
 
   const handleSendBroadcast = async (payload: BroadcastPayload) => {
     setIsSendingBroadcast(true);
-    const res = await service.sendBroadcast(payload);
-    if (res.success) {
-      showNotification("success", res.message || "تم إرسال الحملة بنجاح");
-      if (!payload.testOnly) {
-        setIsBroadcastModalOpen(false);
-        await loadBroadcasts();
+    try {
+      const res = await service.sendBroadcast(payload);
+      if (res.success) {
+        showNotification("success", res.message || "تم إرسال الحملة بنجاح");
+        if (!payload.testOnly) {
+          setIsBroadcastModalOpen(false);
+          await loadBroadcasts();
+        }
+        return true;
       }
+      showNotification("error", res.error || "فشل إرسال الحملة");
+      return false;
+    } catch {
+      showNotification("error", "تعذر الاتصال بالخادم أثناء إرسال الحملة");
+      return false;
+    } finally {
       setIsSendingBroadcast(false);
-      return true;
     }
-    showNotification("error", res.error || "فشل إرسال الحملة");
-    setIsSendingBroadcast(false);
-    return false;
   };
 
   return {

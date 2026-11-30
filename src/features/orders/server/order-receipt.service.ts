@@ -1,5 +1,6 @@
 import { prisma } from "@/shared/db";
 import { generateZatcaPhase1TlvBase64 } from "@/features/payments/services/zatca-tlv.service";
+import { PAID_ORDER_STATUSES } from "@/features/orders/server/revenue-aggregation.helper";
 
 export interface CreatorOrderReceipt {
   orderId: string;
@@ -16,22 +17,17 @@ export interface CreatorOrderReceipt {
   zatcaQr: string | null;
 }
 
-/** Builds a creator-scoped tax receipt with Saudi ZATCA Phase 1 TLV QR when vatNumber is present. */
-export async function buildCreatorOrderReceipt(
-  orderId: string,
-  creatorId: string
-): Promise<CreatorOrderReceipt> {
-  const order = await prisma.digitalOrder.findFirst({
-    where: { id: orderId, creatorId },
-    include: { product: { select: { title: true } } },
-  });
-
-  if (!order) {
-    throw new Error("الطلب غير موجود");
-  }
-
+async function formatOrderReceipt(order: {
+  id: string;
+  creatorId: string;
+  amount: number;
+  currency: string;
+  buyerEmail: string;
+  createdAt: Date;
+  product?: { title: string } | null;
+}): Promise<CreatorOrderReceipt> {
   const profile = await prisma.profile.findUnique({
-    where: { userId: creatorId },
+    where: { userId: order.creatorId },
     select: { displayName: true, vatNumber: true },
   });
 
@@ -41,7 +37,6 @@ export async function buildCreatorOrderReceipt(
   const hasVat = Boolean(vatNumber && order.currency.toUpperCase() === "SAR");
   const vatRate = hasVat ? 0.15 : 0;
 
-  // Amount already charged to buyer is tax-inclusive when creator sets SAR price with VAT number
   const subtotal = hasVat
     ? Math.round((totalWithVat / 1.15) * 100) / 100
     : totalWithVat;
@@ -74,4 +69,44 @@ export async function buildCreatorOrderReceipt(
     issuedAt: order.createdAt.toISOString(),
     zatcaQr,
   };
+}
+
+/** Builds a creator-scoped tax receipt with Saudi ZATCA Phase 1 TLV QR when vatNumber is present. */
+export async function buildCreatorOrderReceipt(
+  orderId: string,
+  creatorId: string
+): Promise<CreatorOrderReceipt> {
+  const order = await prisma.digitalOrder.findFirst({
+    where: { id: orderId, creatorId },
+    include: { product: { select: { title: true } } },
+  });
+
+  if (!order) {
+    throw new Error("الطلب غير موجود");
+  }
+
+  return formatOrderReceipt(order);
+}
+
+/** Builds a buyer-scoped ZATCA tax receipt for paid orders matching the verified library email. */
+export async function buildBuyerOrderReceipt(
+  orderId: string,
+  buyerEmail: string
+): Promise<CreatorOrderReceipt> {
+  const cleanEmail = buyerEmail.trim().toLowerCase();
+  const order = await prisma.digitalOrder.findFirst({
+    where: {
+      id: orderId,
+      buyerEmail: cleanEmail,
+      status: { in: [...PAID_ORDER_STATUSES] },
+      ...(process.env.NODE_ENV === "production" ? { isSandbox: false } : {}),
+    },
+    include: { product: { select: { title: true } } },
+  });
+
+  if (!order) {
+    throw new Error("الطلب غير موجود");
+  }
+
+  return formatOrderReceipt(order);
 }

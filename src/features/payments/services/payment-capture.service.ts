@@ -5,7 +5,7 @@ import {
   resolveMediaEntitlementSecret,
 } from "@/features/bio/services/gated-media.service";
 import { runPaidOrderSideEffects } from "@/features/products/server/checkout-fulfillment.service";
-import { createSignedDownloadUrl } from "@/features/products/server/digital-vault.service";
+import { resolveDigitalDeliveryUrl } from "@/features/products/server/digital-vault.service";
 
 export interface CaptureExpectedAmounts {
   paidAmount?: number | null;
@@ -54,12 +54,13 @@ export async function captureDigitalOrderByGatewayTxId(
       : existing.amount;
 
   const { updated, totalGrossAmount, skippedDuplicate } = await prisma.$transaction(async (tx) => {
-    const deliveryUrl =
-      existing.product.productType === "LOCKED_MEDIA"
-        ? null
-        : existing.product.vaultAssetKey
-          ? createSignedDownloadUrl(existing.productId, existing.buyerEmail)
-          : existing.product.fileUrl;
+    const deliveryUrl = resolveDigitalDeliveryUrl({
+      productId: existing.productId,
+      buyerEmail: existing.buyerEmail,
+      productType: existing.product.productType,
+      vaultAssetKey: existing.product.vaultAssetKey,
+      fileUrl: existing.product.fileUrl,
+    });
 
     if (typeof (tx.digitalOrder as unknown as { updateMany?: unknown }).updateMany === "function") {
       const claim = await tx.digitalOrder.updateMany({

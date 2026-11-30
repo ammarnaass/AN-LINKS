@@ -45,9 +45,23 @@ export function SubscriptionInvoicesTable({
                     {inv.amountTotal.toFixed(2)} {inv.currency}
                   </td>
                   <td className="py-3">
-                    <span className="px-2 py-0.5 rounded-full bg-primary/20 text-primary text-[10px] font-bold">
-                      مدفوعة ✓
-                    </span>
+                    {inv.status === "PAID" ? (
+                      <span className="px-2 py-0.5 rounded-full bg-primary/20 text-primary text-[10px] font-bold">
+                        مدفوعة ✓
+                      </span>
+                    ) : inv.status === "PENDING" ? (
+                      <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-[10px] font-bold">
+                        قيد الانتظار
+                      </span>
+                    ) : inv.status === "REFUNDED" ? (
+                      <span className="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[10px] font-bold">
+                        مسترجعة
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full bg-error/20 text-error text-[10px] font-bold">
+                        فاشلة
+                      </span>
+                    )}
                   </td>
                   <td className="py-3 text-center">
                     <button

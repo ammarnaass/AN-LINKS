@@ -35,7 +35,7 @@ export function AiCopilotSettingsCard() {
   // Playground state
   const [testInput, setTestInput] = useState("");
   const [playgroundLoading, setPlaygroundLoading] = useState(false);
-  const [testResult, setTestResult] = useState<string | null>(null);
+  const [testFeedback, setTestFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
     fetch("/api/settings/ai")
@@ -76,11 +76,11 @@ export function AiCopilotSettingsCard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tone, niche, autoSuggestTitle }),
       });
-      const json = await res.json();
-      if (json.success) {
-        setMessage({ type: "success", text: json.message });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success) {
+        setMessage({ type: "success", text: json.message || "تم الحفظ بنجاح" });
       } else {
-        setMessage({ type: "error", text: json.error || "فشل الحفظ" });
+        setMessage({ type: "error", text: json?.error || "فشل الحفظ" });
       }
     } catch {
       setMessage({ type: "error", text: "حدث خطأ أثناء الاتصال بالخادم" });
@@ -92,7 +92,7 @@ export function AiCopilotSettingsCard() {
   const handlePlaygroundTest = async () => {
     if (!testInput.trim()) return;
     setPlaygroundLoading(true);
-    setTestResult(null);
+    setTestFeedback(null);
     try {
       const isUrl = testInput.startsWith("http://") || testInput.startsWith("https://");
       const res = await fetch("/api/ai/copilot", {
@@ -104,21 +104,27 @@ export function AiCopilotSettingsCard() {
             : { mode: "bio_suggest", niche: testInput.trim() }
         ),
       });
-      const data = await res.json();
-      if (data.success) {
-        setTestResult(
-          data.data?.title ||
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        setTestFeedback({
+          type: "success",
+          text:
+            data.data?.title ||
             data.data?.bio ||
             data.title ||
             data.suggestions?.[0] ||
-            "تم التوليد بنجاح"
-        );
+            "تم التوليد بنجاح",
+        });
         setTotalGenerations((prev) => prev + 1);
+        setQuotaInfo((prev) => (prev ? { ...prev, dailyUsed: prev.dailyUsed + 1 } : prev));
       } else {
-        setTestResult(data.error || "تعذر تشغيل المساعد في باقتك الحالية");
+        setTestFeedback({
+          type: "error",
+          text: data?.error || "تعذر تشغيل المساعد في باقتك الحالية",
+        });
       }
     } catch {
-      setTestResult("تعذر الاتصال بنموذج الذكاء الاصطناعي");
+      setTestFeedback({ type: "error", text: "تعذر الاتصال بنموذج الذكاء الاصطناعي" });
     } finally {
       setPlaygroundLoading(false);
     }
@@ -176,9 +182,8 @@ export function AiCopilotSettingsCard() {
                 key={t}
                 type="button"
                 onClick={() => setTone(t)}
-                className={`p-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-between ${
-                  tone === t ? "bg-primary text-on-primary border-primary shadow-sm" : "bg-surface-container text-on-surface border-outline-variant/30 hover:bg-surface-container-high"
-                }`}
+                className={`p-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-between ${tone === t ? "bg-primary text-on-primary border-primary shadow-sm" : "bg-surface-container text-on-surface border-outline-variant/30 hover:bg-surface-container-high"
+                  }`}
               >
                 <span>{TONE_LABELS[t]}</span>
                 {tone === t && <Check className="w-3.5 h-3.5" />}
@@ -230,9 +235,15 @@ export function AiCopilotSettingsCard() {
               {playgroundLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : "جرّب"}
             </button>
           </div>
-          {testResult && (
-            <div className="p-2.5 rounded-lg bg-surface-container-high border border-primary/20 text-xs text-primary font-medium">
-              💡 النتيجة: {testResult}
+          {testFeedback && (
+            <div
+              className={`p-2.5 rounded-lg border text-xs font-medium ${
+                testFeedback.type === "success"
+                  ? "bg-surface-container-high border-primary/20 text-primary"
+                  : "bg-error/10 border-error/30 text-error"
+              }`}
+            >
+              {testFeedback.type === "success" ? `💡 النتيجة: ${testFeedback.text}` : testFeedback.text}
             </div>
           )}
         </div>

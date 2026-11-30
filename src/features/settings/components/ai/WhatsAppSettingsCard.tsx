@@ -1,14 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { MessageCircle, Loader2, CheckCircle2 } from "lucide-react";
+import { MessageCircle, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 
 export function WhatsAppSettingsCard() {
   const [enabled, setEnabled] = useState(false);
   const [configured, setConfigured] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
     fetch("/api/settings/whatsapp")
@@ -18,10 +18,10 @@ export function WhatsAppSettingsCard() {
           setEnabled(Boolean(data.whatsappAlertsEnabled));
           setConfigured(Boolean(data.configured));
         } else {
-          setStatusMessage(data?.error || "تعذر تحميل إعدادات تنبيهات واتساب");
+          setStatusMessage({ type: "error", text: data?.error || "تعذر تحميل إعدادات تنبيهات واتساب" });
         }
       })
-      .catch(() => setStatusMessage("تعذر الاتصال بالخادم أثناء تحميل إعدادات واتساب"))
+      .catch(() => setStatusMessage({ type: "error", text: "تعذر الاتصال بالخادم أثناء تحميل إعدادات واتساب" }))
       .finally(() => setLoading(false));
   }, []);
 
@@ -37,16 +37,17 @@ export function WhatsAppSettingsCard() {
       const data = await res.json().catch(() => null);
       if (res.ok && data?.success) {
         setEnabled(Boolean(data.whatsappAlertsEnabled));
-        setStatusMessage(
-          data.whatsappAlertsEnabled
+        setStatusMessage({
+          type: "success",
+          text: data.whatsappAlertsEnabled
             ? "تم تفعيل إشعارات WhatsApp Cloud لتأكيد الحجوزات والمبيعات"
-            : "تم إيقاف إشعارات واتساب التلقائية"
-        );
+            : "تم إيقاف إشعارات واتساب التلقائية",
+        });
       } else {
-        setStatusMessage(data?.error || "تعذر حفظ إعدادات واتساب");
+        setStatusMessage({ type: "error", text: data?.error || "تعذر حفظ إعدادات واتساب" });
       }
     } catch {
-      setStatusMessage("تعذر الاتصال بالخادم أثناء حفظ إعدادات واتساب");
+      setStatusMessage({ type: "error", text: "تعذر الاتصال بالخادم أثناء حفظ إعدادات واتساب" });
     } finally {
       setSaving(false);
     }
@@ -72,6 +73,8 @@ export function WhatsAppSettingsCard() {
         ) : (
           <button
             type="button"
+            role="switch"
+            aria-checked={enabled}
             disabled={saving}
             onClick={() => void handleToggle(!enabled)}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
@@ -93,8 +96,17 @@ export function WhatsAppSettingsCard() {
           </strong>
         </span>
         {statusMessage && (
-          <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
-            <CheckCircle2 className="w-3.5 h-3.5" /> {statusMessage}
+          <span
+            className={`inline-flex items-center gap-1 font-medium ${
+              statusMessage.type === "success" ? "text-emerald-400" : "text-error"
+            }`}
+          >
+            {statusMessage.type === "success" ? (
+              <CheckCircle2 className="w-3.5 h-3.5" />
+            ) : (
+              <AlertCircle className="w-3.5 h-3.5" />
+            )}{" "}
+            {statusMessage.text}
           </span>
         )}
       </div>

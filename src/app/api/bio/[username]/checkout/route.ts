@@ -22,7 +22,7 @@ import {
   buildCheckoutResponseMessage,
   runPaidOrderSideEffects,
 } from "@/features/products/server/checkout-fulfillment.service";
-import { createSignedDownloadUrl } from "@/features/products/server/digital-vault.service";
+import { resolveDigitalDeliveryUrl } from "@/features/products/server/digital-vault.service";
 
 interface RouteParams {
   params: Promise<{ username: string }>;
@@ -184,12 +184,15 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
           platformCommissionRate,
           gatewayFeeAmount,
           creatorNetAmount,
-          deliveryUrl:
-            isPendingLive || isGatedMedia
-              ? null
-              : product.vaultAssetKey
-                ? createSignedDownloadUrl(product.id, buyerEmail)
-                : product.fileUrl,
+          deliveryUrl: isPendingLive
+            ? null
+            : resolveDigitalDeliveryUrl({
+                productId: product.id,
+                buyerEmail,
+                productType: product.productType,
+                vaultAssetKey: product.vaultAssetKey,
+                fileUrl: product.fileUrl,
+              }),
           affiliateCode: rawRefCode,
         },
       });

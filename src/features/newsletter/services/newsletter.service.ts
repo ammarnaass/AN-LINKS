@@ -8,9 +8,11 @@ import {
 
 export async function fetchNewsletterSettings(): Promise<NewsletterSettings | null> {
   const res = await fetch("/api/settings/newsletter");
-  if (!res.ok) return null;
-  const data = await res.json();
-  return data.success ? data.newsletter : null;
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.success) {
+    throw new Error(data?.error || "تعذر تحميل إعدادات النشرة");
+  }
+  return data.newsletter || null;
 }
 
 export async function updateNewsletterSettings(
@@ -34,16 +36,13 @@ export async function fetchSubscribers(
   if (status && status !== "ALL") params.set("status", status);
 
   const res = await fetch(`/api/settings/subscribers?${params.toString()}`);
+  const data = await res.json().catch(() => null);
   if (!res.ok) {
-    return {
-      subscribers: [],
-      stats: { total: 0, active: 0, unsubscribed: 0, thisMonth: 0 },
-    };
+    throw new Error(data?.error || "تعذر تحميل قائمة المشتركين");
   }
-  const data = await res.json();
   return {
-    subscribers: Array.isArray(data.subscribers) ? data.subscribers : [],
-    stats: data.stats || { total: 0, active: 0, unsubscribed: 0, thisMonth: 0 },
+    subscribers: Array.isArray(data?.subscribers) ? data.subscribers : [],
+    stats: data?.stats || { total: 0, active: 0, unsubscribed: 0, thisMonth: 0 },
   };
 }
 
@@ -87,9 +86,11 @@ export async function deleteSubscriber(id: string): Promise<{ success: boolean; 
 
 export async function fetchBroadcasts(): Promise<NewsletterBroadcastItem[]> {
   const res = await fetch("/api/settings/newsletter/broadcast");
-  if (!res.ok) return [];
-  const data = await res.json();
-  return Array.isArray(data.broadcasts) ? data.broadcasts : [];
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error(data?.error || "تعذر تحميل سجل الحملات");
+  }
+  return Array.isArray(data?.broadcasts) ? data.broadcasts : [];
 }
 
 export async function sendBroadcast(

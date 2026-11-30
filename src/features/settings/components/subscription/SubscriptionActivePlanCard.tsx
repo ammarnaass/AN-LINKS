@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { SubscriptionDTO } from "../../hooks/useSettingsSubscription";
@@ -14,8 +14,18 @@ export function SubscriptionActivePlanCard({
   sub,
   onCancel,
 }: SubscriptionActivePlanCardProps) {
+  const [isCancelling, setIsCancelling] = useState(false);
   const isSubscribed = sub?.isSubscribed ?? false;
   const plan = sub?.plan;
+
+  const handleCancel = async () => {
+    setIsCancelling(true);
+    try {
+      await onCancel();
+    } finally {
+      setIsCancelling(false);
+    }
+  };
 
   return (
     <div className="bg-surface-container-low rounded-2xl p-6 lg:p-8 space-y-5 shadow-xl border border-outline-variant/30 flex flex-col justify-between">
@@ -66,14 +76,15 @@ export function SubscriptionActivePlanCard({
         </Link>
       </div>
 
-      {isSubscribed && !sub?.cancelAtPeriodEnd && (
+      {isSubscribed && sub?.billingCycle !== "LIFETIME" && !sub?.cancelAtPeriodEnd && (
         <div className="pt-2 border-t border-outline-variant/10">
           <button
             type="button"
-            onClick={onCancel}
-            className="text-xs text-error hover:underline transition"
+            disabled={isCancelling}
+            onClick={() => void handleCancel()}
+            className="text-xs text-error hover:underline transition disabled:opacity-50"
           >
-            إلغاء التجديد التلقائي للاشتراك
+            {isCancelling ? "جاري الإلغاء..." : "إلغاء التجديد التلقائي للاشتراك"}
           </button>
         </div>
       )}

@@ -115,6 +115,30 @@ export function createSignedDownloadUrl(productId: string, buyerEmail: string): 
   return `/api/products/download/${encodeURIComponent(productId)}?token=${encodeURIComponent(token)}`;
 }
 
+export function createSignedGuideUrl(productId: string, buyerEmail: string): string {
+  const token = createSignedDownloadToken({ productId, buyerEmail });
+  return `/api/products/${encodeURIComponent(productId)}/guide?token=${encodeURIComponent(token)}`;
+}
+
+export function resolveDigitalDeliveryUrl(params: {
+  productId: string;
+  buyerEmail: string;
+  productType?: string | null;
+  vaultAssetKey?: string | null;
+  fileUrl?: string | null;
+}): string | null {
+  if (params.productType === "LOCKED_MEDIA") return null;
+  if (params.vaultAssetKey) return createSignedDownloadUrl(params.productId, params.buyerEmail);
+  const rawUrl = params.fileUrl?.trim() || "";
+  if (
+    rawUrl === `/api/products/${params.productId}/guide` ||
+    rawUrl.startsWith(`/api/products/${params.productId}/guide?`)
+  ) {
+    return createSignedGuideUrl(params.productId, params.buyerEmail);
+  }
+  return rawUrl || null;
+}
+
 export async function readDigitalVaultFile(vaultAssetKey: string): Promise<Buffer | null> {
   return readPrivateVaultObject(vaultAssetKey);
 }

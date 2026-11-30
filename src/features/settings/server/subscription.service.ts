@@ -16,7 +16,14 @@ export async function getActiveSubscription(userId: string) {
     prisma.socialLink.count({ where: { userId } }),
   ]);
 
-  if (sub && (sub.status === "ACTIVE" || sub.status === "TRIAL")) {
+  const isPeriodValid = Boolean(
+    sub &&
+      (sub.billingCycle === "LIFETIME" ||
+        !sub.currentPeriodEnd ||
+        new Date(sub.currentPeriodEnd).getTime() > Date.now())
+  );
+
+  if (sub && (sub.status === "ACTIVE" || sub.status === "TRIAL") && isPeriodValid) {
     const quota = sub.plan.quotas;
     return {
       isSubscribed: true,
@@ -87,8 +94,20 @@ export async function getActiveSubscription(userId: string) {
 
 export async function cancelSubscriptionAtPeriodEnd(userId: string) {
   const sub = await prisma.userSubscription.findUnique({ where: { userId } });
-  if (!sub) {
+  const isPeriodValid = Boolean(
+    sub &&
+      (sub.billingCycle === "LIFETIME" ||
+        !sub.currentPeriodEnd ||
+        new Date(sub.currentPeriodEnd).getTime() > Date.now())
+  );
+  if (!sub || (sub.status !== "ACTIVE" && sub.status !== "TRIAL") || !isPeriodValid) {
     throw new Error("لا يوجد اشتراك نشط قابل للإلغاء");
+  }
+  if (sub.billingCycle === "LIFETIME") {
+    throw new Error("الاشتراك الدائم لا يحتاج إلى إلغاء تجديد");
+  }
+  if (sub.cancelAtPeriodEnd) {
+    throw new Error("تم جدولة إلغاء التجديد التلقائي مسبقاً");
   }
 
   return prisma.userSubscription.update({

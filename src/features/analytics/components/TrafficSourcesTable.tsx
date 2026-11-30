@@ -8,7 +8,10 @@ interface TrafficSourcesTableProps {
 }
 
 export function TrafficSourcesTable({ sources }: TrafficSourcesTableProps) {
-  const topSource = sources[0];
+  const topSource =
+    sources.length > 0
+      ? sources.reduce((best, item) => (item.percentage > best.percentage ? item : best), sources[0])
+      : undefined;
 
   return (
     <div className="rounded-2xl bg-surface-container-low p-6 shadow-xl border border-outline-variant/30 space-y-4">
@@ -35,7 +38,10 @@ export function TrafficSourcesTable({ sources }: TrafficSourcesTableProps) {
                 <span className={`font-bold ${source.text}`}>{source.percentage}%</span>
               </div>
               <div className="w-full bg-surface-container-lowest h-2 rounded-full overflow-hidden">
-                <div className={`${source.color} h-full rounded-full`} style={{ width: `${source.percentage}%` }} />
+                <div
+                  className={`${source.color} h-full rounded-full`}
+                  style={{ width: `${Math.min(100, Math.max(0, source.percentage))}%` }}
+                />
               </div>
             </div>
           ))}
