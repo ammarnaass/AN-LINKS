@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/features/auth/server/auth.options";
 import { getCreatorCustomers, updateCustomerTags } from "@/features/crm/server/audience-crm.service";
 
 export async function GET(req: NextRequest) {

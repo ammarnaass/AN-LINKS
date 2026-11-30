@@ -85,6 +85,7 @@ export async function GET(req: NextRequest) {
         headers: {
           "Content-Type": "text/csv; charset=utf-8",
           "Content-Disposition": `attachment; filename="anlinks-${user.username}-${dateStr}.csv"`,
+          "Cache-Control": "no-store",
         },
       });
     }
@@ -106,6 +107,7 @@ export async function GET(req: NextRequest) {
       headers: {
         "Content-Type": "application/json; charset=utf-8",
         "Content-Disposition": `attachment; filename="anlinks-${user.username}-${dateStr}.json"`,
+        "Cache-Control": "no-store",
       },
     });
   } catch (error) {

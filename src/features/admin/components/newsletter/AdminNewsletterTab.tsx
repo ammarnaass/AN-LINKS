@@ -17,22 +17,30 @@ export function AdminNewsletterTab() {
   });
   const [subscribers, setSubscribers] = useState<AdminSubscriberItem[]>([]);
   const [broadcasts, setBroadcasts] = useState<AdminBroadcastItem[]>([]);
+  const [page, setPage] = useState(1);
+  const [hasMoreSubscribers, setHasMoreSubscribers] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const fetchData = async () => {
-    setIsLoading(true);
+  const fetchData = async (nextPage = 1, append = false) => {
+    if (append) setIsLoadingMore(true);
+    else setIsLoading(true);
     setErrorMsg(null);
     try {
-      const res = await fetch("/api/admin/newsletter");
+      const res = await fetch(`/api/admin/newsletter?page=${nextPage}&limit=50`);
       const json = await res.json();
       if (json.success) {
         if (json.stats) setStats(json.stats);
-        if (json.subscribers) setSubscribers(json.subscribers);
-        if (json.broadcasts) setBroadcasts(json.broadcasts);
+        if (json.subscribers) {
+          setSubscribers((prev) => (append ? [...prev, ...json.subscribers] : json.subscribers));
+        }
+        if (json.broadcasts && !append) setBroadcasts(json.broadcasts);
+        setPage(nextPage);
+        setHasMoreSubscribers(Boolean(json.pagination?.hasMore));
       } else {
         setErrorMsg(json.error || "تعذر تحميل بيانات النشرة البريدية");
       }
@@ -40,6 +48,7 @@ export function AdminNewsletterTab() {
       setErrorMsg("تعذر الاتصال بالخادم");
     } finally {
       setIsLoading(false);
+      setIsLoadingMore(false);
     }
   };
 
@@ -142,7 +151,7 @@ export function AdminNewsletterTab() {
         </div>
 
         <div className="flex items-center gap-2">
-          <AppButton variant="outline" size="sm" onClick={fetchData} disabled={isLoading} leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />}>
+          <AppButton variant="outline" size="sm" onClick={() => fetchData(1, false)} disabled={isLoading} leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />}>
             تحديث
           </AppButton>
           <AppButton variant="primary" size="sm" onClick={() => setIsModalOpen(true)} leftIcon={<Send className="w-3.5 h-3.5" />}>
@@ -164,7 +173,14 @@ export function AdminNewsletterTab() {
       )}
 
       <AdminNewsletterStatsCards stats={stats} />
-      <AdminSubscribersDirectory subscribers={subscribers} onDelete={handleDeleteSubscriber} onToggleStatus={handleToggleStatus} />
+      <AdminSubscribersDirectory
+        subscribers={subscribers}
+        onDelete={handleDeleteSubscriber}
+        onToggleStatus={handleToggleStatus}
+        hasMore={hasMoreSubscribers}
+        isLoadingMore={isLoadingMore}
+        onLoadMore={() => fetchData(page + 1, true)}
+      />
       <AdminBroadcastHistoryTable
         broadcasts={broadcasts}
         onResumeBroadcast={handleResumeBroadcast}

@@ -1181,6 +1181,18 @@ model CourseCertificate {
   @@index([certificateCode])
 }
 
+model PlatformSetting {
+  id                   String   @id @default("global")
+  siteName             String   @default("AN LINKS")
+  supportEmail         String   @default("support@anlinks.dev")
+  canonicalDomain      String   @default("anlinks.dev")
+  maintenanceMode      Boolean  @default(false)
+  maintenanceMessage   String   @default("المنصة قيد الصيانة المجدولة لتحسين الأداء، سنعود خلال دقائق.")
+  allowRegistration    Boolean  @default(true)
+  rateLimitMaxAttempts Int      @default(10)
+  updatedAt            DateTime @updatedAt
+}
+
 
 
 

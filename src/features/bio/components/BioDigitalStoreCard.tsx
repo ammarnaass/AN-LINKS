@@ -12,7 +12,11 @@ import { filterStorefrontProducts, type StoreCategoryFilter } from "../utils/sto
 import { claimPendingStoreOrder, postStoreCheckoutRequest, validateStoreCouponRequest } from "../utils/store-checkout.client";
 import { FlashSaleCountdown } from "@/features/scarcity/components/FlashSaleCountdown";
 import { ScarcityBadge } from "@/features/scarcity/components/ScarcityBadge";
-import { convertAndFormatPrice, resolveEffectiveProductPrice } from "@/features/scarcity/server/geo-pricing.service";
+import {
+  buildGeoRatesFromConfigs,
+  convertAndFormatPrice,
+  resolveEffectiveProductPrice,
+} from "@/features/scarcity/server/geo-pricing.service";
 
 interface BioDigitalStoreCardProps {
   username: string;
@@ -32,7 +36,24 @@ export function BioDigitalStoreCard({ username, products, storeGateways, accentC
   const [gatewayCode, setGatewayCode] = useState(storeGateways?.[0]?.code || "mada");
   const [includeOrderBump, setIncludeOrderBump] = useState(false);
   const [displayCurrency, setDisplayCurrency] = useState("SAR");
+  const [liveRates, setLiveRates] = useState<ReturnType<typeof buildGeoRatesFromConfigs> | undefined>(undefined);
   const [isProcessing, setIsProcessing] = useState(false);
+
+  useEffect(() => {
+    if (isPreview || !products || products.length === 0) return;
+    let active = true;
+    fetch("/api/currencies")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (active && json?.success && Array.isArray(json.currencies) && json.currencies.length > 0) {
+          setLiveRates(buildGeoRatesFromConfigs(json.currencies));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isPreview, products.length]);
   const [receipt, setReceipt] = useState<StoreReceiptBannerItem | null>(null);
   const [reviewProduct, setReviewProduct] = useState<{ id: string; title: string } | null>(null);
   const [activeCategory, setActiveCategory] = useState<StoreCategoryFilter>("ALL");
@@ -165,7 +186,7 @@ export function BioDigitalStoreCard({ username, products, storeGateways, accentC
         const effectivePrice = resolveEffectiveProductPrice(product);
         const isFlashActive = effectivePrice < product.price && Boolean(product.flashSaleEndsAt);
         const discountPct = isFlashActive ? Math.round(((product.price - effectivePrice) / product.price) * 100) : undefined;
-        const converted = convertAndFormatPrice(effectivePrice, product.currency, displayCurrency);
+        const converted = convertAndFormatPrice(effectivePrice, product.currency, displayCurrency, liveRates);
         const isSoldOut = Boolean(product.stockLimit && product.salesCount >= product.stockLimit);
 
         if (isLockedMedia && !isBuying) {

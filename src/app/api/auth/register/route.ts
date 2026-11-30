@@ -3,7 +3,7 @@ import prisma from "@/lib/prisma";
 import { validateRegistrationInput, hashPassword } from "@/lib/auth";
 import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import { recordReferralAttribution } from "@/features/affiliate/server/affiliate.service";
-import { getPlatformSettings } from "@/features/admin/services/admin.service";
+import { getPlatformSettingsAsync } from "@/features/admin/services/admin.service";
 
 function readCookieValue(cookieHeader: string | null, name: string): string | undefined {
   if (!cookieHeader) return undefined;
@@ -16,7 +16,7 @@ function readCookieValue(cookieHeader: string | null, name: string): string | un
 
 export async function POST(request: Request) {
   try {
-    if (!getPlatformSettings().allowRegistration) {
+    if (!(await getPlatformSettingsAsync()).allowRegistration) {
       return NextResponse.json(
         { success: false, errors: ["تسجيل الحسابات الجديدة مغلق مؤقتاً من إدارة المنصة"] },
         { status: 403 }

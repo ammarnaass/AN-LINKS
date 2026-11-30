@@ -153,6 +153,44 @@ export async function setCustomDomain(userId: string, rawDomain: string) {
   return updated;
 }
 
+async function syncVercelProjectDomain(
+  domain: string,
+  action: "add" | "remove"
+): Promise<{ synced: boolean; reason?: string }> {
+  const projectId = process.env.VERCEL_PROJECT_ID?.trim();
+  const apiToken = process.env.VERCEL_API_TOKEN?.trim();
+  if (!projectId || !apiToken) {
+    return { synced: false };
+  }
+
+  const teamParam = process.env.VERCEL_TEAM_ID?.trim()
+    ? `?teamId=${encodeURIComponent(process.env.VERCEL_TEAM_ID.trim())}`
+    : "";
+
+  try {
+    const endpoint =
+      action === "add"
+        ? `https://api.vercel.com/v10/projects/${encodeURIComponent(projectId)}/domains${teamParam}`
+        : `https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}/domains/${encodeURIComponent(domain)}${teamParam}`;
+
+    const res = await fetch(endpoint, {
+      method: action === "add" ? "POST" : "DELETE",
+      signal: AbortSignal.timeout(4000),
+      headers: {
+        Authorization: `Bearer ${apiToken}`,
+        "Content-Type": "application/json",
+      },
+      ...(action === "add" ? { body: JSON.stringify({ name: domain }) } : {}),
+    });
+    if (!res.ok) {
+      return { synced: false, reason: `VERCEL_HTTP_${res.status}` };
+    }
+    return { synced: true };
+  } catch (err) {
+    return { synced: false, reason: err instanceof Error ? err.message : "VERCEL_API_ERROR" };
+  }
+}
+
 export async function verifyCustomDomain(userId: string) {
   const profile = await prisma.profile.findUnique({
     where: { userId },
@@ -182,10 +220,13 @@ export async function verifyCustomDomain(userId: string) {
       },
     });
 
+    const hostingSync = await syncVercelProjectDomain(profile.customDomain, "add");
+
     return {
       verified: true,
       domain: profile.customDomain,
       method: check.method,
+      hostingSynced: hostingSync.synced,
     };
   }
 
@@ -197,6 +238,13 @@ export async function verifyCustomDomain(userId: string) {
 }
 
 export async function removeCustomDomain(userId: string) {
+  const existing = await prisma.profile
+    .findUnique({
+      where: { userId },
+      select: { customDomain: true },
+    })
+    .catch(() => null);
+
   await prisma.profile.update({
     where: { userId },
     data: {
@@ -206,6 +254,10 @@ export async function removeCustomDomain(userId: string) {
       domainVerifiedAt: null,
     },
   });
+
+  if (existing?.customDomain) {
+    await syncVercelProjectDomain(existing.customDomain, "remove");
+  }
 
   return { success: true };
 }

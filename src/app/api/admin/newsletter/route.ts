@@ -4,10 +4,17 @@ import { prisma } from "@/shared/db";
 import { sendTransactionalEmail } from "@/lib/mailer";
 import { createUnsubscribeSignature, escapeHtml } from "@/lib/html-escape";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     const guard = await requireAdminSession();
     if (!guard.authorized) return guard.response;
+
+    const url = req?.url ? new URL(req.url) : null;
+    const rawPage = Number(url?.searchParams.get("page") || 1);
+    const rawLimit = Number(url?.searchParams.get("limit") || 50);
+    const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
+    const limit = Number.isFinite(rawLimit) && rawLimit >= 1 ? Math.min(200, Math.floor(rawLimit)) : 50;
+    const skip = (page - 1) * limit;
 
     const [totalSubscribers, activeSubscribers, totalBroadcasts, sentBroadcasts, subscribers, broadcasts] =
       await Promise.all([
@@ -16,7 +23,8 @@ export async function GET() {
         prisma.newsletterBroadcast.count(),
         prisma.newsletterBroadcast.count({ where: { status: "SENT" } }),
         prisma.creatorSubscriber.findMany({
-          take: 50,
+          skip,
+          take: limit,
           orderBy: { createdAt: "desc" },
         }),
         prisma.newsletterBroadcast.findMany({
@@ -35,6 +43,12 @@ export async function GET() {
         activeSubscribers,
         totalBroadcasts,
         deliveryRate,
+      },
+      pagination: {
+        page,
+        limit,
+        totalSubscribers,
+        hasMore: skip + subscribers.length < totalSubscribers,
       },
       subscribers,
       broadcasts,

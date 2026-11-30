@@ -68,13 +68,35 @@ export function calculateRemainingTime(
   };
 }
 
+export function buildGeoRatesFromConfigs(
+  configs: Array<{ code: string; symbol: string; nameAr?: string; exchangeRateToUSD: number }>
+): Record<string, GeoCurrencyRate> {
+  const map: Record<string, GeoCurrencyRate> = { ...GCC_EXCHANGE_RATES };
+  const sarConfig = configs.find((c) => c.code.toUpperCase() === "SAR" && Number(c.exchangeRateToUSD) > 0);
+  const usdToSar = sarConfig ? sarConfig.exchangeRateToUSD : 3.75;
+
+  for (const c of configs) {
+    const code = c.code.toUpperCase().trim();
+    const rateToUsd = Number(c.exchangeRateToUSD);
+    if (!code || !Number.isFinite(rateToUsd) || rateToUsd <= 0) continue;
+    map[code] = {
+      code,
+      nameAr: c.nameAr || GCC_EXCHANGE_RATES[code]?.nameAr || code,
+      symbol: c.symbol || GCC_EXCHANGE_RATES[code]?.symbol || code,
+      sarRate: Math.round((rateToUsd / usdToSar) * 1_000_000) / 1_000_000,
+    };
+  }
+  return map;
+}
+
 export function convertAndFormatPrice(
   amount: number,
   fromCurrency = "SAR",
-  toCurrency = "SAR"
+  toCurrency = "SAR",
+  rateMap: Record<string, GeoCurrencyRate> = GCC_EXCHANGE_RATES
 ): ConvertedPriceResult {
-  const from = GCC_EXCHANGE_RATES[fromCurrency.toUpperCase()] || GCC_EXCHANGE_RATES.SAR;
-  const to = GCC_EXCHANGE_RATES[toCurrency.toUpperCase()] || GCC_EXCHANGE_RATES.SAR;
+  const from = rateMap[fromCurrency.toUpperCase()] || GCC_EXCHANGE_RATES[fromCurrency.toUpperCase()] || GCC_EXCHANGE_RATES.SAR;
+  const to = rateMap[toCurrency.toUpperCase()] || GCC_EXCHANGE_RATES[toCurrency.toUpperCase()] || GCC_EXCHANGE_RATES.SAR;
 
   // Amount normalized to SAR then converted to target
   const amountInSar = amount / from.sarRate;

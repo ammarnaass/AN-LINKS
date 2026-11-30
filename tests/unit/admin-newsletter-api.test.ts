@@ -45,7 +45,7 @@ describe("Admin Newsletter API Suite", () => {
       }) as any,
     });
 
-    const res = await GET();
+    const res = await GET(new NextRequest("http://localhost:3000/api/admin/newsletter"));
     expect(res.status).toBe(403);
     const data = await res.json();
     expect(data.success).toBe(false);
@@ -88,7 +88,7 @@ describe("Admin Newsletter API Suite", () => {
       },
     ]);
 
-    const res = await GET();
+    const res = await GET(new NextRequest("http://localhost:3000/api/admin/newsletter"));
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.success).toBe(true);

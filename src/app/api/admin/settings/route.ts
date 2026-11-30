@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
-import { getPlatformSettings, updatePlatformSettings } from "@/features/admin/services/admin.service";
+import { getPlatformSettingsAsync, updatePlatformSettingsAsync } from "@/features/admin/services/admin.service";
 
 export async function GET() {
   const guard = await requireAdminSession();
   if (!guard.authorized) return guard.response;
 
-  const settings = getPlatformSettings();
+  const settings = await getPlatformSettingsAsync();
   return NextResponse.json({ success: true, settings }, { status: 200 });
 }
 
@@ -29,7 +29,7 @@ export async function PATCH(request: NextRequest) {
     if (typeof body.rateLimitMaxAttempts === "number" && Number.isFinite(body.rateLimitMaxAttempts)) {
       cleanPartial.rateLimitMaxAttempts = Math.max(3, Math.min(100, Math.round(body.rateLimitMaxAttempts)));
     }
-    const result = updatePlatformSettings(cleanPartial);
+    const result = await updatePlatformSettingsAsync(cleanPartial);
     return NextResponse.json(
       { success: true, message: "تم تحديث إعدادات المنصة بنجاح", settings: result.settings },
       { status: 200 }

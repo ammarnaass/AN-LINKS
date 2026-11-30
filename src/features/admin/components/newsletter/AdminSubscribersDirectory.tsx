@@ -17,10 +17,16 @@ export function AdminSubscribersDirectory({
   subscribers,
   onDelete,
   onToggleStatus,
+  hasMore,
+  onLoadMore,
+  isLoadingMore,
 }: {
   subscribers: AdminSubscriberItem[];
   onDelete: (id: string) => void;
   onToggleStatus: (id: string, currentStatus: string) => void;
+  hasMore?: boolean;
+  onLoadMore?: () => void;
+  isLoadingMore?: boolean;
 }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "UNSUBSCRIBED">("ALL");
@@ -145,6 +151,20 @@ export function AdminSubscribersDirectory({
           </tbody>
         </table>
       </div>
+
+      {hasMore && onLoadMore && (
+        <div className="pt-2 flex justify-center">
+          <AppButton
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isLoadingMore}
+            onClick={onLoadMore}
+          >
+            {isLoadingMore ? "جارٍ التحميل..." : "عرض المزيد من المشتركين"}
+          </AppButton>
+        </div>
+      )}
     </AppCard>
   );
 }

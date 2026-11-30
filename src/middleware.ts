@@ -75,10 +75,61 @@ async function verifyEdge2faProof(
   }
 }
 
+async function getEdgeMaintenanceState(): Promise<{ active: boolean; message?: string }> {
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (!redisUrl || !redisToken) return { active: false };
+
+  try {
+    const res = await fetch(`${redisUrl.replace(/\/$/, "")}/get/platform:maintenance`, {
+      signal: AbortSignal.timeout(400),
+      headers: { Authorization: `Bearer ${redisToken}` },
+    });
+    if (!res.ok) return { active: false };
+    const json = (await res.json()) as { result?: string | null };
+    if (!json?.result) return { active: false };
+    const parsed = JSON.parse(json.result) as { maintenanceMode?: boolean; maintenanceMessage?: string };
+    return { active: Boolean(parsed?.maintenanceMode), message: parsed?.maintenanceMessage };
+  } catch {
+    return { active: false };
+  }
+}
+
 export async function middleware(request: NextRequest) {
   const hostHeader = request.headers.get("host") || "";
   const hostname = hostHeader.split(":")[0]?.toLowerCase();
   const pathname = request.nextUrl.pathname;
+
+  // Enforce platform-wide maintenance mode (exempt admins, auth, health, and static assets)
+  const isMaintenanceExempt =
+    pathname.startsWith("/_next") ||
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/api/admin") ||
+    pathname.startsWith("/api/auth") ||
+    pathname.startsWith("/api/health") ||
+    pathname === "/login" ||
+    pathname === "/favicon.ico";
+
+  if (!isMaintenanceExempt) {
+    const maintenance = await getEdgeMaintenanceState();
+    if (maintenance.active) {
+      const token = await getToken({
+        req: request,
+        secret: resolveAuthSecret() || undefined,
+      }).catch(() => null);
+
+      if (token?.role !== "ADMIN") {
+        const msg = maintenance.message || "المنصة تخضع لصيانة دورية مجدولة وسنعود للعمل خلال دقائق.";
+        if (pathname.startsWith("/api/")) {
+          return NextResponse.json({ success: false, error: msg, maintenanceMode: true }, { status: 503 });
+        }
+        return new NextResponse(
+          `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>وضع الصيانة | AN LINKS</title></head><body style="font-family:sans-serif;background:#090b10;color:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center"><main style="max-width:460px;background:#111521;padding:32px;border-radius:20px;border:1px solid #262c3d"><h1 style="margin:0 0 12px;font-size:22px">المنصة تحت الصيانة المجدولة</h1><p style="margin:0;color:#94a3b8;line-height:1.7">${msg.replace(/[<>&"']/g, "")}</p></main></body></html>`,
+          { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "300" } }
+        );
+      }
+    }
+  }
 
   // 1. Session & Auth Guards for protected routes
   const isDashboardRoute = pathname.startsWith("/dashboard");
