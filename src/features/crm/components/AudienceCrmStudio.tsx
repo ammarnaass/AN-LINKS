@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Users, Search, Sparkles, Tag, Mail, Phone, Loader2, DollarSign } from "lucide-react";
+import { Users, Search, Sparkles, Tag, Mail, Phone, Loader2, DollarSign, Download } from "lucide-react";
 import type { AudienceCustomerDTO, CrmSummaryStats } from "../types/crm.types";
 
 export function AudienceCrmStudio() {
@@ -96,6 +96,27 @@ export function AudienceCrmStudio() {
     }
   }
 
+  const handleExportCsv = () => {
+    if (customers.length === 0) return;
+    const header = ["الاسم", "البريد الإلكتروني", "الجوال", "إجمالي الإنفاق", "الطلبات", "الحجوزات", "الوسوم"];
+    const escapeCell = (val: unknown) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+    const lines = [
+      header.map(escapeCell).join(","),
+      ...customers.map((c) =>
+        [c.name || "", c.email, c.phone || "", c.totalSpent.toFixed(2), c.ordersCount, c.bookingsCount, c.tags.join(" | ")]
+          .map(escapeCell)
+          .join(",")
+      ),
+    ];
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `crm-customers-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const presetTags = ["", "مشتري-منتج", "حجز-موعد", "مشترك-نشرة", "VIP"];
 
   return (
@@ -147,7 +168,7 @@ export function AudienceCrmStudio() {
             />
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {presetTags.map((t) => (
               <button
                 key={t || "all"}
@@ -162,6 +183,15 @@ export function AudienceCrmStudio() {
                 {t || "الكل"}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              disabled={customers.length === 0}
+              className="px-3 py-1.5 rounded-xl bg-surface-container border border-outline-variant/40 text-xs font-bold text-on-surface hover:border-primary/40 disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-primary" />
+              <span>تصدير CSV</span>
+            </button>
           </div>
         </div>
 
@@ -208,8 +238,8 @@ export function AudienceCrmStudio() {
                         )}
                       </div>
                     </td>
-                    <td className="py-3 px-3 font-bold text-emerald-400">
-                      {c.totalSpent.toFixed(2)} ر.س
+                    <td className="py-3 px-3 font-bold text-emerald-400 font-mono">
+                      {c.totalSpent.toFixed(2)} SAR
                     </td>
                     <td className="py-3 px-3 text-xs text-on-surface-variant">
                       {c.ordersCount} طلبات • {c.bookingsCount} حجوزات

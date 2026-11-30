@@ -229,7 +229,7 @@ export async function recordAffiliateConversionIfAttributed(params: {
     void notifyNewAffiliateCommission(link.affiliateUserId, {
       amount: commissionAmount,
       linkCode: link.affiliateCode,
-    }).catch(() => {});
+    }).catch(() => { });
 
     return {
       ...conversion,

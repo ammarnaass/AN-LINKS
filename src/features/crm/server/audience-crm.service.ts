@@ -67,9 +67,25 @@ export async function getCreatorCustomers(
   creatorId: string,
   options?: { query?: string; tag?: string }
 ) {
+  const q = options?.query?.trim() ?? "";
+  const tagFilter = options?.tag?.trim() ?? "";
+
+  const whereFilter: Record<string, unknown> = { creatorId };
+  if (tagFilter) {
+    whereFilter.tags = { has: tagFilter };
+  }
+  if (q) {
+    whereFilter.OR = [
+      { email: { contains: q, mode: "insensitive" } },
+      { name: { contains: q, mode: "insensitive" } },
+      { phone: { contains: q, mode: "insensitive" } },
+    ];
+  }
+
   const allCustomers = await prisma.audienceCustomer.findMany({
-    where: { creatorId },
+    where: whereFilter,
     orderBy: [{ totalSpent: "desc" }, { lastInteractionAt: "desc" }],
+    take: 200,
   });
 
   const summary: CrmSummaryStats = allCustomers.reduce(
@@ -87,20 +103,7 @@ export async function getCreatorCustomers(
     { totalCustomers: 0, vipCount: 0, totalLtv: 0, repeatBuyers: 0 }
   );
 
-  const q = options?.query?.trim().toLowerCase() ?? "";
-  const tagFilter = options?.tag?.trim() ?? "";
-
-  const filtered = allCustomers.filter((c) => {
-    const matchesTag = !tagFilter || c.tags.includes(tagFilter);
-    const matchesQuery =
-      !q ||
-      c.email.toLowerCase().includes(q) ||
-      (c.name?.toLowerCase().includes(q) ?? false) ||
-      (c.phone?.toLowerCase().includes(q) ?? false);
-    return matchesTag && matchesQuery;
-  });
-
-  return { customers: filtered, summary };
+  return { customers: allCustomers, summary };
 }
 
 /** Replaces the tag list on an existing customer owned by the creator. */

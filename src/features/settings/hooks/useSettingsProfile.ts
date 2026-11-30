@@ -59,16 +59,18 @@ export function useSettingsProfile() {
     };
   }, []);
 
-  const handleUpdate = async (input: ProfileSettingsInput) => {
+  const handleUpdate = async (input: ProfileSettingsInput): Promise<boolean> => {
     setIsSaving(true);
     setStatusMessage(null);
     try {
       const res = await updateProfileSettings(input);
       setProfile((prev) => ({ ...prev, ...res.data }));
       setStatusMessage({ type: "success", text: "تم حفظ بيانات الملف الشخصي بنجاح" });
+      return true;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "فشل الحفظ";
       setStatusMessage({ type: "error", text: msg });
+      return false;
     } finally {
       setIsSaving(false);
     }

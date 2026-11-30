@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import { AlertCircle, Link2, Heading, Music } from "lucide-react";
-import { CATEGORIES } from "../constants/categories";
 import { validateLinkInput } from "../validators/link.validator";
 import { LinkData, LinkType } from "../types/links.types";
 import { detectPlatform } from "../services/platform-detector";
@@ -20,7 +19,6 @@ export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps
   const [newTitle, setNewTitle] = useState("");
   const [newUrl, setNewUrl] = useState("");
   const [linkType, setLinkType] = useState<LinkType>("LINK");
-  const [newCategory, setNewCategory] = useState("link");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -58,7 +56,6 @@ export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps
       type: linkType,
       isActive: true,
       position: existingCount,
-      category: newCategory,
       platformId: detected?.slug || null,
       clicks: 0,
       clicksCount: 0,
@@ -203,29 +200,6 @@ export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps
           <span className="text-[11px] text-on-surface-variant font-mono">
             ({detectedPlatform.slug})
           </span>
-        </div>
-      )}
-
-      {linkType === "LINK" && (
-        <div>
-          <label className="block text-xs font-medium text-on-surface-variant mb-1.5">
-            نوع أو تصنيف الرابط
-          </label>
-          <div className="flex flex-wrap gap-2">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setNewCategory(cat.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${newCategory === cat.id
-                  ? `${cat.color} ring-1 ring-primary`
-                  : "bg-surface-container-high text-on-surface-variant border-outline-variant/30 hover:text-on-surface"
-                  }`}
-              >
-                {cat.label}
-              </button>
-            ))}
-          </div>
         </div>
       )}
 

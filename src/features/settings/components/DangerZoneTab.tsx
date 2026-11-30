@@ -5,6 +5,7 @@ import { AlertTriangle, Download, FileSpreadsheet, FileJson } from "lucide-react
 
 export function DangerZoneTab() {
   const [isExporting, setIsExporting] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteFeedback, setDeleteFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
@@ -21,10 +22,15 @@ export function DangerZoneTab() {
     setIsDeleting(true);
     setDeleteFeedback(null);
     try {
-      const res = await fetch("/api/settings/delete-request", { method: "POST" });
+      const res = await fetch("/api/settings/delete-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword }),
+      });
       const data = await res.json().catch(() => null);
       if (res.ok && data?.success) {
         setDeleteFeedback({ type: "success", text: data.message });
+        setCurrentPassword("");
       } else {
         setDeleteFeedback({ type: "error", text: data?.error || "تعذر تسجيل طلب حذف الحساب" });
       }
@@ -86,6 +92,13 @@ export function DangerZoneTab() {
               <p className="text-xs text-on-surface-variant">
                 سيتم حذف صفحتك العامة وكافة الروابط والإحصاءات بشكل دائم من الخوادم.
               </p>
+              <input
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="أدخل كلمة المرور الحالية للتأكيد"
+                className="mt-2 w-full sm:w-72 px-3 py-1.5 rounded-xl bg-surface-container border border-error/30 text-xs text-on-surface"
+              />
             </div>
             <button
               type="button"
@@ -98,11 +111,10 @@ export function DangerZoneTab() {
           </div>
           {deleteFeedback && (
             <div
-              className={`p-3 rounded-xl text-xs font-bold ${
-                deleteFeedback.type === "success"
+              className={`p-3 rounded-xl text-xs font-bold ${deleteFeedback.type === "success"
                   ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
                   : "bg-error/10 text-error border border-error/30"
-              }`}
+                }`}
             >
               {deleteFeedback.text}
             </div>

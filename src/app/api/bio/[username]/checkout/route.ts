@@ -197,6 +197,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         await applyImmediateOrderPaidEffectsTx({
           tx, productId: product.id, productTitle: product.title, creatorId: creator.id,
           orderId: created.id, currency: product.currency, appliedCouponCode, isSandboxOrder, creatorNetAmount,
+          stockLimit: product.stockLimit,
         });
       }
       if (bumpRes.hasBump && bumpRes.bumpProduct) {
@@ -241,6 +242,12 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     }
     return res;
   } catch (error) {
+    if (error instanceof Error && error.message === "STOCK_EXHAUSTED") {
+      return NextResponse.json({ success: false, error: "نفدت الكمية المتاحة لهذا المنتج" }, { status: 409 });
+    }
+    if (error instanceof Error && error.message === "COUPON_LIMIT_REACHED") {
+      return NextResponse.json({ success: false, error: "تم استنفاد الحد الأقصى لاستخدام كود الخصم" }, { status: 400 });
+    }
     console.error("Digital checkout error:", error);
     return NextResponse.json({ success: false, error: "حدث خطأ أثناء إتمام العملية" }, { status: 500 });
   }

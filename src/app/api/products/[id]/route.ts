@@ -26,6 +26,10 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     const body = await request.json().catch(() => ({}));
     const marketingFields = extractProductMarketingData(body, true);
 
+    if (marketingFields.orderBumpProductId && marketingFields.orderBumpProductId === id) {
+      return NextResponse.json({ success: false, error: "لا يمكن ربط المنتج بنفسه كعرض إضافي" }, { status: 400 });
+    }
+
     const ownershipCheck = await validateOwnedProductReferences(
       prisma,
       session.user.id,

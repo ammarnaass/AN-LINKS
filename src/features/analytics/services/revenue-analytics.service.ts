@@ -1,4 +1,9 @@
 import { prisma } from "@/shared/db";
+import {
+  PAID_ORDER_STATUS_SET,
+  summarizePaidRevenueByCurrency,
+  type CurrencyRevenueBucket,
+} from "@/features/orders/server/revenue-aggregation.helper";
 
 export interface UtmRevenueSource {
   source: string;
@@ -9,6 +14,8 @@ export interface UtmRevenueSource {
 export interface CreatorRevenueFunnel {
   grossRevenue: number;
   netRevenue: number;
+  primaryCurrency?: string;
+  currencyTotals?: CurrencyRevenueBucket[];
   paidOrdersCount: number;
   conversionRatePct: number;
   viewsGrowthPct: number;
@@ -40,6 +47,7 @@ export async function getCreatorRevenueFunnel(params: GetRevenueFunnelParams): P
     select: {
       amount: true,
       creatorNetAmount: true,
+      currency: true,
       utmSource: true,
       status: true,
       isSandbox: true,
@@ -47,19 +55,24 @@ export async function getCreatorRevenueFunnel(params: GetRevenueFunnelParams): P
   });
 
   const livePaidOrders = orders.filter(
-    (order) => !order.isSandbox && PAID_STATUSES.has(order.status)
+    (order) => !order.isSandbox && PAID_ORDER_STATUS_SET.has(order.status)
   );
 
-  let grossRevenue = 0;
-  let netRevenue = 0;
+  const currSummary = summarizePaidRevenueByCurrency(
+    livePaidOrders.map((order) => ({
+      currency: order.currency,
+      gross: Number(order.amount) || 0,
+      net: order.creatorNetAmount != null ? Number(order.creatorNetAmount) : Number(order.amount) || 0,
+      count: 1,
+    }))
+  );
+
+  const primaryCurrency = currSummary.primaryCurrency;
   const utmMap = new Map<string, { revenue: number; orders: number }>();
 
   for (const order of livePaidOrders) {
-    const amount = Number(order.amount) || 0;
-    const net = order.creatorNetAmount != null ? Number(order.creatorNetAmount) : amount;
-    grossRevenue += amount;
-    netRevenue += net;
-
+    const orderCurrency = (order.currency || "SAR").toUpperCase();
+    const amount = orderCurrency === primaryCurrency ? Number(order.amount) || 0 : 0;
     const sourceKey = order.utmSource?.trim() || "مباشر";
     const existing = utmMap.get(sourceKey) ?? { revenue: 0, orders: 0 };
     existing.revenue += amount;
@@ -97,8 +110,10 @@ export async function getCreatorRevenueFunnel(params: GetRevenueFunnelParams): P
     .sort((a, b) => b.revenue - a.revenue);
 
   return {
-    grossRevenue: Math.round(grossRevenue * 100) / 100,
-    netRevenue: Math.round(netRevenue * 100) / 100,
+    grossRevenue: currSummary.primaryGrossRevenue,
+    netRevenue: currSummary.primaryNetRevenue,
+    primaryCurrency,
+    currencyTotals: currSummary.currencyTotals,
     paidOrdersCount,
     conversionRatePct,
     viewsGrowthPct,

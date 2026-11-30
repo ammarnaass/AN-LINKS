@@ -4,6 +4,7 @@ import { captureStoreOrBookingPayment } from "@/features/payments/services/payme
 import { handleRecurringSubscriptionWebhook } from "@/features/courses/server/recurring-webhook.service";
 import {
   classifyWebhookEventKind,
+  extractWebhookAmountCurrency,
   extractWebhookLookupRefs,
   finalizeGatewayCaptureSideEffects,
   verifyGatewayWebhookAuth,
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     }
 
     const pg = await prisma.paymentGateway.findUnique({ where: { code: gateway } });
-    if (process.env.NODE_ENV === "production" && !pg?.webhookSecret) {
+    if (process.env.NODE_ENV !== "test" && !pg?.webhookSecret) {
       return NextResponse.json({ success: false, error: "Gateway webhook secret not configured" }, { status: 401 });
     }
 
@@ -83,10 +84,19 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ success: false, error: "Gateway authorization/capture failed" }, { status: 502 });
     }
 
+    const { amount: paidAmount, currency: paidCurrency } = extractWebhookAmountCurrency(gateway, payload);
+
     let captured = null;
-    for (const ref of refs) {
-      captured = await captureStoreOrBookingPayment(ref);
-      if (captured) break;
+    try {
+      for (const ref of refs) {
+        captured = await captureStoreOrBookingPayment(ref, { paidAmount, paidCurrency });
+        if (captured) break;
+      }
+    } catch (capErr) {
+      if (capErr instanceof Error && (capErr.message === "WEBHOOK_CURRENCY_MISMATCH" || capErr.message === "WEBHOOK_AMOUNT_UNDERPAID")) {
+        return NextResponse.json({ success: false, error: capErr.message }, { status: 400 });
+      }
+      throw capErr;
     }
 
     if (!captured) {

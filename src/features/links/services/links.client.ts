@@ -34,12 +34,13 @@ export async function deleteLinkClient(id: string): Promise<void> {
   if (!res.ok) throw new Error("فشل حذف الرابط");
 }
 
-export async function batchReorderLinksClient(payload: BatchReorderInput): Promise<void> {
+export async function batchReorderLinksClient(payload: BatchReorderInput): Promise<{ socials?: SocialItem[] }> {
   const res = await fetch("/api/links", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error("فشل حفظ الترتيب الجديد");
+  return res.json().catch(() => ({}));
 }
 

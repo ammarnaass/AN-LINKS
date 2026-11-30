@@ -47,7 +47,13 @@ export async function POST(request: NextRequest) {
     const rawFileUrl = typeof body.fileUrl === "string" ? body.fileUrl.trim() : "";
     const bundleProductIds =
       productType === "BUNDLE" && Array.isArray(body.bundleProductIds)
-        ? body.bundleProductIds.filter((x: unknown): x is string => typeof x === "string" && x.trim().length > 0).slice(0, 15)
+        ? Array.from(
+            new Set<string>(
+              body.bundleProductIds
+                .filter((x: unknown): x is string => typeof x === "string" && x.trim().length > 0)
+                .map((x: string) => x.trim())
+            )
+          ).slice(0, 15)
         : [];
 
     if (!title || title.length < 2) {

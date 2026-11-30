@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { PAID_ORDER_STATUSES, summarizePaidRevenueByCurrency } from "@/features/orders/server/revenue-aggregation.helper";
 
 export interface DashboardSummaryData {
   activeSubscribers: number;
@@ -69,21 +70,36 @@ export async function getDashboardSummaryData(
 
   let primaryCurrency = "SAR";
   let currencyCount = 1;
+  let primaryNetRevenue = Math.round((ordersAgg._sum.creatorNetAmount ?? ordersAgg._sum.amount ?? 0) * 100) / 100;
+
   if (typeof (dbClient.digitalOrder as unknown as { groupBy?: unknown }).groupBy === "function") {
     const groups = await dbClient.digitalOrder.groupBy({
       by: ["currency"],
       where: {
         creatorId: userId,
-        status: { in: ["PAID", "DELIVERED", "COMPLETED"] },
+        status: { in: [...PAID_ORDER_STATUSES] },
         isSandbox: false,
         createdAt: { gte: thirtyDaysAgo },
       },
+      _sum: { creatorNetAmount: true, amount: true },
       _count: { _all: true },
     });
     if (groups.length > 0) {
-      groups.sort((a, b) => (b._count._all ?? 0) - (a._count._all ?? 0));
-      primaryCurrency = (groups[0].currency || "SAR").toUpperCase();
-      currencyCount = groups.length;
+      const currSummary = summarizePaidRevenueByCurrency(
+        groups.map((g) => ({
+          currency: g.currency,
+          gross: Number((g as { _sum?: { amount?: number | null } })._sum?.amount ?? 0),
+          net: Number(
+            (g as { _sum?: { creatorNetAmount?: number | null; amount?: number | null } })._sum?.creatorNetAmount ??
+              (g as { _sum?: { amount?: number | null } })._sum?.amount ??
+              0
+          ),
+          count: g._count._all ?? 0,
+        }))
+      );
+      primaryCurrency = currSummary.primaryCurrency;
+      currencyCount = currSummary.currencyTotals.length;
+      primaryNetRevenue = currSummary.primaryNetRevenue;
     }
   }
 
@@ -93,8 +109,6 @@ export async function getDashboardSummaryData(
       : {};
   const aiGenerations =
     typeof aiObj.totalGenerations === "number" ? aiObj.totalGenerations : 0;
-
-  const netSum = ordersAgg._sum.creatorNetAmount ?? ordersAgg._sum.amount ?? 0;
 
   return {
     activeSubscribers,
@@ -107,7 +121,7 @@ export async function getDashboardSummaryData(
           minute: "2-digit",
         })
       : null,
-    netRevenue30d: Math.round(netSum * 100) / 100,
+    netRevenue30d: primaryNetRevenue,
     primaryCurrency,
     currencyCount,
     paidOrdersCount: ordersAgg._count._all ?? 0,

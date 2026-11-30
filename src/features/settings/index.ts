@@ -3,7 +3,6 @@ export * from "./validators/settings.validator";
 export * from "./components/SettingsHeader";
 export * from "./components/SettingsTabsNav";
 export * from "./components/ProfileTab";
-export * from "./components/NewsletterTab";
 export * from "./components/SubscriptionTab";
 export * from "./components/PayoutsTab";
 export * from "./components/payouts/AffiliateReferralCard";

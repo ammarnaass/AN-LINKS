@@ -4,15 +4,13 @@ import path from "path";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PwaInstallPrompt } from "@/shared/ui/PwaInstallPrompt";
+import manifestFn from "@/app/manifest";
 
 describe("Progressive Web App (PWA) Manifest & Service Worker Suite", () => {
-  const manifestPath = path.join(process.cwd(), "public", "manifest.webmanifest");
   const swPath = path.join(process.cwd(), "public", "sw.js");
 
-  it("verifies manifest.webmanifest exists and meets PWA installability criteria", () => {
-    expect(fs.existsSync(manifestPath)).toBe(true);
-    const content = fs.readFileSync(manifestPath, "utf-8");
-    const manifest = JSON.parse(content);
+  it("verifies dynamic Next.js manifest() meets PWA installability criteria", () => {
+    const manifest = manifestFn();
 
     // Basic app identity
     expect(manifest.name).toContain("AN LINKS");
@@ -33,8 +31,8 @@ describe("Progressive Web App (PWA) Manifest & Service Worker Suite", () => {
 
     // Icon array verification
     expect(Array.isArray(manifest.icons)).toBe(true);
-    expect(manifest.icons.length).toBeGreaterThanOrEqual(2);
-    const icon192 = manifest.icons.find((i: { sizes: string }) => i.sizes.includes("192x192"));
+    expect(manifest.icons!.length).toBeGreaterThanOrEqual(2);
+    const icon192 = manifest.icons!.find((i) => String(i.sizes || "").includes("192x192"));
     expect(icon192).toBeDefined();
   });
 

@@ -26,10 +26,12 @@ export function LinkAbTestingPanel({ link, onUpdate }: LinkAbTestingPanelProps) 
 
   const [variantTitleDraft, setVariantTitleDraft] = useState(link.abVariantTitle || "");
   const [variantUrlDraft, setVariantUrlDraft] = useState(link.abVariantUrl || "");
+  const [urlError, setUrlError] = useState<string | null>(null);
 
   useEffect(() => {
     setVariantTitleDraft(link.abVariantTitle || "");
     setVariantUrlDraft(link.abVariantUrl || "");
+    setUrlError(null);
   }, [link.abVariantTitle, link.abVariantUrl]);
 
   return (
@@ -91,16 +93,34 @@ export function LinkAbTestingPanel({ link, onUpdate }: LinkAbTestingPanelProps) 
                 type="url"
                 placeholder="https://example.com/promo-b"
                 value={variantUrlDraft}
-                onChange={(e) => setVariantUrlDraft(e.target.value)}
+                onChange={(e) => {
+                  setVariantUrlDraft(e.target.value);
+                  setUrlError(null);
+                }}
                 onBlur={() => {
-                  const trimmed = variantUrlDraft.trim() || null;
-                  if (trimmed !== (link.abVariantUrl || null)) {
-                    onUpdate({ ...link, abVariantUrl: trimmed });
+                  const trimmed = variantUrlDraft.trim();
+                  if (!trimmed) {
+                    if (link.abVariantUrl) onUpdate({ ...link, abVariantUrl: null });
+                    return;
+                  }
+                  if (/^(javascript|data|vbscript|file):/i.test(trimmed)) {
+                    setUrlError("رابط غير مسموح به أمنياً");
+                    return;
+                  }
+                  const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+                  try {
+                    new URL(normalized);
+                    if (normalized !== (link.abVariantUrl || null)) {
+                      onUpdate({ ...link, abVariantUrl: normalized });
+                    }
+                  } catch {
+                    setUrlError("صيغة الرابط غير صالحة");
                   }
                 }}
                 dir="ltr"
                 className="w-full px-2.5 py-1.5 rounded-lg bg-surface-container border border-outline-variant/40 text-on-surface text-xs"
               />
+              {urlError && <p className="text-[10px] text-error font-semibold">{urlError}</p>}
             </div>
           </div>
 

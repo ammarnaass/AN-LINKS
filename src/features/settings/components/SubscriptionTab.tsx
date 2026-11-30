@@ -52,7 +52,7 @@ export function SubscriptionTab() {
       <InvoicePrintModal
         invoice={selectedInvoice}
         onClose={() => setSelectedInvoice(null)}
-        vatNumber={process.env.NEXT_PUBLIC_ZATCA_VAT_NUMBER || "310999888700003"}
+        vatNumber={process.env.NEXT_PUBLIC_ZATCA_VAT_NUMBER || undefined}
       />
     </section>
   );

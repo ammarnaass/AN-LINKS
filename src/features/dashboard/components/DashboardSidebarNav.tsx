@@ -48,12 +48,10 @@ export function DashboardSidebarNav({
   username,
 }: DashboardSidebarNavProps) {
   const getLinkClass = (active: boolean) =>
-    `flex items-center rounded-xl text-xs font-medium transition-all ${
-      isCollapsedView ? "w-12 h-10 mx-auto justify-center px-0" : "gap-2.5 px-3 py-2.5"
-    } ${
-      active
-        ? "bg-primary-container text-on-primary-container shadow-sm font-bold"
-        : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
+    `flex items-center rounded-xl text-xs font-medium transition-all ${isCollapsedView ? "w-12 h-10 mx-auto justify-center px-0" : "gap-2.5 px-3 py-2.5"
+    } ${active
+      ? "bg-primary-container text-on-primary-container shadow-sm font-bold"
+      : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
     }`;
 
   return (

@@ -74,11 +74,11 @@ export function LinkAppearanceCustomizer({ link, onUpdate }: LinkAppearanceCusto
 
   const hasAnyCustomization = Boolean(
     link.thumbnailUrl ||
-      link.customBgColor ||
-      link.customTextColor ||
-      link.customBorderColor ||
-      link.customShadow ||
-      (link.bentoSpan && link.bentoSpan !== "1x1")
+    link.customBgColor ||
+    link.customTextColor ||
+    link.customBorderColor ||
+    link.customShadow ||
+    (link.bentoSpan && link.bentoSpan !== "1x1")
   );
 
   return (

@@ -25,7 +25,7 @@ describe("AI Copilot Suggestion Buttons Suite", () => {
           onSuggest={vi.fn()}
         />
       );
-      expect(html).toContain("اقتراح ذكي بالـ AI ✨");
+      expect(html).toContain("اقتراح بالذكاء");
       expect(html).toContain("اقتراح عنوان ذكي للرابط بالذكاء الاصطناعي");
     });
   });

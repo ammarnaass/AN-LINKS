@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { ShoppingBag, Package, Tag } from "lucide-react";
 import { CreatorOrdersStudio } from "./CreatorOrdersStudio";
 import { DigitalProductsCard } from "@/features/settings/components/profile/DigitalProductsCard";
@@ -16,15 +17,32 @@ const TABS: { id: StoreTab; label: string; icon: React.ComponentType<{ className
 ];
 
 export function StoreAndOrdersStudio() {
-  const [activeTab, setActiveTab] = useState<StoreTab>("orders");
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const tabParam = searchParams?.get("tab");
+  const initialTab: StoreTab =
+    tabParam === "orders" || tabParam === "products" || tabParam === "coupons" ? tabParam : "orders";
+
+  const [activeTab, setActiveTab] = useState<StoreTab>(initialTab);
+  const [visitedTabs, setVisitedTabs] = useState<Set<StoreTab>>(() => new Set([initialTab]));
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const t = new URLSearchParams(window.location.search).get("tab") as StoreTab | null;
-    if (t === "orders" || t === "products" || t === "coupons") {
-      setActiveTab(t);
+    if (tabParam === "orders" || tabParam === "products" || tabParam === "coupons") {
+      setActiveTab(tabParam);
+      setVisitedTabs((prev) => (prev.has(tabParam) ? prev : new Set(prev).add(tabParam)));
     }
-  }, []);
+  }, [tabParam]);
+
+  const handleSelectTab = (tab: StoreTab) => {
+    setActiveTab(tab);
+    setVisitedTabs((prev) => (prev.has(tab) ? prev : new Set(prev).add(tab)));
+    if (pathname) {
+      const nextParams = new URLSearchParams(searchParams?.toString() || "");
+      nextParams.set("tab", tab);
+      router.replace(`${pathname}?${nextParams.toString()}`, { scroll: false });
+    }
+  };
 
   return (
     <div className="space-y-6" dir="rtl">
@@ -39,7 +57,7 @@ export function StoreAndOrdersStudio() {
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleSelectTab(tab.id)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 isActive
                   ? "bg-surface-container-high text-primary shadow-sm"
@@ -53,12 +71,18 @@ export function StoreAndOrdersStudio() {
         })}
       </nav>
 
-      {activeTab === "orders" && <CreatorOrdersStudio />}
+      <div className={activeTab === "orders" ? "block" : "hidden"}>
+        <CreatorOrdersStudio />
+      </div>
 
-      {activeTab === "products" && <DigitalProductsCard />}
+      {visitedTabs.has("products") && (
+        <div className={activeTab === "products" ? "block" : "hidden"}>
+          <DigitalProductsCard />
+        </div>
+      )}
 
-      {activeTab === "coupons" && (
-        <div className="space-y-6">
+      {visitedTabs.has("coupons") && (
+        <div className={activeTab === "coupons" ? "block space-y-6" : "hidden"}>
           <CreatorCouponsCard />
           <TaxSettingsCard />
         </div>

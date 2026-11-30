@@ -123,4 +123,36 @@ export function appendTrackingParams(
   return destination;
 }
 
+export function sanitizeSafeNavigationUrl(
+  rawUrl: string,
+  options?: { allowRelative?: boolean }
+): SanitizeUrlResult {
+  if (!rawUrl || typeof rawUrl !== "string") {
+    return { valid: false, error: "الرابط مطلوب" };
+  }
+  const trimmed = rawUrl.trim();
+  const lower = trimmed.toLowerCase();
+  if (
+    lower.startsWith("javascript:") ||
+    lower.startsWith("data:") ||
+    lower.startsWith("vbscript:") ||
+    lower.startsWith("file:")
+  ) {
+    return { valid: false, error: "مخطط الرابط غير مسموح به لأسباب أمنية" };
+  }
+  if (options?.allowRelative && trimmed.startsWith("/")) {
+    return { valid: true, normalizedUrl: trimmed };
+  }
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(withScheme);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return { valid: false, error: "يجب أن يبدأ الرابط بـ http أو https" };
+    }
+    return { valid: true, normalizedUrl: parsed.toString() };
+  } catch {
+    return { valid: false, error: "صيغة الرابط غير صالحة" };
+  }
+}
+
 

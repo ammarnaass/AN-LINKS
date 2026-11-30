@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import { Trash2, ArrowUp, ArrowDown, ExternalLink, GripVertical, Pin, Archive, Palette } from "lucide-react";
 import { LinkData } from "../types/links.types";
-import { CATEGORIES } from "../constants/categories";
 import { validateLinkInput } from "../validators/link.validator";
 import { detectPlatform, DEFAULT_PLATFORM_PATTERNS } from "../services/platform-detector";
 import { getSocialIcon } from "@/shared/ui";
@@ -50,7 +49,6 @@ export function LinkCardItem({
     }
   }, [link.title, link.url, isEditing]);
 
-  const catObj = CATEGORIES.find((c) => c.id === link.category) || CATEGORIES[4];
   const platformSlug = link.platform?.slug || link.platformId || detectPlatform(link.url)?.slug;
   const matched = platformSlug ? DEFAULT_PLATFORM_PATTERNS.find((p) => p.slug === platformSlug) : null;
   const platformName = link.platform?.nameAr || matched?.nameAr || platformSlug;
@@ -132,13 +130,12 @@ export function LinkCardItem({
         setIsDragOver(false);
         onDragStartId?.(null);
       }}
-      className={`group relative overflow-hidden rounded-xl p-4 transition-all border ${
-        isDragOver
+      className={`group relative overflow-hidden rounded-xl p-4 transition-all border ${isDragOver
           ? "ring-2 ring-primary/60 border-primary bg-surface-container-high"
           : link.isActive
             ? "bg-surface-container hover:bg-surface-container-high border-outline-variant/30 hover:border-outline-variant/50 shadow-md"
             : "bg-surface-container-lowest/60 border-outline-variant/20 opacity-60 hover:opacity-85"
-      }`}
+        }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -166,10 +163,6 @@ export function LinkCardItem({
 
           <div className="flex flex-col min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border flex items-center gap-1 ${catObj.color}`}>
-                {catObj.icon && <span className="material-symbols-outlined text-[12px]">{catObj.icon}</span>}
-                <span>{catObj.label}</span>
-              </span>
               {link.type === "HEADER" && (
                 <span className="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/30 text-[11px] font-semibold">
                   عنوان قسم

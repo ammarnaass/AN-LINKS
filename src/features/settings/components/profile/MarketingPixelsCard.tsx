@@ -9,6 +9,7 @@ interface MarketingPixelsCardProps {
   setProfile: React.Dispatch<React.SetStateAction<ProfileSettingsInput>>;
   onSave: () => void;
   isSaving: boolean;
+  statusMessage?: { type: "success" | "error"; text: string } | null;
 }
 
 export function MarketingPixelsCard({
@@ -16,6 +17,7 @@ export function MarketingPixelsCard({
   setProfile,
   onSave,
   isSaving,
+  statusMessage,
 }: MarketingPixelsCardProps) {
   return (
     <div className="bg-surface-container-low rounded-2xl p-6 lg:p-8 space-y-6 shadow-xl border border-outline-variant/30">
@@ -105,6 +107,18 @@ export function MarketingPixelsCard({
           <p className="text-[11px] text-on-surface-variant">معرف بيكسل سناب شات للمعلنين</p>
         </div>
       </div>
+
+      {statusMessage && (
+        <div
+          className={`p-3 rounded-xl text-xs font-semibold ${
+            statusMessage.type === "success"
+              ? "bg-primary/10 text-primary border border-primary/20"
+              : "bg-error/10 text-error border border-error/20"
+          }`}
+        >
+          {statusMessage.text}
+        </div>
+      )}
 
       <div className="flex items-center justify-between pt-2">
         <p className="text-xs text-on-surface-variant flex items-center gap-1.5">

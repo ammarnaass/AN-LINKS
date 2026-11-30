@@ -4,6 +4,7 @@ import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
 import { CreateLinkInput, BatchReorderInput } from "@/features/links/types/links.types";
 import { resolvePlatformIdFromInput } from "@/features/links/server/platform-lookup.helper";
+import { sanitizeSafeNavigationUrl } from "@/shared/utils/url-sanitizer";
 
 const ALLOWED_BENTO_SPANS = new Set(["1x1", "2x1", "1x2", "2x2"]);
 
@@ -105,6 +106,34 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "عنوان الرابط والرابط مطلوبان" }, { status: 400 });
     }
 
+    const linkType = typeof body.type === "string" ? body.type : "LINK";
+    let cleanUrl = body.url.trim();
+    if (linkType !== "HEADER") {
+      const checked = sanitizeSafeNavigationUrl(body.url);
+      if (!checked.valid || !checked.normalizedUrl) {
+        return NextResponse.json({ success: false, error: checked.error || "الرابط غير صالح" }, { status: 400 });
+      }
+      cleanUrl = checked.normalizedUrl;
+    }
+
+    let cleanThumb: string | null = null;
+    if (body.thumbnailUrl) {
+      const checkedThumb = sanitizeSafeNavigationUrl(body.thumbnailUrl, { allowRelative: true });
+      if (!checkedThumb.valid || !checkedThumb.normalizedUrl) {
+        return NextResponse.json({ success: false, error: "رابط الصورة المصغرة غير صالح" }, { status: 400 });
+      }
+      cleanThumb = checkedThumb.normalizedUrl;
+    }
+
+    let cleanAbVariantUrl: string | null = null;
+    if (body.abVariantUrl?.trim()) {
+      const checkedVariant = sanitizeSafeNavigationUrl(body.abVariantUrl);
+      if (!checkedVariant.valid || !checkedVariant.normalizedUrl) {
+        return NextResponse.json({ success: false, error: "رابط النسخة البديلة غير صالح" }, { status: 400 });
+      }
+      cleanAbVariantUrl = checkedVariant.normalizedUrl;
+    }
+
     const resolvedPlatformId = await resolvePlatformIdFromInput(body.platformId);
 
     const newLink = await prisma.$transaction(async (tx) => {
@@ -118,15 +147,15 @@ export async function POST(request: NextRequest) {
         data: {
           userId: session.user.id,
           title: body.title.trim(),
-          url: body.url.trim(),
-          type: typeof body.type === "string" ? body.type : "LINK",
+          url: cleanUrl,
+          type: linkType,
           icon: body.icon || null,
           position: nextPosition,
           isActive: true,
           isPinned: body.isPinned ?? false,
           isArchived: body.isArchived ?? false,
           platformId: resolvedPlatformId,
-          thumbnailUrl: body.thumbnailUrl || null,
+          thumbnailUrl: cleanThumb,
           customBgColor: body.customBgColor || null,
           customTextColor: body.customTextColor || null,
           customBorderColor: body.customBorderColor || null,
@@ -141,7 +170,7 @@ export async function POST(request: NextRequest) {
           isSensitive: body.isSensitive ?? false,
           abTestEnabled: Boolean(body.abTestEnabled),
           abVariantTitle: body.abVariantTitle?.trim() || null,
-          abVariantUrl: body.abVariantUrl?.trim() || null,
+          abVariantUrl: cleanAbVariantUrl,
         },
         include: {
           platform: true,
@@ -168,6 +197,18 @@ export async function PUT(request: NextRequest) {
 
     if (Array.isArray(body.links)) {
       for (const item of body.links) {
+        let safeThumb: string | null | undefined = undefined;
+        if (item.thumbnailUrl !== undefined) {
+          if (!item.thumbnailUrl) {
+            safeThumb = null;
+          } else {
+            const checkedThumb = sanitizeSafeNavigationUrl(item.thumbnailUrl, { allowRelative: true });
+            if (!checkedThumb.valid || !checkedThumb.normalizedUrl) {
+              return NextResponse.json({ success: false, error: "رابط الصورة المصغرة غير صالح" }, { status: 400 });
+            }
+            safeThumb = checkedThumb.normalizedUrl;
+          }
+        }
         ops.push(
           prisma.link.updateMany({
             where: { id: item.id, userId: session.user.id },
@@ -177,7 +218,7 @@ export async function PUT(request: NextRequest) {
               ...(typeof item.isPinned === "boolean" ? { isPinned: item.isPinned } : {}),
               ...(typeof item.isArchived === "boolean" ? { isArchived: item.isArchived } : {}),
               ...(item.platformId !== undefined ? { platformId: item.platformId } : {}),
-              ...(item.thumbnailUrl !== undefined ? { thumbnailUrl: item.thumbnailUrl } : {}),
+              ...(safeThumb !== undefined ? { thumbnailUrl: safeThumb } : {}),
               ...(item.customBgColor !== undefined ? { customBgColor: item.customBgColor } : {}),
               ...(item.customTextColor !== undefined ? { customTextColor: item.customTextColor } : {}),
               ...(item.customBorderColor !== undefined ? { customBorderColor: item.customBorderColor } : {}),
@@ -190,15 +231,21 @@ export async function PUT(request: NextRequest) {
     }
 
     if (Array.isArray(body.socials)) {
-      const resolvedSocials = await Promise.all(
-        body.socials.map(async (s, idx) => ({
+      const resolvedSocials = [];
+      for (let idx = 0; idx < body.socials.length; idx++) {
+        const s = body.socials[idx];
+        const checkedSocialUrl = sanitizeSafeNavigationUrl(s.url);
+        if (!checkedSocialUrl.valid || !checkedSocialUrl.normalizedUrl) {
+          return NextResponse.json({ success: false, error: "رابط منصة التواصل غير صالح" }, { status: 400 });
+        }
+        resolvedSocials.push({
           userId: session.user.id,
           network: s.network,
-          url: s.url,
+          url: checkedSocialUrl.normalizedUrl,
           position: s.position ?? idx,
           platformId: await resolvePlatformIdFromInput(s.platformId || s.network),
-        }))
-      );
+        });
+      }
       ops.push(prisma.socialLink.deleteMany({ where: { userId: session.user.id } }));
       if (resolvedSocials.length > 0) {
         ops.push(prisma.socialLink.createMany({ data: resolvedSocials }));
@@ -206,7 +253,14 @@ export async function PUT(request: NextRequest) {
     }
 
     await prisma.$transaction(ops);
-    return NextResponse.json({ success: true, message: "تم تحديث الترتيب بنجاح" });
+    const socials = Array.isArray(body.socials)
+      ? await prisma.socialLink.findMany({
+          where: { userId: session.user.id },
+          orderBy: { position: "asc" },
+          include: { platform: true },
+        })
+      : undefined;
+    return NextResponse.json({ success: true, message: "تم تحديث الترتيب بنجاح", ...(socials ? { socials } : {}) });
   } catch (error) {
     console.error("Batch update links error:", error);
     return NextResponse.json({ success: false, error: "فشل تحديث الروابط" }, { status: 500 });

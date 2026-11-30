@@ -57,6 +57,9 @@ export function SocialLinksEditor({ socials, onSocialsChange }: SocialLinksEdito
     if (!networkUrl.trim()) return;
 
     let cleanUrl = networkUrl.trim();
+    if (/^(javascript|data|vbscript|file):/i.test(cleanUrl)) {
+      return;
+    }
     if (!/^https?:\/\//i.test(cleanUrl)) {
       cleanUrl = `https://${cleanUrl}`;
     }

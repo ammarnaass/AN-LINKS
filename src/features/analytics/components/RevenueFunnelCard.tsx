@@ -10,6 +10,7 @@ interface RevenueFunnelCardProps {
 
 export function RevenueFunnelCard({ funnel }: RevenueFunnelCardProps) {
   if (!funnel) return null;
+  const curr = funnel.primaryCurrency || "SAR";
 
   return (
     <div className="rounded-2xl bg-surface-container-low border border-outline-variant/30 p-6 space-y-5" dir="rtl">
@@ -31,7 +32,7 @@ export function RevenueFunnelCard({ funnel }: RevenueFunnelCardProps) {
             <span>إجمالي المبيعات الحية</span>
             <DollarSign className="w-4 h-4 text-primary" />
           </div>
-          <p className="text-xl font-bold text-on-surface mt-1.5">{funnel.grossRevenue.toFixed(2)} ر.س</p>
+          <p className="text-xl font-bold text-on-surface mt-1.5">{funnel.grossRevenue.toFixed(2)} {curr}</p>
         </div>
 
         <div className="rounded-xl bg-surface p-4 border border-outline-variant/20">
@@ -39,7 +40,7 @@ export function RevenueFunnelCard({ funnel }: RevenueFunnelCardProps) {
             <span>صافي أرباحك</span>
             <TrendingUp className="w-4 h-4 text-emerald-400" />
           </div>
-          <p className="text-xl font-bold text-emerald-400 mt-1.5">{funnel.netRevenue.toFixed(2)} ر.س</p>
+          <p className="text-xl font-bold text-emerald-400 mt-1.5">{funnel.netRevenue.toFixed(2)} {curr}</p>
         </div>
 
         <div className="rounded-xl bg-surface p-4 border border-outline-variant/20">
@@ -69,7 +70,7 @@ export function RevenueFunnelCard({ funnel }: RevenueFunnelCardProps) {
               >
                 <span className="font-semibold text-on-surface" dir="ltr">{item.source}</span>
                 <span className="text-emerald-400 font-bold">
-                  {item.revenue.toFixed(2)} ر.س ({item.orders})
+                  {item.revenue.toFixed(2)} {curr} ({item.orders})
                 </span>
               </div>
             ))}

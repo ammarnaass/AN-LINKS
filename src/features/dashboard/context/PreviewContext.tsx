@@ -35,6 +35,7 @@ export interface PreviewState {
   layoutMode?: string;
   isPublished: boolean;
   isLoaded: boolean;
+  fetchError?: string | null;
   links: LinkData[];
   socials: SocialItem[];
 }
@@ -42,8 +43,40 @@ export interface PreviewState {
 export interface PreviewContextValue {
   preview: PreviewState;
   updateProfile: (partial: Partial<PreviewState>) => void;
-  updateLinks: (links: PreviewLinkItem[]) => void;
-  updateSocials: (socials: PreviewSocialItem[]) => void;
+  updateLinks: (links: PreviewLinkItem[] | ((prev: PreviewLinkItem[]) => PreviewLinkItem[])) => void;
+  updateSocials: (socials: PreviewSocialItem[] | ((prev: PreviewSocialItem[]) => PreviewSocialItem[])) => void;
+}
+
+export function toPhoneMockupProps(preview: PreviewState) {
+  return {
+    username: preview.username,
+    displayName: preview.displayName,
+    bio: preview.bio,
+    location: preview.location,
+    avatarUrl: preview.avatarUrl,
+    themeKey: preview.themeKey,
+    accentColor: preview.accentColor,
+    buttonStyle: preview.buttonStyle as "filled" | "outline" | "glass" | "pill" | "gradient",
+    buttonShadow: preview.buttonShadow,
+    borderRadius: preview.borderRadius as "rounded-none" | "rounded-md" | "rounded-xl" | "rounded-full",
+    font: preview.font || "Cairo",
+    cardStyle: preview.cardStyle,
+    bgOverlayOpacity: preview.bgOverlayOpacity,
+    backgroundType: preview.backgroundType,
+    customBackground: preview.customBackground,
+    socialPosition: preview.socialPosition,
+    avatarFrameShape: preview.avatarFrameShape,
+    avatarBorderWidth: preview.avatarBorderWidth,
+    avatarBorderColor: preview.avatarBorderColor,
+    badgeEnabled: preview.badgeEnabled,
+    badgeShape: preview.badgeShape,
+    badgeSize: preview.badgeSize,
+    badgeColor: preview.badgeColor,
+    badgeIcon: preview.badgeIcon,
+    layoutMode: preview.layoutMode,
+    links: preview.links,
+    socials: preview.socials,
+  };
 }
 
 const DEFAULT_PREVIEW: PreviewState = {
@@ -112,9 +145,9 @@ export function PreviewProvider({
             ...prev,
             username: p.profile.username || prev.username,
             displayName: p.profile.displayName || prev.displayName,
-            bio: p.profile.bio ?? prev.bio,
-            location: p.profile.location ?? prev.location,
-            avatarUrl: p.profile.avatarUrl ?? prev.avatarUrl,
+            bio: p.profile.bio !== undefined ? (p.profile.bio ?? "") : prev.bio,
+            location: p.profile.location !== undefined ? p.profile.location : prev.location,
+            avatarUrl: p.profile.avatarUrl !== undefined ? p.profile.avatarUrl : prev.avatarUrl,
             themeKey: p.profile.themeKey || prev.themeKey,
             accentColor: p.profile.accentColor || prev.accentColor,
             buttonStyle: p.profile.buttonStyle || prev.buttonStyle,
@@ -131,24 +164,26 @@ export function PreviewProvider({
             bgOverlayOpacity: p.profile.bgOverlayOpacity ?? prev.bgOverlayOpacity,
             avatarFrameShape: p.profile.avatarFrameShape || prev.avatarFrameShape,
             avatarBorderWidth: p.profile.avatarBorderWidth || prev.avatarBorderWidth,
-            avatarBorderColor: p.profile.avatarBorderColor ?? prev.avatarBorderColor,
+            avatarBorderColor:
+              p.profile.avatarBorderColor !== undefined ? p.profile.avatarBorderColor : prev.avatarBorderColor,
             badgeEnabled: p.profile.badgeEnabled ?? prev.badgeEnabled,
             badgeShape: p.profile.badgeShape || prev.badgeShape,
             badgeSize: p.profile.badgeSize || prev.badgeSize,
-            badgeColor: p.profile.badgeColor ?? prev.badgeColor,
+            badgeColor: p.profile.badgeColor !== undefined ? p.profile.badgeColor : prev.badgeColor,
             badgeIcon: p.profile.badgeIcon || prev.badgeIcon,
             layoutMode: p.profile.layoutMode || prev.layoutMode,
             isPublished: p.profile.isPublished !== false,
             links: l?.links || [],
             socials: l?.socials || [],
+            fetchError: null,
             isLoaded: true,
           }));
         } else {
-          setPreview((prev) => ({ ...prev, isLoaded: true }));
+          setPreview((prev) => ({ ...prev, fetchError: "تعذر تحميل بيانات الملف الشخصي والروابط", isLoaded: true }));
         }
       })
       .catch(() => {
-        if (active) setPreview((prev) => ({ ...prev, isLoaded: true }));
+        if (active) setPreview((prev) => ({ ...prev, fetchError: "تعذر الاتصال بالخادم", isLoaded: true }));
       });
     return () => {
       active = false;
@@ -159,13 +194,25 @@ export function PreviewProvider({
     setPreview((prev) => ({ ...prev, ...partial }));
   }, []);
 
-  const updateLinks = useCallback((links: PreviewLinkItem[]) => {
-    setPreview((prev) => ({ ...prev, links }));
-  }, []);
+  const updateLinks = useCallback(
+    (linksOrUpdater: PreviewLinkItem[] | ((prev: PreviewLinkItem[]) => PreviewLinkItem[])) => {
+      setPreview((prev) => ({
+        ...prev,
+        links: typeof linksOrUpdater === "function" ? linksOrUpdater(prev.links) : linksOrUpdater,
+      }));
+    },
+    []
+  );
 
-  const updateSocials = useCallback((socials: PreviewSocialItem[]) => {
-    setPreview((prev) => ({ ...prev, socials }));
-  }, []);
+  const updateSocials = useCallback(
+    (socialsOrUpdater: PreviewSocialItem[] | ((prev: PreviewSocialItem[]) => PreviewSocialItem[])) => {
+      setPreview((prev) => ({
+        ...prev,
+        socials: typeof socialsOrUpdater === "function" ? socialsOrUpdater(prev.socials) : socialsOrUpdater,
+      }));
+    },
+    []
+  );
 
   return (
     <PreviewContext.Provider value={{ preview, updateProfile, updateLinks, updateSocials }}>

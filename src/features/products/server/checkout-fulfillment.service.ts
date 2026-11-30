@@ -153,10 +153,29 @@ export async function applyImmediateOrderPaidEffectsTx(params: {
   appliedCouponCode: string | null;
   isSandboxOrder: boolean;
   creatorNetAmount: number;
+  stockLimit?: number | null;
 }) {
   const { tx } = params;
+  if (typeof params.stockLimit === "number" && params.stockLimit > 0 && typeof tx.digitalProduct?.findUnique === "function") {
+    const prod = await tx.digitalProduct.findUnique({
+      where: { id: params.productId },
+      select: { salesCount: true, stockLimit: true },
+    });
+    if (prod && typeof prod.stockLimit === "number" && prod.salesCount >= prod.stockLimit) {
+      throw new Error("STOCK_EXHAUSTED");
+    }
+  }
   await tx.digitalProduct.update({ where: { id: params.productId }, data: { salesCount: { increment: 1 } } });
   if (params.appliedCouponCode && tx.creatorCoupon?.updateMany) {
+    if (typeof tx.creatorCoupon?.findFirst === "function") {
+      const coupon = await tx.creatorCoupon.findFirst({
+        where: { creatorId: params.creatorId, code: params.appliedCouponCode },
+        select: { maxUses: true, usedCount: true },
+      });
+      if (coupon && typeof coupon.maxUses === "number" && coupon.usedCount >= coupon.maxUses) {
+        throw new Error("COUPON_LIMIT_REACHED");
+      }
+    }
     await tx.creatorCoupon.updateMany({
       where: { creatorId: params.creatorId, code: params.appliedCouponCode },
       data: { usedCount: { increment: 1 } },

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { ThemeCustomizer, AppearanceHeader, MobilePhoneDrawer } from "@/features/appearance";
-import { usePreview } from "@/features/dashboard";
+import { usePreview, toPhoneMockupProps } from "@/features/dashboard";
 import { PhoneMockup } from "@/shared/ui/phone/PhoneMockup";
 import { Smartphone, ExternalLink } from "lucide-react";
 import { ProfileData } from "@/features/appearance/types/appearance.types";
@@ -16,8 +16,10 @@ export default function AppearancePage() {
   const [showMobilePreview, setShowMobilePreview] = useState(false);
 
   const isFirstRender = useRef(true);
+  const hasUserEditedRef = useRef(false);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const latestPayloadRef = useRef<Record<string, unknown> | null>(null);
 
   const getAppearancePatchPayload = () => ({
     themeKey: preview.themeKey, accentColor: preview.accentColor, buttonStyle: preview.buttonStyle,
@@ -75,11 +77,17 @@ export default function AppearancePage() {
     }
   };
 
+  latestPayloadRef.current = getAppearancePatchPayload();
+
   useEffect(() => {
     if (!preview.isLoaded) return;
     if (isFirstRender.current) { isFirstRender.current = false; return; }
+    if (!hasUserEditedRef.current) return;
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-    debounceTimerRef.current = setTimeout(() => saveProfile(false), 600);
+    debounceTimerRef.current = setTimeout(() => {
+      hasUserEditedRef.current = false;
+      void saveProfile(false);
+    }, 600);
     return () => { if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current); };
   }, [
     preview.isLoaded, preview.themeKey, preview.accentColor, preview.buttonStyle,
@@ -90,15 +98,31 @@ export default function AppearancePage() {
     preview.layoutMode,
   ]);
 
+  useEffect(() => {
+    return () => {
+      if (hasUserEditedRef.current && latestPayloadRef.current) {
+        hasUserEditedRef.current = false;
+        void fetch("/api/profile", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(latestPayloadRef.current),
+          keepalive: true,
+        }).catch(() => {});
+      }
+    };
+  }, []);
+
   const handleManualSave = () => {
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = null;
     }
+    hasUserEditedRef.current = false;
     saveProfile(true);
   };
 
   const handleProfileChange = (p: ProfileData) => {
+    hasUserEditedRef.current = true;
     updateProfile({
       displayName: p.displayName, bio: p.bio || "", avatarUrl: p.avatarUrl || undefined,
       themeKey: p.themeKey || "layanDark", accentColor: p.accentColor || "#4edea3",
@@ -155,25 +179,7 @@ export default function AppearancePage() {
               </a>
             </div>
 
-            <PhoneMockup
-              showFloatingCards={false}
-              username={preview.username} displayName={preview.displayName} bio={preview.bio}
-              avatarUrl={preview.avatarUrl} themeKey={preview.themeKey} accentColor={preview.accentColor}
-              buttonStyle={preview.buttonStyle} borderRadius={preview.borderRadius} font={preview.font}
-              backgroundType={preview.backgroundType} customBackground={preview.customBackground}
-              buttonShadow={preview.buttonShadow} socialPosition={preview.socialPosition}
-              cardStyle={preview.cardStyle} bgOverlayOpacity={preview.bgOverlayOpacity}
-              avatarFrameShape={preview.avatarFrameShape}
-              avatarBorderWidth={preview.avatarBorderWidth}
-              avatarBorderColor={preview.avatarBorderColor}
-              badgeEnabled={preview.badgeEnabled}
-              badgeShape={preview.badgeShape}
-              badgeSize={preview.badgeSize}
-              badgeColor={preview.badgeColor}
-              badgeIcon={preview.badgeIcon}
-              layoutMode={preview.layoutMode}
-              links={preview.links} socials={preview.socials}
-            />
+            <PhoneMockup showFloatingCards={false} {...toPhoneMockupProps(preview)} />
           </div>
         </div>
       </div>

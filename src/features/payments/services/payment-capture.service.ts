@@ -7,7 +7,15 @@ import {
 import { runPaidOrderSideEffects } from "@/features/products/server/checkout-fulfillment.service";
 import { createSignedDownloadUrl } from "@/features/products/server/digital-vault.service";
 
-export async function captureDigitalOrderByGatewayTxId(gatewayTxId: string) {
+export interface CaptureExpectedAmounts {
+  paidAmount?: number | null;
+  paidCurrency?: string | null;
+}
+
+export async function captureDigitalOrderByGatewayTxId(
+  gatewayTxId: string,
+  expected?: CaptureExpectedAmounts
+) {
   const existing = await prisma.digitalOrder.findFirst({
     where: { OR: [{ gatewayTxId }, { clientReferenceId: gatewayTxId }] },
     include: { product: true },
@@ -24,22 +32,50 @@ export async function captureDigitalOrderByGatewayTxId(gatewayTxId: string) {
     return { alreadyClosed: true, order: existing };
   }
 
+  if (
+    expected?.paidCurrency &&
+    existing.currency &&
+    expected.paidCurrency.toUpperCase() !== existing.currency.toUpperCase()
+  ) {
+    throw new Error("WEBHOOK_CURRENCY_MISMATCH");
+  }
+  if (
+    typeof expected?.paidAmount === "number" &&
+    Number.isFinite(expected.paidAmount) &&
+    existing.amount > 0 &&
+    expected.paidAmount + 0.05 < existing.amount
+  ) {
+    throw new Error("WEBHOOK_AMOUNT_UNDERPAID");
+  }
+
   const netAmount =
     typeof existing.creatorNetAmount === "number"
       ? existing.creatorNetAmount
       : existing.amount;
 
-  const { updated, totalGrossAmount } = await prisma.$transaction(async (tx) => {
+  const { updated, totalGrossAmount, skippedDuplicate } = await prisma.$transaction(async (tx) => {
+    const deliveryUrl =
+      existing.product.productType === "LOCKED_MEDIA"
+        ? null
+        : existing.product.vaultAssetKey
+          ? createSignedDownloadUrl(existing.productId, existing.buyerEmail)
+          : existing.product.fileUrl;
+
+    if (typeof (tx.digitalOrder as unknown as { updateMany?: unknown }).updateMany === "function") {
+      const claim = await tx.digitalOrder.updateMany({
+        where: { id: existing.id, status: { notIn: ["PAID", "REFUNDED"] } },
+        data: { status: "PAID", deliveryUrl },
+      });
+      if (claim.count === 0) {
+        return { updated: existing, totalGrossAmount: existing.amount, skippedDuplicate: true };
+      }
+    }
+
     const order = await tx.digitalOrder.update({
       where: { id: existing.id },
       data: {
         status: "PAID",
-        deliveryUrl:
-          existing.product.productType === "LOCKED_MEDIA"
-            ? null
-            : existing.product.vaultAssetKey
-              ? createSignedDownloadUrl(existing.productId, existing.buyerEmail)
-              : existing.product.fileUrl,
+        deliveryUrl,
       },
     });
     await tx.digitalProduct.update({
@@ -108,8 +144,12 @@ export async function captureDigitalOrderByGatewayTxId(gatewayTxId: string) {
       }
     }
 
-    return { updated: order, totalGrossAmount: sumGross };
+    return { updated: order, totalGrossAmount: sumGross, skippedDuplicate: false };
   });
+
+  if (skippedDuplicate) {
+    return { alreadyPaid: true, order: existing, entitlementToken: null };
+  }
 
   const isGated = existing.product.productType === "LOCKED_MEDIA";
   const entitlementToken = isGated
@@ -152,8 +192,11 @@ export async function captureDigitalOrderByGatewayTxId(gatewayTxId: string) {
   return { alreadyPaid: false, order: updated, entitlementToken };
 }
 
-export async function captureStoreOrBookingPayment(gatewayTxId: string) {
-  const orderCapture = await captureDigitalOrderByGatewayTxId(gatewayTxId);
+export async function captureStoreOrBookingPayment(
+  gatewayTxId: string,
+  expected?: CaptureExpectedAmounts
+) {
+  const orderCapture = await captureDigitalOrderByGatewayTxId(gatewayTxId, expected);
   if (orderCapture) return { kind: "DIGITAL_ORDER" as const, ...orderCapture };
 
   const bookingCapture = await confirmPendingBookingAtomic(gatewayTxId);
@@ -163,6 +206,32 @@ export async function captureStoreOrBookingPayment(gatewayTxId: string) {
     where: { OR: [{ paymentTxId: gatewayTxId }, { id: gatewayTxId }] },
   });
   if (nfcOrder && nfcOrder.status === "PENDING_PAYMENT") {
+    if (
+      expected?.paidCurrency &&
+      nfcOrder.currency &&
+      expected.paidCurrency.toUpperCase() !== nfcOrder.currency.toUpperCase()
+    ) {
+      throw new Error("WEBHOOK_CURRENCY_MISMATCH");
+    }
+    if (
+      typeof expected?.paidAmount === "number" &&
+      Number.isFinite(expected.paidAmount) &&
+      nfcOrder.amountTotal > 0 &&
+      expected.paidAmount + 0.05 < nfcOrder.amountTotal
+    ) {
+      throw new Error("WEBHOOK_AMOUNT_UNDERPAID");
+    }
+    if (typeof (prisma.nfcCardOrder as unknown as { updateMany?: unknown })?.updateMany === "function") {
+      const claimed = await prisma.nfcCardOrder.updateMany({
+        where: { id: nfcOrder.id, status: "PENDING_PAYMENT" },
+        data: { status: "PAID_PENDING_PRINT", paidAt: new Date() },
+      });
+      if (claimed.count === 0) {
+        return { kind: "NFC_ORDER" as const, alreadyPaid: true, order: nfcOrder };
+      }
+      const updatedNfc = await prisma.nfcCardOrder.findUnique({ where: { id: nfcOrder.id } });
+      return { kind: "NFC_ORDER" as const, order: updatedNfc ?? nfcOrder };
+    }
     const updatedNfc = await prisma.nfcCardOrder.update({
       where: { id: nfcOrder.id },
       data: { status: "PAID_PENDING_PRINT", paidAt: new Date() },

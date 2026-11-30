@@ -3,7 +3,7 @@
 import React from "react";
 import { Smartphone, X } from "lucide-react";
 import { PhoneMockup } from "@/shared/ui/phone/PhoneMockup";
-import { PreviewState } from "@/features/dashboard";
+import { PreviewState, toPhoneMockupProps } from "@/features/dashboard";
 
 export interface MobilePhoneDrawerProps {
   isOpen: boolean;
@@ -32,35 +32,7 @@ export function MobilePhoneDrawer({ isOpen, onClose, preview }: MobilePhoneDrawe
           </button>
         </div>
 
-        <PhoneMockup
-          showFloatingCards={false}
-          username={preview.username}
-          displayName={preview.displayName}
-          bio={preview.bio}
-          avatarUrl={preview.avatarUrl}
-          themeKey={preview.themeKey}
-          accentColor={preview.accentColor}
-          buttonStyle={preview.buttonStyle}
-          borderRadius={preview.borderRadius}
-          font={preview.font}
-          backgroundType={preview.backgroundType}
-          customBackground={preview.customBackground}
-          buttonShadow={preview.buttonShadow}
-          socialPosition={preview.socialPosition}
-          cardStyle={preview.cardStyle}
-          layoutMode={preview.layoutMode}
-          bgOverlayOpacity={preview.bgOverlayOpacity}
-          avatarFrameShape={preview.avatarFrameShape}
-          avatarBorderWidth={preview.avatarBorderWidth}
-          avatarBorderColor={preview.avatarBorderColor}
-          badgeEnabled={preview.badgeEnabled}
-          badgeShape={preview.badgeShape}
-          badgeSize={preview.badgeSize}
-          badgeColor={preview.badgeColor}
-          badgeIcon={preview.badgeIcon}
-          links={preview.links}
-          socials={preview.socials}
-        />
+        <PhoneMockup showFloatingCards={false} {...toPhoneMockupProps(preview)} />
       </div>
     </div>
   );

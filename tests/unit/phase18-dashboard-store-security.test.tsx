@@ -12,6 +12,15 @@ import {
 import { StoreAndOrdersStudio } from "@/features/orders/components/StoreAndOrdersStudio";
 import { TopLinksTable } from "@/features/analytics/components/TopLinksTable";
 import { useCurrentUser, setAuthCache, clearAuthCache } from "@/features/auth/hooks/useCurrentUser";
+import { summarizePaidRevenueByCurrency } from "@/features/orders/server/revenue-aggregation.helper";
+import { sanitizeSafeNavigationUrl } from "@/shared/utils/url-sanitizer";
+import { AddLinkForm } from "@/features/links/components/AddLinkForm";
+
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  usePathname: () => "/dashboard/orders",
+}));
 
 vi.mock("next-auth/react", () => ({
   useSession: () => ({ data: null, status: "unauthenticated" }),
@@ -148,5 +157,34 @@ describe("Phase 18: Dashboard Security, Store Studio & DnD Verification", () => 
     expect(tableHtml).toContain("الحصة من النقرات:");
     expect(tableHtml).toContain("65%");
     expect(tableHtml).not.toContain("الارتداد:");
+  });
+
+  it("keeps mixed-currency revenue segregated into primaryCurrency + currencyTotals without cross-currency summing", () => {
+    const agg = summarizePaidRevenueByCurrency([
+      { currency: "SAR", gross: 200, net: 190, count: 2 },
+      { currency: "USD", gross: 50, net: 45, count: 1 },
+    ]);
+    expect(agg.primaryCurrency).toBe("SAR");
+    expect(agg.primaryGrossRevenue).toBe(200);
+    expect(agg.primaryNetRevenue).toBe(190);
+    expect(agg.totalPaidOrdersCount).toBe(3);
+    expect(agg.currencyTotals).toHaveLength(2);
+  });
+
+  it("blocks dangerous URI schemes via sanitizeSafeNavigationUrl while allowing https and relative upload paths", () => {
+    expect(sanitizeSafeNavigationUrl("javascript:alert(1)").valid).toBe(false);
+    expect(sanitizeSafeNavigationUrl("data:text/html,<script>").valid).toBe(false);
+    expect(sanitizeSafeNavigationUrl("/uploads/thumb.png", { allowRelative: true })).toEqual({
+      valid: true,
+      normalizedUrl: "/uploads/thumb.png",
+    });
+    expect(sanitizeSafeNavigationUrl("example.com/shop").normalizedUrl).toBe("https://example.com/shop");
+  });
+
+  it("omits non-persisted category buttons from AddLinkForm", () => {
+    const formHtml = renderToStaticMarkup(
+      <AddLinkForm existingCount={0} onAdd={vi.fn()} onCancel={vi.fn()} />
+    );
+    expect(formHtml).not.toContain("نوع أو تصنيف الرابط");
   });
 });

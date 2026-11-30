@@ -4,7 +4,7 @@ import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
 import { UpdateLinkInput } from "@/features/links/types/links.types";
 import { resolvePlatformIdFromInput } from "@/features/links/server/platform-lookup.helper";
-import { sanitizeUrl } from "@/shared/utils/url-sanitizer";
+import { sanitizeSafeNavigationUrl, sanitizeUrl } from "@/shared/utils/url-sanitizer";
 
 const ALLOWED_BENTO_SPANS = new Set(["1x1", "2x1", "1x2", "2x2"]);
 
@@ -59,6 +59,19 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       }
     }
 
+    let cleanAbVariantUrl: string | null | undefined;
+    if (typeof body.abVariantUrl !== "undefined") {
+      if (!body.abVariantUrl || !body.abVariantUrl.trim()) {
+        cleanAbVariantUrl = null;
+      } else {
+        const checkedVariant = sanitizeSafeNavigationUrl(body.abVariantUrl);
+        if (!checkedVariant.valid || !checkedVariant.normalizedUrl) {
+          return NextResponse.json({ success: false, error: checkedVariant.error || "رابط النسخة البديلة غير صالح" }, { status: 400 });
+        }
+        cleanAbVariantUrl = checkedVariant.normalizedUrl;
+      }
+    }
+
     const resolvedPlatformId =
       typeof body.platformId !== "undefined"
         ? await resolvePlatformIdFromInput(body.platformId)
@@ -98,9 +111,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         ...(typeof body.abVariantTitle !== "undefined"
           ? { abVariantTitle: body.abVariantTitle ? body.abVariantTitle.trim() : null }
           : {}),
-        ...(typeof body.abVariantUrl !== "undefined"
-          ? { abVariantUrl: body.abVariantUrl ? body.abVariantUrl.trim() : null }
-          : {}),
+        ...(typeof cleanAbVariantUrl !== "undefined" ? { abVariantUrl: cleanAbVariantUrl } : {}),
       },
     });
 

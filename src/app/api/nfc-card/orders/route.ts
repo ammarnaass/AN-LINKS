@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
@@ -78,19 +79,21 @@ export async function POST(req: NextRequest) {
     });
 
     if (liveGateway) {
+      const clientTxId = `nfc_${crypto.randomUUID()}`;
       const order = await prisma.nfcCardOrder.create({
         data: {
           userId: session.user.id,
           cardId: verifiedCardId,
-          recipientName: body.recipientName.trim(),
-          phoneNumber: body.phoneNumber.trim(),
+          recipientName: body.recipientName.trim().slice(0, 100),
+          phoneNumber: body.phoneNumber.trim().slice(0, 30),
           country: "SA",
-          city: body.city.trim(),
-          district: body.district?.trim() || null,
-          streetAddress: body.streetAddress.trim(),
-          postalCode: body.postalCode?.trim() || null,
+          city: body.city.trim().slice(0, 60),
+          district: body.district?.trim().slice(0, 60) || null,
+          streetAddress: body.streetAddress.trim().slice(0, 200),
+          postalCode: body.postalCode?.trim().slice(0, 20) || null,
           carrier: carrierInfo.code,
           status: "PENDING_PAYMENT",
+          paymentTxId: clientTxId,
           amountTotal: totalAmount,
           shippingCost: carrierInfo.cost,
           currency: "SAR",
@@ -99,26 +102,29 @@ export async function POST(req: NextRequest) {
       const baseUrl = (process.env.NEXTAUTH_URL || req.nextUrl.origin || "").replace(/\/$/, "");
       const psp = await createLivePspCheckoutSession({
         gatewayCode: liveGateway.code,
-        referenceId: order.id,
+        referenceId: clientTxId,
         amount: totalAmount,
         currency: "SAR",
         title: `بطاقة NFC الذكية (${carrierInfo.nameAr})`,
         buyerEmail: session.user.email || "nfc@anlinks.dev",
-        buyerName: body.recipientName.trim(),
+        buyerName: body.recipientName.trim().slice(0, 100),
         successUrl: `${baseUrl}/dashboard/nfc-card?order_paid=${order.id}`,
         cancelUrl: `${baseUrl}/dashboard/nfc-card?order_cancelled=1`,
         callbackUrl: `${baseUrl}/api/payments/webhook/${encodeURIComponent(liveGateway.code)}`,
-        metadata: { nfcOrderId: order.id, userId: session.user.id },
+        metadata: { nfcOrderId: order.id, referenceId: clientTxId, userId: session.user.id },
         publishableKey: liveGateway.publishableKey,
         secretKeyEncrypted: liveGateway.secretKeyEncrypted,
       });
       if (!psp.ok || !psp.checkoutUrl) {
+        await prisma.nfcCardOrder.delete({ where: { id: order.id } }).catch(() => {});
         return NextResponse.json(
           { success: false, error: psp.error || "يتطلب طلب البطاقة إتمام الدفع عبر البوابة المعتمدة" },
           { status: 402 }
         );
       }
-      await prisma.nfcCardOrder.update({ where: { id: order.id }, data: { paymentTxId: psp.providerTxId || order.id } });
+      if (psp.providerTxId && psp.providerTxId !== clientTxId) {
+        await prisma.nfcCardOrder.update({ where: { id: order.id }, data: { paymentTxId: psp.providerTxId } }).catch(() => {});
+      }
       return NextResponse.json({ success: true, pending: true, checkoutUrl: psp.checkoutUrl, order }, { status: 201 });
     }
 

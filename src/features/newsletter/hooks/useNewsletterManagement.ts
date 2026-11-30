@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   NewsletterSettings,
   SubscriberItem,
@@ -38,20 +38,31 @@ export function useNewsletterManagement() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isBroadcastModalOpen, setIsBroadcastModalOpen] = useState(false);
 
-  const clearFeedback = () => setFeedback(null);
+  const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const subRequestSeqRef = useRef(0);
+
+  const clearFeedback = () => {
+    if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
+    setFeedback(null);
+  };
 
   const showNotification = useCallback((type: "success" | "error", message: string) => {
+    if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
     setFeedback({ type, message });
-    setTimeout(() => setFeedback(null), 4000);
+    feedbackTimerRef.current = setTimeout(() => setFeedback(null), 4000);
   }, []);
 
   const loadSubscribers = useCallback(async () => {
+    const seq = ++subRequestSeqRef.current;
     try {
       const res = await service.fetchSubscribers(searchQuery, statusFilter);
+      if (seq !== subRequestSeqRef.current) return;
       setSubscribers(res.subscribers);
       setStats(res.stats);
     } catch {
-      showNotification("error", "تعذر تحميل قائمة المشتركين");
+      if (seq === subRequestSeqRef.current) {
+        showNotification("error", "تعذر تحميل قائمة المشتركين");
+      }
     }
   }, [searchQuery, statusFilter, showNotification]);
 

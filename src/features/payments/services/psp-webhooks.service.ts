@@ -169,6 +169,50 @@ export function classifyWebhookEventKind(
   return paidEvents.has(rawEvent) ? "paid" : "ignore";
 }
 
+export function extractWebhookAmountCurrency(
+  gatewayCode: string,
+  payload: Record<string, any>
+): { amount: number | null; currency: string | null } {
+  const code = gatewayCode.toLowerCase();
+  if (code === "stripe") {
+    const obj = payload.data?.object || payload;
+    const rawMinor = obj.amount_total ?? obj.amount_received ?? obj.amount;
+    const curr = typeof obj.currency === "string" ? obj.currency.toUpperCase() : null;
+    return {
+      amount: typeof rawMinor === "number" && Number.isFinite(rawMinor) ? rawMinor / 100 : null,
+      currency: curr,
+    };
+  }
+  if (code === "moyasar") {
+    const rawMinor = payload.amount ?? payload.data?.amount;
+    const curr = typeof (payload.currency || payload.data?.currency) === "string"
+      ? String(payload.currency || payload.data?.currency).toUpperCase()
+      : null;
+    return {
+      amount: typeof rawMinor === "number" && Number.isFinite(rawMinor) ? rawMinor / 100 : null,
+      currency: curr,
+    };
+  }
+  if (code === "tamara") {
+    const amt = Number(payload.total_amount?.amount ?? payload.order_amount?.amount);
+    const curr = typeof (payload.total_amount?.currency || payload.currency) === "string"
+      ? String(payload.total_amount?.currency || payload.currency).toUpperCase()
+      : null;
+    return {
+      amount: Number.isFinite(amt) && amt > 0 ? amt : null,
+      currency: curr,
+    };
+  }
+  const rawAmt = Number(payload.amount ?? payload.data?.amount ?? payload.payment?.amount);
+  const curr = typeof (payload.currency || payload.data?.currency || payload.payment?.currency) === "string"
+    ? String(payload.currency || payload.data?.currency || payload.payment?.currency).toUpperCase()
+    : null;
+  return {
+    amount: Number.isFinite(rawAmt) && rawAmt > 0 ? rawAmt : null,
+    currency: curr,
+  };
+}
+
 export async function finalizeGatewayCaptureSideEffects(params: {
   gatewayCode: string;
   secretKeyEncrypted?: string | null;
@@ -176,7 +220,14 @@ export async function finalizeGatewayCaptureSideEffects(params: {
 }): Promise<boolean> {
   const code = params.gatewayCode.toLowerCase();
   const key = resolveLiveSecretKey(code, params.secretKeyEncrypted);
-  if (!key || process.env.NODE_ENV === "test") return true;
+  if (process.env.NODE_ENV === "test") return true;
+
+  const isDeferredCaptureEvent =
+    (code === "tamara" && String(params.payload.event_type || "").toLowerCase() === "order_approved") ||
+    (code === "tabby" && String(params.payload.status || "").toLowerCase() === "authorized");
+  if (!key) {
+    return !isDeferredCaptureEvent;
+  }
 
   try {
     if (code === "tamara" && String(params.payload.event_type || "").toLowerCase() === "order_approved") {

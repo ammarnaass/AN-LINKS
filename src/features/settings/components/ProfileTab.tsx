@@ -23,11 +23,13 @@ export function ProfileTab() {
   } = useSettingsProfile();
 
   const handleSaveAndSync = async (nextProfile: typeof profile) => {
-    await handleUpdate(nextProfile);
-    previewCtx?.updateProfile({
-      displayName: nextProfile.displayName,
-      bio: nextProfile.bio || "",
-    });
+    const ok = await handleUpdate(nextProfile);
+    if (ok) {
+      previewCtx?.updateProfile({
+        displayName: nextProfile.displayName,
+        bio: nextProfile.bio || "",
+      });
+    }
   };
 
   if (isLoading) {
@@ -67,6 +69,7 @@ export function ProfileTab() {
         setProfile={setProfile}
         onSave={() => void handleSaveAndSync(profile)}
         isSaving={isSaving}
+        statusMessage={statusMessage}
       />
 
       <CustomDomainCard />

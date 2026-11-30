@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { X, Truck, CreditCard, Loader2, CheckCircle2, ShieldCheck } from "lucide-react";
 import { NfcCarrier, NfcCarrierOption, NfcOrderDTO } from "../types/nfc-orders.types";
 
@@ -29,6 +29,13 @@ export function NfcOrderModal({ isOpen, onClose, cardId, baseCardPrice, onOrderS
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successOrder, setSuccessOrder] = useState<NfcOrderDTO | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setSuccessOrder(null);
+      setError(null);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -211,7 +218,7 @@ export function NfcOrderModal({ isOpen, onClose, cardId, baseCardPrice, onOrderS
                 <span className="font-mono">{selectedCarrier.cost} ر.س</span>
               </div>
               <div className="pt-1.5 border-t border-outline-variant/20 flex justify-between font-bold text-on-surface">
-                <span>الإجمالي شامل الضريبة 15%:</span>
+                <span>الإجمالي (البطاقة + الشحن):</span>
                 <span className="font-mono text-primary text-sm">{total} ر.س</span>
               </div>
             </div>

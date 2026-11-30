@@ -18,7 +18,7 @@ export function CreatorWebhooksCard() {
   const [url, setUrl] = useState("");
   const [events, setEvents] = useState<string[]>(["lead.collected", "order.completed"]);
   const [secret, setSecret] = useState<string>("");
-  const [stats, setStats] = useState({ totalDispatched: 0, deliveredCount: 0, failedCount: 0, successRate: 100 });
+  const [stats, setStats] = useState({ totalDispatched: 0, deliveredCount: 0, failedCount: 0, successRate: 0 });
   const [saving, setSaving] = useState(false);
   const [pinging, setPinging] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -31,17 +31,21 @@ export function CreatorWebhooksCard() {
   const fetchWebhook = async () => {
     try {
       const res = await fetch("/api/settings/webhooks");
-      const json = await res.json();
-      if (json.success && json.data) {
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        setMessage({ type: "error", text: json?.error || "تعذر تحميل إعدادات الويب هوك" });
+        return;
+      }
+      if (json?.success && json.data) {
         setUrl(json.data.url || "");
         setEvents(json.data.events || []);
         setSecret(json.data.secretEncrypted || "");
       }
-      if (json.success && json.stats) {
+      if (json?.success && json.stats) {
         setStats(json.stats);
       }
     } catch {
-      // ignore network errors on load
+      setMessage({ type: "error", text: "خطأ في الاتصال بالخادم أثناء تحميل الويب هوك" });
     }
   };
 
@@ -113,7 +117,7 @@ export function CreatorWebhooksCard() {
       if (json.success) {
         setUrl("");
         setSecret("");
-        setStats({ totalDispatched: 0, deliveredCount: 0, failedCount: 0, successRate: 100 });
+        setStats({ totalDispatched: 0, deliveredCount: 0, failedCount: 0, successRate: 0 });
         setMessage({ type: "success", text: "تم حذف خطاف الويب" });
       }
     } catch {
