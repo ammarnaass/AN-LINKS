@@ -1,18 +1,27 @@
 "use client";
 
 import React from "react";
-import { Send, CheckCircle2 } from "lucide-react";
+import { Send, CheckCircle2, Play } from "lucide-react";
 import { AppCard, AppBadge } from "@/shared/ui";
 
 export interface AdminBroadcastItem {
   id: string;
   subject: string;
+  content?: string;
   sentCount: number;
   status: string;
   createdAt: string;
 }
 
-export function AdminBroadcastHistoryTable({ broadcasts }: { broadcasts: AdminBroadcastItem[] }) {
+export function AdminBroadcastHistoryTable({
+  broadcasts,
+  onResumeBroadcast,
+  isResuming,
+}: {
+  broadcasts: AdminBroadcastItem[];
+  onResumeBroadcast?: (broadcast: AdminBroadcastItem) => void;
+  isResuming?: boolean;
+}) {
   return (
     <AppCard className="p-6 space-y-4 border-outline-variant/30 bg-surface-container-low">
       <div className="border-b border-outline-variant/20 pb-3 flex items-center justify-between">
@@ -52,16 +61,29 @@ export function AdminBroadcastHistoryTable({ broadcasts }: { broadcasts: AdminBr
                     })}
                   </td>
                   <td className="py-2 px-3">
-                    <AppBadge
-                      variant={
-                        b.status === "FAILED" ? "error" : b.status === "PARTIAL" ? "warning" : "success"
-                      }
-                    >
-                      <CheckCircle2 className="w-3 h-3 mr-1 inline" />
-                      <span>
-                        {b.status === "FAILED" ? "فشلت" : b.status === "PARTIAL" ? "جزئية" : "مرسلة"}
-                      </span>
-                    </AppBadge>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <AppBadge
+                        variant={
+                          b.status === "FAILED" ? "error" : b.status === "PARTIAL" ? "warning" : "success"
+                        }
+                      >
+                        <CheckCircle2 className="w-3 h-3 mr-1 inline" />
+                        <span>
+                          {b.status === "FAILED" ? "فشلت" : b.status === "PARTIAL" ? "جزئية" : "مرسلة"}
+                        </span>
+                      </AppBadge>
+                      {b.status === "PARTIAL" && onResumeBroadcast && (
+                        <button
+                          type="button"
+                          disabled={isResuming}
+                          onClick={() => onResumeBroadcast(b)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-primary/15 text-primary hover:bg-primary/25 font-bold text-[11px] cursor-pointer disabled:opacity-50"
+                        >
+                          <Play className="w-3 h-3" />
+                          <span>استئناف</span>
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))

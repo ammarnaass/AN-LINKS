@@ -71,6 +71,35 @@ export function AdminNewsletterTab() {
     }
   };
 
+  const handleResumeBroadcast = async (b: AdminBroadcastItem) => {
+    setIsSending(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch("/api/admin/newsletter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "broadcast",
+          subject: b.subject,
+          content: b.content || b.subject,
+          resumeBroadcastId: b.id,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success) {
+        setMessage(json.message);
+        setTimeout(() => setMessage(null), 4000);
+        fetchData();
+      } else {
+        setErrorMsg(json.error || "تعذر استئناف الحملة البريدية");
+      }
+    } catch {
+      setErrorMsg("تعذر الاتصال بالخادم أثناء الاستئناف");
+    } finally {
+      setIsSending(false);
+    }
+  };
+
   const handleDeleteSubscriber = async (subscriberId: string) => {
     if (!confirm("هل أنت متأكد من حذف هذا المشترك نهائياً؟")) return;
     setErrorMsg(null);
@@ -136,7 +165,11 @@ export function AdminNewsletterTab() {
 
       <AdminNewsletterStatsCards stats={stats} />
       <AdminSubscribersDirectory subscribers={subscribers} onDelete={handleDeleteSubscriber} onToggleStatus={handleToggleStatus} />
-      <AdminBroadcastHistoryTable broadcasts={broadcasts} />
+      <AdminBroadcastHistoryTable
+        broadcasts={broadcasts}
+        onResumeBroadcast={handleResumeBroadcast}
+        isResuming={isSending}
+      />
 
       <AdminSystemBroadcastModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSend={handleSendBroadcast} isSending={isSending} />
     </div>

@@ -15,7 +15,7 @@ export function NotificationToastContainer() {
     <div
       aria-live="polite"
       aria-label="تنبيهات وإشعارات المنصة"
-      className="fixed bottom-6 left-6 z-50 flex flex-col gap-3 pointer-events-none max-w-full sm:max-w-md animate-in slide-in-from-left duration-300 font-cairo"
+      className="fixed bottom-20 left-4 right-4 sm:right-auto sm:bottom-6 sm:left-6 z-40 flex flex-col gap-3 pointer-events-none max-w-full sm:max-w-md animate-in slide-in-from-left duration-300 font-cairo"
     >
       {notifications.map((item) => (
         <NotificationToast

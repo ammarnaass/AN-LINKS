@@ -23,6 +23,58 @@ export function downloadDataUrl(dataUrl: string, filename: string) {
   document.body.removeChild(link);
 }
 
+const INLINED_STYLE_KEYS = [
+  "color",
+  "backgroundColor",
+  "backgroundImage",
+  "borderColor",
+  "borderWidth",
+  "borderStyle",
+  "borderRadius",
+  "fontFamily",
+  "fontSize",
+  "fontWeight",
+  "lineHeight",
+  "letterSpacing",
+  "textAlign",
+  "direction",
+  "padding",
+  "display",
+  "flexDirection",
+  "alignItems",
+  "justifyContent",
+  "gap",
+  "opacity",
+  "boxShadow",
+] as const;
+
+function cloneElementWithInlineStyles(source: HTMLElement): HTMLElement {
+  const clone = source.cloneNode(true) as HTMLElement;
+  if (typeof window === "undefined" || typeof window.getComputedStyle !== "function") {
+    return clone;
+  }
+
+  const copyNodeStyles = (srcEl: Element, dstEl: Element) => {
+    if (srcEl instanceof HTMLElement && dstEl instanceof HTMLElement) {
+      const computed = window.getComputedStyle(srcEl);
+      for (const prop of INLINED_STYLE_KEYS) {
+        const val = computed[prop];
+        if (val) dstEl.style[prop] = val;
+      }
+    }
+    const srcChildren = srcEl.children;
+    const dstChildren = dstEl.children;
+    for (let i = 0; i < srcChildren.length && i < dstChildren.length; i++) {
+      copyNodeStyles(srcChildren[i], dstChildren[i]);
+    }
+  };
+
+  copyNodeStyles(source, clone);
+  clone.style.margin = "0";
+  clone.style.transform = "none";
+  return clone;
+}
+
 /**
  * High-resolution rasterization of an HTML element to 300 DPI PNG
  */
@@ -44,10 +96,8 @@ export async function exportElementToHighResPng(
 
     ctx.scale(scale, scale);
 
-    // Deep clone styles and SVG foreignObject approach
-    const clone = element.cloneNode(true) as HTMLElement;
-    clone.style.margin = "0";
-    clone.style.transform = "none";
+    // Deep clone computed styles into SVG foreignObject so Tailwind utility styling survives serialization
+    const clone = cloneElementWithInlineStyles(element);
 
     const svgXml = `
       <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
@@ -101,8 +151,7 @@ export function exportElementToSvg(element: HTMLElement, filename: string): bool
   try {
     const width = element.offsetWidth || 1011;
     const height = element.offsetHeight || 638;
-    const clone = element.cloneNode(true) as HTMLElement;
-    clone.style.margin = "0";
+    const clone = cloneElementWithInlineStyles(element);
 
     const svgString = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">

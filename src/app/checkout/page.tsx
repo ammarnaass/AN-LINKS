@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, Suspense } from "react";
+import React, { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, Check, ShieldCheck, Sparkles, Loader2, ChevronLeft, Globe } from "lucide-react";
@@ -35,6 +35,8 @@ function CheckoutContent() {
   const [isYearly, setIsYearly] = useState(billingParam === "yearly");
   const [selectedGateway, setSelectedGateway] = useState("mada");
   const [selectedCurrencyCode, setSelectedCurrencyCode] = useState("SAR");
+  const [liveCurrencies, setLiveCurrencies] = useState(CURRENCIES);
+  const [livePlans, setLivePlans] = useState<Array<{ slug: string; nameAr: string; priceMonthlyUSD?: number; priceYearlyUSD?: number }>>([]);
   const [couponCode, setCouponCode] = useState("");
   const [couponPercentOff, setCouponPercentOff] = useState(0);
   const [couponStatusMsg, setCouponStatusMsg] = useState<string | null>(null);
@@ -43,12 +45,50 @@ function CheckoutContent() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
 
-  const matchedPlan = PRICING_PLANS.find((p) => p.id === planParam && p.priceMonthly > 0) || PRICING_PLANS[1];
-  const activeCurrency = CURRENCIES.find((c) => c.code === selectedCurrencyCode) || CURRENCIES[0];
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetch("/api/subscriptions/plans").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch("/api/currencies").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]).then(([plansJson, currJson]) => {
+      if (!active) return;
+      if (plansJson?.success && Array.isArray(plansJson.plans)) {
+        setLivePlans(plansJson.plans);
+      }
+      if (currJson?.success && Array.isArray(currJson.currencies) && currJson.currencies.length > 0) {
+        const mapped = currJson.currencies.map((c: { code: string; symbol: string; exchangeRateToUSD: number }) => {
+          const fallback = CURRENCIES.find((f) => f.code === c.code);
+          return {
+            code: c.code,
+            symbol: c.symbol || fallback?.symbol || c.code,
+            rate: Number(c.exchangeRateToUSD) > 0 ? Number(c.exchangeRateToUSD) : fallback?.rate || 1,
+            flag: fallback?.flag || "💱",
+          };
+        });
+        setLiveCurrencies(mapped);
+        if (currJson.detectedCurrency && mapped.some((m: { code: string }) => m.code === currJson.detectedCurrency)) {
+          setSelectedCurrencyCode(currJson.detectedCurrency);
+        }
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  const monthlyUSD = calculatePrice(matchedPlan, false);
-  const yearlyMonthlyUSD = calculatePrice(matchedPlan, true);
-  const baseUSD = isYearly ? yearlyMonthlyUSD * 12 : monthlyUSD;
+  const matchedPlan = PRICING_PLANS.find((p) => p.id === planParam && p.priceMonthly > 0) || PRICING_PLANS[1];
+  const matchedLive = livePlans.find((p) => p.slug === matchedPlan.id);
+  const activeCurrency = liveCurrencies.find((c) => c.code === selectedCurrencyCode) || liveCurrencies[0];
+
+  const monthlyUSD = typeof matchedLive?.priceMonthlyUSD === "number" && matchedLive.priceMonthlyUSD > 0
+    ? matchedLive.priceMonthlyUSD
+    : calculatePrice(matchedPlan, false);
+  const yearlyMonthlyUSD = typeof matchedLive?.priceYearlyUSD === "number" && matchedLive.priceYearlyUSD > 0
+    ? Math.round((matchedLive.priceYearlyUSD / 12) * 100) / 100
+    : calculatePrice(matchedPlan, true);
+  const baseUSD = isYearly
+    ? (typeof matchedLive?.priceYearlyUSD === "number" && matchedLive.priceYearlyUSD > 0 ? matchedLive.priceYearlyUSD : yearlyMonthlyUSD * 12)
+    : monthlyUSD;
 
   const currentSubtotal = Math.round(baseUSD * activeCurrency.rate * 100) / 100;
   const couponDiscount = couponPercentOff > 0 ? Math.round(currentSubtotal * (couponPercentOff / 100) * 100) / 100 : 0;
@@ -189,7 +229,7 @@ function CheckoutContent() {
           <div className="flex items-center gap-1.5 bg-surface-container-high px-2.5 py-1 rounded-xl border border-outline-variant/30 text-xs">
             <Globe className="w-3.5 h-3.5 text-primary" />
             <select value={selectedCurrencyCode} onChange={(e) => setSelectedCurrencyCode(e.target.value)} className="bg-transparent font-bold text-on-surface text-xs focus:outline-none cursor-pointer">
-              {CURRENCIES.map((c) => (
+              {liveCurrencies.map((c) => (
                 <option key={c.code} value={c.code} className="bg-surface text-on-surface">
                   {c.flag} {c.code} ({c.symbol})
                 </option>
