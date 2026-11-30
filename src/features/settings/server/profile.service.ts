@@ -89,6 +89,7 @@ export async function updateProfileData(
         userId,
         displayName: input.displayName.trim(),
         bio: input.bio?.trim() ?? null,
+        avatarUrl: typeof input.avatarUrl !== "undefined" ? (input.avatarUrl?.trim() || null) : null,
         phone: input.phone?.trim() ?? null,
         location: input.location?.trim() ?? null,
         seoIndexing: input.seoIndexing ?? true,
@@ -100,6 +101,7 @@ export async function updateProfileData(
       update: {
         displayName: input.displayName.trim(),
         bio: input.bio?.trim() ?? null,
+        ...(typeof input.avatarUrl !== "undefined" ? { avatarUrl: input.avatarUrl?.trim() || null } : {}),
         phone: input.phone?.trim() ?? null,
         location: input.location?.trim() ?? null,
         ...(typeof input.seoIndexing === "boolean" ? { seoIndexing: input.seoIndexing } : {}),
@@ -115,6 +117,7 @@ export async function updateProfileData(
       username: updatedUser.username,
       displayName: updatedProfile.displayName,
       bio: updatedProfile.bio,
+      avatarUrl: updatedProfile.avatarUrl,
       phone: updatedProfile.phone,
       location: updatedProfile.location,
       seoIndexing: updatedProfile.seoIndexing,

@@ -83,22 +83,55 @@ export async function createCreatorCoupon(params: {
   if (code.length < 3 || code.length > 24) {
     throw new Error("طول كود الخصم يجب أن يكون بين 3 و24 حرفاً");
   }
-  if (!(params.discountValue > 0)) {
+  if (!Number.isFinite(params.discountValue) || params.discountValue <= 0) {
     throw new Error("قيمة الخصم يجب أن تكون أكبر من صفر");
   }
   if (params.discountType === "PERCENT" && params.discountValue > 100) {
     throw new Error("نسبة الخصم لا يمكن أن تتجاوز 100%");
   }
+  if (params.discountType === "FIXED" && params.discountValue > 100000) {
+    throw new Error("قيمة الخصم الثابت تتجاوز الحد الأقصى المسموح");
+  }
+
+  let parsedExpiresAt: Date | null = null;
+  if (params.expiresAt) {
+    parsedExpiresAt = new Date(params.expiresAt);
+    if (Number.isNaN(parsedExpiresAt.getTime())) {
+      throw new Error("تاريخ انتهاء الكوبون غير صالح");
+    }
+  }
+
+  const cleanProductId = params.productId?.trim() || null;
+  if (cleanProductId) {
+    const ownedProduct = await prisma.digitalProduct.findFirst({
+      where: { id: cleanProductId, creatorId: params.creatorId },
+      select: { id: true },
+    });
+    if (!ownedProduct) {
+      throw new Error("المنتج المرتبط غير موجود أو لا تملك صلاحيته");
+    }
+  }
+
+  const existingCode = await prisma.creatorCoupon.findUnique({
+    where: { creatorId_code: { creatorId: params.creatorId, code } },
+    select: { id: true },
+  });
+  if (existingCode) {
+    throw new Error("كود الخصم مستخدم مسبقاً، يرجى اختيار كود آخر");
+  }
 
   return prisma.creatorCoupon.create({
     data: {
       creatorId: params.creatorId,
-      productId: params.productId || null,
+      productId: cleanProductId,
       code,
       discountType: params.discountType,
-      discountValue: params.discountValue,
-      maxUses: params.maxUses && params.maxUses > 0 ? Math.floor(params.maxUses) : null,
-      expiresAt: params.expiresAt ? new Date(params.expiresAt) : null,
+      discountValue: Number(params.discountValue.toFixed(2)),
+      maxUses:
+        params.maxUses && Number.isFinite(params.maxUses) && params.maxUses > 0
+          ? Math.floor(params.maxUses)
+          : null,
+      expiresAt: parsedExpiresAt,
     },
   });
 }

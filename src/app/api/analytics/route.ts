@@ -5,6 +5,7 @@ import { prisma } from "@/shared/db";
 import { UserAnalyticsSummary } from "@/features/analytics/types/analytics.types";
 import { aggregateAnalyticsBreakdowns } from "@/features/analytics/services/analytics-breakdown.service";
 import { getCreatorRevenueFunnel } from "@/features/analytics/services/revenue-analytics.service";
+import { getNormalizedDate } from "@/features/analytics/services/tracking.service";
 
 export async function GET(request: NextRequest) {
   try {
@@ -24,10 +25,11 @@ export async function GET(request: NextRequest) {
 
     const rawRange = Number(request.nextUrl.searchParams.get("range"));
     const rangeDays = rawRange === 7 || rawRange === 30 ? rawRange : 14;
-    const sinceDate = new Date();
-    sinceDate.setDate(sinceDate.getDate() - rangeDays);
+    const todayUtc = getNormalizedDate(new Date());
+    const sinceDate = new Date(todayUtc);
+    sinceDate.setUTCDate(sinceDate.getUTCDate() - (rangeDays - 1));
     const prevSinceDate = new Date(sinceDate);
-    prevSinceDate.setDate(prevSinceDate.getDate() - rangeDays);
+    prevSinceDate.setUTCDate(prevSinceDate.getUTCDate() - rangeDays);
 
     const [dailyViews, userLinks, prevLinkStats] = await Promise.all([
       prisma.dailyProfileStat.findMany({
@@ -67,11 +69,11 @@ export async function GET(request: NextRequest) {
     const averageCtr = totalViews > 0 ? Number(((totalClicks / totalViews) * 100).toFixed(1)) : 0;
 
     const dates = Array.from({ length: rangeDays }).map((_, i) => {
-      const d = new Date();
-      d.setDate(d.getDate() - (rangeDays - 1 - i));
+      const d = new Date(todayUtc);
+      d.setUTCDate(d.getUTCDate() - (rangeDays - 1 - i));
       return {
         iso: d.toISOString().split("T")[0],
-        label: d.toLocaleDateString("ar-SA", { month: "short", day: "numeric" }),
+        label: d.toLocaleDateString("ar-SA", { month: "short", day: "numeric", timeZone: "UTC" }),
       };
     });
 

@@ -21,24 +21,45 @@ interface ServicesCatalogTabProps {
 export function ServicesCatalogTab({ services, quota, onRefresh }: ServicesCatalogTabProps) {
   const [editingService, setEditingService] = useState<ConsultationServiceItem | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const canCreateMore = services.length < quota.maxServices;
 
   const handleToggleActive = async (service: ConsultationServiceItem) => {
-    const res = await fetch(`/api/appointments/services/${service.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isActive: !service.isActive }),
-    });
-    if (res.ok) await onRefresh();
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/appointments/services/${service.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: !service.isActive }),
+      });
+      if (res.ok) {
+        await onRefresh();
+      } else {
+        const d = await res.json().catch(() => null);
+        setActionError(d?.error || "تعذر تحديث حالة الخدمة");
+      }
+    } catch {
+      setActionError("تعذر الاتصال بالخادم أثناء تحديث الخدمة");
+    }
   };
 
   const handleDelete = async (id: string) => {
     if (!confirm("هل أنت متأكد من حذف هذه الباقة؟ (إذا ارتبطت بحجوزات سابقة سيتم أرشفتها لحفظ السجل المالي)")) {
       return;
     }
-    const res = await fetch(`/api/appointments/services/${id}`, { method: "DELETE" });
-    if (res.ok) await onRefresh();
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/appointments/services/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        await onRefresh();
+      } else {
+        const d = await res.json().catch(() => null);
+        setActionError(d?.error || "تعذر حذف الخدمة");
+      }
+    } catch {
+      setActionError("تعذر الاتصال بالخادم أثناء حذف الخدمة");
+    }
   };
 
   const renderMeetingIcon = (type?: string) => {
@@ -49,6 +70,7 @@ export function ServicesCatalogTab({ services, quota, onRefresh }: ServicesCatal
 
   return (
     <div className="space-y-4">
+      {actionError && <p className="text-xs text-error font-semibold bg-error/10 p-3 rounded-xl">{actionError}</p>}
       {!quota.allowAppointments && (
         <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2.5 text-on-surface">

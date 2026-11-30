@@ -1,5 +1,6 @@
 import { sanitizeUrl } from "@/shared/utils";
 import { LinkValidationInput, LinkValidationResult } from "../types/links.types";
+import { extractYouTubeEmbedUrl, extractSpotifyEmbedUrl } from "../utils/media-embed";
 
 export function validateLinkInput(input: LinkValidationInput): LinkValidationResult {
   if (!input.title || input.title.trim().length === 0) {
@@ -22,6 +23,13 @@ export function validateLinkInput(input: LinkValidationInput): LinkValidationRes
   const urlCheck = sanitizeUrl(input.url);
   if (!urlCheck.valid || !urlCheck.normalizedUrl) {
     return { valid: false, error: urlCheck.error || "الرابط غير صالح" };
+  }
+
+  if (input.type === "YOUTUBE" && !extractYouTubeEmbedUrl(urlCheck.normalizedUrl)) {
+    return { valid: false, error: "رابط فيديو يوتيوب غير صالح للتضمين" };
+  }
+  if (input.type === "SPOTIFY" && !extractSpotifyEmbedUrl(urlCheck.normalizedUrl)) {
+    return { valid: false, error: "رابط سبوتيفاي غير صالح للتضمين" };
   }
 
   return {

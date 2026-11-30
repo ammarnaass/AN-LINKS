@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
+import { sanitizeUrl } from "@/shared/utils";
 import { extractProductMarketingData, validateOwnedProductReferences } from "@/features/products/server/product-marketing.helper";
 
 interface RouteParams {
@@ -24,6 +25,26 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     }
 
     const body = await request.json().catch(() => ({}));
+    if (typeof body.price !== "undefined") {
+      const numericPrice = Number(body.price);
+      if (existing.productType !== "LEAD_MAGNET" && (!Number.isFinite(numericPrice) || numericPrice <= 0 || numericPrice > 100000)) {
+        return NextResponse.json({ success: false, error: "يرجى إدخال سعر صالح أكبر من 0" }, { status: 400 });
+      }
+    }
+
+    let nextFileUrl: string | null | undefined;
+    if (typeof body.fileUrl !== "undefined") {
+      if (!body.fileUrl || !String(body.fileUrl).trim()) {
+        nextFileUrl = null;
+      } else {
+        const checked = sanitizeUrl(String(body.fileUrl));
+        if (!checked.valid || !checked.normalizedUrl) {
+          return NextResponse.json({ success: false, error: checked.error || "رابط الملف غير صالح" }, { status: 400 });
+        }
+        nextFileUrl = checked.normalizedUrl;
+      }
+    }
+
     const marketingFields = extractProductMarketingData(body, true);
 
     if (marketingFields.orderBumpProductId && marketingFields.orderBumpProductId === id) {
@@ -46,9 +67,10 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         ...(typeof body.isActive === "boolean" ? { isActive: body.isActive } : {}),
         ...(typeof body.title === "string" && body.title.trim() ? { title: body.title.trim() } : {}),
         ...(typeof body.description === "string" ? { description: body.description.trim() || null } : {}),
-        ...(body.price !== undefined && Number.isFinite(Number(body.price)) && Number(body.price) > 0
+        ...(typeof body.price !== "undefined" && existing.productType !== "LEAD_MAGNET"
           ? { price: Number(Number(body.price).toFixed(2)) }
           : {}),
+        ...(nextFileUrl !== undefined ? { fileUrl: nextFileUrl } : {}),
         ...marketingFields,
       },
     });
@@ -70,13 +92,40 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
     const { id } = await params;
     const existing = await prisma.digitalProduct.findFirst({
       where: { id, creatorId: session.user.id },
+      include: {
+        _count: {
+          select: {
+            orders: true,
+            enrollments: true,
+            certificates: true,
+          },
+        },
+      },
     });
     if (!existing) {
       return NextResponse.json({ success: false, error: "المنتج غير موجود" }, { status: 404 });
     }
 
+    const hasProtectedRecords =
+      existing._count.orders > 0 ||
+      existing._count.enrollments > 0 ||
+      existing._count.certificates > 0;
+
+    if (hasProtectedRecords) {
+      await prisma.digitalProduct.update({
+        where: { id },
+        data: { isActive: false },
+      });
+      return NextResponse.json({
+        success: true,
+        id,
+        archived: true,
+        message: "تم أرشفة المنتج وإخفاؤه للحفاظ على سجل الطلبات والشهادات السابقة",
+      });
+    }
+
     await prisma.digitalProduct.delete({ where: { id } });
-    return NextResponse.json({ success: true, id });
+    return NextResponse.json({ success: true, id, deleted: true });
   } catch (error) {
     console.error("Delete product error:", error);
     return NextResponse.json({ success: false, error: "فشل حذف المنتج" }, { status: 500 });

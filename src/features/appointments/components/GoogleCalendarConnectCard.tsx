@@ -16,8 +16,8 @@ export function GoogleCalendarConnectCard() {
       setError(null);
       const res = await fetch("/api/appointments/calendar/status");
       const data = await res.json();
-      if (data.success) {
-        setIntegration(data.integration);
+      if (res.ok && data.success) {
+        setIntegration(data.status || data.integration || null);
       } else {
         setError(data.error || "فشل جلب حالة الربط");
       }

@@ -89,8 +89,7 @@ export async function validateOwnedProductReferences(
     where: { id: { in: refs }, creatorId },
     select: { id: true },
   });
-  if (!Array.isArray(owned)) return { valid: true };
-  if (owned.length !== refs.length) {
+  if (!Array.isArray(owned) || owned.length !== refs.length) {
     return { valid: false, error: "أحد المنتجات المرتبطة غير موجود أو لا تملك صلاحية ربطه" };
   }
   return { valid: true };

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Users, Search, Sparkles, Tag, Mail, Phone, Loader2, DollarSign, Download } from "lucide-react";
 import type { AudienceCustomerDTO, CrmSummaryStats } from "../types/crm.types";
+import { escapeCsvCell } from "@/shared/utils/csv";
 
 export function AudienceCrmStudio() {
   const [customers, setCustomers] = useState<AudienceCustomerDTO[]>([]);
@@ -99,12 +100,11 @@ export function AudienceCrmStudio() {
   const handleExportCsv = () => {
     if (customers.length === 0) return;
     const header = ["الاسم", "البريد الإلكتروني", "الجوال", "إجمالي الإنفاق", "الطلبات", "الحجوزات", "الوسوم"];
-    const escapeCell = (val: unknown) => `"${String(val ?? "").replace(/"/g, '""')}"`;
     const lines = [
-      header.map(escapeCell).join(","),
+      header.map(escapeCsvCell).join(","),
       ...customers.map((c) =>
         [c.name || "", c.email, c.phone || "", c.totalSpent.toFixed(2), c.ordersCount, c.bookingsCount, c.tags.join(" | ")]
-          .map(escapeCell)
+          .map(escapeCsvCell)
           .join(",")
       ),
     ];

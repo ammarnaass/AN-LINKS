@@ -26,12 +26,51 @@ export function LinkScheduleAndLockPanel({
   onUpdate,
 }: LinkScheduleAndLockPanelProps) {
   const [pinDraft, setPinDraft] = React.useState(link.pinCode || "");
+  const [startDraft, setStartDraft] = React.useState(toDatetimeLocal(link.scheduledStart));
+  const [endDraft, setEndDraft] = React.useState(toDatetimeLocal(link.scheduledEnd));
+  const [scheduleError, setScheduleError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     setPinDraft(link.pinCode || "");
   }, [link.pinCode]);
+
+  React.useEffect(() => {
+    setStartDraft(toDatetimeLocal(link.scheduledStart));
+  }, [link.scheduledStart]);
+
+  React.useEffect(() => {
+    setEndDraft(toDatetimeLocal(link.scheduledEnd));
+  }, [link.scheduledEnd]);
+
+  const commitSchedule = (field: "scheduledStart" | "scheduledEnd", rawValue: string) => {
+    setScheduleError(null);
+    const trimmed = rawValue.trim();
+    if (!trimmed) {
+      if (link[field]) onUpdate({ ...link, [field]: null });
+      return;
+    }
+    const parsed = new Date(trimmed);
+    if (Number.isNaN(parsed.getTime())) {
+      setScheduleError("تاريخ الجدولة المدخل غير صالح");
+      return;
+    }
+    const iso = parsed.toISOString();
+    const nextStart = field === "scheduledStart" ? iso : link.scheduledStart;
+    const nextEnd = field === "scheduledEnd" ? iso : link.scheduledEnd;
+    if (nextStart && nextEnd && new Date(nextStart).getTime() > new Date(nextEnd).getTime()) {
+      setScheduleError("تاريخ الانتهاء يجب أن يكون بعد تاريخ البدء");
+      return;
+    }
+    if (iso !== (link[field] || null)) {
+      onUpdate({ ...link, [field]: iso });
+    }
+  };
+
   return (
     <div className="mt-3 pt-3 border-t border-outline-variant/25 space-y-3 text-xs">
+      {scheduleError && (
+        <p className="text-[11px] text-error font-semibold">{scheduleError}</p>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1">
           <label className="font-semibold text-on-surface flex items-center gap-1.5">
@@ -40,13 +79,12 @@ export function LinkScheduleAndLockPanel({
           </label>
           <input
             type="datetime-local"
-            value={toDatetimeLocal(link.scheduledStart)}
-            onChange={(e) =>
-              onUpdate({
-                ...link,
-                scheduledStart: e.target.value ? new Date(e.target.value).toISOString() : null,
-              })
-            }
+            value={startDraft}
+            onChange={(e) => {
+              setStartDraft(e.target.value);
+              setScheduleError(null);
+            }}
+            onBlur={() => commitSchedule("scheduledStart", startDraft)}
             dir="ltr"
             className="w-full px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-on-surface"
           />
@@ -59,13 +97,12 @@ export function LinkScheduleAndLockPanel({
           </label>
           <input
             type="datetime-local"
-            value={toDatetimeLocal(link.scheduledEnd)}
-            onChange={(e) =>
-              onUpdate({
-                ...link,
-                scheduledEnd: e.target.value ? new Date(e.target.value).toISOString() : null,
-              })
-            }
+            value={endDraft}
+            onChange={(e) => {
+              setEndDraft(e.target.value);
+              setScheduleError(null);
+            }}
+            onBlur={() => commitSchedule("scheduledEnd", endDraft)}
             dir="ltr"
             className="w-full px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/40 text-on-surface"
           />

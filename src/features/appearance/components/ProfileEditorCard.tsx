@@ -1,9 +1,9 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { ProfileData } from "../types/appearance.types";
 import { ThemeConfig } from "../constants/themes";
-import { AvatarUploadField } from "./AvatarUploadField";
 import { AdvancedColorPicker } from "./AdvancedColorPicker";
 import { AvatarFrameControls } from "./profile/AvatarFrameControls";
 import { ProfileBadgeControls } from "./profile/ProfileBadgeControls";
@@ -16,6 +16,7 @@ interface ProfileEditorCardProps {
 
 export function ProfileEditorCard({ profile, currentTheme, onChange }: ProfileEditorCardProps) {
   const activeAccent = profile.accentColor || currentTheme.accentColor;
+  const initialLetter = (profile.displayName?.trim()?.charAt(0) || "ر").toUpperCase();
 
   return (
     <section className="bg-surface-container-low rounded-2xl p-6 shadow-xl border border-outline-variant/30 space-y-5 font-cairo">
@@ -25,55 +26,44 @@ export function ProfileEditorCard({ profile, currentTheme, onChange }: ProfileEd
             <span className="material-symbols-outlined text-[20px]">badge</span>
           </span>
           <div>
-            <h3 className="font-bold text-on-surface text-base">بيانات الملف الشخصي</h3>
-            <p className="text-xs text-on-surface-variant">الصورة والاسم التعريفي في أعلى بطاقتك</p>
+            <h3 className="font-bold text-on-surface text-base">مظهر الهوية والإطار والشارة</h3>
+            <p className="text-xs text-on-surface-variant">لتعديل الاسم والنبذة والصورة الشخصية، استخدم تبويب الإعدادات</p>
           </div>
         </div>
-        <span className="px-2.5 py-1 rounded-full bg-surface-container text-primary text-xs font-semibold">
-          مباشر
-        </span>
+        <Link
+          href="/dashboard/settings?tab=profile"
+          className="px-3 py-1.5 rounded-xl bg-surface-container text-primary hover:bg-surface-container-high text-xs font-bold transition shrink-0"
+        >
+          تعديل من الإعدادات
+        </Link>
       </div>
 
-      <AvatarUploadField
-        avatarUrl={profile.avatarUrl}
-        displayName={profile.displayName}
-        onAvatarChange={(url) => onChange("avatarUrl", url || "")}
-      />
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-        <div>
-          <label className="block text-xs font-semibold text-on-surface mb-1">اسم العرض</label>
-          <input
-            type="text"
-            value={profile.displayName}
-            onChange={(e) => onChange("displayName", e.target.value)}
-            className="w-full h-11 px-3.5 bg-surface-container-lowest text-on-surface rounded-xl text-sm border border-outline-variant/40 focus:outline-none focus:border-primary transition"
+      {/* Read-only identity summary so edits never vanish silently */}
+      <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-surface-container-lowest/70 border border-outline-variant/25">
+        {profile.avatarUrl ? (
+          <img
+            src={profile.avatarUrl}
+            alt={profile.displayName}
+            className="w-12 h-12 rounded-full object-cover ring-2 ring-primary/30 shrink-0"
           />
-        </div>
-
-        <div>
-          <AdvancedColorPicker
-            value={activeAccent}
-            onChange={(hex) => onChange("accentColor", hex)}
-            label="لون التمييز (Accent Color)"
-          />
+        ) : (
+          <div className="w-12 h-12 rounded-full bg-primary/15 text-primary ring-2 ring-primary/30 flex items-center justify-center font-bold text-lg shrink-0">
+            {initialLetter}
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="font-bold text-sm text-on-surface truncate">{profile.displayName || "صانع محتوى"}</p>
+          <p className="text-xs text-on-surface-variant line-clamp-2 mt-0.5">
+            {profile.bio?.trim() || "لا توجد نبذة تعريفية مضافة بعد"}
+          </p>
         </div>
       </div>
 
       <div>
-        <div className="flex items-center justify-between mb-1">
-          <label className="block text-xs font-semibold text-on-surface">النبذة التعريفية (Bio)</label>
-          <span className="text-[11px] text-on-surface-variant font-mono">
-            {(profile.bio || "").length} / 150
-          </span>
-        </div>
-        <textarea
-          rows={3}
-          maxLength={150}
-          value={profile.bio || ""}
-          onChange={(e) => onChange("bio", e.target.value)}
-          className="w-full p-3 bg-surface-container-lowest text-on-surface rounded-xl text-sm border border-outline-variant/40 focus:outline-none focus:border-primary transition resize-none"
-          placeholder="اكتب نبذة قصيرة تعبر عنك وعن مجالك..."
+        <AdvancedColorPicker
+          value={activeAccent}
+          onChange={(hex) => onChange("accentColor", hex)}
+          label="لون التمييز (Accent Color)"
         />
       </div>
 

@@ -55,13 +55,15 @@ export function DigitalProductsCard() {
 
   useEffect(() => {
     fetch("/api/products")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.success && Array.isArray(data.products)) {
+      .then(async (res) => {
+        const data = await res.json().catch(() => null);
+        if (res.ok && data?.success && Array.isArray(data.products)) {
           setProducts(data.products);
+        } else {
+          setError(data?.error || "تعذر تحميل المنتجات الرقمية");
         }
       })
-      .catch(() => { });
+      .catch(() => setError("تعذر الاتصال بالخادم أثناء تحميل المنتجات"));
   }, []);
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -115,10 +117,46 @@ export function DigitalProductsCard() {
     }
   };
 
+  const handleUpdateProduct = async (
+    id: string,
+    patch: { title?: string; price?: number; isActive?: boolean }
+  ): Promise<boolean> => {
+    setError(null);
+    try {
+      const res = await fetch(`/api/products/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        setError(data?.error || "تعذر تحديث المنتج");
+        return false;
+      }
+      setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, ...data.product } : p)));
+      return true;
+    } catch {
+      setError("تعذر الاتصال بالخادم أثناء تحديث المنتج");
+      return false;
+    }
+  };
+
   const handleDelete = async (id: string) => {
-    const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
-    if (res.ok) {
-      setProducts((prev) => prev.filter((p) => p.id !== id));
+    setError(null);
+    try {
+      const res = await fetch(`/api/products/${encodeURIComponent(id)}`, { method: "DELETE" });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        setError(data?.error || "تعذر حذف المنتج");
+        return;
+      }
+      if (data.archived) {
+        setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, isActive: false } : p)));
+      } else {
+        setProducts((prev) => prev.filter((p) => p.id !== id));
+      }
+    } catch {
+      setError("تعذر الاتصال بالخادم أثناء حذف المنتج");
     }
   };
 
@@ -211,7 +249,12 @@ export function DigitalProductsCard() {
 
       {error && <p className="text-xs text-error font-medium">{error}</p>}
 
-      <DigitalProductsList products={products} onEditCourse={setEditingCourse} onDelete={handleDelete} />
+      <DigitalProductsList
+        products={products}
+        onEditCourse={setEditingCourse}
+        onUpdate={handleUpdateProduct}
+        onDelete={handleDelete}
+      />
       <CourseCurriculumEditor productId={editingCourse?.id || null} productTitle={editingCourse?.title} onClose={() => setEditingCourse(null)} />
       <AiProductStudioModal isOpen={isAiModalOpen} onClose={() => setIsAiModalOpen(false)} onPublished={(p) => setProducts((prev) => [{ ...p, productType: "DIGITAL", isActive: true, salesCount: 0 }, ...prev])} />
     </div>

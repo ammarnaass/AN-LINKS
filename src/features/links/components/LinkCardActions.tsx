@@ -36,18 +36,20 @@ export function LinkCardActions({
       </label>
 
       <div className="flex items-center gap-1 text-on-surface-variant pt-1">
-        <button
-          type="button"
-          onClick={() => setIsCustomizing(!isCustomizing)}
-          className={`p-1.5 rounded-lg transition-colors ${
-            isCustomizing || hasCustomStyles
-              ? "bg-primary/20 text-primary hover:bg-primary/30"
-              : "hover:bg-surface-container-highest hover:text-on-surface"
-          }`}
-          title="تخصيص مظهر الرابط"
-        >
-          <Palette className="w-4 h-4" />
-        </button>
+        {(!link.type || link.type === "LINK") && (
+          <button
+            type="button"
+            onClick={() => setIsCustomizing(!isCustomizing)}
+            className={`p-1.5 rounded-lg transition-colors ${
+              isCustomizing || hasCustomStyles
+                ? "bg-primary/20 text-primary hover:bg-primary/30"
+                : "hover:bg-surface-container-highest hover:text-on-surface"
+            }`}
+            title="تخصيص مظهر الرابط"
+          >
+            <Palette className="w-4 h-4" />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => onUpdate({ ...link, isPinned: !link.isPinned })}

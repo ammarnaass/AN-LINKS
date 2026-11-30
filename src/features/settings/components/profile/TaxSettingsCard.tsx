@@ -12,10 +12,15 @@ export function TaxSettingsCard() {
 
   useEffect(() => {
     fetch("/api/settings/tax")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d?.success) setVatNumber(d.vatNumber || "");
+      .then(async (r) => {
+        const d = await r.json().catch(() => null);
+        if (r.ok && d?.success) {
+          setVatNumber(d.vatNumber || "");
+        } else {
+          setErr(d?.error || "تعذر تحميل إعدادات الفوترة الضريبية");
+        }
       })
+      .catch(() => setErr("تعذر الاتصال بالخادم أثناء تحميل الإعدادات الضريبية"))
       .finally(() => setLoading(false));
   }, []);
 
@@ -30,12 +35,14 @@ export function TaxSettingsCard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ vatNumber }),
       });
-      const d = await res.json();
-      if (!res.ok || !d.success) {
-        setErr(d.error || "فشل حفظ الرقم الضريبي");
+      const d = await res.json().catch(() => null);
+      if (!res.ok || !d?.success) {
+        setErr(d?.error || "فشل حفظ الرقم الضريبي");
         return;
       }
       setMsg("تم حفظ إعدادات الفوترة الضريبية (ZATCA) بنجاح");
+    } catch {
+      setErr("تعذر الاتصال بالخادم أثناء حفظ الرقم الضريبي");
     } finally {
       setSaving(false);
     }

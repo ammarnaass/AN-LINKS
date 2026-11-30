@@ -16,6 +16,8 @@ export function PayoutBalanceCard({
 }: PayoutBalanceCardProps) {
   const available = balance?.availableBalance ?? 0;
   const pending = balance?.pendingWithdrawal ?? 0;
+  const minWithdrawal = balance?.minWithdrawal ?? 50;
+  const currencyLabel = !balance?.currency || balance.currency === "SAR" ? "ر.س" : balance.currency;
 
   return (
     <div className="bg-surface-container-low rounded-2xl p-6 lg:p-8 space-y-5 shadow-xl border border-outline-variant/30 flex flex-col justify-between">
@@ -26,7 +28,7 @@ export function PayoutBalanceCard({
           </span>
           {pending > 0 && (
             <span className="px-2 py-0.5 rounded-full bg-secondary/15 text-secondary text-[10px] font-bold">
-              معلق: {pending.toFixed(2)} ر.س
+              معلق: {pending.toFixed(2)} {currencyLabel}
             </span>
           )}
         </div>
@@ -36,7 +38,7 @@ export function PayoutBalanceCard({
           <span className="text-4xl font-extrabold text-primary font-mono">
             {available.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </span>
-          <span className="text-lg text-on-surface font-semibold">ر.س</span>
+          <span className="text-lg text-on-surface font-semibold">{currencyLabel}</span>
         </div>
       </div>
 
@@ -44,13 +46,13 @@ export function PayoutBalanceCard({
         <button
           type="button"
           onClick={onOpenWithdraw}
-          disabled={available < 50 || !hasVerifiedIban}
+          disabled={available < minWithdrawal || !hasVerifiedIban}
           className="w-full py-3 rounded-xl bg-primary text-on-primary font-bold text-xs shadow-md hover:opacity-90 disabled:opacity-40 transition"
         >
           {!hasVerifiedIban
             ? "يرجى ربط الآيبان البنكي أولاً"
-            : available < 50
-            ? "الحد الأدنى للسحب 50 ر.س"
+            : available < minWithdrawal
+            ? `الحد الأدنى للسحب ${minWithdrawal} ${currencyLabel}`
             : "طلب سحب الأرباح الآن"}
         </button>
         <p className="text-[10px] text-center text-on-surface-variant">

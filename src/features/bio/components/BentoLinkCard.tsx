@@ -15,6 +15,13 @@ const SPAN_CLASS_MAP: Record<string, string> = {
   "2x2": "col-span-2 sm:col-span-4 row-span-2",
 };
 
+const PREVIEW_SPAN_CLASS_MAP: Record<string, string> = {
+  "1x1": "col-span-1 row-span-1",
+  "2x1": "col-span-2 row-span-1",
+  "1x2": "col-span-1 row-span-2",
+  "2x2": "col-span-2 row-span-2",
+};
+
 interface BentoLinkCardProps {
   link: LinkItem;
   themeKey?: string;
@@ -45,23 +52,26 @@ export function BentoLinkCard({
       </div>
     );
   }
-  if (link.type === "YOUTUBE") {
-    return (
-      <div className="col-span-full">
-        <BioYouTubeEmbed title={link.title} url={link.url} />
-      </div>
-    );
-  }
-  if (link.type === "SPOTIFY") {
-    return (
-      <div className="col-span-full">
-        <BioSpotifyEmbed title={link.title} url={link.url} />
-      </div>
-    );
+  if (!link.hasPin && !link.isSensitive) {
+    if (link.type === "YOUTUBE") {
+      return (
+        <div className="col-span-full">
+          <BioYouTubeEmbed title={link.title} url={link.url} />
+        </div>
+      );
+    }
+    if (link.type === "SPOTIFY") {
+      return (
+        <div className="col-span-full">
+          <BioSpotifyEmbed title={link.title} url={link.url} />
+        </div>
+      );
+    }
   }
 
-  const spanKey = link.bentoSpan && SPAN_CLASS_MAP[link.bentoSpan] ? link.bentoSpan : "1x1";
-  const spanClass = SPAN_CLASS_MAP[spanKey];
+  const spanMap = isPreview ? PREVIEW_SPAN_CLASS_MAP : SPAN_CLASS_MAP;
+  const spanKey = link.bentoSpan && spanMap[link.bentoSpan] ? link.bentoSpan : "1x1";
+  const spanClass = spanMap[spanKey];
   const isTall = spanKey === "1x2" || spanKey === "2x2";
   const resolvedRadius = BORDER_RADIUS_MAP[borderRadius || "rounded-xl"] || borderRadius || "rounded-xl";
   const theme = THEMES[themeKey || "layanDark"] || THEMES.layanDark;
@@ -70,17 +80,26 @@ export function BentoLinkCard({
     `${theme.buttonClass} ${BUTTON_STYLES[buttonStyle || "filled"] || BUTTON_STYLES.filled} ${BUTTON_SHADOWS[buttonShadow || "none"] || BUTTON_SHADOWS.none}`
   ).trim();
 
+  const shadowClass = link.customShadow === "glow"
+    ? "shadow-[0_0_20px_rgba(78,222,163,0.35)]"
+    : link.customShadow === "strong"
+    ? "shadow-xl"
+    : link.customShadow === "soft"
+    ? "shadow-md"
+    : link.customShadow === "none"
+    ? "shadow-none"
+    : "";
+
   const customStyle: React.CSSProperties = {
     ...(accentColor && (buttonStyle || "filled") === "filled" ? { borderColor: accentColor } : {}),
     ...(link.customBgColor ? { backgroundColor: link.customBgColor } : {}),
     ...(link.customTextColor ? { color: link.customTextColor } : {}),
     ...(link.customBorderColor ? { borderColor: link.customBorderColor, borderWidth: "2px" } : {}),
-    ...(link.customShadow ? { boxShadow: link.customShadow } : {}),
   };
 
   const inner = (
     <div
-      className={`group relative w-full h-full p-3.5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-0.5 overflow-hidden border border-outline-variant/25 ${resolvedRadius} ${resolvedClass}`}
+      className={`group relative w-full h-full p-3.5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-0.5 overflow-hidden border border-outline-variant/25 ${resolvedRadius} ${resolvedClass} ${shadowClass}`}
       style={customStyle}
     >
       {link.thumbnailUrl && isTall && (
@@ -111,9 +130,11 @@ export function BentoLinkCard({
         <p className="font-bold text-xs sm:text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-2">
           {link.title}
         </p>
-        <span className="text-[10px] text-on-surface-variant opacity-75 truncate block mt-0.5" dir="ltr">
-          {link.url.replace(/^https?:\/\//, "")}
-        </span>
+        {link.url && !link.hasPin && !link.isSensitive && (
+          <span className="text-[10px] text-on-surface-variant opacity-75 truncate block mt-0.5" dir="ltr">
+            {link.url.replace(/^https?:\/\//, "")}
+          </span>
+        )}
       </div>
     </div>
   );

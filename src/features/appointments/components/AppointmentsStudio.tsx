@@ -92,7 +92,7 @@ export function AppointmentsStudio() {
   const handleSaveAvailability = async (
     rules: AvailabilityRuleInput[],
     nextTimezone: string
-  ) => {
+  ): Promise<boolean> => {
     setError(null);
     try {
       const res = await fetch("/api/appointments/availability", {
@@ -103,11 +103,14 @@ export function AppointmentsStudio() {
       const data = await res.json().catch(() => null);
       if (res.ok && data?.success !== false) {
         await fetchOverview();
+        return true;
       } else {
         setError(data?.error || "تعذر حفظ أوقات العمل والتوافر");
+        return false;
       }
     } catch {
       setError("خطأ في الاتصال بالخادم أثناء حفظ أوقات العمل");
+      return false;
     }
   };
 

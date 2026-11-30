@@ -23,16 +23,20 @@ export function CustomDomainCard() {
 
   const fetchDomainData = async () => {
     try {
+      setIsLoading(true);
       const res = await fetch("/api/profile/custom-domain");
-      const json = await res.json();
-      if (json.success && json.data) {
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.success && json.data) {
         setDomainData(json.data);
         if (json.data.customDomain) {
           setDomainInput(json.data.customDomain);
         }
+        setStatusMessage(null);
+      } else {
+        setStatusMessage({ text: json?.error || "تعذر جلب إعدادات النطاق المخصص", isError: true });
       }
     } catch {
-      // silently fallback
+      setStatusMessage({ text: "تعذر الاتصال بالخادم أثناء تحميل النطاق المخصص", isError: true });
     } finally {
       setIsLoading(false);
     }

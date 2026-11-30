@@ -4,6 +4,7 @@ import { SocialIcons } from "../SocialIcons";
 import { resolveThemeStyles, BORDER_RADIUS_MAP, getAvatarFrameStyles } from "@/features/appearance";
 import { ProfileBadgeRenderer } from "@/features/bio";
 import { BentoLinkCard } from "@/features/bio/components/BentoLinkCard";
+import { isLinkWithinSchedule } from "@/features/bio/utils/link-schedule";
 import { PhoneInteractiveLink } from "./PhoneInteractiveLink";
 import { PhoneBookingsBadge } from "./PhoneBookingsBadge";
 
@@ -26,6 +27,13 @@ export interface PhoneScreenContentProps {
     title: string;
     url: string;
     isActive?: boolean;
+    isArchived?: boolean;
+    isPinned?: boolean;
+    position?: number;
+    scheduledStart?: string | null;
+    scheduledEnd?: string | null;
+    hasPin?: boolean;
+    isSensitive?: boolean;
     thumbnailUrl?: string | null;
     customBgColor?: string | null;
     customTextColor?: string | null;
@@ -100,7 +108,9 @@ export function PhoneScreenContent({
     accentColor || "#4edea3"
   );
 
-  const activeLinks = (links || []).filter((l) => l.isActive !== false);
+  const activeLinks = (links || [])
+    .filter((l) => l.isActive !== false && !l.isArchived && isLinkWithinSchedule(l))
+    .sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
   const initialLetter = (displayName?.trim()?.charAt(0) || username?.trim()?.charAt(0) || "ر").toUpperCase();
   const resolvedRadius = BORDER_RADIUS_MAP[borderRadius || "rounded-xl"] || borderRadius || "rounded-xl";
 

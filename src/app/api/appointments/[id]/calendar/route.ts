@@ -40,9 +40,9 @@ export async function GET(
     const session = await getServerSession(authOptions);
     const isCreatorOrAdmin =
       session?.user?.id === booking.creatorId || session?.user?.role === "ADMIN";
-    const isClientAuthorized = Boolean(token && verifyManageToken(token, booking.manageTokenHash));
+    const isClientAuthorized = Boolean(token && booking.manageTokenHash && verifyManageToken(token, booking.manageTokenHash));
 
-    if (!isCreatorOrAdmin && !isClientAuthorized && booking.manageTokenHash) {
+    if (!isCreatorOrAdmin && !isClientAuthorized) {
       return NextResponse.json({ success: false, error: "غير مصرح بالوصول لتفاصيل الموعد" }, { status: 403 });
     }
 

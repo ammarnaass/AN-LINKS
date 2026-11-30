@@ -13,7 +13,7 @@ interface AvailabilityRulesTabProps {
   initialRules: AvailabilityRuleInput[];
   initialTimezone: string;
   exceptions: AvailabilityExceptionItem[];
-  onSave: (rules: AvailabilityRuleInput[], timezone: string) => Promise<void>;
+  onSave: (rules: AvailabilityRuleInput[], timezone: string) => Promise<boolean | void>;
   onRefresh: () => Promise<void>;
 }
 
@@ -64,9 +64,11 @@ export function AvailabilityRulesTab({
   const handleSave = async () => {
     try {
       setIsSaving(true);
-      await onSave(rules, timezone);
-      setSavedSuccess(true);
-      setTimeout(() => setSavedSuccess(false), 3000);
+      const ok = await onSave(rules, timezone);
+      if (ok !== false) {
+        setSavedSuccess(true);
+        setTimeout(() => setSavedSuccess(false), 3000);
+      }
     } finally {
       setIsSaving(false);
     }

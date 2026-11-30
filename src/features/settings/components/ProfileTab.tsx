@@ -16,6 +16,7 @@ export function ProfileTab() {
     profile,
     setProfile,
     avatarUrl,
+    setAvatarUrl,
     isLoading,
     isSaving,
     statusMessage,
@@ -23,12 +24,23 @@ export function ProfileTab() {
   } = useSettingsProfile();
 
   const handleSaveAndSync = async (nextProfile: typeof profile) => {
-    const ok = await handleUpdate(nextProfile);
+    const ok = await handleUpdate({ ...nextProfile, avatarUrl: nextProfile.avatarUrl ?? avatarUrl });
     if (ok) {
       previewCtx?.updateProfile({
         displayName: nextProfile.displayName,
         bio: nextProfile.bio || "",
+        ...(typeof nextProfile.avatarUrl !== "undefined" ? { avatarUrl: nextProfile.avatarUrl } : {}),
       });
+    }
+  };
+
+  const handleAvatarChange = async (nextAvatarUrl: string | null) => {
+    setAvatarUrl(nextAvatarUrl);
+    const nextProfile = { ...profile, avatarUrl: nextAvatarUrl };
+    setProfile(nextProfile);
+    const ok = await handleUpdate(nextProfile);
+    if (ok) {
+      previewCtx?.updateProfile({ avatarUrl: nextAvatarUrl });
     }
   };
 
@@ -48,6 +60,7 @@ export function ProfileTab() {
             displayName={profile.displayName}
             username={profile.username}
             avatarUrl={avatarUrl}
+            onAvatarChange={(url) => void handleAvatarChange(url)}
           />
         </div>
         <div className="lg:col-span-8">

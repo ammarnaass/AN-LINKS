@@ -41,7 +41,7 @@ export async function getPublicProfileData(username: string) {
       profile: true,
       links: {
         where: { isActive: true, isArchived: false },
-        orderBy: { position: "asc" },
+        orderBy: [{ isPinned: "desc" }, { position: "asc" }],
       },
       socials: {
         orderBy: { position: "asc" },
@@ -59,9 +59,10 @@ export async function getPublicProfileData(username: string) {
     .map((l) => ({
       id: l.id,
       title: l.title,
-      url: l.url,
+      url: l.pinCode ? "" : l.url,
       type: l.type,
       isActive: l.isActive,
+      isPinned: Boolean(l.isPinned),
       position: l.position,
       icon: l.icon,
       thumbnailUrl: l.thumbnailUrl,

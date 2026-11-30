@@ -15,11 +15,15 @@ export function SocialAutoDmCard() {
 
   useEffect(() => {
     fetch("/api/settings/social-autodm/rules")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d?.success) setRules(d.rules || []);
+      .then(async (r) => {
+        const d = await r.json().catch(() => null);
+        if (r.ok && d?.success) {
+          setRules(d.rules || []);
+        } else {
+          setError(d?.error || "تعذر تحميل قواعد الرد التلقائي");
+        }
       })
-      .catch(() => {});
+      .catch(() => setError("تعذر الاتصال بالخادم أثناء تحميل القواعد"));
   }, []);
 
   const handleAdd = async (e: React.FormEvent) => {
@@ -38,22 +42,35 @@ export function SocialAutoDmCard() {
           customUrl: customUrl.trim() || undefined,
         }),
       });
-      const d = await res.json();
-      if (!res.ok || !d.success) {
-        setError(d.error || "تعذر إضافة القاعدة");
+      const d = await res.json().catch(() => null);
+      if (!res.ok || !d?.success) {
+        setError(d?.error || "تعذر إضافة القاعدة");
         return;
       }
       setRules((prev) => [d.rule, ...prev]);
       setTriggerKeyword("");
       setCustomUrl("");
+    } catch {
+      setError("تعذر الاتصال بالخادم أثناء إضافة القاعدة");
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    const res = await fetch(`/api/settings/social-autodm/rules?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-    if (res.ok) setRules((prev) => prev.filter((r) => r.id !== id));
+    if (!window.confirm("هل تريد حذف قاعدة الرد التلقائي هذه؟")) return;
+    setError(null);
+    try {
+      const res = await fetch(`/api/settings/social-autodm/rules?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (!res.ok) {
+        const d = await res.json().catch(() => null);
+        setError(d?.error || "تعذر حذف القاعدة");
+        return;
+      }
+      setRules((prev) => prev.filter((r) => r.id !== id));
+    } catch {
+      setError("تعذر الاتصال بالخادم أثناء حذف القاعدة");
+    }
   };
 
   return (

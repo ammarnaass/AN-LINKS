@@ -50,11 +50,16 @@ export function WebPushOptInBanner() {
         applicationServerKey: appServerKey.buffer as ArrayBuffer,
       });
       const json = sub.toJSON();
-      await fetch("/api/notifications/push/subscribe", {
+      const res = await fetch("/api/notifications/push/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys }),
       });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        setVisible(false);
+        return;
+      }
       setEnabledDone(true);
       setTimeout(() => setVisible(false), 2000);
     } catch {

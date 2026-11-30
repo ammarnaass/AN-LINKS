@@ -88,9 +88,14 @@ export async function POST(req: NextRequest) {
       totalGenerations: prev.totalGenerations,
     };
 
-    await prisma.profile.update({
+    await prisma.profile.upsert({
       where: { userId: session.user.id },
-      data: { aiPreferences: updated as object },
+      create: {
+        userId: session.user.id,
+        displayName: session.user.name || "صانع محتوى",
+        aiPreferences: updated as object,
+      },
+      update: { aiPreferences: updated as object },
     });
 
     return NextResponse.json({

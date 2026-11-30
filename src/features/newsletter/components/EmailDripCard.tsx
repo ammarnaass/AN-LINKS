@@ -21,10 +21,15 @@ export function EmailDripCard() {
 
   useEffect(() => {
     fetch("/api/settings/newsletter/drip")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d?.success) setSteps(d.steps || []);
+      .then(async (r) => {
+        const d = await r.json().catch(() => null);
+        if (r.ok && d?.success) {
+          setSteps(d.steps || []);
+        } else {
+          setError(d?.error || "تعذر تحميل خطوات التسلسل البريدي");
+        }
       })
+      .catch(() => setError("تعذر الاتصال بالخادم أثناء تحميل التسلسل"))
       .finally(() => setLoading(false));
   }, []);
 
@@ -38,22 +43,35 @@ export function EmailDripCard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ delayDays: Number(delayDays), subject, body }),
       });
-      const d = await res.json();
-      if (!res.ok || !d.success) {
-        setError(d.error || "تعذر حفظ الخطوة");
+      const d = await res.json().catch(() => null);
+      if (!res.ok || !d?.success) {
+        setError(d?.error || "تعذر حفظ الخطوة");
         return;
       }
       setSteps((prev) => [...prev, d.step].sort((a, b) => a.delayDays - b.delayDays));
       setSubject("");
       setBody("");
+    } catch {
+      setError("تعذر الاتصال بالخادم أثناء حفظ الخطوة");
     } finally {
       setSaving(false);
     }
   }
 
   async function handleDelete(id: string) {
-    const res = await fetch(`/api/settings/newsletter/drip?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-    if (res.ok) setSteps((prev) => prev.filter((s) => s.id !== id));
+    if (!window.confirm("هل تريد حذف هذه الخطوة البريدية؟")) return;
+    setError(null);
+    try {
+      const res = await fetch(`/api/settings/newsletter/drip?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (!res.ok) {
+        const d = await res.json().catch(() => null);
+        setError(d?.error || "تعذر حذف الخطوة");
+        return;
+      }
+      setSteps((prev) => prev.filter((s) => s.id !== id));
+    } catch {
+      setError("تعذر الاتصال بالخادم أثناء حذف الخطوة");
+    }
   }
 
   return (

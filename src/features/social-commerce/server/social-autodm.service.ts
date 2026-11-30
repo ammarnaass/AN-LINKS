@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { sanitizeUrl } from "@/shared/utils";
 import {
   CreateAutoDmRuleInput,
   AutoDmRuleDTO,
@@ -54,6 +55,15 @@ export async function createAutoDmRule(
   if (!triggerKeyword) throw new Error("الكلمة المفتاحية للرد التلقائي مطلوبة");
   if (!input.replyMessage?.trim()) throw new Error("نص رسالة الرد التلقائي مطلوب");
 
+  let cleanCustomUrl: string | null = null;
+  if (input.customUrl?.trim()) {
+    const check = sanitizeUrl(input.customUrl);
+    if (!check.valid || !check.normalizedUrl) {
+      throw new Error(check.error || "الرابط المخصص غير صالح");
+    }
+    cleanCustomUrl = check.normalizedUrl;
+  }
+
   const created = await prisma.socialAutoDmRule.create({
     data: {
       userId,
@@ -62,7 +72,7 @@ export async function createAutoDmRule(
       replyMessage: input.replyMessage.trim(),
       targetType: input.targetType || "BIO",
       targetId: input.targetId || null,
-      customUrl: input.customUrl?.trim() || null,
+      customUrl: cleanCustomUrl,
       isActive: input.isActive ?? true,
     },
   });

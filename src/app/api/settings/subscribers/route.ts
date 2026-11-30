@@ -2,13 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
+import { escapeCsvCell } from "@/shared/utils/csv";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function escapeCsvCell(value: string | null | undefined): string {
-  const safe = (value ?? "").replace(/"/g, '""');
-  return `"${safe}"`;
-}
 
 export async function GET(request: NextRequest) {
   try {

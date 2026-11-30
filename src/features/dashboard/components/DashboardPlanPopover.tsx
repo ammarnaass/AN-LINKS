@@ -78,7 +78,7 @@ export function DashboardPlanPopover({ planData, onClose }: DashboardPlanPopover
               <span>دورة الفوترة والتجديد:</span>
             </span>
             <span className="font-bold text-on-surface">
-              {planData.billingCycle === "ANNUAL" ? "سنوي" : "شهري"}
+              {planData.billingCycle === "ANNUAL" || planData.billingCycle === "YEARLY" ? "سنوي" : "شهري"}
             </span>
           </div>
 
@@ -102,7 +102,7 @@ export function DashboardPlanPopover({ planData, onClose }: DashboardPlanPopover
               <span>استهلاك الروابط:</span>
             </span>
             <span className="font-bold text-on-surface font-mono">
-              {planData.quotas.linksUsed} / {planData.quotas.linksMax}
+              {planData.quotas.linksUsed} / {planData.quotas.linksMax >= 9999 ? "∞" : planData.quotas.linksMax}
             </span>
           </div>
           <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">

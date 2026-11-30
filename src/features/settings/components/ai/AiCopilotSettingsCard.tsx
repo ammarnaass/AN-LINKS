@@ -39,9 +39,13 @@ export function AiCopilotSettingsCard() {
 
   useEffect(() => {
     fetch("/api/settings/ai")
-      .then((r) => r.json())
-      .then((json) => {
-        if (json.success && json.data) {
+      .then(async (r) => {
+        const json = await r.json().catch(() => null);
+        if (!r.ok || !json?.success) {
+          setMessage({ type: "error", text: json?.error || "تعذر تحميل إعدادات الذكاء الاصطناعي" });
+          return;
+        }
+        if (json.data) {
           setTone(json.data.tone || "professional");
           setNiche(json.data.niche || "صانع محتوى محترف");
           setAutoSuggestTitle(json.data.autoSuggestTitle !== false);
@@ -57,7 +61,9 @@ export function AiCopilotSettingsCard() {
           });
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        setMessage({ type: "error", text: "تعذر الاتصال بالخادم أثناء تحميل إعدادات الـ AI" });
+      });
   }, []);
 
   const handleSave = async (e: React.FormEvent) => {

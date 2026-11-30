@@ -14,11 +14,15 @@ export function AffiliateLinksManager() {
 
   useEffect(() => {
     fetch("/api/affiliate/links")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d?.success) setLinks(d.links || []);
+      .then(async (r) => {
+        const d = await r.json().catch(() => null);
+        if (r.ok && d?.success) {
+          setLinks(d.links || []);
+        } else {
+          setError(d?.error || "تعذر تحميل روابط الإحالة");
+        }
       })
-      .catch(() => {});
+      .catch(() => setError("تعذر الاتصال بالخادم أثناء تحميل الروابط"));
   }, []);
 
   const handleCreate = async (e: React.FormEvent) => {

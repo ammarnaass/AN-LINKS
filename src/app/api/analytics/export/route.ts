@@ -2,11 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
-
-function escapeCsvCell(value: string | number | null | undefined): string {
-  const safe = String(value ?? "").replace(/"/g, '""');
-  return `"${safe}"`;
-}
+import { escapeCsvCell } from "@/shared/utils/csv";
+import { getNormalizedDate } from "@/features/analytics/services/tracking.service";
 
 /**
  * Exports the authenticated creator's analytics (views & link clicks) as an Arabic-ready UTF-8 BOM CSV.
@@ -28,8 +25,8 @@ export async function GET(request: NextRequest) {
 
     const rawRange = Number(request.nextUrl.searchParams.get("range"));
     const rangeDays = rawRange === 7 || rawRange === 14 ? rawRange : 30;
-    const sinceDate = new Date();
-    sinceDate.setDate(sinceDate.getDate() - rangeDays);
+    const sinceDate = getNormalizedDate(new Date());
+    sinceDate.setUTCDate(sinceDate.getUTCDate() - rangeDays);
 
     const [dailyViews, userLinks] = await Promise.all([
       prisma.dailyProfileStat.findMany({

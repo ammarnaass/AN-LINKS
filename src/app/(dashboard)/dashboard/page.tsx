@@ -31,21 +31,21 @@ export default function DashboardPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const batchQueueRef = useRef<Promise<void>>(Promise.resolve());
 
-  const enqueueBatchSave = (task: () => Promise<void>, fallbackMsg: string, onRollback?: () => void) => {
+  const enqueueBatchSave = (task: () => Promise<void>, fallbackMsg: string, onRollback?: (err: unknown) => void) => {
     batchQueueRef.current = batchQueueRef.current
       .catch(() => { })
       .then(async () => {
         try {
           await task();
           setActionError(null);
-        } catch {
-          onRollback?.();
-          setActionError(fallbackMsg);
+        } catch (err) {
+          onRollback?.(err);
+          setActionError(err instanceof Error && err.message ? err.message : fallbackMsg);
         }
       });
   };
 
-  const handleAddLink = async (input: { title: string; url: string; type?: string; platformId?: string | null; category?: string }) => {
+  const handleAddLink = async (input: { title: string; url: string; type?: string; platformId?: string | null }) => {
     setActionError(null);
     return new Promise<LinkData>((resolve, reject) => {
       enqueueBatchSave(
@@ -55,7 +55,7 @@ export default function DashboardPage() {
           resolve(created);
         },
         "تعذر إضافة الرابط الجديد.",
-        () => reject(new Error("تعذر إضافة الرابط"))
+        (err) => reject(err instanceof Error ? err : new Error("تعذر إضافة الرابط"))
       );
     });
   };
@@ -110,14 +110,6 @@ export default function DashboardPage() {
     enqueueBatchSave(
       async () => {
         await deleteLinkClient(id);
-        let latestAfterDelete: LinkData[] = [];
-        updateLinks((prev) => {
-          latestAfterDelete = prev.map((l, idx) => ({ ...l, position: idx }));
-          return latestAfterDelete;
-        });
-        await batchReorderLinksClient({
-          links: latestAfterDelete.map((l, idx) => ({ id: l.id, position: idx, isActive: l.isActive })),
-        });
       },
       "تعذر حذف الرابط. يرجى المحاولة مرة أخرى.",
       () => {

@@ -114,14 +114,15 @@ export async function aggregateAnalyticsBreakdowns(
   ]);
 
   const totalClicksCount = clicks.length;
+  const countryTotalClicks = countryGroups.reduce((sum, cg) => sum + cg._count._all, 0);
 
   // Process Countries
   let countries: CountryItem[] = [];
-  if (totalClicksCount > 0 && countryGroups.length > 0) {
+  if (countryTotalClicks > 0 && countryGroups.length > 0) {
     countries = countryGroups.map((cg) => {
       const code = (cg.country || "SA").toUpperCase();
       const meta = COUNTRY_NAMES[code] || { name: code, flag: "🌍" };
-      const pct = Math.round((cg._count._all / totalClicksCount) * 100);
+      const pct = Math.min(100, Math.round((cg._count._all / countryTotalClicks) * 100));
       return {
         name: meta.name,
         percentage: `${pct}%`,

@@ -12,13 +12,16 @@ export function WhatsAppSettingsCard() {
 
   useEffect(() => {
     fetch("/api/settings/whatsapp")
-      .then((r) => r.json())
-      .then((data) => {
-        if (data?.success) {
+      .then(async (r) => {
+        const data = await r.json().catch(() => null);
+        if (r.ok && data?.success) {
           setEnabled(Boolean(data.whatsappAlertsEnabled));
           setConfigured(Boolean(data.configured));
+        } else {
+          setStatusMessage(data?.error || "تعذر تحميل إعدادات تنبيهات واتساب");
         }
       })
+      .catch(() => setStatusMessage("تعذر الاتصال بالخادم أثناء تحميل إعدادات واتساب"))
       .finally(() => setLoading(false));
   }, []);
 
@@ -31,15 +34,19 @@ export function WhatsAppSettingsCard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ whatsappAlertsEnabled: nextValue }),
       });
-      const data = await res.json();
-      if (data?.success) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
         setEnabled(Boolean(data.whatsappAlertsEnabled));
         setStatusMessage(
           data.whatsappAlertsEnabled
             ? "تم تفعيل إشعارات WhatsApp Cloud لتأكيد الحجوزات والمبيعات"
             : "تم إيقاف إشعارات واتساب التلقائية"
         );
+      } else {
+        setStatusMessage(data?.error || "تعذر حفظ إعدادات واتساب");
       }
+    } catch {
+      setStatusMessage("تعذر الاتصال بالخادم أثناء حفظ إعدادات واتساب");
     } finally {
       setSaving(false);
     }

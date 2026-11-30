@@ -34,9 +34,14 @@ export async function PUT(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const enabled = Boolean(body?.whatsappAlertsEnabled);
 
-  const updated = await prisma.profile.update({
+  const updated = await prisma.profile.upsert({
     where: { userId: session.user.id },
-    data: { whatsappAlertsEnabled: enabled },
+    create: {
+      userId: session.user.id,
+      displayName: session.user.name || "صانع محتوى",
+      whatsappAlertsEnabled: enabled,
+    },
+    update: { whatsappAlertsEnabled: enabled },
     select: { whatsappAlertsEnabled: true },
   });
 

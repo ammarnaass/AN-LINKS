@@ -37,6 +37,10 @@ export function sanitizeUrl(rawUrl: string): SanitizeUrlResult {
     return { valid: false, error: "مخطط الرابط غير مسموح به لأسباب أمنية" };
   }
 
+  if (trimmed.startsWith("/") || trimmed.startsWith("\\")) {
+    return { valid: false, error: "صيغة الرابط غير صالحة" };
+  }
+
   // Prepend https:// if protocol is missing
   if (!/^https?:\/\//i.test(trimmed)) {
     trimmed = `https://${trimmed}`;
@@ -140,8 +144,11 @@ export function sanitizeSafeNavigationUrl(
   ) {
     return { valid: false, error: "مخطط الرابط غير مسموح به لأسباب أمنية" };
   }
-  if (options?.allowRelative && trimmed.startsWith("/")) {
-    return { valid: true, normalizedUrl: trimmed };
+  if (trimmed.startsWith("/") || trimmed.startsWith("\\")) {
+    if (options?.allowRelative && /^\/(?![/\\])/.test(trimmed) && !trimmed.includes("..")) {
+      return { valid: true, normalizedUrl: trimmed };
+    }
+    return { valid: false, error: "صيغة الرابط النسبية غير صالحة" };
   }
   const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
   try {
@@ -153,6 +160,26 @@ export function sanitizeSafeNavigationUrl(
   } catch {
     return { valid: false, error: "صيغة الرابط غير صالحة" };
   }
+}
+
+const LOCAL_UPLOAD_PATH_REGEX = /^\/uploads\/[a-zA-Z0-9._/-]+$/;
+
+/**
+ * Strictly validates thumbnail URLs: only local `/uploads/...` files or safe external http(s) URLs.
+ * Blocks protocol-relative `//evil.com` and internal app paths like `/go/<id>`.
+ */
+export function sanitizeThumbnailUrl(rawUrl: string): SanitizeUrlResult {
+  if (!rawUrl || typeof rawUrl !== "string") {
+    return { valid: false, error: "رابط الصورة المصغرة غير صالح" };
+  }
+  const trimmed = rawUrl.trim();
+  if (trimmed.startsWith("/")) {
+    if (LOCAL_UPLOAD_PATH_REGEX.test(trimmed) && !trimmed.includes("..")) {
+      return { valid: true, normalizedUrl: trimmed };
+    }
+    return { valid: false, error: "رابط الصورة المصغرة المحلي غير صالح" };
+  }
+  return sanitizeUrl(trimmed);
 }
 
 

@@ -47,7 +47,7 @@ export async function createCourseModule(
 export async function createCourseLesson(
   creatorId: string,
   moduleId: string,
-  input: CreateLessonInput
+  input: CreateLessonInput & { expectedProductId?: string }
 ) {
   const cleanTitle = input.title?.trim();
   if (!cleanTitle) throw new Error("عنوان الدرس مطلوب");
@@ -56,7 +56,11 @@ export async function createCourseLesson(
     where: { id: moduleId },
     include: { product: { select: { creatorId: true } } },
   });
-  if (!mod || mod.product.creatorId !== creatorId) {
+  if (
+    !mod ||
+    mod.product.creatorId !== creatorId ||
+    (input.expectedProductId && mod.productId !== input.expectedProductId)
+  ) {
     throw new Error("الوحدة التعليمية غير موجودة");
   }
 

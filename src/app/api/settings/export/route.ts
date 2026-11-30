@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { escapeCsvCell } from "@/shared/utils/csv";
 
 export async function GET(req: NextRequest) {
   try {
@@ -10,15 +12,53 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
 
+    const limited = await enforceRateLimitAsync(
+      req,
+      "settings_export",
+      { maxAttempts: 10, windowMs: 10 * 60 * 1000 },
+      session.user.id
+    );
+    if (limited) return limited;
+
     const { searchParams } = new URL(req.url);
     const format = searchParams.get("format") || "json";
 
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      include: {
-        profile: true,
-        links: { orderBy: { position: "asc" } },
-        socials: { orderBy: { position: "asc" } },
+      select: {
+        id: true,
+        email: true,
+        username: true,
+        createdAt: true,
+        profile: {
+          select: {
+            displayName: true,
+            bio: true,
+            avatarUrl: true,
+            phone: true,
+            location: true,
+            seoIndexing: true,
+            themeKey: true,
+            accentColor: true,
+            buttonStyle: true,
+            borderRadius: true,
+            font: true,
+            backgroundType: true,
+            customBackground: true,
+            buttonShadow: true,
+            socialPosition: true,
+            cardStyle: true,
+            layoutMode: true,
+            bgOverlayOpacity: true,
+            isPublished: true,
+            customDomain: true,
+            domainVerified: true,
+            timezone: true,
+            newsletterEnabled: true,
+          },
+        },
+        links: { orderBy: { position: "asc" }, take: 500 },
+        socials: { orderBy: { position: "asc" }, take: 100 },
       },
     });
 
@@ -31,12 +71,12 @@ export async function GET(req: NextRequest) {
     if (format === "csv") {
       const headers = ["Title", "URL", "Type", "Clicks", "Active", "Created At"];
       const rows = user.links.map((link) => [
-        `"${link.title.replace(/"/g, '""')}"`,
-        `"${link.url}"`,
-        link.type || "LINK",
-        link.clicksCount || 0,
-        link.isActive ? "Yes" : "No",
-        link.createdAt.toISOString(),
+        escapeCsvCell(link.title),
+        escapeCsvCell(link.url),
+        escapeCsvCell(link.type || "LINK"),
+        escapeCsvCell(link.clicksCount || 0),
+        escapeCsvCell(link.isActive ? "Yes" : "No"),
+        escapeCsvCell(link.createdAt.toISOString()),
       ]);
 
       const csvContent = "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
@@ -55,7 +95,6 @@ export async function GET(req: NextRequest) {
         id: user.id,
         email: user.email,
         username: user.username,
-        role: user.role,
         createdAt: user.createdAt,
       },
       profile: user.profile,

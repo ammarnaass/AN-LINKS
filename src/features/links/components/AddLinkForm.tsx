@@ -26,9 +26,8 @@ export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps
 
   const handleUrlChange = (val: string) => {
     setNewUrl(val);
-    const autoType = detectAutoLinkType(val);
-    if (autoType !== "LINK") {
-      setLinkType(autoType);
+    if (linkType !== "HEADER") {
+      setLinkType(detectAutoLinkType(val));
     }
     const detected = detectPlatform(val);
     if (detected && !newTitle.trim()) {

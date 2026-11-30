@@ -3,7 +3,6 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { WebhookDeliveryStats } from "@/features/settings/components/webhooks/WebhookDeliveryStats";
 import { AiCopilotSettingsCard } from "@/features/settings/components/ai/AiCopilotSettingsCard";
-import { AiWebhooksQuickCard } from "@/features/dashboard/components/AiWebhooksQuickCard";
 
 describe("AI & Webhooks Dashboard UI Components Suite", () => {
   describe("WebhookDeliveryStats", () => {
@@ -37,17 +36,6 @@ describe("AI & Webhooks Dashboard UI Components Suite", () => {
       expect(html).toContain("إبداعي وجريء");
       expect(html).toContain("مختبر الذكاء الاصطناعي التجريبي (Live Tester)");
       expect(html).toContain("حفظ تفضيلات الـ AI");
-    });
-  });
-
-  describe("AiWebhooksQuickCard", () => {
-    it("renders quick dashboard card with direct link to settings tab", () => {
-      const html = renderToStaticMarkup(<AiWebhooksQuickCard />);
-
-      expect(html).toContain("أدوات الذكاء الاصطناعي والأتمتة");
-      expect(html).toContain("2026 Ready");
-      expect(html).toContain("الإعدادات والأتمتة");
-      expect(html).toContain("href=\"/dashboard/settings?tab=ai-webhooks\"");
     });
   });
 });

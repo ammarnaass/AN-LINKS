@@ -5,6 +5,7 @@ import { ProfileData } from "@/components/public/BioPageContent";
 import { LinkData, SocialItem } from "../types/links.types";
 import { ExternalLink, Smartphone, QrCode, Globe, RotateCw } from "lucide-react";
 import { PhoneMockup, PhoneFinish, PhonePreviewMode } from "@/shared/ui/phone/PhoneMockup";
+import { mapLinksToPhonePreview } from "@/features/dashboard/context/PreviewContext";
 import { QrShareModal } from "@/features/bio";
 
 interface MobilePreviewProps {
@@ -159,20 +160,7 @@ export function MobilePreview({ profile, username, links, socials, servicesCount
         badgeIcon={profile.badgeIcon}
         servicesCount={servicesCount}
         layoutMode={profile.layoutMode}
-        links={links.map((l) => ({
-          id: l.id,
-          title: l.title,
-          url: l.url,
-          isActive: l.isActive,
-          position: l.position,
-          thumbnailUrl: l.thumbnailUrl,
-          customBgColor: l.customBgColor,
-          customTextColor: l.customTextColor,
-          customBorderColor: l.customBorderColor,
-          customShadow: l.customShadow,
-          bentoSpan: l.bentoSpan,
-          type: (l as any).type,
-        }))}
+        links={mapLinksToPhonePreview(links)}
         socials={socials.map((s, idx) => ({
           network: s.network,
           url: s.url,

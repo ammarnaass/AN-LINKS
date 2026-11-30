@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { Upload, Trash2, Image as ImageIcon, Link as LinkIcon, Loader2, Sparkles } from "lucide-react";
+import { MAX_IMAGE_FILE_SIZE, MAX_IMAGE_FILE_SIZE_MB } from "@/shared/constants/upload";
+import { sanitizeThumbnailUrl } from "@/shared/utils";
 
 interface BackgroundImagePickerProps {
   customBackground?: string | null;
@@ -30,11 +32,17 @@ export function BackgroundImagePicker({
   const [showUrlInput, setShowUrlInput] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const isCurrentAnImage = customBackground && (
-    customBackground.startsWith("/uploads/") ||
-    customBackground.startsWith("http://") ||
-    customBackground.startsWith("https://")
+  const isCurrentAnImage = Boolean(
+    customBackground &&
+      (customBackground.startsWith("/uploads/") ||
+        customBackground.startsWith("http://") ||
+        customBackground.startsWith("https://"))
   );
+  const [urlDraft, setUrlDraft] = useState(isCurrentAnImage && customBackground ? customBackground : "");
+
+  useEffect(() => {
+    setUrlDraft(isCurrentAnImage && customBackground ? customBackground : "");
+  }, [customBackground, isCurrentAnImage]);
 
   const handleUpload = async (file: File) => {
     setUploadError(null);
@@ -42,8 +50,8 @@ export function BackgroundImagePicker({
       setUploadError("يرجى اختيار ملف صورة صالح (PNG, JPEG, WebP)");
       return;
     }
-    if (file.size > 8 * 1024 * 1024) {
-      setUploadError("الحد الأقصى لحجم خلفية الصفحة هو 8 ميجابايت");
+    if (file.size > MAX_IMAGE_FILE_SIZE) {
+      setUploadError(`الحد الأقصى لحجم خلفية الصفحة هو ${MAX_IMAGE_FILE_SIZE_MB} ميجابايت`);
       return;
     }
 
@@ -52,7 +60,7 @@ export function BackgroundImagePicker({
       const formData = new FormData();
       formData.append("file", file);
 
-      const res = await fetch("/api/upload", {
+      const res = await fetch("/api/upload?purpose=background", {
         method: "POST",
         body: formData,
       });
@@ -68,6 +76,7 @@ export function BackgroundImagePicker({
       setUploadError(msg);
     } finally {
       setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
@@ -131,15 +140,38 @@ export function BackgroundImagePicker({
       {uploadError && <p className="text-xs text-error font-medium">{uploadError}</p>}
 
       {showUrlInput && (
-        <div>
+        <div className="flex items-center gap-2">
           <input
             type="text"
             placeholder="https://images.unsplash.com/photo-..."
-            value={isCurrentAnImage ? customBackground : ""}
-            onChange={(e) => onImageChange(e.target.value.trim() || null)}
+            value={urlDraft}
+            onChange={(e) => {
+              setUrlDraft(e.target.value);
+              setUploadError(null);
+            }}
             dir="ltr"
-            className="w-full px-3.5 py-2 bg-surface-container-lowest text-on-surface rounded-xl text-xs border border-outline-variant/40 focus:outline-none focus:border-primary text-right"
+            className="flex-1 px-3.5 py-2 bg-surface-container-lowest text-on-surface rounded-xl text-xs border border-outline-variant/40 focus:outline-none focus:border-primary text-right"
           />
+          <button
+            type="button"
+            onClick={() => {
+              setUploadError(null);
+              const trimmed = urlDraft.trim();
+              if (!trimmed) {
+                onImageChange(null);
+                return;
+              }
+              const check = sanitizeThumbnailUrl(trimmed);
+              if (!check.valid || !check.normalizedUrl) {
+                setUploadError(check.error || "رابط الصورة غير صالح");
+                return;
+              }
+              onImageChange(check.normalizedUrl);
+            }}
+            className="px-3.5 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold shrink-0"
+          >
+            تطبيق
+          </button>
         </div>
       )}
 

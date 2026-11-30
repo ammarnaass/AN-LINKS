@@ -20,21 +20,36 @@ export function CourseCurriculumEditor({ productId, productTitle, onClose }: Cou
   const [quizOptionsText, setQuizOptionsText] = useState("");
   const [isFreePreview, setIsFreePreview] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedModId("");
+    setModules([]);
+    setError(null);
+  }, [productId]);
 
   const loadCurriculum = useCallback(async () => {
     if (!productId) return;
     setLoading(true);
+    setError(null);
     try {
       const res = await fetch(`/api/courses/${encodeURIComponent(productId)}/curriculum`);
-      const d = await res.json();
-      if (d?.success) {
-        setModules(d.modules || []);
-        if (!selectedModId && d.modules?.[0]?.id) setSelectedModId(d.modules[0].id);
+      const d = await res.json().catch(() => null);
+      if (res.ok && d?.success) {
+        const mods: CourseModuleDTO[] = d.modules || [];
+        setModules(mods);
+        setSelectedModId((prev) =>
+          prev && mods.some((m) => m.id === prev) ? prev : mods[0]?.id || ""
+        );
+      } else {
+        setError(d?.error || "تعذر تحميل منهج الدورة");
       }
+    } catch {
+      setError("تعذر الاتصال بالخادم أثناء تحميل المنهج");
     } finally {
       setLoading(false);
     }
-  }, [productId, selectedModId]);
+  }, [productId]);
 
   useEffect(() => {
     loadCurriculum();
@@ -45,47 +60,75 @@ export function CourseCurriculumEditor({ productId, productTitle, onClose }: Cou
   const handleAddModule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!moduleTitle.trim()) return;
-    const res = await fetch(`/api/courses/${encodeURIComponent(productId)}/curriculum`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: moduleTitle }),
-    });
-    if (res.ok) {
-      setModuleTitle("");
-      await loadCurriculum();
+    setError(null);
+    try {
+      const res = await fetch(`/api/courses/${encodeURIComponent(productId)}/curriculum`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: moduleTitle }),
+      });
+      const d = await res.json().catch(() => null);
+      if (res.ok && d?.success) {
+        setModuleTitle("");
+        await loadCurriculum();
+      } else {
+        setError(d?.error || "تعذر إضافة الوحدة");
+      }
+    } catch {
+      setError("تعذر الاتصال بالخادم أثناء إضافة الوحدة");
     }
   };
 
   const handleAddLesson = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedModId || !lessonTitle.trim()) return;
+    setError(null);
     const opts = quizOptionsText.split("،").map((s) => s.trim()).filter(Boolean);
     const quizJson = quizQuestion.trim() && opts.length >= 2
       ? { question: quizQuestion.trim(), options: opts, correctIndex: 0 }
       : null;
-    const res = await fetch(`/api/courses/${encodeURIComponent(productId)}/curriculum`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "lesson", moduleId: selectedModId, title: lessonTitle, videoUrl, isFreePreview, quizJson }),
-    });
-    if (res.ok) {
-      setLessonTitle("");
-      setVideoUrl("");
-      setQuizQuestion("");
-      setQuizOptionsText("");
-      setIsFreePreview(false);
-      await loadCurriculum();
+    try {
+      const res = await fetch(`/api/courses/${encodeURIComponent(productId)}/curriculum`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "lesson", moduleId: selectedModId, title: lessonTitle, videoUrl, isFreePreview, quizJson }),
+      });
+      const d = await res.json().catch(() => null);
+      if (res.ok && d?.success) {
+        setLessonTitle("");
+        setVideoUrl("");
+        setQuizQuestion("");
+        setQuizOptionsText("");
+        setIsFreePreview(false);
+        await loadCurriculum();
+      } else {
+        setError(d?.error || "تعذر إضافة الدرس");
+      }
+    } catch {
+      setError("تعذر الاتصال بالخادم أثناء إضافة الدرس");
     }
   };
 
   const handleDeleteModule = async (modId: string) => {
-    await fetch(`/api/courses/${encodeURIComponent(productId)}/curriculum?moduleId=${encodeURIComponent(modId)}`, { method: "DELETE" });
-    await loadCurriculum();
+    if (!window.confirm("هل تريد حذف هذه الوحدة وجميع دروسها؟")) return;
+    setError(null);
+    try {
+      const res = await fetch(`/api/courses/${encodeURIComponent(productId)}/curriculum?moduleId=${encodeURIComponent(modId)}`, { method: "DELETE" });
+      const d = await res.json().catch(() => null);
+      if (!res.ok || !d?.success) {
+        setError(d?.error || "تعذر حذف الوحدة");
+        return;
+      }
+      await loadCurriculum();
+    } catch {
+      setError("تعذر الاتصال بالخادم أثناء حذف الوحدة");
+    }
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" dir="rtl">
       <div className="w-full max-w-2xl rounded-3xl bg-surface-container border border-outline-variant/30 p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto relative">
+        {error && <p className="text-xs text-error font-semibold bg-error/10 p-2.5 rounded-xl">{error}</p>}
         <button type="button" onClick={onClose} className="absolute top-4 left-4 p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface">
           <X className="w-5 h-5" />
         </button>

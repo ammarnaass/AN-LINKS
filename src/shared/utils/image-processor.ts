@@ -1,6 +1,7 @@
 import sharp from "sharp";
+import { MAX_IMAGE_FILE_SIZE } from "@/shared/constants/upload";
 
-export const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
+export const MAX_FILE_SIZE = MAX_IMAGE_FILE_SIZE; // 2 MB
 export const MAX_DIMENSION = 4000; // 4000px max input dimension
 export const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
@@ -18,7 +19,8 @@ export interface ProcessImageResult {
 
 export async function validateAndProcessImage(
   buffer: Buffer,
-  mimeType: string
+  mimeType: string,
+  purpose: "avatar" | "background" = "avatar"
 ): Promise<ProcessImageResult> {
   // 1. Check MIME type
   if (!ALLOWED_MIME_TYPES.has(mimeType)) {
@@ -51,14 +53,19 @@ export async function validateAndProcessImage(
       };
     }
 
-    // 4. Resize avatar to 512x512, strip EXIF metadata (default in sharp), convert to optimized WebP
-    const processedBuffer = await sharp(buffer)
-      .resize(512, 512, {
-        fit: "cover",
-        position: "center",
-      })
-      .webp({ quality: 85 })
-      .toBuffer();
+    // 4. Resize image cleanly without cropping wide backgrounds into squares
+    const pipeline =
+      purpose === "background"
+        ? sharp(buffer).resize(1600, 1600, {
+            fit: "inside",
+            withoutEnlargement: true,
+          })
+        : sharp(buffer).resize(512, 512, {
+            fit: "cover",
+            position: "center",
+          });
+
+    const processedBuffer = await pipeline.webp({ quality: 85 }).toBuffer();
 
     return {
       valid: true,

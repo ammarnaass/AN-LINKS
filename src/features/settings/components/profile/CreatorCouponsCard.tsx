@@ -25,10 +25,15 @@ export function CreatorCouponsCard() {
 
   useEffect(() => {
     fetch("/api/products/coupons")
-      .then((r) => r.json())
-      .then((d) => {
-        if (d?.success) setCoupons(d.coupons || []);
+      .then(async (r) => {
+        const d = await r.json().catch(() => null);
+        if (r.ok && d?.success) {
+          setCoupons(d.coupons || []);
+        } else {
+          setError(d?.error || "تعذر تحميل كوبونات الخصم");
+        }
       })
+      .catch(() => setError("تعذر الاتصال بالخادم أثناء تحميل الكوبونات"))
       .finally(() => setLoading(false));
   }, []);
 
@@ -47,25 +52,36 @@ export function CreatorCouponsCard() {
           maxUses: maxUses ? Number(maxUses) : null,
         }),
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setError(data.error || "تعذر إنشاء الكوبون");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        setError(data?.error || "تعذر إنشاء الكوبون");
         return;
       }
       setCoupons((prev) => [data.coupon, ...prev]);
       setCode("");
       setMaxUses("");
+    } catch {
+      setError("تعذر الاتصال بالخادم أثناء إنشاء الكوبون");
     } finally {
       setSaving(false);
     }
   }
 
   async function handleDelete(id: string) {
-    const res = await fetch(`/api/products/coupons?id=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    if (res.ok) {
+    if (!window.confirm("هل تريد حذف هذا الكوبون نهائياً؟")) return;
+    setError(null);
+    try {
+      const res = await fetch(`/api/products/coupons?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        setError(data?.error || "تعذر حذف الكوبون");
+        return;
+      }
       setCoupons((prev) => prev.filter((c) => c.id !== id));
+    } catch {
+      setError("تعذر الاتصال بالخادم أثناء حذف الكوبون");
     }
   }
 

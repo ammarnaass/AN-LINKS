@@ -4,9 +4,16 @@ import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
 import { UpdateLinkInput } from "@/features/links/types/links.types";
 import { resolvePlatformIdFromInput } from "@/features/links/server/platform-lookup.helper";
-import { sanitizeSafeNavigationUrl, sanitizeUrl } from "@/shared/utils/url-sanitizer";
-
-const ALLOWED_BENTO_SPANS = new Set(["1x1", "2x1", "1x2", "2x2"]);
+import { sanitizeUrl, sanitizeThumbnailUrl } from "@/shared/utils/url-sanitizer";
+import {
+  ALLOWED_BENTO_SPANS,
+  ALLOWED_LINK_TYPES,
+  MAX_LINK_PIN_LENGTH,
+  MAX_LINK_TITLE_LENGTH,
+  parseOptionalDate,
+  validateLinkScheduleRange,
+} from "@/features/links/server/link-validation.helper";
+import { extractYouTubeEmbedUrl, extractSpotifyEmbedUrl } from "@/features/links/utils/media-embed";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -30,9 +37,24 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ success: false, error: "الرابط غير موجود أو لا تملك صلاحية تعديله" }, { status: 404 });
     }
 
+    if (typeof body.type === "string" && !ALLOWED_LINK_TYPES.has(body.type)) {
+      return NextResponse.json({ success: false, error: "نوع الرابط غير مدعوم" }, { status: 400 });
+    }
+
+    let cleanTitle: string | undefined;
+    if (typeof body.title === "string") {
+      cleanTitle = body.title.trim();
+      if (!cleanTitle) {
+        return NextResponse.json({ success: false, error: "عنوان الرابط مطلوب" }, { status: 400 });
+      }
+      if (cleanTitle.length > MAX_LINK_TITLE_LENGTH) {
+        return NextResponse.json({ success: false, error: `يجب ألا يتجاوز عنوان الرابط ${MAX_LINK_TITLE_LENGTH} حرف` }, { status: 400 });
+      }
+    }
+
+    const targetType = typeof body.type === "string" ? body.type : existing.type;
     let cleanUrl: string | undefined;
     if (typeof body.url === "string") {
-      const targetType = body.type || existing.type;
       if (targetType === "HEADER") {
         cleanUrl = body.url.trim();
       } else {
@@ -41,6 +63,12 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
           return NextResponse.json({ success: false, error: checked.error || "رابط غير صالح" }, { status: 400 });
         }
         cleanUrl = checked.normalizedUrl;
+        if (targetType === "YOUTUBE" && !extractYouTubeEmbedUrl(cleanUrl)) {
+          return NextResponse.json({ success: false, error: "رابط يوتيوب غير صالح" }, { status: 400 });
+        }
+        if (targetType === "SPOTIFY" && !extractSpotifyEmbedUrl(cleanUrl)) {
+          return NextResponse.json({ success: false, error: "رابط سبوتيفاي غير صالح" }, { status: 400 });
+        }
       }
     }
 
@@ -48,12 +76,10 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     if (typeof body.thumbnailUrl !== "undefined") {
       if (!body.thumbnailUrl) {
         cleanThumb = null;
-      } else if (body.thumbnailUrl.startsWith("/")) {
-        cleanThumb = body.thumbnailUrl;
       } else {
-        const checked = sanitizeUrl(body.thumbnailUrl);
+        const checked = sanitizeThumbnailUrl(body.thumbnailUrl);
         if (!checked.valid || !checked.normalizedUrl) {
-          return NextResponse.json({ success: false, error: "رابط الصورة المصغرة غير صالح" }, { status: 400 });
+          return NextResponse.json({ success: false, error: checked.error || "رابط الصورة المصغرة غير صالح" }, { status: 400 });
         }
         cleanThumb = checked.normalizedUrl;
       }
@@ -64,11 +90,44 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       if (!body.abVariantUrl || !body.abVariantUrl.trim()) {
         cleanAbVariantUrl = null;
       } else {
-        const checkedVariant = sanitizeSafeNavigationUrl(body.abVariantUrl);
+        const checkedVariant = sanitizeUrl(body.abVariantUrl);
         if (!checkedVariant.valid || !checkedVariant.normalizedUrl) {
           return NextResponse.json({ success: false, error: checkedVariant.error || "رابط النسخة البديلة غير صالح" }, { status: 400 });
         }
         cleanAbVariantUrl = checkedVariant.normalizedUrl;
+      }
+    }
+
+    let parsedStartVal: Date | null | undefined;
+    if (typeof body.scheduledStart !== "undefined") {
+      const parsedStart = parseOptionalDate(body.scheduledStart, "تاريخ البدء");
+      if (!parsedStart.valid) {
+        return NextResponse.json({ success: false, error: parsedStart.error }, { status: 400 });
+      }
+      parsedStartVal = parsedStart.value;
+    }
+
+    let parsedEndVal: Date | null | undefined;
+    if (typeof body.scheduledEnd !== "undefined") {
+      const parsedEnd = parseOptionalDate(body.scheduledEnd, "تاريخ الانتهاء");
+      if (!parsedEnd.valid) {
+        return NextResponse.json({ success: false, error: parsedEnd.error }, { status: 400 });
+      }
+      parsedEndVal = parsedEnd.value;
+    }
+
+    const effectiveStart = parsedStartVal !== undefined ? parsedStartVal : existing.scheduledStart;
+    const effectiveEnd = parsedEndVal !== undefined ? parsedEndVal : existing.scheduledEnd;
+    const rangeError = validateLinkScheduleRange(effectiveStart, effectiveEnd);
+    if (rangeError) {
+      return NextResponse.json({ success: false, error: rangeError }, { status: 400 });
+    }
+
+    let cleanPin: string | null | undefined;
+    if (typeof body.pinCode !== "undefined") {
+      cleanPin = typeof body.pinCode === "string" && body.pinCode.trim() ? body.pinCode.trim() : null;
+      if (cleanPin && cleanPin.length > MAX_LINK_PIN_LENGTH) {
+        return NextResponse.json({ success: false, error: `الرمز السري يجب ألا يتجاوز ${MAX_LINK_PIN_LENGTH} خانات` }, { status: 400 });
       }
     }
 
@@ -80,7 +139,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     const updated = await prisma.link.update({
       where: { id },
       data: {
-        ...(typeof body.title === "string" ? { title: body.title.trim() } : {}),
+        ...(cleanTitle !== undefined ? { title: cleanTitle } : {}),
         ...(cleanUrl !== undefined ? { url: cleanUrl } : {}),
         ...(typeof body.type === "string" ? { type: body.type } : {}),
         ...(typeof body.icon !== "undefined" ? { icon: body.icon } : {}),
@@ -97,15 +156,9 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         ...(typeof body.bentoSpan === "string" && ALLOWED_BENTO_SPANS.has(body.bentoSpan)
           ? { bentoSpan: body.bentoSpan }
           : {}),
-        ...(typeof body.scheduledStart !== "undefined"
-          ? { scheduledStart: body.scheduledStart ? new Date(body.scheduledStart) : null }
-          : {}),
-        ...(typeof body.scheduledEnd !== "undefined"
-          ? { scheduledEnd: body.scheduledEnd ? new Date(body.scheduledEnd) : null }
-          : {}),
-        ...(typeof body.pinCode !== "undefined"
-          ? { pinCode: body.pinCode ? body.pinCode.trim() : null }
-          : {}),
+        ...(parsedStartVal !== undefined ? { scheduledStart: parsedStartVal } : {}),
+        ...(parsedEndVal !== undefined ? { scheduledEnd: parsedEndVal } : {}),
+        ...(cleanPin !== undefined ? { pinCode: cleanPin } : {}),
         ...(typeof body.isSensitive === "boolean" ? { isSensitive: body.isSensitive } : {}),
         ...(typeof body.abTestEnabled === "boolean" ? { abTestEnabled: body.abTestEnabled } : {}),
         ...(typeof body.abVariantTitle !== "undefined"
@@ -113,6 +166,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
           : {}),
         ...(typeof cleanAbVariantUrl !== "undefined" ? { abVariantUrl: cleanAbVariantUrl } : {}),
       },
+      include: { platform: true },
     });
 
     return NextResponse.json({ success: true, link: updated });
@@ -139,7 +193,19 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ success: false, error: "الرابط غير موجود أو لا تملك صلاحية حذفه" }, { status: 404 });
     }
 
-    await prisma.link.delete({ where: { id } });
+    await prisma.$transaction(async (tx) => {
+      await tx.link.delete({ where: { id } });
+      const remaining = await tx.link.findMany({
+        where: { userId: session.user.id },
+        orderBy: { position: "asc" },
+        select: { id: true, position: true },
+      });
+      for (let idx = 0; idx < remaining.length; idx++) {
+        if (remaining[idx].position !== idx) {
+          await tx.link.update({ where: { id: remaining[idx].id }, data: { position: idx } });
+        }
+      }
+    });
 
     return NextResponse.json({ success: true, message: "تم حذف الرابط بنجاح", id });
   } catch (error) {

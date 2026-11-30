@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import { recordLinkClick } from "@/features/analytics/services/tracking.service";
 import { appendTrackingParams } from "@/shared/utils/url-sanitizer";
 import { isLinkWithinSchedule } from "@/features/bio/utils/link-schedule";
 import { resolveLinkVariant, recordVariantClickTx } from "@/features/links/server/link-ab.service";
+import { verifySignedLinkUnlockToken } from "@/features/links/server/link-validation.helper";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -20,7 +22,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const link = await prisma.link.findUnique({
       where: { id },
       include: {
-        user: { select: { isSuspended: true } },
+        user: { select: { isSuspended: true, profile: { select: { isPublished: true } } } },
         platform: { select: { isEnabled: true } },
       },
     });
@@ -30,14 +32,24 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       !link.isActive ||
       link.isArchived ||
       link.user?.isSuspended ||
+      link.user?.profile?.isPublished === false ||
       !isLinkWithinSchedule(link)
     ) {
       return NextResponse.redirect(new URL("/not-found", request.url));
     }
 
     if (link.pinCode) {
+      const limited = await enforceRateLimitAsync(
+        request,
+        `go_pin:${id}`,
+        { maxAttempts: 10, windowMs: 5 * 60 * 1000 }
+      );
+      if (limited) return limited;
+
+      const unlockToken = request.nextUrl.searchParams.get("unlock");
       const suppliedPin = request.nextUrl.searchParams.get("pin")?.trim();
-      if (suppliedPin !== link.pinCode) {
+      const tokenValid = verifySignedLinkUnlockToken(unlockToken, id);
+      if (!tokenValid && suppliedPin !== link.pinCode) {
         return NextResponse.json(
           { success: false, error: "هذا الرابط محمي برمز سري (PIN)" },
           { status: 403 }

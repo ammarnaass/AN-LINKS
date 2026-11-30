@@ -62,9 +62,11 @@ function LinkInner({
               </span>
             )}
           </div>
-          <span className="text-[11px] text-on-surface-variant truncate opacity-80" dir="ltr">
-            {link.url.replace(/^https?:\/\//, "")}
-          </span>
+          {link.url && !link.hasPin && !link.isSensitive && (
+            <span className="text-[11px] text-on-surface-variant truncate opacity-80" dir="ltr">
+              {link.url.replace(/^https?:\/\//, "")}
+            </span>
+          )}
         </div>
       </div>
       <div className="relative z-10 w-8 h-8 rounded-full bg-surface-container/80 flex items-center justify-center text-primary group-hover:-translate-x-1 transition-transform shrink-0">
@@ -107,11 +109,13 @@ export function LinkButton({
   if (link.type === "HEADER") {
     return <BioSectionHeader title={link.title} />;
   }
-  if (link.type === "YOUTUBE") {
-    return <BioYouTubeEmbed title={link.title} url={link.url} />;
-  }
-  if (link.type === "SPOTIFY") {
-    return <BioSpotifyEmbed title={link.title} url={link.url} />;
+  if (!link.hasPin && !link.isSensitive) {
+    if (link.type === "YOUTUBE") {
+      return <BioYouTubeEmbed title={link.title} url={link.url} />;
+    }
+    if (link.type === "SPOTIFY") {
+      return <BioSpotifyEmbed title={link.title} url={link.url} />;
+    }
   }
 
   const { effectiveButtonStyle, resolvedRadius, resolvedButtonClass } =

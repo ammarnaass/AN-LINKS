@@ -53,17 +53,24 @@ export function useSettingsPayouts() {
 
   const loadData = () => {
     setIsLoading(true);
+    setStatusMessage(null);
     fetch("/api/settings/payouts")
-      .then((r) => r.json())
-      .then((res) => {
-        if (res.success && res.data) {
-          setProfile(res.data.profile);
-          setBalance(res.data.balance);
-          setHistory(res.data.history || []);
-          setAffiliate(res.data.affiliate || null);
+      .then(async (r) => {
+        const res = await r.json().catch(() => null);
+        if (!r.ok || !res?.success || !res.data) {
+          throw new Error(res?.error || "تعذر تحميل بيانات السحوبات والرصيد");
         }
+        setProfile(res.data.profile);
+        setBalance(res.data.balance);
+        setHistory(res.data.history || []);
+        setAffiliate(res.data.affiliate || null);
       })
-      .catch((err) => setStatusMessage({ type: "error", text: err.message }))
+      .catch((err: unknown) =>
+        setStatusMessage({
+          type: "error",
+          text: err instanceof Error ? err.message : "تعذر تحميل بيانات السحوبات",
+        })
+      )
       .finally(() => setIsLoading(false));
   };
 

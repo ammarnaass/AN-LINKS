@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ExternalLink, Link2, Globe, Sparkles } from "lucide-react";
+import { ExternalLink, Link2, Globe, Sparkles, Lock, ShieldAlert } from "lucide-react";
 import {
   extractYouTubeEmbedUrl,
   extractSpotifyEmbedUrl,
@@ -13,6 +13,8 @@ export interface PhoneInteractiveLinkProps {
     title: string;
     url: string;
     type?: string;
+    hasPin?: boolean;
+    isSensitive?: boolean;
     thumbnailUrl?: string | null;
     customBgColor?: string | null;
     customTextColor?: string | null;
@@ -42,7 +44,7 @@ export function PhoneInteractiveLink({
     );
   }
 
-  if (link.type === "YOUTUBE") {
+  if (!link.hasPin && !link.isSensitive && link.type === "YOUTUBE") {
     const embedUrl = extractYouTubeEmbedUrl(link.url);
     if (embedUrl) {
       return (
@@ -67,7 +69,7 @@ export function PhoneInteractiveLink({
     }
   }
 
-  if (link.type === "SPOTIFY") {
+  if (!link.hasPin && !link.isSensitive && link.type === "SPOTIFY") {
     const embedUrl = extractSpotifyEmbedUrl(link.url);
     if (embedUrl) {
       return (
@@ -109,7 +111,7 @@ export function PhoneInteractiveLink({
   const handleOpenExternal = (e: React.MouseEvent) => {
     e.stopPropagation();
     setShowPrompt(false);
-    if (typeof window !== "undefined") {
+    if (typeof window !== "undefined" && link.url && !link.hasPin && !link.isSensitive) {
       window.open(link.url, "_blank", "noopener,noreferrer");
     }
   };
@@ -136,6 +138,8 @@ export function PhoneInteractiveLink({
             </div>
           )}
           <span className="truncate">{link.title}</span>
+          {link.hasPin && <Lock className="w-3 h-3 text-amber-400 shrink-0" />}
+          {link.isSensitive && <ShieldAlert className="w-3 h-3 text-rose-400 shrink-0" />}
         </div>
 
         <ExternalLink className="w-3 h-3 opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0" />
@@ -148,9 +152,11 @@ export function PhoneInteractiveLink({
           dir="rtl"
         >
           <div className="flex flex-col truncate flex-1 text-right">
-            <span className="text-[10px] text-primary font-bold">اختبار فتح الرابط</span>
+            <span className="text-[10px] text-primary font-bold">
+              {link.hasPin ? "رابط محمي برمز PIN" : "اختبار فتح الرابط"}
+            </span>
             <span className="text-[10px] text-white/70 truncate font-mono" dir="ltr">
-              {link.url}
+              {link.hasPin || link.isSensitive ? "محمي ببوابة التحقق" : link.url}
             </span>
           </div>
 

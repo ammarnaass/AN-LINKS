@@ -108,9 +108,9 @@ export function useDashboardPlan() {
     let isMounted = true;
     const scopedUserKey = userId ?? "guest";
     fetch("/api/settings/subscription")
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : null))
       .then((res) => {
-        if (!isMounted) return;
+        if (!isMounted || !res) return;
         if (res.success && res.data?.subscription) {
           const sub = res.data.subscription;
           const plan = sub.plan;

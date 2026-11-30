@@ -1,4 +1,5 @@
 import { isUsernameReserved } from "@/shared/utils/reserved-usernames";
+import { sanitizeThumbnailUrl } from "@/shared/utils/url-sanitizer";
 import { detectBankFromIban, SaudiBank } from "../constants/saudi-banks";
 import { validateGccBankIban } from "../constants/gcc-banks";
 
@@ -9,6 +10,7 @@ export interface ProfileSettingsInput {
   email: string;
   username: string;
   bio?: string;
+  avatarUrl?: string | null;
   phone?: string;
   location?: string;
   seoIndexing?: boolean;
@@ -25,6 +27,15 @@ export function validateSettingsProfile(
 ): { valid: boolean; error?: string } {
   if (!input.displayName || input.displayName.trim().length === 0) {
     return { valid: false, error: "الاسم المعروض مطلوب" };
+  }
+  if (input.bio && input.bio.trim().length > 500) {
+    return { valid: false, error: "النبذة التعريفية يجب ألا تتجاوز 500 حرف" };
+  }
+  if (input.avatarUrl && input.avatarUrl.trim()) {
+    const thumbCheck = sanitizeThumbnailUrl(input.avatarUrl.trim());
+    if (!thumbCheck.valid) {
+      return { valid: false, error: thumbCheck.error || "رابط الصورة الشخصية غير صالح" };
+    }
   }
   if (!input.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) {
     return { valid: false, error: "البريد الإلكتروني غير صالح" };

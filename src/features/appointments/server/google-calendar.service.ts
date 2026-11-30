@@ -1,4 +1,6 @@
+import crypto from "node:crypto";
 import { prisma } from "@/shared/db";
+import { resolveMediaEntitlementSecret } from "@/features/bio/services/gated-media.service";
 import {
   GoogleCalendarBusyInterval,
   CalendarIntegrationDTO,
@@ -23,7 +25,12 @@ export function buildGoogleCalendarAuthUrl(userId: string, redirectUri: string):
   const { clientId } = resolveGoogleOAuthCredentials();
   if (!clientId) return "";
 
-  const state = Buffer.from(JSON.stringify({ userId, ts: Date.now() })).toString("base64url");
+  const ts = Date.now();
+  const sig = crypto
+    .createHmac("sha256", resolveMediaEntitlementSecret())
+    .update(`${userId}:${ts}`)
+    .digest("base64url");
+  const state = Buffer.from(JSON.stringify({ userId, ts, sig })).toString("base64url");
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri,
@@ -35,6 +42,32 @@ export function buildGoogleCalendarAuthUrl(userId: string, redirectUri: string):
   });
 
   return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+}
+
+export function verifyGoogleCalendarOAuthState(
+  stateRaw: string,
+  maxAgeMs = 15 * 60 * 1000
+): { userId: string } | null {
+  try {
+    const parsed = JSON.parse(Buffer.from(stateRaw, "base64url").toString("utf-8")) as {
+      userId?: string;
+      ts?: number;
+      sig?: string;
+    };
+    if (!parsed?.userId || typeof parsed.ts !== "number" || !parsed.sig) return null;
+    if (Date.now() - parsed.ts > maxAgeMs || parsed.ts > Date.now() + 60_000) return null;
+
+    const expectedSig = crypto
+      .createHmac("sha256", resolveMediaEntitlementSecret())
+      .update(`${parsed.userId}:${parsed.ts}`)
+      .digest("base64url");
+    const a = Buffer.from(parsed.sig);
+    const b = Buffer.from(expectedSig);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    return { userId: parsed.userId };
+  } catch {
+    return null;
+  }
 }
 
 export async function exchangeGoogleOAuthCode(

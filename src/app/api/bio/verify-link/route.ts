@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { isLinkWithinSchedule } from "@/features/bio/utils/link-schedule";
+import { createSignedLinkUnlockToken } from "@/features/links/server/link-validation.helper";
 
 /**
  * Verifies a link's PIN code server-side without exposing the raw PIN in public HTML.
@@ -24,10 +26,30 @@ export async function POST(request: NextRequest) {
 
     const link = await prisma.link.findUnique({
       where: { id: linkId },
-      select: { id: true, pinCode: true, isActive: true, isArchived: true },
+      select: {
+        id: true,
+        pinCode: true,
+        isActive: true,
+        isArchived: true,
+        scheduledStart: true,
+        scheduledEnd: true,
+        user: {
+          select: {
+            isSuspended: true,
+            profile: { select: { isPublished: true } },
+          },
+        },
+      },
     });
 
-    if (!link || !link.isActive || link.isArchived) {
+    if (
+      !link ||
+      !link.isActive ||
+      link.isArchived ||
+      link.user?.isSuspended ||
+      link.user?.profile?.isPublished === false ||
+      !isLinkWithinSchedule(link)
+    ) {
       return NextResponse.json({ success: false, error: "الرابط غير متاح" }, { status: 404 });
     }
 
@@ -41,7 +63,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       redirectUrl: link.pinCode
-        ? `/go/${link.id}?pin=${encodeURIComponent(pin)}`
+        ? `/go/${link.id}?unlock=${encodeURIComponent(createSignedLinkUnlockToken(link.id))}`
         : `/go/${link.id}`,
     });
   } catch (error) {

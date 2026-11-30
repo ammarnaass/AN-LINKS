@@ -64,7 +64,7 @@ export async function dispatchInstantSariePayout(
     throw new Error("طلب سحب الأرباح غير موجود");
   }
 
-  if (payout.status === "TRANSFERRED" || payout.status === "REJECTED") {
+  if (payout.status === "TRANSFERRED" || payout.status === "REJECTED" || payout.status === "PROCESSING") {
     throw new Error("تمت معالجة أو إغلاق هذا الطلب مسبقاً");
   }
 
@@ -73,25 +73,45 @@ export async function dispatchInstantSariePayout(
     throw new Error("حساب المستفيد البنكي غير مكتمل أو غير مؤكد");
   }
 
-  const wireRes = await executeSarieB2BWire({
-    payoutId: payout.id,
-    beneficiaryIban: profile.iban,
-    beneficiaryName: profile.beneficiaryName || "صانع محتوى",
-    bankCode: profile.bankCode || "SA",
-    bankName: profile.bankName || "البنك المحلي",
-    amount: payout.amount,
-    currency: "SAR",
-    purposeCode: "COMM",
+  // Claim atomically before initiating external wire transfer to prevent double-dispatch races
+  const claim = await prisma.payoutRequest.updateMany({
+    where: { id: payoutId, status: { in: ["PENDING", "APPROVED"] } },
+    data: { status: "PROCESSING" },
   });
+  if (claim.count === 0) {
+    throw new Error("طلب السحب قيد المعالجة أو تم إغلاقه مسبقاً");
+  }
 
-  if (!wireRes.success || wireRes.status !== "SETTLED") {
-    throw new Error(wireRes.error || "فشل إرسال الحوالة عبر شبكة سريع");
+  let wireRes;
+  try {
+    wireRes = await executeSarieB2BWire({
+      payoutId: payout.id,
+      beneficiaryIban: profile.iban,
+      beneficiaryName: profile.beneficiaryName || "صانع محتوى",
+      bankCode: profile.bankCode || "SA",
+      bankName: profile.bankName || "البنك المحلي",
+      amount: payout.amount,
+      currency: "SAR",
+      purposeCode: "COMM",
+    });
+
+    if (!wireRes.success || wireRes.status !== "SETTLED") {
+      throw new Error(wireRes.error || "فشل إرسال الحوالة عبر شبكة سريع");
+    }
+  } catch (err) {
+    await prisma.payoutRequest
+      .updateMany({
+        where: { id: payoutId, status: "PROCESSING" },
+        data: { status: payout.status },
+      })
+      .catch(() => {});
+    throw err;
   }
 
   const now = new Date();
   const updated = await prisma.$transaction(async (tx) => {
     const row = await tx.payoutRequest.update({
-      where: { id: payoutId },
+      where: { id: payoutId, status: "PROCESSING" },
       data: {
         status: "TRANSFERRED",
         payoutRail: "SARIE_INSTANT",

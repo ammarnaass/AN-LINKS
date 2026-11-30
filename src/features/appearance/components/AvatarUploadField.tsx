@@ -2,6 +2,7 @@
 
 import React, { useState, useRef } from "react";
 import { Upload, Trash2, Link as LinkIcon, Loader2 } from "lucide-react";
+import { MAX_IMAGE_FILE_SIZE, MAX_IMAGE_FILE_SIZE_MB } from "@/shared/constants/upload";
 
 interface AvatarUploadFieldProps {
   avatarUrl?: string | null;
@@ -28,8 +29,8 @@ export function AvatarUploadField({
       setUploadError("يرجى اختيار ملف صورة صالح (PNG, JPEG, WebP)");
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setUploadError("الحد الأقصى لحجم الصورة هو 5 ميجابايت");
+    if (file.size > MAX_IMAGE_FILE_SIZE) {
+      setUploadError(`الحد الأقصى لحجم الصورة هو ${MAX_IMAGE_FILE_SIZE_MB} ميجابايت`);
       return;
     }
 
@@ -168,7 +169,7 @@ export function AvatarUploadField({
           </div>
 
           <p className="text-[11px] text-on-surface-variant">
-            اسحب وأفلت صورتك هنا، أو انقر للاختيار (PNG, JPG, WebP بحد أقصى 5MB).
+            اسحب وأفلت صورتك هنا، أو انقر للاختيار (PNG, JPG, WebP بحد أقصى {MAX_IMAGE_FILE_SIZE_MB}MB).
           </p>
 
           {uploadError && (

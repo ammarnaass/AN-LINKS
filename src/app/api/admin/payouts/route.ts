@@ -40,6 +40,17 @@ export async function PATCH(req: NextRequest) {
 
     if (action === "SARIE_DISPATCH") {
       const result = await dispatchInstantSariePayout(payoutId);
+      await prisma.financialAuditLog
+        .create({
+          data: {
+            adminId: guard.user.id,
+            action: "PAYOUT_SARIE_DISPATCH",
+            entity: "PayoutRequest",
+            entityId: payoutId,
+            details: { txRef: result.sarieTxRef, amount: result.amount },
+          },
+        })
+        .catch(() => {});
       return NextResponse.json({ success: true, payout: result });
     }
 
@@ -50,29 +61,48 @@ export async function PATCH(req: NextRequest) {
     if (!existing) {
       return NextResponse.json({ success: false, error: "الطلب غير موجود" }, { status: 404 });
     }
-    if (existing.status === "TRANSFERRED" || existing.status === "REJECTED") {
-      return NextResponse.json({ success: false, error: "تم إغلاق هذا الطلب مسبقاً" }, { status: 409 });
+    if (existing.status === "TRANSFERRED" || existing.status === "REJECTED" || existing.status === "PROCESSING") {
+      return NextResponse.json({ success: false, error: "تم إغلاق هذا الطلب أو هو قيد المعالجة مسبقاً" }, { status: 409 });
     }
 
     let automatedRef: string | null = null;
     let nextStatus = action === "APPROVE" ? "APPROVED" : action === "TRANSFERRED" ? "TRANSFERRED" : "REJECTED";
+    let claimedForAuto = false;
 
     if (action === "AUTO_PAYOUT") {
-      const autoRes = await processAutomatedPayout(existing, {
-        iban: existing.user?.payoutProfile?.iban,
-        beneficiaryName: existing.user?.payoutProfile?.beneficiaryName,
-        bankName: existing.user?.payoutProfile?.bankName,
+      const claim = await prisma.payoutRequest.updateMany({
+        where: { id: payoutId, status: { in: ["PENDING", "APPROVED"] } },
+        data: { status: "PROCESSING" },
       });
-      if (!autoRes.success) {
-        return NextResponse.json({ success: false, error: autoRes.error || "فشل التحويل التلقائي" }, { status: 400 });
+      if (claim.count === 0) {
+        return NextResponse.json({ success: false, error: "تم إغلاق هذا الطلب أو هو قيد المعالجة مسبقاً" }, { status: 409 });
       }
-      nextStatus = autoRes.status;
-      automatedRef = autoRes.externalPayoutRef || null;
+      claimedForAuto = true;
+      try {
+        const autoRes = await processAutomatedPayout(existing, {
+          iban: existing.user?.payoutProfile?.iban,
+          beneficiaryName: existing.user?.payoutProfile?.beneficiaryName,
+          bankName: existing.user?.payoutProfile?.bankName,
+        });
+        if (!autoRes.success) {
+          await prisma.payoutRequest
+            .updateMany({ where: { id: payoutId, status: "PROCESSING" }, data: { status: existing.status } })
+            .catch(() => {});
+          return NextResponse.json({ success: false, error: autoRes.error || "فشل التحويل التلقائي" }, { status: 400 });
+        }
+        nextStatus = autoRes.status;
+        automatedRef = autoRes.externalPayoutRef || null;
+      } catch (autoErr) {
+        await prisma.payoutRequest
+          .updateMany({ where: { id: payoutId, status: "PROCESSING" }, data: { status: existing.status } })
+          .catch(() => {});
+        throw autoErr;
+      }
     }
 
     const updated = await prisma.$transaction(async (tx) => {
       const row = await tx.payoutRequest.update({
-        where: { id: payoutId, status: { in: ["PENDING", "APPROVED"] } },
+        where: { id: payoutId, status: claimedForAuto ? "PROCESSING" : { in: ["PENDING", "APPROVED"] } },
         data: {
           status: nextStatus,
           processedAt: nextStatus !== "APPROVED" ? new Date() : existing.processedAt,

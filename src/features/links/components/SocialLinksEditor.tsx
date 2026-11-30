@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { SocialItem, PlatformDTO } from "../types/links.types";
 import { SOCIAL_ICON_MAP, GenericLinkIcon } from "@/shared/ui";
+import { sanitizeUrl } from "@/shared/utils";
 import { DEFAULT_NETWORKS, type NetworkConfig } from "../constants/default-networks";
 
 interface SocialLinksEditorProps {
@@ -15,6 +16,7 @@ export function SocialLinksEditor({ socials, onSocialsChange }: SocialLinksEdito
   const [networks, setNetworks] = useState<NetworkConfig[]>(DEFAULT_NETWORKS);
   const [selectedNetwork, setSelectedNetwork] = useState(DEFAULT_NETWORKS[0].id);
   const [networkUrl, setNetworkUrl] = useState("");
+  const [urlError, setUrlError] = useState<string | null>(null);
   const [isReordering, setIsReordering] = useState(false);
 
   useEffect(() => {
@@ -48,21 +50,25 @@ export function SocialLinksEditor({ socials, onSocialsChange }: SocialLinksEdito
 
   const handleSelectNetwork = (netId: string) => {
     setSelectedNetwork(netId);
+    setUrlError(null);
     const existing = socials.find((s) => s.network.toLowerCase() === netId.toLowerCase());
     setNetworkUrl(existing ? existing.url : "");
   };
 
   const handleAddSocial = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!networkUrl.trim()) return;
-
-    let cleanUrl = networkUrl.trim();
-    if (/^(javascript|data|vbscript|file):/i.test(cleanUrl)) {
+    setUrlError(null);
+    if (!networkUrl.trim()) {
+      setUrlError("يرجى إدخال رابط المنصة أولاً");
       return;
     }
-    if (!/^https?:\/\//i.test(cleanUrl)) {
-      cleanUrl = `https://${cleanUrl}`;
+
+    const check = sanitizeUrl(networkUrl);
+    if (!check.valid || !check.normalizedUrl) {
+      setUrlError(check.error || "رابط منصة التواصل غير صالح");
+      return;
     }
+    const cleanUrl = check.normalizedUrl;
 
     const existingIndex = socials.findIndex(
       (s) => s.network.toLowerCase() === selectedNetwork.toLowerCase()
@@ -192,9 +198,9 @@ export function SocialLinksEditor({ socials, onSocialsChange }: SocialLinksEdito
             <button
               type="button"
               onClick={() => {
+                if (!window.confirm(`هل تريد إزالة رابط ${currentNetObj.name}؟`)) return;
                 const item = socials.find((s) => s.network.toLowerCase() === selectedNetwork.toLowerCase());
                 if (item) handleDelete(item.id);
-                setNetworkUrl("");
               }}
               className="text-xs text-error hover:underline flex items-center gap-1"
             >
@@ -204,12 +210,17 @@ export function SocialLinksEditor({ socials, onSocialsChange }: SocialLinksEdito
           )}
         </div>
 
+        {urlError && <p className="text-xs text-error font-semibold">{urlError}</p>}
+
         <div className="flex flex-col sm:flex-row gap-2">
           <input
             type="text"
             placeholder={currentNetObj.placeholder}
             value={networkUrl}
-            onChange={(e) => setNetworkUrl(e.target.value)}
+            onChange={(e) => {
+              setNetworkUrl(e.target.value);
+              setUrlError(null);
+            }}
             dir="ltr"
             className="flex-1 px-3.5 py-2.5 rounded-xl bg-surface-container-high border border-outline-variant/40 text-on-surface placeholder-on-surface-variant/40 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary text-right"
           />

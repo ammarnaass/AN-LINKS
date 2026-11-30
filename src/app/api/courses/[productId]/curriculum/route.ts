@@ -38,7 +38,10 @@ export async function POST(
     const body = await req.json().catch(() => ({}));
 
     if (body.kind === "lesson" && body.moduleId) {
-      const lesson = await createCourseLesson(session.user.id, body.moduleId, body);
+      const lesson = await createCourseLesson(session.user.id, body.moduleId, {
+        ...body,
+        expectedProductId: productId,
+      });
       return NextResponse.json({ success: true, lesson }, { status: 201 });
     }
 

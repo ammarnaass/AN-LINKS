@@ -91,6 +91,12 @@ export async function POST(request: NextRequest) {
     }
 
     const vaultAssetKey = typeof body.vaultAssetKey === "string" && body.vaultAssetKey.trim() ? body.vaultAssetKey.trim() : null;
+    if (
+      vaultAssetKey &&
+      (!vaultAssetKey.startsWith(`vault/${session.user.id}/`) || vaultAssetKey.includes(".."))
+    ) {
+      return NextResponse.json({ success: false, error: "لا تملك صلاحية ربط هذا الملف الرقمي" }, { status: 403 });
+    }
     const vaultFileName = typeof body.vaultFileName === "string" && body.vaultFileName.trim() ? body.vaultFileName.trim() : null;
     const vaultContentType = typeof body.vaultContentType === "string" && body.vaultContentType.trim() ? body.vaultContentType.trim() : null;
 

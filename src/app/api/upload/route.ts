@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
-import { validateAndProcessImage } from "@/lib/image-processor";
+import { ALLOWED_MIME_TYPES, MAX_FILE_SIZE, validateAndProcessImage } from "@/lib/image-processor";
 import { uploadProcessedImage } from "@/lib/storage";
 import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 
@@ -33,10 +33,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (!ALLOWED_MIME_TYPES.has(file.type)) {
+      return NextResponse.json(
+        { success: false, error: "نوع الملف غير مدعوم. يرجى رفع صورة بصيغة JPG أو PNG أو WebP" },
+        { status: 400 }
+      );
+    }
+
+    if (!Number.isFinite(file.size) || file.size <= 0 || file.size > MAX_FILE_SIZE) {
+      return NextResponse.json(
+        { success: false, error: "الحد الأقصى لحجم الصورة هو 2 ميغابايت" },
+        { status: 400 }
+      );
+    }
+
+    const purpose = request.nextUrl.searchParams.get("purpose") === "background" ? "background" : "avatar";
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    const result = await validateAndProcessImage(buffer, file.type);
+    const result = await validateAndProcessImage(buffer, file.type, purpose);
     if (!result.valid || !result.buffer) {
       return NextResponse.json(
         { success: false, error: result.error || "فشل التحقق من الصورة" },
@@ -44,7 +59,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const filename = `avatar-${Date.now()}-${Math.random().toString(36).substring(7)}.webp`;
+    const prefix = purpose === "background" ? "bg" : "avatar";
+    const filename = `${prefix}-${Date.now()}-${Math.random().toString(36).substring(7)}.webp`;
     const uploaded = await uploadProcessedImage(result.buffer, filename, "image/webp");
 
     return NextResponse.json({

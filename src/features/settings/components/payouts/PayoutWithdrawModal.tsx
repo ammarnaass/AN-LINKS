@@ -23,15 +23,25 @@ export function PayoutWithdrawModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  React.useEffect(() => {
+    if (isOpen) {
+      setAmount("");
+      setError(null);
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const available = balance?.availableBalance ?? 0;
+  const minWithdrawal = balance?.minWithdrawal ?? 50;
+  const currency = balance?.currency || "SAR";
+  const currencyLabel = currency === "SAR" ? "ر.س" : currency;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const num = Number(amount);
-    if (!num || num < 50) {
-      setError("الحد الأدنى لطلب السحب هو 50 ريال سعودي");
+    if (!Number.isFinite(num) || num < minWithdrawal) {
+      setError(`الحد الأدنى لطلب السحب هو ${minWithdrawal} ${currencyLabel}`);
       return;
     }
     if (num > available) {
@@ -43,6 +53,7 @@ export function PayoutWithdrawModal({
     setError(null);
     try {
       await onConfirm(num);
+      setAmount("");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "فشل إرسال طلب السحب");
     } finally {
@@ -82,15 +93,15 @@ export function PayoutWithdrawModal({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <div className="flex justify-between text-xs">
-              <label className="font-medium text-on-surface-variant">مبلغ السحب (ر.س)</label>
+              <label className="font-medium text-on-surface-variant">مبلغ السحب ({currencyLabel})</label>
               <span className="text-[11px] text-primary cursor-pointer hover:underline" onClick={() => setAmount(String(available))}>
-                سحب كامل الرصيد ({available.toFixed(2)} ر.س)
+                سحب كامل الرصيد ({available.toFixed(2)} {currencyLabel})
               </span>
             </div>
             <input
               type="number"
               step="0.01"
-              min="50"
+              min={minWithdrawal}
               max={available}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
@@ -102,7 +113,7 @@ export function PayoutWithdrawModal({
 
           <button
             type="submit"
-            disabled={isSubmitting || !amount || Number(amount) < 50}
+            disabled={isSubmitting || !amount || Number(amount) < minWithdrawal}
             className="w-full py-3 rounded-xl bg-primary text-on-primary font-bold text-xs shadow-lg hover:opacity-90 disabled:opacity-50 transition"
           >
             {isSubmitting ? "جاري الإرسال..." : "تأكيد وإرسال طلب التحويل"}

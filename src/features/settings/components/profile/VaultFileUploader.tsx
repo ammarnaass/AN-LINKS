@@ -26,9 +26,9 @@ export function VaultFileUploader({ value, onUploaded, onError }: VaultFileUploa
       const fd = new FormData();
       fd.append("file", file);
       const res = await fetch("/api/products/vault/upload", { method: "POST", body: fd });
-      const d = await res.json();
-      if (!res.ok || !d.success) {
-        onError(d.error || "فشل رفع الملف");
+      const d = await res.json().catch(() => null);
+      if (!res.ok || !d?.success) {
+        onError(d?.error || "فشل رفع الملف");
         return;
       }
       onUploaded({
@@ -36,8 +36,11 @@ export function VaultFileUploader({ value, onUploaded, onError }: VaultFileUploa
         vaultFileName: d.vaultFileName,
         vaultContentType: d.vaultContentType,
       });
+    } catch {
+      onError("تعذر الاتصال بالخادم أثناء رفع الملف");
     } finally {
       setUploading(false);
+      e.target.value = "";
     }
   }
 

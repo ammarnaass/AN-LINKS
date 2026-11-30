@@ -9,11 +9,11 @@ export function calculateCTR(views: number, clicks: number): number {
 
 export function generateDateRange(days: number): string[] {
   const result: string[] = [];
-  const today = new Date();
+  const today = getNormalizedDate(new Date());
 
   for (let i = days - 1; i >= 0; i--) {
     const d = new Date(today);
-    d.setDate(today.getDate() - i);
+    d.setUTCDate(today.getUTCDate() - i);
     result.push(d.toISOString().split("T")[0]);
   }
 
@@ -39,9 +39,8 @@ export function aggregateTimeSeries(
 
 export async function getProfileAnalytics(username: string, days: number = 7): Promise<AnalyticsSummary> {
   const cleanUsername = username.toLowerCase().trim();
-  const startDate = new Date();
-  startDate.setDate(startDate.getDate() - days);
-  startDate.setUTCHours(0, 0, 0, 0);
+  const startDate = getNormalizedDate(new Date());
+  startDate.setUTCDate(startDate.getUTCDate() - Math.max(0, days - 1));
 
   // 1. Fetch Views
   const viewsData = await prisma.dailyProfileStat.findMany({

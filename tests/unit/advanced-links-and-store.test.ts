@@ -121,6 +121,7 @@ describe("Advanced Link Controls & Digital Storefront Suite", () => {
     expect(data?.links[0].id).toBe(pinLinkId);
     expect(data?.links[0].hasPin).toBe(true);
     expect(data?.links[0].isSensitive).toBe(true);
+    expect(data?.links[0].url).toBe("");
     expect((data?.links[0] as unknown as Record<string, unknown>).pinCode).toBeUndefined();
     expect(data?.products).toHaveLength(1);
   });
@@ -141,7 +142,8 @@ describe("Advanced Link Controls & Digital Storefront Suite", () => {
     expect(goodRes.status).toBe(200);
     const json = await goodRes.json();
     expect(json.success).toBe(true);
-    expect(json.redirectUrl).toContain(`/go/${pinLinkId}?pin=4321`);
+    expect(json.redirectUrl).toContain(`/go/${pinLinkId}?unlock=`);
+    expect(json.redirectUrl).not.toContain("4321");
   });
 
   it("processes digital product checkout, increments salesCount, and issues deliveryUrl", async () => {

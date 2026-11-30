@@ -16,10 +16,12 @@ export function AvailabilityExceptionsCard({
   const [date, setDate] = useState("");
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!date) return;
+    setError(null);
     try {
       setSaving(true);
       const res = await fetch("/api/appointments/availability", {
@@ -31,21 +33,37 @@ export function AvailabilityExceptionsCard({
         setDate("");
         setReason("");
         await onRefresh();
+      } else {
+        const d = await res.json().catch(() => null);
+        setError(d?.error || "تعذر إضافة الإجازة الاستثنائية");
       }
+    } catch {
+      setError("تعذر الاتصال بالخادم أثناء إضافة الإجازة");
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    const res = await fetch(`/api/appointments/availability?exceptionId=${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    });
-    if (res.ok) await onRefresh();
+    setError(null);
+    try {
+      const res = await fetch(`/api/appointments/availability?exceptionId=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        await onRefresh();
+      } else {
+        const d = await res.json().catch(() => null);
+        setError(d?.error || "تعذر حذف الإجازة الاستثنائية");
+      }
+    } catch {
+      setError("تعذر الاتصال بالخادم أثناء حذف الإجازة");
+    }
   };
 
   return (
     <div className="p-4 sm:p-5 rounded-2xl border border-outline-variant/25 bg-surface-container/35 space-y-4">
+      {error && <p className="text-xs text-error font-semibold">{error}</p>}
       <div className="flex items-center gap-2">
         <CalendarOff className="w-4 h-4 text-error shrink-0" />
         <div>

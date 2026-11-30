@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { Upload, Trash2, Image as ImageIcon, RotateCcw, Sparkles, Loader2, Link as LinkIcon } from "lucide-react";
 import { LinkData } from "../types/links.types";
 import { AdvancedColorPicker } from "@/features/appearance";
 import { LinkBentoSpanSelector } from "./LinkBentoSpanSelector";
+import { MAX_IMAGE_FILE_SIZE, MAX_IMAGE_FILE_SIZE_MB } from "@/shared/constants/upload";
+import { sanitizeThumbnailUrl } from "@/shared/utils";
 
 interface LinkAppearanceCustomizerProps {
   link: LinkData;
@@ -25,14 +27,18 @@ export function LinkAppearanceCustomizer({ link, onUpdate }: LinkAppearanceCusto
   const [urlInput, setUrlInput] = useState(link.thumbnailUrl || "");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    setUrlInput(link.thumbnailUrl || "");
+  }, [link.thumbnailUrl]);
+
   const handleUpload = async (file: File) => {
     setUploadError(null);
     if (!file.type.startsWith("image/")) {
       setUploadError("يرجى اختيار ملف صورة صالح");
       return;
     }
-    if (file.size > 4 * 1024 * 1024) {
-      setUploadError("الحد الأقصى لحجم الصورة المصغرة هو 4 ميجابايت");
+    if (file.size > MAX_IMAGE_FILE_SIZE) {
+      setUploadError(`الحد الأقصى لحجم الصورة المصغرة هو ${MAX_IMAGE_FILE_SIZE_MB} ميجابايت`);
       return;
     }
 
@@ -56,6 +62,7 @@ export function LinkAppearanceCustomizer({ link, onUpdate }: LinkAppearanceCusto
       setUploadError(err instanceof Error ? err.message : "حدث خطأ أثناء الرفع");
     } finally {
       setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
@@ -160,7 +167,20 @@ export function LinkAppearanceCustomizer({ link, onUpdate }: LinkAppearanceCusto
             />
             <button
               type="button"
-              onClick={() => onUpdate({ ...link, thumbnailUrl: urlInput.trim() || null })}
+              onClick={() => {
+                setUploadError(null);
+                const trimmed = urlInput.trim();
+                if (!trimmed) {
+                  onUpdate({ ...link, thumbnailUrl: null });
+                  return;
+                }
+                const checked = sanitizeThumbnailUrl(trimmed);
+                if (!checked.valid || !checked.normalizedUrl) {
+                  setUploadError(checked.error || "رابط الصورة المصغرة غير صالح");
+                  return;
+                }
+                onUpdate({ ...link, thumbnailUrl: checked.normalizedUrl });
+              }}
               className="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-bold text-xs"
             >
               تطبيق
