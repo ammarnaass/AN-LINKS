@@ -41,6 +41,7 @@ export function AdminBookingsTab() {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [loading, setLoading] = useState(true);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -64,14 +65,24 @@ export function AdminBookingsTab() {
   }, [loadData]);
 
   const handleAdminCancel = async (bookingId: string) => {
+    const cancelReason = window.prompt("تأكيد الإلغاء الإداري للموعد — أدخل سبب الإلغاء:", "إلغاء إداري");
+    if (cancelReason === null) return;
+    setActionError(null);
     try {
       setCancellingId(bookingId);
       const res = await fetch("/api/admin/bookings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookingId, action: "cancel" }),
+        body: JSON.stringify({ bookingId, action: "cancel", cancelReason: cancelReason.trim() || "إلغاء إداري" }),
       });
-      if (res.ok) await loadData();
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        setActionError(json.error || "تعذر إلغاء الموعد");
+        return;
+      }
+      await loadData();
+    } catch {
+      setActionError("تعذر الاتصال بالخادم أثناء الإلغاء");
     } finally {
       setCancellingId(null);
     }
@@ -79,6 +90,11 @@ export function AdminBookingsTab() {
 
   return (
     <div className="space-y-6">
+      {actionError && (
+        <div className="p-3 rounded-xl bg-error/10 border border-error/25 text-error text-xs font-bold">
+          {actionError}
+        </div>
+      )}
       {stats && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="p-4 rounded-2xl border border-outline-variant/30 bg-surface-container/40">

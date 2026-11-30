@@ -11,17 +11,16 @@ import { generateCode128Svg } from "../utils/code128";
 import { CardFrontFace } from "./CardFrontFace";
 import { CardBackFace } from "./CardBackFace";
 import { NfcCard3DViewer } from "./NfcCard3DViewer";
-import { NfcPrintModal } from "./NfcPrintModal";
 
 interface NfcCardPreviewProps {
   card: NfcCardConfigDTO;
   liveQrSvg?: string;
+  onOpenPrintModal?: () => void;
 }
 
-export function NfcCardPreview({ card, liveQrSvg }: NfcCardPreviewProps) {
+export function NfcCardPreview({ card, liveQrSvg, onOpenPrintModal }: NfcCardPreviewProps) {
   const [face, setFace] = useState<"front" | "back">("front");
   const [viewMode, setViewMode] = useState<"2d" | "3d">("3d");
-  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
 
   const material = useMemo(
     () => NFC_CARD_MATERIALS.find((m) => m.key === card.material) || NFC_CARD_MATERIALS[0],
@@ -93,7 +92,7 @@ export function NfcCardPreview({ card, liveQrSvg }: NfcCardPreviewProps) {
 
           <button
             type="button"
-            onClick={() => setIsPrintModalOpen(true)}
+            onClick={() => onOpenPrintModal?.()}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary border border-primary/25 text-xs font-bold transition cursor-pointer shadow-sm"
             title="طباعة وتصدير البطاقة بجودة عالية للمطابع"
           >
@@ -135,14 +134,6 @@ export function NfcCardPreview({ card, liveQrSvg }: NfcCardPreviewProps) {
           </div>
         </div>
       )}
-
-      {/* Print & High-Res Export Modal */}
-      <NfcPrintModal
-        card={card}
-        liveQrSvg={liveQrSvg}
-        isOpen={isPrintModalOpen}
-        onClose={() => setIsPrintModalOpen(false)}
-      />
     </div>
   );
 }

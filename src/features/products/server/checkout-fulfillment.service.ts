@@ -157,16 +157,18 @@ export async function applyImmediateOrderPaidEffectsTx(params: {
   stockLimit?: number | null;
 }) {
   const { tx } = params;
-  if (typeof params.stockLimit === "number" && params.stockLimit > 0 && typeof tx.digitalProduct?.findUnique === "function") {
-    const prod = await tx.digitalProduct.findUnique({
-      where: { id: params.productId },
-      select: { salesCount: true, stockLimit: true },
-    });
-    if (prod && typeof prod.stockLimit === "number" && prod.salesCount >= prod.stockLimit) {
-      throw new Error("STOCK_EXHAUSTED");
+  if (!params.isSandboxOrder) {
+    if (typeof params.stockLimit === "number" && params.stockLimit > 0 && typeof tx.digitalProduct?.findUnique === "function") {
+      const prod = await tx.digitalProduct.findUnique({
+        where: { id: params.productId },
+        select: { salesCount: true, stockLimit: true },
+      });
+      if (prod && typeof prod.stockLimit === "number" && prod.salesCount >= prod.stockLimit) {
+        throw new Error("STOCK_EXHAUSTED");
+      }
     }
+    await tx.digitalProduct.update({ where: { id: params.productId }, data: { salesCount: { increment: 1 } } });
   }
-  await tx.digitalProduct.update({ where: { id: params.productId }, data: { salesCount: { increment: 1 } } });
   if (params.appliedCouponCode && tx.creatorCoupon?.updateMany) {
     if (typeof tx.creatorCoupon?.findFirst === "function") {
       const coupon = await tx.creatorCoupon.findFirst({

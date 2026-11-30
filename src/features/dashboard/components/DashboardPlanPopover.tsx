@@ -65,7 +65,11 @@ export function DashboardPlanPopover({ planData, onClose }: DashboardPlanPopover
                 : "bg-surface-container text-on-surface-variant border border-outline-variant/30"
           }`}
         >
-          {planData.isSubscribed ? "شهري" : "مجانية"}
+          {planData.isSubscribed
+            ? planData.billingCycle === "ANNUAL" || planData.billingCycle === "YEARLY"
+              ? "سنوي"
+              : "شهري"
+            : "مجانية"}
         </span>
       </div>
 

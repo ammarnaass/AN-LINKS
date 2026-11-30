@@ -117,7 +117,12 @@ export async function getPublicProfileData(username: string) {
     }),
     typeof prisma.paymentGateway?.findMany === "function"
       ? prisma.paymentGateway.findMany({
-          where: { isEnabled: true },
+          where: {
+            isEnabled: true,
+            ...(process.env.NODE_ENV === "production" && process.env.ALLOW_SANDBOX_CHECKOUT !== "true"
+              ? { isTestMode: false }
+              : {}),
+          },
           orderBy: { sortOrder: "asc" },
           select: {
             code: true,

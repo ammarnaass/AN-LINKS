@@ -51,6 +51,10 @@ export async function executeSarieB2BWire(
 export async function dispatchInstantSariePayout(
   payoutId: string
 ): Promise<InstantPayoutDTO> {
+  if (process.env.NODE_ENV === "production" && process.env.ENABLE_SANDBOX_SARIE_WIRE !== "true") {
+    throw new Error("التحويل الفوري عبر سريع (SARIE) معطّل مؤقتاً في الإنتاج حتى تفعيل الربط البنكي المباشر؛ استخدم الاعتماد اليدوي.");
+  }
+
   const payout = await prisma.payoutRequest.findUnique({
     where: { id: payoutId },
     include: {

@@ -36,6 +36,9 @@ function CheckoutContent() {
   const [selectedGateway, setSelectedGateway] = useState("mada");
   const [selectedCurrencyCode, setSelectedCurrencyCode] = useState("SAR");
   const [couponCode, setCouponCode] = useState("");
+  const [couponPercentOff, setCouponPercentOff] = useState(0);
+  const [couponStatusMsg, setCouponStatusMsg] = useState<string | null>(null);
+  const [isValidatingCoupon, setIsValidatingCoupon] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -47,9 +50,41 @@ function CheckoutContent() {
   const yearlyMonthlyUSD = calculatePrice(matchedPlan, true);
   const baseUSD = isYearly ? yearlyMonthlyUSD * 12 : monthlyUSD;
 
-  const currentPrice = Math.round(baseUSD * activeCurrency.rate * 100) / 100;
+  const currentSubtotal = Math.round(baseUSD * activeCurrency.rate * 100) / 100;
+  const couponDiscount = couponPercentOff > 0 ? Math.round(currentSubtotal * (couponPercentOff / 100) * 100) / 100 : 0;
+  const discountedSubtotal = Math.max(0, Math.round((currentSubtotal - couponDiscount) * 100) / 100);
+  const vatAmount = Math.round(discountedSubtotal * 0.15 * 100) / 100;
+  const currentPrice = Math.round((discountedSubtotal + vatAmount) * 100) / 100;
   const monthlyConverted = Math.round(monthlyUSD * activeCurrency.rate * 100) / 100;
   const yearlyMonthlyConverted = Math.round(yearlyMonthlyUSD * activeCurrency.rate * 100) / 100;
+
+  const handleValidateCoupon = async () => {
+    const clean = couponCode.trim().toUpperCase();
+    if (!clean) return;
+    setIsValidatingCoupon(true);
+    setCouponStatusMsg(null);
+    setErrorMessage(null);
+    try {
+      const res = await fetch("/api/subscriptions/validate-coupon", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: clean, planSlug: matchedPlan.id, amount: currentSubtotal }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.valid) {
+        setCouponPercentOff(0);
+        setCouponStatusMsg(json.error || "كود الخصم غير صالح");
+        return;
+      }
+      const pct = Number(json.discountPercentage || json.coupon?.discountPercentage || 0);
+      setCouponPercentOff(Number.isFinite(pct) && pct > 0 ? pct : 0);
+      setCouponStatusMsg(pct > 0 ? `تم تطبيق خصم ${pct}% بنجاح` : "تم التحقق من الكوبون");
+    } catch {
+      setCouponStatusMsg("تعذر التحقق من الكوبون");
+    } finally {
+      setIsValidatingCoupon(false);
+    }
+  };
 
   if (isLoading) {
     return <div className="min-h-[50vh] flex items-center justify-center text-xs font-bold text-on-surface-variant"><Loader2 className="w-6 h-6 animate-spin text-primary ml-2" /> جارٍ التحميل...</div>;
@@ -188,9 +223,55 @@ function CheckoutContent() {
           </div>
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <label className="text-xs font-bold text-on-surface block">كوبون الخصم (اختياري):</label>
-          <input type="text" placeholder="كود الخصم مثل SAUDI2026" value={couponCode} onChange={(e) => setCouponCode(e.target.value)} className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface text-on-surface text-xs focus:outline-none focus:border-primary font-mono" />
+          <div className="flex gap-2">
+            <input
+              type="text"
+              placeholder="كود الخصم مثل SAUDI2026"
+              value={couponCode}
+              onChange={(e) => {
+                setCouponCode(e.target.value.toUpperCase());
+                setCouponPercentOff(0);
+                setCouponStatusMsg(null);
+              }}
+              className="flex-1 px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface text-on-surface text-xs focus:outline-none focus:border-primary font-mono"
+            />
+            <button
+              type="button"
+              disabled={isValidatingCoupon || !couponCode.trim()}
+              onClick={handleValidateCoupon}
+              className="px-4 py-2 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-xs font-bold text-primary border border-outline-variant/30 cursor-pointer disabled:opacity-50"
+            >
+              {isValidatingCoupon ? "تحقق..." : "تطبيق"}
+            </button>
+          </div>
+          {couponStatusMsg && (
+            <p className={`text-[11px] font-semibold ${couponPercentOff > 0 ? "text-emerald-400" : "text-error"}`}>
+              {couponStatusMsg}
+            </p>
+          )}
+        </div>
+
+        <div className="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/25 space-y-1.5 text-xs">
+          <div className="flex justify-between text-on-surface-variant">
+            <span>قيمة الباقة الأساسية:</span>
+            <span className="font-mono">{currentSubtotal} {activeCurrency.symbol}</span>
+          </div>
+          {couponDiscount > 0 && (
+            <div className="flex justify-between text-emerald-400">
+              <span>خصم الكوبون ({couponPercentOff}%):</span>
+              <span className="font-mono">-{couponDiscount} {activeCurrency.symbol}</span>
+            </div>
+          )}
+          <div className="flex justify-between text-on-surface-variant">
+            <span>ضريبة القيمة المضافة (15% VAT):</span>
+            <span className="font-mono">{vatAmount} {activeCurrency.symbol}</span>
+          </div>
+          <div className="pt-1.5 border-t border-outline-variant/20 flex justify-between font-black text-on-surface">
+            <span>الإجمالي شامل الضريبة:</span>
+            <span className="font-mono text-primary">{currentPrice} {activeCurrency.symbol}</span>
+          </div>
         </div>
 
         {errorMessage && <div className="p-3 rounded-xl bg-error/10 border border-error/30 text-error text-xs font-bold">{errorMessage}</div>}

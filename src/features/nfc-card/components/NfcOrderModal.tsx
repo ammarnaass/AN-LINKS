@@ -172,15 +172,27 @@ export function NfcOrderModal({ isOpen, onClose, cardId, baseCardPrice, onOrderS
               </div>
             </div>
 
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-on-surface-variant">العنوان الوطني / اسم الشارع ورقم المبنى</label>
-              <input
-                required
-                value={streetAddress}
-                onChange={(e) => setStreetAddress(e.target.value)}
-                placeholder="شارع عثمان بن عفان - مبنى 42"
-                className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs text-on-surface"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2 space-y-1">
+                <label className="text-[11px] font-semibold text-on-surface-variant">العنوان الوطني / اسم الشارع ورقم المبنى</label>
+                <input
+                  required
+                  value={streetAddress}
+                  onChange={(e) => setStreetAddress(e.target.value)}
+                  placeholder="شارع عثمان بن عفان - مبنى 42"
+                  className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs text-on-surface"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-on-surface-variant">الرمز البريدي</label>
+                <input
+                  value={postalCode}
+                  onChange={(e) => setPostalCode(e.target.value)}
+                  placeholder="12345"
+                  dir="ltr"
+                  className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs text-on-surface"
+                />
+              </div>
             </div>
 
             <div className="space-y-1.5">

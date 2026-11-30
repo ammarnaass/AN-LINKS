@@ -36,7 +36,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     resolution.username,
     request.headers.get("user-agent"),
     request.headers
-  ).catch(() => {});
+  ).catch(() => { });
 
   if (resolution.status === "VCARD") {
     const safeFilename = resolution.filename.replace(/[^a-zA-Z0-9._-]/g, "_") || "card.vcf";

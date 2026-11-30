@@ -193,6 +193,13 @@ export async function POST(request: NextRequest) {
     const periodEnd = new Date(now);
     periodEnd.setDate(periodEnd.getDate() + (cycle === "YEARLY" ? 365 : 30));
 
+    if (!liveCheckoutUrl && gateway.isTestMode === true && process.env.NODE_ENV === "production" && process.env.ALLOW_SANDBOX_CHECKOUT !== "true") {
+      return NextResponse.json(
+        { success: false, error: "بوابات الدفع الاختبارية غير مسموح بها للاشتراكات في بيئة الإنتاج" },
+        { status: 402 }
+      );
+    }
+
     const shouldInstantActivate =
       !liveCheckoutUrl &&
       (amountTotal === 0 || (gateway.isTestMode === true && process.env.NODE_ENV !== "production"));

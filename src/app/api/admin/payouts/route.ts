@@ -39,19 +39,24 @@ export async function PATCH(req: NextRequest) {
     }
 
     if (action === "SARIE_DISPATCH") {
-      const result = await dispatchInstantSariePayout(payoutId);
-      await prisma.financialAuditLog
-        .create({
-          data: {
-            adminId: guard.user.id,
-            action: "PAYOUT_SARIE_DISPATCH",
-            entity: "PayoutRequest",
-            entityId: payoutId,
-            details: { txRef: result.sarieTxRef, amount: result.amount },
-          },
-        })
-        .catch(() => {});
-      return NextResponse.json({ success: true, payout: result });
+      try {
+        const result = await dispatchInstantSariePayout(payoutId);
+        await prisma.financialAuditLog
+          .create({
+            data: {
+              adminId: guard.user.id,
+              action: "PAYOUT_SARIE_DISPATCH",
+              entity: "PayoutRequest",
+              entityId: payoutId,
+              details: { txRef: result.sarieTxRef, amount: result.amount },
+            },
+          })
+          .catch(() => {});
+        return NextResponse.json({ success: true, payout: result });
+      } catch (sarieErr) {
+        const msg = sarieErr instanceof Error ? sarieErr.message : "فشل تنفيذ الصرف عبر سريع";
+        return NextResponse.json({ success: false, error: msg }, { status: 400 });
+      }
     }
 
     const existing = await prisma.payoutRequest.findUnique({

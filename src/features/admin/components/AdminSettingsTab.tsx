@@ -15,6 +15,10 @@ export function AdminSettingsTab({ settings, onUpdateSettings }: AdminSettingsTa
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
+  React.useEffect(() => {
+    setFormData(settings);
+  }, [settings]);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);

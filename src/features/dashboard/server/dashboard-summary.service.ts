@@ -52,7 +52,7 @@ export async function getDashboardSummaryData(
     dbClient.digitalOrder.aggregate({
       where: {
         creatorId: userId,
-        status: { in: ["PAID", "DELIVERED", "COMPLETED"] },
+        status: { in: [...PAID_ORDER_STATUSES] },
         isSandbox: false,
         createdAt: { gte: thirtyDaysAgo },
       },

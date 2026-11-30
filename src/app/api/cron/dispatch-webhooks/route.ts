@@ -28,22 +28,36 @@ async function handleCronDispatch(req: NextRequest) {
       return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
     }
 
+    const partialErrors: string[] = [];
+    const safeRun = async <T,>(name: string, fn: () => Promise<T>, fallback: T): Promise<T> => {
+      try {
+        return await fn();
+      } catch (err) {
+        partialErrors.push(`${name}: ${err instanceof Error ? err.message : "FAILED"}`);
+        return fallback;
+      }
+    };
+
     const [outboxResult, settledCommissions, expiredBookings, dripResult, recoveryResult] = await Promise.all([
-      processPendingOutboxBatch(50),
-      settleEscrowCommissions(),
-      expireStalePendingBookings(),
-      processPendingDripSequences().catch(() => ({ stepsEvaluated: 0, sentCount: 0 })),
-      processAllCreatorsAbandonedRecovery().catch(() => ({ creatorsProcessed: 0, totalRecovered: 0 })),
+      safeRun<Awaited<ReturnType<typeof processPendingOutboxBatch>> | null>("outbox", () => processPendingOutboxBatch(50), null),
+      safeRun("escrow", () => settleEscrowCommissions(), 0),
+      safeRun("bookings", () => expireStalePendingBookings(), 0),
+      safeRun("drip", () => processPendingDripSequences(), { stepsEvaluated: 0, sentCount: 0 }),
+      safeRun("recovery", () => processAllCreatorsAbandonedRecovery(), { creatorsProcessed: 0, totalRecovered: 0 }),
     ]);
 
-    return NextResponse.json({
-      success: true,
-      ...outboxResult,
-      settledCommissions,
-      expiredBookings,
-      dripResult,
-      recoveryResult,
-    });
+    return NextResponse.json(
+      {
+        success: partialErrors.length === 0,
+        partialErrors: partialErrors.length > 0 ? partialErrors : undefined,
+        ...(outboxResult ?? {}),
+        settledCommissions,
+        expiredBookings,
+        dripResult,
+        recoveryResult,
+      },
+      { status: partialErrors.length === 0 ? 200 : 207 }
+    );
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "OUTBOX_WORKER_ERROR";
     return NextResponse.json({ success: false, error: message }, { status: 500 });

@@ -15,8 +15,21 @@ export async function PATCH(request: NextRequest) {
   if (!guard.authorized) return guard.response;
 
   try {
-    const body = await request.json();
-    const result = updatePlatformSettings(body);
+    const body = await request.json().catch(() => ({}));
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ success: false, error: "صيغة البيانات غير صالحة" }, { status: 400 });
+    }
+    const cleanPartial: Record<string, unknown> = {};
+    if (typeof body.siteName === "string" && body.siteName.trim()) cleanPartial.siteName = body.siteName.trim().slice(0, 80);
+    if (typeof body.supportEmail === "string" && body.supportEmail.includes("@")) cleanPartial.supportEmail = body.supportEmail.trim().slice(0, 120);
+    if (typeof body.canonicalDomain === "string" && body.canonicalDomain.trim()) cleanPartial.canonicalDomain = body.canonicalDomain.trim().slice(0, 120);
+    if (typeof body.maintenanceMode === "boolean") cleanPartial.maintenanceMode = body.maintenanceMode;
+    if (typeof body.maintenanceMessage === "string") cleanPartial.maintenanceMessage = body.maintenanceMessage.trim().slice(0, 300);
+    if (typeof body.allowRegistration === "boolean") cleanPartial.allowRegistration = body.allowRegistration;
+    if (typeof body.rateLimitMaxAttempts === "number" && Number.isFinite(body.rateLimitMaxAttempts)) {
+      cleanPartial.rateLimitMaxAttempts = Math.max(3, Math.min(100, Math.round(body.rateLimitMaxAttempts)));
+    }
+    const result = updatePlatformSettings(cleanPartial);
     return NextResponse.json(
       { success: true, message: "تم تحديث إعدادات المنصة بنجاح", settings: result.settings },
       { status: 200 }

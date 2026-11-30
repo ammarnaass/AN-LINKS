@@ -219,12 +219,17 @@ export function NfcCardStudio() {
               liveQrSvg={liveQrSvg}
               liveQrPng={liveQrPng}
               onPatch={handlePatch}
+              onOpenPrintModal={() => setIsPrintModalOpen(true)}
             />
           )}
         </div>
 
         <div className="xl:col-span-5 xl:sticky xl:top-24">
-          <NfcCardPreview card={card} liveQrSvg={liveQrSvg} />
+          <NfcCardPreview
+            card={card}
+            liveQrSvg={liveQrSvg}
+            onOpenPrintModal={() => setIsPrintModalOpen(true)}
+          />
         </div>
       </div>
 

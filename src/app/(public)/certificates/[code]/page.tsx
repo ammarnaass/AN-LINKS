@@ -3,6 +3,14 @@ import { notFound } from "next/navigation";
 import { Award, ShieldCheck } from "lucide-react";
 import { verifyPublicCertificate } from "@/features/courses/server/course-certificate.service";
 
+function maskStudentEmail(email?: string | null): string {
+  if (!email) return "متدرب موثّق";
+  const [local, domain] = email.split("@");
+  if (!domain) return "متدرب موثّق";
+  const prefix = local.slice(0, Math.min(2, local.length));
+  return `${prefix}***@${domain}`;
+}
+
 export default async function CertificateVerificationPage({
   params,
 }: {
@@ -25,7 +33,7 @@ export default async function CertificateVerificationPage({
         <h1 className="text-2xl font-black">{cert.courseTitle}</h1>
         <p className="text-sm text-on-surface-variant">
           تشهد المنصة بأن{" "}
-          <strong className="text-on-surface">{cert.studentName || cert.studentEmail}</strong>{" "}
+          <strong className="text-on-surface">{cert.studentName || maskStudentEmail(cert.studentEmail)}</strong>{" "}
           أتمّ جميع دروس الدورة بنجاح (100%).
         </p>
         <div className="pt-4 border-t border-outline-variant/30 flex items-center justify-between text-xs text-on-surface-variant">

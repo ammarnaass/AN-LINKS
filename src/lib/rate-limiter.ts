@@ -122,6 +122,40 @@ export function enforceRateLimit(
   );
 }
 
+export async function checkRateLimitAsync(
+  key: string,
+  options: RateLimitOptions
+): Promise<RateLimitResult> {
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (!redisUrl || !redisToken) {
+    return checkRateLimit(key, options);
+  }
+
+  const redisKey = `rl:${key}`;
+  const windowSec = Math.max(1, Math.ceil(options.windowMs / 1000));
+  try {
+    const res = await fetch(`${redisUrl.replace(/\/$/, "")}/pipeline`, {
+      method: "POST",
+      signal: AbortSignal.timeout(1500),
+      headers: { Authorization: `Bearer ${redisToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify([["INCR", redisKey], ["EXPIRE", redisKey, String(windowSec), "NX"]]),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as Array<{ result?: number }>;
+      const count = Number(data?.[0]?.result ?? 1);
+      return {
+        allowed: count <= options.maxAttempts,
+        remaining: Math.max(0, options.maxAttempts - count),
+        retryAfterSeconds: windowSec,
+      };
+    }
+  } catch {
+    // Fallback cleanly if Redis REST is transiently unreachable
+  }
+  return checkRateLimit(key, options);
+}
+
 /**
  * Distributed fixed-window rate limiter using Upstash Redis REST API when configured,
  * falling back cleanly to process-local limiter in dev/test environments.

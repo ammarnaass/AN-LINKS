@@ -79,9 +79,9 @@ export async function createAffiliateLink(
     if (!cleanTargetId || typeof (prisma.digitalProduct as unknown as { findFirst?: unknown })?.findFirst === "function") {
       const prod = cleanTargetId
         ? await prisma.digitalProduct.findFirst({
-            where: { id: cleanTargetId, creatorId: creator.id },
-            select: { id: true },
-          })
+          where: { id: cleanTargetId, creatorId: creator.id },
+          select: { id: true },
+        })
         : null;
       if (!prod) throw new Error("المنتج المحدد غير تابع لهذا المتجر");
     }
@@ -89,9 +89,9 @@ export async function createAffiliateLink(
     if (!cleanTargetId || typeof (prisma.consultationService as unknown as { findFirst?: unknown })?.findFirst === "function") {
       const svc = cleanTargetId
         ? await prisma.consultationService.findFirst({
-            where: { id: cleanTargetId, creatorId: creator.id },
-            select: { id: true },
-          })
+          where: { id: cleanTargetId, creatorId: creator.id },
+          select: { id: true },
+        })
         : null;
       if (!svc) throw new Error("الخدمة المحددة غير تابعة لهذا المتجر");
     }
@@ -106,8 +106,8 @@ export async function createAffiliateLink(
 
   const boundedRate =
     input.affiliateUserId === creator.id &&
-    typeof input.customRate === "number" &&
-    Number.isFinite(input.customRate)
+      typeof input.customRate === "number" &&
+      Number.isFinite(input.customRate)
       ? Math.max(1, Math.min(90, input.customRate))
       : null;
 

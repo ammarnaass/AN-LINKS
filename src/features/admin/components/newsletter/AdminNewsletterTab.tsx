@@ -21,9 +21,11 @@ export function AdminNewsletterTab() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const fetchData = async () => {
     setIsLoading(true);
+    setErrorMsg(null);
     try {
       const res = await fetch("/api/admin/newsletter");
       const json = await res.json();
@@ -31,9 +33,11 @@ export function AdminNewsletterTab() {
         if (json.stats) setStats(json.stats);
         if (json.subscribers) setSubscribers(json.subscribers);
         if (json.broadcasts) setBroadcasts(json.broadcasts);
+      } else {
+        setErrorMsg(json.error || "تعذر تحميل بيانات النشرة البريدية");
       }
     } catch {
-      // ignore network errors
+      setErrorMsg("تعذر الاتصال بالخادم");
     } finally {
       setIsLoading(false);
     }
@@ -45,18 +49,23 @@ export function AdminNewsletterTab() {
 
   const handleSendBroadcast = async (data: { subject: string; content: string; targetAudience: string }) => {
     setIsSending(true);
+    setErrorMsg(null);
     try {
       const res = await fetch("/api/admin/newsletter", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "broadcast", ...data }),
       });
-      const json = await res.json();
-      if (json.success) {
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success) {
         setMessage(json.message);
         setTimeout(() => setMessage(null), 4000);
         fetchData();
+      } else {
+        setErrorMsg(json.error || "تعذر إرسال الحملة البريدية");
       }
+    } catch {
+      setErrorMsg("تعذر الاتصال بالخادم أثناء إرسال الحملة");
     } finally {
       setIsSending(false);
     }
@@ -64,21 +73,27 @@ export function AdminNewsletterTab() {
 
   const handleDeleteSubscriber = async (subscriberId: string) => {
     if (!confirm("هل أنت متأكد من حذف هذا المشترك نهائياً؟")) return;
+    setErrorMsg(null);
     const res = await fetch("/api/admin/newsletter", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "delete-subscriber", subscriberId }),
     });
-    if (res.ok) fetchData();
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json.success) fetchData();
+    else setErrorMsg(json.error || "تعذر حذف المشترك");
   };
 
   const handleToggleStatus = async (subscriberId: string, currentStatus: string) => {
+    setErrorMsg(null);
     const res = await fetch("/api/admin/newsletter", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "toggle-status", subscriberId, currentStatus }),
     });
-    if (res.ok) fetchData();
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json.success) fetchData();
+    else setErrorMsg(json.error || "تعذر تغيير حالة المشترك");
   };
 
   return (
@@ -106,6 +121,12 @@ export function AdminNewsletterTab() {
           </AppButton>
         </div>
       </div>
+
+      {errorMsg && (
+        <div className="p-3.5 rounded-2xl bg-error/10 text-error border border-error/30 text-xs font-bold">
+          {errorMsg}
+        </div>
+      )}
 
       {message && (
         <div className="p-3.5 rounded-2xl bg-emerald-950/30 text-emerald-400 border border-emerald-500/30 text-xs font-bold">

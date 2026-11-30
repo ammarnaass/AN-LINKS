@@ -12,6 +12,7 @@ interface BarcodeAndQrPanelProps {
   liveQrSvg?: string;
   liveQrPng?: string;
   onPatch: (patch: UpdateNfcCardInput) => void;
+  onOpenPrintModal?: () => void;
 }
 
 function downloadBlob(content: string | Blob, filename: string, mimeType: string) {
@@ -29,6 +30,7 @@ export function BarcodeAndQrPanel({
   liveQrSvg,
   liveQrPng,
   onPatch,
+  onOpenPrintModal,
 }: BarcodeAndQrPanelProps) {
   const barcodeSvg = useMemo(
     () =>
@@ -175,7 +177,7 @@ export function BarcodeAndQrPanel({
             type="button"
             variant="primary"
             size="sm"
-            onClick={() => window.print()}
+            onClick={() => (onOpenPrintModal ? onOpenPrintModal() : window.print())}
             leftIcon={<Printer className="w-3.5 h-3.5" />}
           >
             طباعة البطاقة والباركود

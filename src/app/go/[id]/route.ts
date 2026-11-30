@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/lib/rate-limiter";
@@ -6,6 +7,13 @@ import { appendTrackingParams } from "@/shared/utils/url-sanitizer";
 import { isLinkWithinSchedule } from "@/features/bio/utils/link-schedule";
 import { resolveLinkVariant, recordVariantClickTx } from "@/features/links/server/link-ab.service";
 import { verifySignedLinkUnlockToken } from "@/features/links/server/link-validation.helper";
+
+function constantTimeEquals(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -47,9 +55,9 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       if (limited) return limited;
 
       const unlockToken = request.nextUrl.searchParams.get("unlock");
-      const suppliedPin = request.nextUrl.searchParams.get("pin")?.trim();
+      const suppliedPin = request.nextUrl.searchParams.get("pin")?.trim() || "";
       const tokenValid = verifySignedLinkUnlockToken(unlockToken, id);
-      if (!tokenValid && suppliedPin !== link.pinCode) {
+      if (!tokenValid && (!suppliedPin || !constantTimeEquals(suppliedPin, link.pinCode))) {
         return NextResponse.json(
           { success: false, error: "هذا الرابط محمي برمز سري (PIN)" },
           { status: 403 }
@@ -74,10 +82,10 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       platformId: link.platformId,
       referer,
       utmSource,
-    }).catch(() => {});
+    }).catch(() => { });
 
     if (link.abTestEnabled && link.abVariantUrl) {
-      recordVariantClickTx(prisma, link.id, resolved.variant).catch(() => {});
+      recordVariantClickTx(prisma, link.id, resolved.variant).catch(() => { });
     }
 
     // 302 Temporary Redirect to target destination while preserving UTM tracking params

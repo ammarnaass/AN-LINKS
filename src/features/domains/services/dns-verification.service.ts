@@ -72,11 +72,15 @@ export async function checkDnsRecords(
       // Continue to CNAME check if TXT not found
     }
 
-    // 2. Check CNAME record pointing to cname.anlinks.dev
+    // 2. Check CNAME record pointing to canonical platform CNAME target
     try {
+      const targetCname = (process.env.CUSTOM_DOMAIN_CNAME_TARGET || "cname.anlinks.dev")
+        .trim()
+        .toLowerCase()
+        .replace(/\.$/, "");
       const cnames = await dns.promises.resolveCname(domain);
-      const pointsToPlatform = cnames.some((c) =>
-        c.toLowerCase().includes("cname.anlinks.dev")
+      const pointsToPlatform = cnames.some(
+        (c) => c.trim().toLowerCase().replace(/\.$/, "") === targetCname
       );
       if (pointsToPlatform) {
         return { verified: true, method: "CNAME" };

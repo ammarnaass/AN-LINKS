@@ -11,8 +11,28 @@ const ROOT_DOMAINS = [
   "app.anlinks.dev",
 ];
 
+function getConfiguredRootHosts(): string[] {
+  const configured = new Set<string>(ROOT_DOMAINS);
+  const extra = process.env.APP_ROOT_DOMAINS || "";
+  for (const raw of extra.split(",")) {
+    const clean = raw.trim().toLowerCase().split(":")[0];
+    if (clean) configured.add(clean);
+  }
+  for (const envUrl of [process.env.NEXTAUTH_URL, process.env.NEXT_PUBLIC_APP_URL]) {
+    if (!envUrl) continue;
+    try {
+      const parsedHost = new URL(envUrl).hostname.toLowerCase();
+      if (parsedHost) configured.add(parsedHost);
+    } catch {
+      // Ignore invalid env URL
+    }
+  }
+  return Array.from(configured);
+}
+
 function isInternalOrLocalHost(hostname: string): boolean {
-  if (ROOT_DOMAINS.includes(hostname)) return true;
+  const cleanHost = hostname.toLowerCase().split(":")[0];
+  if (getConfiguredRootHosts().includes(cleanHost)) return true;
   if (/^(127\.|192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/.test(hostname)) return true;
   if (hostname === "::1" || hostname === "[::1]") return true;
   if (hostname.endsWith(".local") || hostname.endsWith(".internal")) return true;

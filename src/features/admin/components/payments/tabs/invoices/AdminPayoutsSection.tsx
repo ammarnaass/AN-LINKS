@@ -25,15 +25,21 @@ export function AdminPayoutsSection() {
   const [requests, setRequests] = useState<AdminPayoutRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const loadRequests = useCallback(async () => {
     try {
       setLoading(true);
+      setActionError(null);
       const res = await fetch("/api/admin/payouts");
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success) setRequests(json.requests || []);
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success) {
+        setRequests(json.requests || []);
+      } else {
+        setActionError(json.error || "تعذر تحميل طلبات الصرف");
       }
+    } catch {
+      setActionError("تعذر الاتصال بالخادم");
     } finally {
       setLoading(false);
     }
@@ -44,6 +50,22 @@ export function AdminPayoutsSection() {
   }, [loadRequests]);
 
   const handleAction = async (payoutId: string, action: "TRANSFERRED" | "REJECT" | "SARIE_DISPATCH") => {
+    setActionError(null);
+    let transferReference: string | undefined;
+    let rejectionReason: string | undefined;
+
+    if (action === "SARIE_DISPATCH") {
+      if (!confirm("تأكيد تنفيذ الصرف الفوري عبر SARIE؟ هذا الإجراء يُقفل الطلب والعمولات المرتبطة به.")) return;
+    } else if (action === "TRANSFERRED") {
+      const enteredRef = window.prompt("أدخل مرجع الحوالة البنكية اليدوية (اختياري):", `MANUAL-${Date.now().toString().slice(-6)}`);
+      if (enteredRef === null) return;
+      transferReference = enteredRef.trim() || `MANUAL-${Date.now().toString().slice(-6)}`;
+    } else if (action === "REJECT") {
+      const enteredReason = window.prompt("سبب رفض طلب السحب (سيُعاد الرصيد لمحفظة المبدع):", "بيانات بنكية غير مكتملة");
+      if (enteredReason === null) return;
+      rejectionReason = enteredReason.trim() || "مرفوض إدارياً";
+    }
+
     try {
       setBusyId(payoutId);
       const res = await fetch("/api/admin/payouts", {
@@ -52,10 +74,18 @@ export function AdminPayoutsSection() {
         body: JSON.stringify({
           payoutId,
           action,
-          transferReference: action === "TRANSFERRED" ? `MANUAL-${Date.now().toString().slice(-6)}` : undefined,
+          transferReference,
+          rejectionReason,
         }),
       });
-      if (res.ok) await loadRequests();
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) {
+        setActionError(json.error || "تعذر تحديث حالة طلب الصرف");
+        return;
+      }
+      await loadRequests();
+    } catch {
+      setActionError("فشل الاتصال بالخادم أثناء تنفيذ الإجراء");
     } finally {
       setBusyId(null);
     }
@@ -77,6 +107,12 @@ export function AdminPayoutsSection() {
           <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
         </button>
       </div>
+
+      {actionError && (
+        <div className="p-2.5 rounded-xl bg-error/10 border border-error/25 text-error text-xs font-semibold">
+          {actionError}
+        </div>
+      )}
 
       {loading ? (
         <div className="py-6 flex justify-center"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>

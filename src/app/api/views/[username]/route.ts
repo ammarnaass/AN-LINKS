@@ -1,11 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { recordPageView } from "@/lib/tracking-service";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 
 interface RouteParams {
   params: Promise<{ username: string }>;
 }
 
 export async function POST(request: NextRequest, { params }: RouteParams) {
+  const limited = await enforceRateLimitAsync(request, "bio-views", {
+    maxAttempts: 40,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
+
   const { username } = await params;
 
   if (!username) {

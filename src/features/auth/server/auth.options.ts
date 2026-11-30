@@ -11,7 +11,8 @@ import { provisionOAuthUser } from "./oauth-provision.service";
 import { verifyOAuth2faProof, OAUTH_2FA_COOKIE } from "./oauth-2fa.service";
 import { resolveAuthSecret } from "./auth-secret";
 import { verifyTwoFactorCodeOrBackup } from "@/features/settings/server/two-factor.service";
-import { checkRateLimit } from "@/lib/rate-limiter";
+import { checkRateLimitAsync } from "@/lib/rate-limiter";
+import { getPlatformSettings } from "@/features/admin/services/admin.service";
 import { createDynamicAuthOptions } from "./dynamic-auth";
 
 const OAUTH_PROVIDER_KEYS = new Set(["google", "facebook", "apple"]);
@@ -55,8 +56,9 @@ export const authOptions: NextAuthOptions = {
         }
 
         const cleanEmail = credentials.email.toLowerCase().trim();
-        const rl = checkRateLimit(`cred_login:${cleanEmail}`, {
-          maxAttempts: 10,
+        const configuredMax = Number(getPlatformSettings().rateLimitMaxAttempts);
+        const rl = await checkRateLimitAsync(`cred_login:${cleanEmail}`, {
+          maxAttempts: Number.isFinite(configuredMax) && configuredMax > 0 ? configuredMax : 10,
           windowMs: 10 * 60 * 1000,
         });
         if (!rl.allowed) {

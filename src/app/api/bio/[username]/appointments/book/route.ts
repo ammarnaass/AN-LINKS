@@ -108,6 +108,11 @@ export async function POST(
         }
         liveCheckoutUrl = psp.checkoutUrl;
         paymentId = psp.providerTxId || clientReferenceId;
+      } else if (process.env.NODE_ENV === "production" && process.env.ALLOW_SANDBOX_CHECKOUT !== "true") {
+        return NextResponse.json(
+          { success: false, error: "بوابات الدفع الاختبارية غير مسموح بها لحجز المواعيد في بيئة الإنتاج" },
+          { status: 402 }
+        );
       } else {
         isSandbox = true;
       }

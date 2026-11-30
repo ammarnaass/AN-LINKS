@@ -142,6 +142,11 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         }
         liveCheckoutUrl = psp.checkoutUrl;
         gatewayTxId = psp.providerTxId || clientReferenceId;
+      } else if (process.env.NODE_ENV === "production" && process.env.ALLOW_SANDBOX_CHECKOUT !== "true") {
+        return NextResponse.json(
+          { success: false, error: "بوابات الدفع الاختبارية غير مسموح بها في بيئة الإنتاج" },
+          { status: 402 }
+        );
       } else {
         isSandboxOrder = true;
       }

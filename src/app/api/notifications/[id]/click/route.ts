@@ -1,11 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { incrementNotificationClick } from "@/features/notifications/server/notification.service";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
-export async function POST(_req: NextRequest, { params }: RouteParams) {
+export async function POST(req: NextRequest, { params }: RouteParams) {
+  const limited = await enforceRateLimitAsync(req, "notif-click", {
+    maxAttempts: 30,
+    windowMs: 60_000,
+  });
+  if (limited) return limited;
+
   try {
     const { id } = await params;
     if (!id) {

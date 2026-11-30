@@ -64,6 +64,18 @@ export function BioDigitalStoreCard({ username, products, storeGateways, accentC
     setCouponCode("");
     setCouponDiscount(0);
     setCouponMessage(null);
+    if (productId && storeGateways && storeGateways.length > 0) {
+      const target = products.find((p) => p.id === productId);
+      if (target) {
+        const compatible = storeGateways.filter(
+          (gw) => !gw.supportedCurrencies?.length || gw.supportedCurrencies.includes(target.currency)
+        );
+        const usable = compatible.length > 0 ? compatible : storeGateways;
+        if (!usable.some((gw) => gw.code === gatewayCode) && usable[0]?.code) {
+          setGatewayCode(usable[0].code);
+        }
+      }
+    }
     setActiveProductId(productId);
   };
 
