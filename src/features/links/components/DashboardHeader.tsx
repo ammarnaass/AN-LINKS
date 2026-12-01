@@ -33,10 +33,14 @@ export function DashboardHeader({
   }, []);
 
   const handleCopyLink = () => {
-    if (typeof window !== "undefined" && username) {
-      navigator.clipboard.writeText(`${window.location.origin}/${username}`);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+    if (typeof window !== "undefined" && username && navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(`${window.location.origin}/${username}`)
+        .then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+        })
+        .catch(() => {});
     }
   };
 
@@ -131,7 +135,7 @@ export function DashboardHeader({
               aria-label="تبديل حالة نشر الصفحة"
               className="sr-only peer"
             />
-            <div className="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-surface-container-lowest after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-on-primary after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container shadow-inner" />
+            <div className="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer rtl:peer-checked:after:-translate-x-full ltr:peer-checked:after:translate-x-full peer-checked:after:border-surface-container-lowest after:content-[''] after:absolute after:top-[2px] rtl:after:right-[2px] ltr:after:left-[2px] after:bg-on-primary after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container shadow-inner" />
           </label>
         </div>
       </div>

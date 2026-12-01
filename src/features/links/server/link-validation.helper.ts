@@ -5,6 +5,29 @@ export const ALLOWED_LINK_TYPES = new Set(["LINK", "HEADER", "YOUTUBE", "SPOTIFY
 export const ALLOWED_BENTO_SPANS = new Set(["1x1", "2x1", "1x2", "2x2"]);
 export const MAX_LINK_TITLE_LENGTH = 100;
 export const MAX_LINK_PIN_LENGTH = 8;
+export const MAX_BATCH_LINKS = 200;
+export const MAX_BATCH_SOCIALS = 25;
+export const MAX_STYLE_FIELD_LENGTH = 64;
+
+export function parseSafeStyleField(
+  raw: unknown,
+  label = "النمط"
+): { valid: boolean; value: string | null | undefined; error?: string } {
+  if (raw === undefined) return { valid: true, value: undefined };
+  if (raw === null || raw === "") return { valid: true, value: null };
+  if (typeof raw !== "string") {
+    return { valid: false, value: undefined, error: `قيمة ${label} غير صالحة` };
+  }
+  const clean = raw.trim();
+  if (!clean) return { valid: true, value: null };
+  if (clean.length > MAX_STYLE_FIELD_LENGTH) {
+    return { valid: false, value: undefined, error: `قيمة ${label} طويلة جداً` };
+  }
+  if (/[<>;]/.test(clean) || /(?:url\s*\(|expression\s*\(|javascript:)/i.test(clean)) {
+    return { valid: false, value: undefined, error: `قيمة ${label} تحتوي على رموز غير مسموح بها` };
+  }
+  return { valid: true, value: clean };
+}
 
 export function parseOptionalDate(
   raw: unknown,

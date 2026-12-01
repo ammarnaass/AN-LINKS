@@ -61,6 +61,7 @@ export interface SocialItem {
   url: string;
   position?: number;
   platformId?: string | null;
+  platform?: PlatformDTO | null;
 }
 
 export interface LinksPayload {

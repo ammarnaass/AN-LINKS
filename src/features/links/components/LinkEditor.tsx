@@ -10,7 +10,7 @@ import { reorderLinkById, moveLinkById } from "../validators/link.validator";
 interface LinkEditorProps {
   links: LinkData[];
   onLinksChange: (newLinks: LinkData[]) => void;
-  onAddLink?: (input: { title: string; url: string; type?: string; platformId?: string | null; category?: string }) => Promise<LinkData | void>;
+  onAddLink?: (input: { title: string; url: string; type?: string; platformId?: string | null }) => Promise<LinkData | void>;
   onUpdateLink?: (id: string, updated: Partial<LinkData>) => Promise<void>;
   onDeleteLink?: (id: string) => Promise<void>;
   filter?: "all" | "active" | "draft";
@@ -40,7 +40,6 @@ export function LinkEditor({
         url: newLink.url,
         type: newLink.type,
         platformId: newLink.platformId,
-        category: newLink.category,
       });
     } else {
       onLinksChange([...links, newLink]);

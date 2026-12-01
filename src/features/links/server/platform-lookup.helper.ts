@@ -18,3 +18,17 @@ export async function resolvePlatformIdFromInput(
 
   return platform?.id ?? null;
 }
+
+export async function resolvePlatformIdCached(
+  rawInput: string | null | undefined,
+  cache: Map<string, string | null>,
+  dbClient: typeof prisma = prisma
+): Promise<string | null> {
+  const clean = typeof rawInput === "string" ? rawInput.trim() : "";
+  if (!clean) return null;
+  if (cache.has(clean)) return cache.get(clean) ?? null;
+
+  const resolved = await resolvePlatformIdFromInput(clean, dbClient);
+  cache.set(clean, resolved);
+  return resolved;
+}

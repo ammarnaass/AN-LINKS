@@ -11,6 +11,7 @@ import {
   MAX_LINK_PIN_LENGTH,
   MAX_LINK_TITLE_LENGTH,
   parseOptionalDate,
+  parseSafeStyleField,
   validateLinkScheduleRange,
 } from "@/features/links/server/link-validation.helper";
 import { extractYouTubeEmbedUrl, extractSpotifyEmbedUrl } from "@/features/links/utils/media-embed";
@@ -136,6 +137,16 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         ? await resolvePlatformIdFromInput(body.platformId)
         : undefined;
 
+    const bgCheck = parseSafeStyleField(body.customBgColor, "لون الخلفية");
+    const txtCheck = parseSafeStyleField(body.customTextColor, "لون النص");
+    const brdCheck = parseSafeStyleField(body.customBorderColor, "لون الإطار");
+    const shdCheck = parseSafeStyleField(body.customShadow, "الظل");
+    for (const check of [bgCheck, txtCheck, brdCheck, shdCheck]) {
+      if (!check.valid) {
+        return NextResponse.json({ success: false, error: check.error }, { status: 400 });
+      }
+    }
+
     const updated = await prisma.link.update({
       where: { id },
       data: {
@@ -149,10 +160,10 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         ...(typeof body.platformId !== "undefined" ? { platformId: resolvedPlatformId } : {}),
         ...(typeof body.position === "number" ? { position: body.position } : {}),
         ...(typeof cleanThumb !== "undefined" ? { thumbnailUrl: cleanThumb } : {}),
-        ...(typeof body.customBgColor !== "undefined" ? { customBgColor: body.customBgColor } : {}),
-        ...(typeof body.customTextColor !== "undefined" ? { customTextColor: body.customTextColor } : {}),
-        ...(typeof body.customBorderColor !== "undefined" ? { customBorderColor: body.customBorderColor } : {}),
-        ...(typeof body.customShadow !== "undefined" ? { customShadow: body.customShadow || null } : {}),
+        ...(bgCheck.value !== undefined ? { customBgColor: bgCheck.value } : {}),
+        ...(txtCheck.value !== undefined ? { customTextColor: txtCheck.value } : {}),
+        ...(brdCheck.value !== undefined ? { customBorderColor: brdCheck.value } : {}),
+        ...(shdCheck.value !== undefined ? { customShadow: shdCheck.value } : {}),
         ...(typeof body.bentoSpan === "string" && ALLOWED_BENTO_SPANS.has(body.bentoSpan)
           ? { bentoSpan: body.bentoSpan }
           : {}),
@@ -200,11 +211,13 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
         orderBy: { position: "asc" },
         select: { id: true, position: true },
       });
-      for (let idx = 0; idx < remaining.length; idx++) {
-        if (remaining[idx].position !== idx) {
-          await tx.link.update({ where: { id: remaining[idx].id }, data: { position: idx } });
-        }
-      }
+      const reindexOps = remaining
+        .filter((item, idx) => item.position !== idx)
+        .map((item) => {
+          const targetIdx = remaining.findIndex((r) => r.id === item.id);
+          return tx.link.update({ where: { id: item.id }, data: { position: targetIdx } });
+        });
+      await Promise.all(reindexOps);
     });
 
     return NextResponse.json({ success: true, message: "تم حذف الرابط بنجاح", id });

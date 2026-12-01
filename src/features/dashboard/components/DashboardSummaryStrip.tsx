@@ -7,28 +7,43 @@ import type { DashboardSummaryData } from "../server/dashboard-summary.service";
 
 interface DashboardSummaryStripProps {
   onServicesCount?: (count: number) => void;
+  refreshTrigger?: number;
 }
 
-export function DashboardSummaryStrip({ onServicesCount }: DashboardSummaryStripProps) {
+export function DashboardSummaryStrip({ onServicesCount, refreshTrigger = 0 }: DashboardSummaryStripProps) {
   const [summary, setSummary] = useState<DashboardSummaryData | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
+    setLoadFailed(false);
     fetch("/api/dashboard/summary")
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
-        if (!active || !json?.success || !json.summary) return;
+        if (!active) return;
+        if (!json?.success || !json.summary) {
+          setLoadFailed(true);
+          return;
+        }
         setSummary(json.summary);
         onServicesCount?.(json.summary.activeServicesCount ?? 0);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setLoadFailed(true);
+      });
     return () => {
       active = false;
     };
-  }, [onServicesCount]);
+  }, [onServicesCount, refreshTrigger]);
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="space-y-1.5">
+      {loadFailed && !summary && (
+        <p className="text-[11px] text-amber-400 font-semibold">
+          تعذر تحميل ملخص الإحصائيات الفورية حالياً.
+        </p>
+      )}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <Link
         href="/dashboard/orders"
         className="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/30 hover:border-primary/40 transition flex items-center gap-3"
@@ -100,6 +115,7 @@ export function DashboardSummaryStrip({ onServicesCount }: DashboardSummaryStrip
           </div>
         </div>
       </Link>
+      </div>
     </div>
   );
 }

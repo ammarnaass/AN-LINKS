@@ -17,6 +17,7 @@ export function WebPushOptInBanner() {
   const [vapidKey, setVapidKey] = useState<string | null>(null);
   const [enabling, setEnabling] = useState(false);
   const [enabledDone, setEnabledDone] = useState(false);
+  const [pushError, setPushError] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined" || !("Notification" in window) || !("serviceWorker" in navigator)) return;
@@ -37,10 +38,11 @@ export function WebPushOptInBanner() {
   const handleEnable = async () => {
     if (!vapidKey) return;
     setEnabling(true);
+    setPushError(null);
     try {
       const perm = await Notification.requestPermission();
       if (perm !== "granted") {
-        setVisible(false);
+        setPushError("تم رفض إذن الإشعارات من المتصفح.");
         return;
       }
       const reg = await navigator.serviceWorker.ready;
@@ -57,13 +59,13 @@ export function WebPushOptInBanner() {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.success) {
-        setVisible(false);
+        setPushError(data?.error || "تعذر حفظ اشتراك الإشعارات على الخادم.");
         return;
       }
       setEnabledDone(true);
       setTimeout(() => setVisible(false), 2000);
     } catch {
-      setVisible(false);
+      setPushError("تعذر تفعيل إشعارات المتصفح على هذا الجهاز.");
     } finally {
       setEnabling(false);
     }
@@ -73,13 +75,16 @@ export function WebPushOptInBanner() {
 
   return (
     <div className="mb-4 p-3.5 rounded-2xl bg-primary/10 border border-primary/25 flex flex-wrap items-center justify-between gap-3 text-xs">
-      <div className="flex items-center gap-2.5">
-        {enabledDone ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <Bell className="w-4 h-4 text-primary" />}
-        <span className="font-bold text-on-surface">
-          {enabledDone
-            ? "تم تفعيل تنبيهات المبيعات والحجوزات على جهازك بنجاح!"
-            : "فعّل تنبيهات الجوال اللحظية لتصلك إشعارات المبيعات والحجوزات والعمولات فوراً"}
-        </span>
+      <div className="space-y-1">
+        <div className="flex items-center gap-2.5">
+          {enabledDone ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <Bell className="w-4 h-4 text-primary" />}
+          <span className="font-bold text-on-surface">
+            {enabledDone
+              ? "تم تفعيل تنبيهات المبيعات والحجوزات على جهازك بنجاح!"
+              : "فعّل تنبيهات الجوال اللحظية لتصلك إشعارات المبيعات والحجوزات والعمولات فوراً"}
+          </span>
+        </div>
+        {pushError && <p className="text-[11px] font-semibold text-error">{pushError}</p>}
       </div>
       {!enabledDone && (
         <div className="flex items-center gap-2">

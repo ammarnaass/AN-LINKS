@@ -29,6 +29,7 @@ export default function DashboardPage() {
   const [servicesCount, setServicesCount] = useState(0);
   const [showMobilePreview, setShowMobilePreview] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [summaryRefreshTick, setSummaryRefreshTick] = useState(0);
   const batchQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   const enqueueBatchSave = (task: () => Promise<void>, fallbackMsg: string, onRollback?: (err: unknown) => void) => {
@@ -52,10 +53,14 @@ export default function DashboardPage() {
         async () => {
           const created = await createLinkClient(input);
           updateLinks((prev) => [...prev, created]);
+          setSummaryRefreshTick((n) => n + 1);
           resolve(created);
         },
-        "تعذر إضافة الرابط الجديد.",
-        (err) => reject(err instanceof Error ? err : new Error("تعذر إضافة الرابط"))
+        "",
+        (err) => {
+          setActionError(null);
+          reject(err instanceof Error ? err : new Error("تعذر إضافة الرابط"));
+        }
       );
     });
   };
@@ -110,6 +115,7 @@ export default function DashboardPage() {
     enqueueBatchSave(
       async () => {
         await deleteLinkClient(id);
+        setSummaryRefreshTick((n) => n + 1);
       },
       "تعذر حذف الرابط. يرجى المحاولة مرة أخرى.",
       () => {
@@ -215,7 +221,7 @@ export default function DashboardPage() {
         />
       )}
 
-      <DashboardSummaryStrip onServicesCount={setServicesCount} />
+      <DashboardSummaryStrip onServicesCount={setServicesCount} refreshTrigger={summaryRefreshTick} />
 
       {!preview.isLoaded ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse">
