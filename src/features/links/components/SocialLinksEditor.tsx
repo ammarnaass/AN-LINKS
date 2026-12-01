@@ -10,9 +10,10 @@ import { DEFAULT_NETWORKS, type NetworkConfig } from "../constants/default-netwo
 interface SocialLinksEditorProps {
   socials: SocialItem[];
   onSocialsChange: (newSocials: SocialItem[]) => void;
+  maxSocials?: number;
 }
 
-export function SocialLinksEditor({ socials, onSocialsChange }: SocialLinksEditorProps) {
+export function SocialLinksEditor({ socials, onSocialsChange, maxSocials = 20 }: SocialLinksEditorProps) {
   const [networks, setNetworks] = useState<NetworkConfig[]>(DEFAULT_NETWORKS);
   const [selectedNetwork, setSelectedNetwork] = useState(DEFAULT_NETWORKS[0].id);
   const [networkUrl, setNetworkUrl] = useState("");
@@ -84,6 +85,10 @@ export function SocialLinksEditor({ socials, onSocialsChange }: SocialLinksEdito
       );
       onSocialsChange(updated);
     } else {
+      if (socials.length >= maxSocials) {
+        setUrlError(`وصلت إلى الحد الأقصى لروابط التواصل (${maxSocials})`);
+        return;
+      }
       const newSocial: SocialItem = {
         id: `social-${Date.now()}`,
         network: selectedNetwork,
@@ -117,7 +122,7 @@ export function SocialLinksEditor({ socials, onSocialsChange }: SocialLinksEdito
             <span className="material-symbols-outlined text-primary text-[20px]">hub</span>
             <h3 className="font-bold text-on-surface text-base">شبكات التواصل والمنصات</h3>
             <span className="px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface-variant text-xs">
-              {`${socials.length} منصات متصلة`}
+              {`${socials.length} منصات متصلة (الحد ${maxSocials})`}
             </span>
           </div>
           <button

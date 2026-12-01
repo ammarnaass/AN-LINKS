@@ -65,6 +65,8 @@ async function main() {
     },
   });
 
+  const appBaseUrl = (process.env.NEXTAUTH_URL || "https://anlinks.dev").replace(/\/$/, "");
+
   // Seed Admin Starter Links
   await prisma.link.deleteMany({ where: { userId: admin.id } });
   await prisma.link.createMany({
@@ -72,7 +74,7 @@ async function main() {
       {
         userId: admin.id,
         title: "بوابة الإدارة المركزية | AN LINKS",
-        url: "http://localhost:3000/admin",
+        url: `${appBaseUrl}/admin`,
         position: 0,
         isActive: true,
       },

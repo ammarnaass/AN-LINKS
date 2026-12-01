@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ProfileData } from "@/components/public/BioPageContent";
+import { ProfileData } from "@/features/bio";
 import { LinkData, SocialItem } from "../types/links.types";
 import { ExternalLink, Smartphone, QrCode, Globe, RotateCw } from "lucide-react";
 import { PhoneMockup, PhoneFinish, PhonePreviewMode } from "@/shared/ui/phone/PhoneMockup";
