@@ -3,6 +3,16 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
 import { sanitizeCustomBackground } from "@/features/appearance/utils/sanitizer";
+import { sanitizeThumbnailUrl } from "@/shared/utils/url-sanitizer";
+import { parseSafeStyleField } from "@/features/links/server/link-validation.helper";
+
+const PIXEL_ID_FIELDS = [
+  "metaPixelId",
+  "tiktokPixelId",
+  "googleAnalyticsId",
+  "snapchatPixelId",
+] as const;
+const VALID_PIXEL_ID_REGEX = /^[A-Za-z0-9_.-]{3,40}$/;
 
 const VALID_BUTTON_STYLES = new Set(["filled", "glass", "soft", "outline"]);
 const VALID_BUTTON_SHADOWS = new Set(["none", "soft", "strong", "glow"]);
@@ -18,6 +28,29 @@ const VALID_BADGE_SHAPES = new Set(["circle", "shield", "star", "scallop", "hexa
 const VALID_BADGE_SIZES = new Set(["sm", "md", "lg", "xl"]);
 
 function validateProfileEnums(body: Record<string, unknown>): string | null {
+  if (body.displayName !== undefined && (typeof body.displayName !== "string" || body.displayName.trim().length > 80)) {
+    return "اسم العرض يجب ألا يتجاوز 80 حرفاً";
+  }
+  if (body.bio !== undefined && typeof body.bio !== "string") {
+    return "قيمة النبذة غير صالحة";
+  }
+  if (typeof body.bio === "string" && body.bio.trim().length > 500) {
+    return "النبذة يجب ألا تتجاوز 500 حرف";
+  }
+  if (body.phone !== undefined && body.phone !== null && (typeof body.phone !== "string" || body.phone.trim().length > 30)) {
+    return "صيغة رقم الهاتف غير صالحة";
+  }
+  if (body.location !== undefined && body.location !== null && (typeof body.location !== "string" || body.location.trim().length > 80)) {
+    return "قيمة الموقع يجب ألا تتجاوز 80 حرفاً";
+  }
+  for (const field of PIXEL_ID_FIELDS) {
+    const val = body[field];
+    if (val !== undefined && val !== null && val !== "") {
+      if (typeof val !== "string" || !VALID_PIXEL_ID_REGEX.test(val.trim())) {
+        return `معرّف التتبع (${field}) غير صالح`;
+      }
+    }
+  }
   if (body.buttonStyle !== undefined && (typeof body.buttonStyle !== "string" || !VALID_BUTTON_STYLES.has(body.buttonStyle))) {
     return "قيمة نمط الزر غير صالحة";
   }
@@ -80,7 +113,6 @@ function parseProfileUpdates(body: Record<string, unknown>, data: Record<string,
     if (typeof body[f] === "string") data[f] = (body[f] as string).trim();
   }
   const nullableFields = [
-    "avatarUrl",
     "phone",
     "location",
     "metaPixelId",
@@ -109,11 +141,7 @@ function parseProfileUpdates(body: Record<string, unknown>, data: Record<string,
   for (const f of enumFields) {
     if (typeof body[f] === "string") data[f] = body[f];
   }
-  const nullableColors = ["avatarBorderColor", "badgeColor", "badgeIcon"] as const;
-  for (const f of nullableColors) {
-    if (typeof body[f] === "string") data[f] = (body[f] as string).trim() || null;
-    else if (body[f] === null) data[f] = null;
-  }
+  // Handled cleanly via validated style pipeline above
   if (typeof body.badgeEnabled === "boolean") data.badgeEnabled = body.badgeEnabled;
   if (typeof body.bgOverlayOpacity === "number") {
     data.bgOverlayOpacity = Math.max(0, Math.min(100, Math.round(body.bgOverlayOpacity)));
@@ -217,6 +245,28 @@ export async function PATCH(request: NextRequest) {
     }
 
     const data: Record<string, unknown> = {};
+    if (body.avatarUrl !== undefined) {
+      if (body.avatarUrl === null || body.avatarUrl === "") {
+        data.avatarUrl = null;
+      } else {
+        const avatarCheck = sanitizeThumbnailUrl(body.avatarUrl);
+        if (!avatarCheck.valid || !avatarCheck.normalizedUrl) {
+          return NextResponse.json({ success: false, error: avatarCheck.error || "رابط الصورة الشخصية غير صالح" }, { status: 400 });
+        }
+        data.avatarUrl = avatarCheck.normalizedUrl;
+      }
+    }
+
+    for (const styleField of ["avatarBorderColor", "badgeColor", "badgeIcon"] as const) {
+      if (body[styleField] !== undefined) {
+        const check = parseSafeStyleField(body[styleField], styleField);
+        if (!check.valid) {
+          return NextResponse.json({ success: false, error: check.error || "قيمة نمط غير صالحة" }, { status: 400 });
+        }
+        data[styleField] = check.value ?? null;
+      }
+    }
+
     if (body.customBackground !== undefined) {
       const bgResult = validateAndExtractCustomBackground(body.customBackground);
       if (bgResult.error) {

@@ -19,17 +19,23 @@ export default function AnalyticsPage() {
   const [range, setRange] = useState<7 | 30>(7);
   const [analytics, setAnalytics] = useState<UserAnalyticsSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
   useEffect(() => {
     setIsLoading(true);
+    setFetchError(null);
     fetch(`/api/analytics?range=${range}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.success && data.analytics) {
           setAnalytics(data.analytics);
+        } else {
+          setFetchError("تعذر تحميل بيانات التحليلات حالياً.");
         }
       })
-      .catch((err) => console.error("Analytics fetch error:", err))
+      .catch(() => {
+        setFetchError("تعذر الاتصال بالخادم أثناء جلب التحليلات.");
+      })
       .finally(() => setIsLoading(false));
   }, [range]);
 
@@ -60,7 +66,7 @@ export default function AnalyticsPage() {
   }));
 
   const handleExportCsv = () => {
-    window.open("/api/analytics/export?type=csv", "_blank");
+    window.open(`/api/analytics/export?range=${range}`, "_blank");
   };
 
   if (isLoading) {
@@ -86,6 +92,12 @@ export default function AnalyticsPage() {
         onRangeChange={setRange}
         onExportCsv={handleExportCsv}
       />
+
+      {fetchError && (
+        <div className="p-3.5 rounded-2xl bg-error/10 border border-error/30 text-error text-xs font-bold">
+          {fetchError}
+        </div>
+      )}
 
       <AnalyticsKpiCards
         totalViews={totalViews}
