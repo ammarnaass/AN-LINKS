@@ -239,14 +239,43 @@ export async function captureStoreOrBookingPayment(
         return { kind: "NFC_ORDER" as const, alreadyPaid: true, order: nfcOrder };
       }
       const updatedNfc = await prisma.nfcCardOrder.findUnique({ where: { id: nfcOrder.id } });
+      await recordNfcFinancialInvoice(updatedNfc ?? nfcOrder, gatewayTxId).catch(() => {});
       return { kind: "NFC_ORDER" as const, order: updatedNfc ?? nfcOrder };
     }
     const updatedNfc = await prisma.nfcCardOrder.update({
       where: { id: nfcOrder.id },
       data: { status: "PAID_PENDING_PRINT", paidAt: new Date() },
     });
+    await recordNfcFinancialInvoice(updatedNfc, gatewayTxId).catch(() => {});
     return { kind: "NFC_ORDER" as const, order: updatedNfc };
   }
 
   return null;
+}
+
+async function recordNfcFinancialInvoice(
+  nfcOrder: { id: string; userId: string; amountTotal: number; currency: string; paymentTxId: string | null },
+  gatewayTxId: string
+) {
+  if (!prisma.financialInvoice?.upsert || nfcOrder.amountTotal <= 0) return;
+  const subtotal = Math.round((nfcOrder.amountTotal / 1.15) * 100) / 100;
+  const tax = Math.round((nfcOrder.amountTotal - subtotal) * 100) / 100;
+  await prisma.financialInvoice.upsert({
+    where: { clientReferenceId: `nfc:${nfcOrder.id}` },
+    update: { status: "PAID", paidAt: new Date() },
+    create: {
+      invoiceNumber: `INV-NFC-${nfcOrder.id.slice(-8).toUpperCase()}`,
+      userId: nfcOrder.userId,
+      amountSubtotal: subtotal,
+      vatRate: 0.15,
+      taxAmount: tax,
+      amountTotal: nfcOrder.amountTotal,
+      currency: nfcOrder.currency || "SAR",
+      gatewayCode: "psp",
+      gatewayTxId: nfcOrder.paymentTxId || gatewayTxId,
+      clientReferenceId: `nfc:${nfcOrder.id}`,
+      status: "PAID",
+      paidAt: new Date(),
+    },
+  });
 }

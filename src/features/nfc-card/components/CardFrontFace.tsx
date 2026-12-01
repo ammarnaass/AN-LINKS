@@ -11,10 +11,21 @@ interface CardFrontFaceProps {
   isVertical?: boolean;
 }
 
+function getCardDisplayHost(nfcTapUrl: string): string {
+  try {
+    return new URL(nfcTapUrl).host;
+  } catch {
+    return (process.env.NEXT_PUBLIC_APP_URL || "https://anlinks.dev").replace(/^https?:\/\//, "").replace(/\/$/, "");
+  }
+}
+
 export function CardFrontFace({ card, material, isVertical = false }: CardFrontFaceProps) {
+  const initialLetter = (card.cardTitle || card.username || "A").slice(0, 1).toUpperCase();
+  const displayHost = getCardDisplayHost(card.nfcTapUrl);
+
   return (
-    <div className="relative w-full h-full flex flex-col justify-between p-5 sm:p-6 select-none overflow-hidden">
-      <CardPatternOverlay pattern={card.cardPattern} accent={card.accentColor} />
+    <div className="relative w-full h-full flex flex-col justify-between p-5 select-none overflow-hidden">
+      <CardPatternOverlay pattern={card.cardPattern} accent={card.accentColor} isVertical={isVertical} />
 
       {/* Top Header */}
       <div className="relative z-10 flex items-start justify-between gap-3">
@@ -53,17 +64,17 @@ export function CardFrontFace({ card, material, isVertical = false }: CardFrontF
             {card.avatarUrl ? (
               <img
                 src={card.avatarUrl}
-                alt={card.cardTitle}
+                alt={card.cardTitle || card.username}
                 className="w-full h-full object-cover"
               />
             ) : (
-              <span>{card.cardTitle.slice(0, 1).toUpperCase()}</span>
+              <span>{initialLetter}</span>
             )}
           </div>
         )}
 
         <div className="min-w-0">
-          <h4 className="text-base sm:text-lg font-black leading-snug truncate">
+          <h4 className="text-base font-black leading-snug truncate">
             {card.cardTitle || card.username}
           </h4>
           {card.cardSubtitle && (
@@ -77,7 +88,7 @@ export function CardFrontFace({ card, material, isVertical = false }: CardFrontF
       {/* Footer link & status */}
       <div className="relative z-10 flex items-center justify-between gap-2 text-[11px]">
         <span className={`font-mono ${material.mutedClass}`} dir="ltr">
-          {(process.env.NEXT_PUBLIC_APP_URL || "https://anlinks.dev").replace(/^https?:\/\//, "")}/{card.username}
+          {displayHost}/{card.username}
         </span>
         {!card.isEnabled && (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold text-[10px]">

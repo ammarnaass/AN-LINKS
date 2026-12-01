@@ -1,3 +1,10 @@
+import {
+  NfcCardMaterial,
+  NfcCardOrientation,
+  NfcCardPattern,
+  NfcCardShape,
+} from "./nfc.types";
+
 export type NfcCarrier = "SMSA" | "ARAMEX" | "SPL";
 
 export type NfcOrderStatus =
@@ -18,10 +25,35 @@ export interface NfcCarrierOption {
   trackingBaseUrl: string;
 }
 
+export interface NfcDesignSnapshot {
+  cardCode: string;
+  nfcTapUrl: string;
+  qrScanUrl: string;
+  username: string;
+  avatarUrl: string | null;
+  cardTitle: string;
+  cardSubtitle: string;
+  material: NfcCardMaterial;
+  orientation: NfcCardOrientation;
+  accentColor: string;
+  customBgColor: string;
+  customTextColor: string;
+  cardShape: NfcCardShape;
+  cardPattern: NfcCardPattern;
+  showAvatar: boolean;
+  showNfcIcon: boolean;
+  showQrOnBack: boolean;
+  showBarcodeOnBack: boolean;
+  qrForeground: string;
+  qrBackground: string;
+  barcodeValue: string;
+}
+
 export interface CreateNfcOrderInput {
   cardId?: string;
   recipientName: string;
   phoneNumber: string;
+  country?: string;
   city: string;
   district?: string;
   streetAddress: string;
@@ -32,6 +64,8 @@ export interface CreateNfcOrderInput {
 export interface NfcOrderDTO {
   id: string;
   cardId?: string | null;
+  designSnapshot?: NfcDesignSnapshot | null;
+  isSandbox?: boolean;
   recipientName: string;
   phoneNumber: string;
   country: string;

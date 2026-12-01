@@ -20,8 +20,8 @@ export function CardBackFace({
   isVertical = false,
 }: CardBackFaceProps) {
   return (
-    <div className="relative w-full h-full flex flex-col justify-between p-5 sm:p-6 select-none overflow-hidden">
-      <CardPatternOverlay pattern={card.cardPattern} accent={card.accentColor} />
+    <div className="relative w-full h-full flex flex-col justify-between p-5 select-none overflow-hidden">
+      <CardPatternOverlay pattern={card.cardPattern} accent={card.accentColor} isVertical={isVertical} />
 
       {/* Top Header */}
       <div className="relative z-10 flex items-center justify-between text-[10px] opacity-80">
@@ -33,11 +33,12 @@ export function CardBackFace({
       <div
         className={`relative z-10 flex-1 flex ${
           isVertical ? "flex-col justify-center items-center" : "items-center justify-between"
-        } gap-4 my-auto`}
+        } gap-3 my-auto`}
       >
         {card.showQrOnBack && (
           <div
-            className="w-24 h-24 rounded-xl bg-white p-1.5 shadow-md shrink-0 mx-auto [&>svg]:w-full [&>svg]:h-full"
+            className="w-24 h-24 rounded-xl p-1.5 shadow-md shrink-0 mx-auto [&>svg]:w-full [&>svg]:h-full"
+            style={{ backgroundColor: card.qrBackground || "#ffffff" }}
             dangerouslySetInnerHTML={{ __html: qrMarkup }}
           />
         )}

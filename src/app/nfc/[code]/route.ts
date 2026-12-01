@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveNfcScan } from "@/features/nfc-card/services/nfc-card.service";
 import { getNfcAppOrigin } from "@/features/nfc-card/services/nfc-scan.service";
-import { recordPageView } from "@/lib/tracking-service";
+import { shouldCountClick } from "@/features/analytics";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import { escapeHtml } from "@/lib/html-escape";
 
 interface RouteParams {
@@ -9,12 +10,19 @@ interface RouteParams {
 }
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
+  const rateLimit = await enforceRateLimitAsync(request, "nfc_scan", {
+    maxAttempts: 60,
+    windowMs: 60 * 1000,
+  });
+  if (rateLimit) return rateLimit;
+
   const { code } = await params;
   const srcParam = request.nextUrl.searchParams.get("src");
   const source = srcParam === "qr" ? "qr" : "nfc";
+  const countScan = shouldCountClick(request.headers.get("user-agent"), request.headers);
 
-  const canonicalOrigin = getNfcAppOrigin();
-  const resolution = await resolveNfcScan(code, source, canonicalOrigin);
+  const canonicalOrigin = getNfcAppOrigin(request.nextUrl.origin);
+  const resolution = await resolveNfcScan(code, source, canonicalOrigin, { countScan });
 
   if (resolution.status === "NOT_FOUND") {
     return NextResponse.redirect(new URL("/", canonicalOrigin));
@@ -31,12 +39,6 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       },
     });
   }
-
-  await recordPageView(
-    resolution.username,
-    request.headers.get("user-agent"),
-    request.headers
-  ).catch(() => { });
 
   if (resolution.status === "VCARD") {
     const safeFilename = resolution.filename.replace(/[^a-zA-Z0-9._-]/g, "_") || "card.vcf";

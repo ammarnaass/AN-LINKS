@@ -1,28 +1,45 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { QrCode, Download, Printer, Barcode, Contact } from "lucide-react";
+import { QrCode, Download, Barcode, Contact, AlertTriangle } from "lucide-react";
 import { AppCard, AppButton, AppInput } from "@/shared/ui";
 import { NfcCardConfigDTO, UpdateNfcCardInput } from "../types/nfc.types";
 import { generateCode128Svg } from "../utils/code128";
 import { buildVCardPayload } from "../utils/vcard";
+import { downloadBlob } from "../utils/nfc-canvas-export.utils";
 
 interface BarcodeAndQrPanelProps {
   card: NfcCardConfigDTO;
   liveQrSvg?: string;
   liveQrPng?: string;
   onPatch: (patch: UpdateNfcCardInput) => void;
-  onOpenPrintModal?: () => void;
 }
 
-function downloadBlob(content: string | Blob, filename: string, mimeType: string) {
-  const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+function hexToRgb(hex: string): [number, number, number] | null {
+  const clean = hex.trim().replace(/^#/, "");
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16),
+  ];
+}
+
+function relativeLuminance(rgb: [number, number, number]): number {
+  const mapped = rgb.map((c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * mapped[0] + 0.7152 * mapped[1] + 0.0722 * mapped[2];
+}
+
+function computeContrastRatio(fgHex: string, bgHex: string): number {
+  const fg = hexToRgb(fgHex);
+  const bg = hexToRgb(bgHex);
+  if (!fg || !bg) return 21;
+  const l1 = relativeLuminance(fg);
+  const l2 = relativeLuminance(bg);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
 export function BarcodeAndQrPanel({
@@ -30,7 +47,6 @@ export function BarcodeAndQrPanel({
   liveQrSvg,
   liveQrPng,
   onPatch,
-  onOpenPrintModal,
 }: BarcodeAndQrPanelProps) {
   const barcodeSvg = useMemo(
     () =>
@@ -45,6 +61,20 @@ export function BarcodeAndQrPanel({
 
   const qrSvg = liveQrSvg || card.qrSvgMarkup;
   const qrPng = liveQrPng || card.qrPngDataUrl;
+  const contrastRatio = useMemo(
+    () => computeContrastRatio(card.qrForeground, card.qrBackground),
+    [card.qrForeground, card.qrBackground]
+  );
+  const barcodeLength = (card.barcodeValue || "").length;
+
+  const publicProfileUrl = useMemo(() => {
+    try {
+      const origin = new URL(card.nfcTapUrl).origin;
+      return `${origin}/${card.username}`;
+    } catch {
+      return `https://anlinks.dev/${card.username}`;
+    }
+  }, [card.nfcTapUrl, card.username]);
 
   const handleDownloadVCard = () => {
     const vcf = buildVCardPayload({
@@ -53,7 +83,7 @@ export function BarcodeAndQrPanel({
       company: card.vcardCompany || undefined,
       phone: card.vcardPhone || undefined,
       email: card.vcardEmail || undefined,
-      profileUrl: card.qrScanUrl,
+      profileUrl: publicProfileUrl,
     });
     downloadBlob(vcf, `${card.username}.vcf`, "text/vcard;charset=utf-8");
   };
@@ -71,6 +101,15 @@ export function BarcodeAndQrPanel({
             {card.qrScanUrl}
           </span>
         </div>
+
+        {contrastRatio < 3.0 && (
+          <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>
+              تباين ألوان QR منخفض ({contrastRatio.toFixed(1)}:1). يُنصح بزيادة الفرق بين لون الرمز والخلفية لضمان المسح السريع.
+            </span>
+          </div>
+        )}
 
         <div className="flex flex-col sm:flex-row items-center gap-6">
           <div
@@ -137,50 +176,45 @@ export function BarcodeAndQrPanel({
         </div>
 
         <AppInput
-          label="قيمة الباركود (أحرف وأرقام إنجليزية)"
+          label="قيمة الباركود (أحرف وأرقام إنجليزية — الحد الأقصى 32)"
           value={card.barcodeValue}
-          onChange={(e) => onPatch({ barcodeValue: e.target.value.replace(/[^\x20-\x7e]/g, "") })}
+          maxLength={32}
+          onChange={(e) => onPatch({ barcodeValue: e.target.value.replace(/[^\x20-\x7e]/g, "").slice(0, 32) })}
           placeholder={`AN-${card.username.toUpperCase()}`}
           dir="ltr"
         />
+
+        {barcodeLength > 20 && (
+          <p className="text-[11px] text-amber-400 font-semibold">
+            ملاحظة طباعية: النصوص الأطول من 20 حرفاً قد تصبح كثيفة جداً على البطاقات العمودية الضيقة.
+          </p>
+        )}
 
         <div
           className="w-full max-w-sm mx-auto rounded-2xl bg-white p-3 border border-outline-variant/30 shadow-sm [&>svg]:w-full [&>svg]:h-auto"
           dangerouslySetInnerHTML={{ __html: barcodeSvg }}
         />
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-outline-variant/20">
-          <div className="flex flex-wrap gap-2">
-            <AppButton
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() =>
-                downloadBlob(barcodeSvg, `${card.username}-barcode.svg`, "image/svg+xml")
-              }
-              leftIcon={<Download className="w-3.5 h-3.5" />}
-            >
-              تحميل الباركود SVG
-            </AppButton>
-            <AppButton
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleDownloadVCard}
-              leftIcon={<Contact className="w-3.5 h-3.5" />}
-            >
-              تنزيل ملف vCard
-            </AppButton>
-          </div>
-
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-outline-variant/20">
           <AppButton
             type="button"
-            variant="primary"
+            variant="outline"
             size="sm"
-            onClick={() => (onOpenPrintModal ? onOpenPrintModal() : window.print())}
-            leftIcon={<Printer className="w-3.5 h-3.5" />}
+            onClick={() =>
+              downloadBlob(barcodeSvg, `${card.username}-barcode.svg`, "image/svg+xml")
+            }
+            leftIcon={<Download className="w-3.5 h-3.5" />}
           >
-            طباعة البطاقة والباركود
+            تحميل الباركود SVG
+          </AppButton>
+          <AppButton
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleDownloadVCard}
+            leftIcon={<Contact className="w-3.5 h-3.5" />}
+          >
+            تنزيل ملف vCard
           </AppButton>
         </div>
       </AppCard>

@@ -8,10 +8,13 @@ export async function GET(req: NextRequest) {
 
   try {
     const status = req.nextUrl.searchParams.get("status") || undefined;
-    const orders = await listAdminNfcOrders(status);
-    return NextResponse.json({ success: true, orders });
+    const page = Number(req.nextUrl.searchParams.get("page") || "1");
+    const limit = Number(req.nextUrl.searchParams.get("limit") || "50");
+    const result = await listAdminNfcOrders(status, page, limit);
+    return NextResponse.json({ success: true, ...result });
   } catch (error) {
-    console.error("GET /api/admin/nfc-orders error:", error);
-    return NextResponse.json({ success: false, error: "تعذر جلب طلبات بطاقات NFC" }, { status: 500 });
+    const message = error instanceof Error ? error.message : "تعذر جلب طلبات بطاقات NFC";
+    const httpStatus = message.includes("غير صالحة") ? 400 : 500;
+    return NextResponse.json({ success: false, error: message }, { status: httpStatus });
   }
 }

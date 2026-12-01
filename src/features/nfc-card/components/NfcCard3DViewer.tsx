@@ -10,10 +10,12 @@ import { NfcCard3DControls } from "./NfcCard3DControls";
 interface NfcCard3DViewerProps {
   card: NfcCardConfigDTO;
   liveQrSvg?: string;
+  barcodeSvg?: string;
 }
 
-export function NfcCard3DViewer({ card, liveQrSvg }: NfcCard3DViewerProps) {
+export function NfcCard3DViewer({ card, liveQrSvg, barcodeSvg: precomputedBarcode }: NfcCard3DViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const rotateYRef = useRef(0);
   const [rotateX, setRotateX] = useState(0);
   const [rotateY, setRotateY] = useState(0);
   const [glare, setGlare] = useState({ x: 50, y: 50, opacity: 0 });
@@ -34,25 +36,33 @@ export function NfcCard3DViewer({ card, liveQrSvg }: NfcCard3DViewerProps) {
 
   const barcodeSvg = useMemo(
     () =>
+      precomputedBarcode ||
       generateCode128Svg(card.barcodeValue || `AN-${card.username.toUpperCase()}`, {
         fgColor: "#0f172a",
         bgColor: "#ffffff",
         height: 36,
         showText: true,
       }),
-    [card.barcodeValue, card.username]
+    [precomputedBarcode, card.barcodeValue, card.username]
   );
 
   const qrMarkup = liveQrSvg || card.qrSvgMarkup;
 
-  // Auto rotation loop
+  useEffect(() => {
+    rotateYRef.current = rotateY;
+  }, [rotateY]);
+
   useEffect(() => {
     if (!isAutoRotating) return;
-    let animId: number;
-    let currentY = rotateY;
+    let animId = 0;
+    let currentY = rotateYRef.current;
+    let lastTs = performance.now();
 
-    const animate = () => {
-      currentY = (currentY + 0.7) % 360;
+    const animate = (now: number) => {
+      const dt = Math.min(50, now - lastTs);
+      lastTs = now;
+      currentY = (currentY + dt * 0.042) % 360;
+      rotateYRef.current = currentY;
       setRotateY(currentY);
       setRotateX(Math.sin((currentY * Math.PI) / 180) * 8);
       animId = requestAnimationFrame(animate);
@@ -60,7 +70,6 @@ export function NfcCard3DViewer({ card, liveQrSvg }: NfcCard3DViewerProps) {
 
     animId = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(animId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAutoRotating]);
 
   const handlePointerMove = useCallback(
@@ -95,6 +104,7 @@ export function NfcCard3DViewer({ card, liveQrSvg }: NfcCard3DViewerProps) {
     setIsFlipped(false);
     setRotateX(0);
     setRotateY(0);
+    rotateYRef.current = 0;
     setGlare({ x: 50, y: 50, opacity: 0 });
   }, []);
 
@@ -128,7 +138,6 @@ export function NfcCard3DViewer({ card, liveQrSvg }: NfcCard3DViewerProps) {
             transformStyle: "preserve-3d",
           }}
         >
-          {/* Card Physical Edge Shadow / Thickness Bevel */}
           <div
             className={`absolute inset-0 ${shape.radiusClass} pointer-events-none transition-shadow`}
             style={{
@@ -137,7 +146,6 @@ export function NfcCard3DViewer({ card, liveQrSvg }: NfcCard3DViewerProps) {
             }}
           />
 
-          {/* FRONT FACE */}
           <div
             className={`absolute inset-0 ${shape.radiusClass} border shadow-xl overflow-hidden flex flex-col justify-between ${
               material.bgClass
@@ -153,7 +161,6 @@ export function NfcCard3DViewer({ card, liveQrSvg }: NfcCard3DViewerProps) {
           >
             <CardFrontFace card={card} material={material} isVertical={isVertical} />
 
-            {/* Dynamic Specular Glare Reflection */}
             {enableGlare && (
               <div
                 className="pointer-events-none absolute inset-0 transition-opacity duration-300"
@@ -165,7 +172,6 @@ export function NfcCard3DViewer({ card, liveQrSvg }: NfcCard3DViewerProps) {
             )}
           </div>
 
-          {/* BACK FACE */}
           <div
             className={`absolute inset-0 ${shape.radiusClass} border shadow-xl overflow-hidden flex flex-col justify-between ${
               material.bgClass
@@ -187,7 +193,6 @@ export function NfcCard3DViewer({ card, liveQrSvg }: NfcCard3DViewerProps) {
               isVertical={isVertical}
             />
 
-            {/* Back Dynamic Glare */}
             {enableGlare && (
               <div
                 className="pointer-events-none absolute inset-0 transition-opacity duration-300"

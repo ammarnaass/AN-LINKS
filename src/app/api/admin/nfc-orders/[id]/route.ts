@@ -24,12 +24,16 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
     await logFinancialAudit(guard.user.id, "UPDATE_NFC_ORDER", "NfcCardOrder", id, {
       status: order.status,
       trackingNumber: order.trackingNumber,
-    }).catch(() => {});
+    }).catch((auditErr) => console.error("NFC order audit log error:", auditErr));
 
     return NextResponse.json({ success: true, order });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "فشل تحديث حالة الشحنة";
-    const status = msg.includes("غير موجود") ? 404 : msg.includes("غير صالحة") ? 400 : 500;
+    const status = msg.includes("غير موجود")
+      ? 404
+      : msg.includes("غير صالحة") || msg.includes("لا يمكن")
+        ? 400
+        : 500;
     return NextResponse.json({ success: false, error: msg }, { status });
   }
 }

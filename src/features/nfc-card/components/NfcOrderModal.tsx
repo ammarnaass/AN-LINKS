@@ -1,26 +1,55 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { X, Truck, CreditCard, Loader2, CheckCircle2, ShieldCheck } from "lucide-react";
+import { X, Truck, CreditCard, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { NfcCarrier, NfcCarrierOption, NfcOrderDTO } from "../types/nfc-orders.types";
+
+interface CountryOption {
+  code: string;
+  labelAr: string;
+}
 
 interface NfcOrderModalProps {
   isOpen: boolean;
   onClose: () => void;
   cardId?: string;
   baseCardPrice?: number;
+  carrierOptions?: NfcCarrierOption[];
+  shippingCountries?: CountryOption[];
+  isDirty?: boolean;
+  onSaveBeforeOrder?: () => Promise<boolean>;
   onOrderSuccess?: (order: NfcOrderDTO) => void;
 }
 
-const CARRIERS: NfcCarrierOption[] = [
+const DEFAULT_CARRIERS: NfcCarrierOption[] = [
   { code: "SMSA", nameAr: "سمسا إكسبريس (SMSA)", nameEn: "SMSA", cost: 28, currency: "SAR", estimatedDays: "2-3 أيام عمل", trackingBaseUrl: "" },
   { code: "ARAMEX", nameAr: "أرامكس (Aramex)", nameEn: "Aramex", cost: 32, currency: "SAR", estimatedDays: "1-2 يوم عمل", trackingBaseUrl: "" },
   { code: "SPL", nameAr: "سبل - البريد السعودي", nameEn: "SPL", cost: 18, currency: "SAR", estimatedDays: "3-5 أيام عمل", trackingBaseUrl: "" },
 ];
 
-export function NfcOrderModal({ isOpen, onClose, cardId, baseCardPrice, onOrderSuccess }: NfcOrderModalProps) {
+const DEFAULT_COUNTRIES: CountryOption[] = [
+  { code: "SA", labelAr: "المملكة العربية السعودية" },
+  { code: "AE", labelAr: "الإمارات العربية المتحدة" },
+  { code: "KW", labelAr: "دولة الكويت" },
+  { code: "BH", labelAr: "مملكة البحرين" },
+  { code: "QA", labelAr: "دولة قطر" },
+  { code: "OM", labelAr: "سلطنة عُمان" },
+];
+
+export function NfcOrderModal({
+  isOpen,
+  onClose,
+  cardId,
+  baseCardPrice,
+  carrierOptions,
+  shippingCountries,
+  isDirty = false,
+  onSaveBeforeOrder,
+  onOrderSuccess,
+}: NfcOrderModalProps) {
   const [recipientName, setRecipientName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
+  const [country, setCountry] = useState("SA");
   const [city, setCity] = useState("الرياض");
   const [district, setDistrict] = useState("");
   const [streetAddress, setStreetAddress] = useState("");
@@ -39,7 +68,9 @@ export function NfcOrderModal({ isOpen, onClose, cardId, baseCardPrice, onOrderS
 
   if (!isOpen) return null;
 
-  const selectedCarrier = CARRIERS.find((c) => c.code === carrier) || CARRIERS[0];
+  const carriers = carrierOptions && carrierOptions.length > 0 ? carrierOptions : DEFAULT_CARRIERS;
+  const countries = shippingCountries && shippingCountries.length > 0 ? shippingCountries : DEFAULT_COUNTRIES;
+  const selectedCarrier = carriers.find((c) => c.code === carrier) || carriers[0];
   const cardPrice = typeof baseCardPrice === "number" && Number.isFinite(baseCardPrice) ? baseCardPrice : 99;
   const total = cardPrice + selectedCarrier.cost;
 
@@ -49,6 +80,14 @@ export function NfcOrderModal({ isOpen, onClose, cardId, baseCardPrice, onOrderS
     setError(null);
 
     try {
+      if (isDirty && onSaveBeforeOrder) {
+        const savedOk = await onSaveBeforeOrder();
+        if (!savedOk) {
+          setError("يرجى حفظ تعديلات تصميم البطاقة أولاً قبل تأكيد الطلب");
+          return;
+        }
+      }
+
       const res = await fetch("/api/nfc-card/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -56,6 +95,7 @@ export function NfcOrderModal({ isOpen, onClose, cardId, baseCardPrice, onOrderS
           cardId,
           recipientName,
           phoneNumber,
+          country,
           city,
           district,
           streetAddress,
@@ -83,10 +123,11 @@ export function NfcOrderModal({ isOpen, onClose, cardId, baseCardPrice, onOrderS
 
   return (
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-surface-container rounded-2xl max-w-lg w-full p-6 border border-outline-variant/30 shadow-2xl relative text-on-surface">
+      <div className="bg-surface-container rounded-2xl max-w-lg w-full p-6 border border-outline-variant/30 shadow-2xl relative text-on-surface max-h-[92vh] overflow-y-auto">
         <button
           onClick={onClose}
           type="button"
+          aria-label="إغلاق"
           className="absolute top-4 left-4 p-1 rounded-lg text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
@@ -99,7 +140,7 @@ export function NfcOrderModal({ isOpen, onClose, cardId, baseCardPrice, onOrderS
             </div>
             <h3 className="text-lg font-bold">تم تأكيد طلب بطاقتك بنجاح!</h3>
             <p className="text-xs text-on-surface-variant max-w-sm mx-auto">
-              جاري تجهيز وطباعة بطاقتك الفيزيائية الذكية، وسيتم تسليمها إلى شركة {selectedCarrier.nameAr} للتوصيل إلى {successOrder.city}.
+              تم تثبيت لقطة التصميم لحظة الطلب وجاري تجهيز وطباعة بطاقتك الفيزيائية للتوصيل عبر {selectedCarrier.nameAr} إلى {successOrder.city}.
             </p>
             <div className="p-3 bg-surface-container-high rounded-xl text-xs font-mono text-primary">
               رقم الطلب: {successOrder.id}
@@ -120,9 +161,16 @@ export function NfcOrderModal({ isOpen, onClose, cardId, baseCardPrice, onOrderS
                 <span>طلب بطاقة NFC الفيزيائية الفاخرة</span>
               </h3>
               <p className="text-xs text-on-surface-variant mt-0.5">
-                تصلك البطاقة مطبوعة بجودة فائقة ومبرمجة برابط ملفك الشخصي
+                تصلك البطاقة مطبوعة وفق تصميمك الحالي ومبرمجة برابط ملفك الشخصي
               </p>
             </div>
+
+            {isDirty && (
+              <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-semibold flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>سيتم حفظ تعديلاتك غير المحفوظة تلقائياً وتثبيتها على هذا الطلب قبل الدفع.</span>
+              </div>
+            )}
 
             {error && <div className="p-2.5 rounded-xl bg-error/10 text-error text-xs font-semibold">{error}</div>}
 
@@ -150,7 +198,21 @@ export function NfcOrderModal({ isOpen, onClose, cardId, baseCardPrice, onOrderS
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <label className="text-[11px] font-semibold text-on-surface-variant">الدولة</label>
+                <select
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs text-on-surface"
+                >
+                  {countries.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.labelAr}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-on-surface-variant">المدينة</label>
                 <input
@@ -201,7 +263,7 @@ export function NfcOrderModal({ isOpen, onClose, cardId, baseCardPrice, onOrderS
                 <span>شركة الشحن والتوصيل</span>
               </label>
               <div className="grid grid-cols-3 gap-2">
-                {CARRIERS.map((c) => (
+                {carriers.map((c) => (
                   <button
                     key={c.code}
                     type="button"

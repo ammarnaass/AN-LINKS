@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import QRCode from "qrcode";
 import { prisma } from "@/shared/db";
 import {
@@ -22,11 +23,20 @@ const VALID_ORIENTATIONS = new Set<string>(["horizontal", "vertical"]);
 const VALID_SHAPES = new Set<string>(NFC_CARD_SHAPES.map((s) => s.key));
 const VALID_PATTERNS = new Set<string>(NFC_CARD_PATTERNS.map((p) => p.key));
 const VALID_MODES = new Set<string>(["BIO_PAGE", "DIRECT_URL", "VCARD"]);
+const SIMPLE_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function sanitizeHexColor(value: string | undefined, fallback: string): string {
-  if (!value) return fallback;
+function sanitizeHexColor(value: unknown, fallback: string): string {
+  if (typeof value !== "string") return fallback;
   const trimmed = value.trim();
   return /^#[0-9a-fA-F]{6}$/.test(trimmed) ? trimmed : fallback;
+}
+
+function assertOptionalString(value: unknown, fieldName: string): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string") {
+    throw new Error(`نوع الحقل (${fieldName}) غير صالح`);
+  }
+  return value;
 }
 
 async function generateQrAssets(targetUrl: string, fg: string, bg: string) {
@@ -36,21 +46,45 @@ async function generateQrAssets(targetUrl: string, fg: string, bg: string) {
       margin: 1,
       width: 240,
       color: { dark: fg, light: bg },
-      errorCorrectionLevel: "M",
+      errorCorrectionLevel: "Q",
     }),
     QRCode.toDataURL(targetUrl, {
       margin: 2,
       width: 512,
       color: { dark: fg, light: bg },
-      errorCorrectionLevel: "M",
+      errorCorrectionLevel: "Q",
     }),
   ]);
   return { qrSvgMarkup, qrPngDataUrl };
 }
 
-function buildDefaultCardCode(username: string): string {
+export function buildDefaultCardCode(username: string): string {
   const cleaned = username.toLowerCase().replace(/[^a-z0-9_-]/g, "");
   return `an-${cleaned || "card"}`;
+}
+
+async function resolveUniqueCardCode(username: string): Promise<string> {
+  const cleaned = username.toLowerCase().replace(/[^a-z0-9_-]/g, "");
+  const candidate = buildDefaultCardCode(username);
+
+  if (cleaned) {
+    const existing = await prisma.nfcCard.findUnique({
+      where: { cardCode: candidate },
+      select: { id: true },
+    });
+    if (!existing) return candidate;
+  }
+
+  for (let i = 0; i < 5; i++) {
+    const suffix = crypto.randomBytes(2).toString("hex");
+    const uniqueCandidate = `${candidate}-${suffix}`;
+    const conflict = await prisma.nfcCard.findUnique({
+      where: { cardCode: uniqueCandidate },
+      select: { id: true },
+    });
+    if (!conflict) return uniqueCandidate;
+  }
+  return `${candidate}-${Date.now().toString(36)}`;
 }
 
 async function toNfcCardDto(
@@ -113,7 +147,12 @@ export async function getOrCreateUserNfcCard(userId: string): Promise<NfcCardCon
   });
   if (!user) throw new Error("المستخدم غير موجود");
 
-  const cardCode = buildDefaultCardCode(user.username);
+  const existing = await prisma.nfcCard.findUnique({ where: { userId } });
+  if (existing) {
+    return toNfcCardDto(existing, user.username, user.profile?.avatarUrl || null);
+  }
+
+  const cardCode = await resolveUniqueCardCode(user.username);
   const row = await prisma.nfcCard.upsert({
     where: { userId },
     update: {},
@@ -123,9 +162,9 @@ export async function getOrCreateUserNfcCard(userId: string): Promise<NfcCardCon
       cardTitle: user.profile?.displayName || user.username,
       cardSubtitle: `@${user.username}`,
       accentColor: user.profile?.accentColor || "#4edea3",
-      barcodeValue: `AN-${user.username.toUpperCase()}`,
+      barcodeValue: `AN-${user.username.toUpperCase()}`.slice(0, 32),
       vcardPhone: user.profile?.phone || null,
-      vcardEmail: user.email,
+      vcardEmail: null,
     },
   });
 
@@ -136,47 +175,73 @@ export async function updateUserNfcCard(
   userId: string,
   input: UpdateNfcCardInput
 ): Promise<NfcCardConfigDTO> {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new Error("بيانات تحديث البطاقة غير صالحة");
+  }
+
   const current = await getOrCreateUserNfcCard(userId);
   const nextMode =
-    input.targetMode && VALID_MODES.has(input.targetMode) ? input.targetMode : current.targetMode;
+    typeof input.targetMode === "string" && VALID_MODES.has(input.targetMode)
+      ? (input.targetMode as NfcTargetMode)
+      : current.targetMode;
 
-  let nextCustomUrl =
-    input.customTargetUrl !== undefined ? input.customTargetUrl.trim() : current.customTargetUrl;
-  if (nextMode === "DIRECT_URL") {
+  const rawCustomUrl = assertOptionalString(input.customTargetUrl, "customTargetUrl");
+  let nextCustomUrl = rawCustomUrl !== undefined ? rawCustomUrl.trim() : current.customTargetUrl;
+  if (nextMode === "DIRECT_URL" || (rawCustomUrl !== undefined && nextCustomUrl.length > 0)) {
     nextCustomUrl = validateNfcRedirectUrl(nextCustomUrl);
   }
 
+  const rawTitle = assertOptionalString(input.cardTitle, "cardTitle");
   const nextTitle =
-    input.cardTitle !== undefined
-      ? input.cardTitle.trim().slice(0, 80) || current.cardTitle
+    rawTitle !== undefined
+      ? rawTitle.trim().slice(0, 80) || current.cardTitle
       : current.cardTitle;
+
+  const rawSubtitle = assertOptionalString(input.cardSubtitle, "cardSubtitle");
+  const nextSubtitle =
+    rawSubtitle !== undefined ? rawSubtitle.trim().slice(0, 120) : current.cardSubtitle;
+
+  const rawBarcode = assertOptionalString(input.barcodeValue, "barcodeValue");
   const nextBarcode =
-    input.barcodeValue !== undefined
-      ? input.barcodeValue.replace(/[^\x20-\x7e]/g, "").trim().slice(0, 32) || current.barcodeValue
+    rawBarcode !== undefined
+      ? rawBarcode.replace(/[^\x20-\x7e]/g, "").trim().slice(0, 32) || current.barcodeValue
       : current.barcodeValue;
+
+  const rawPhone = assertOptionalString(input.vcardPhone, "vcardPhone");
+  const nextPhone = rawPhone !== undefined ? rawPhone.trim().slice(0, 30) : current.vcardPhone;
+
+  const rawEmail = assertOptionalString(input.vcardEmail, "vcardEmail");
+  const nextEmail = rawEmail !== undefined ? rawEmail.trim().slice(0, 120) : current.vcardEmail;
+  if (rawEmail !== undefined && nextEmail.length > 0 && !SIMPLE_EMAIL_REGEX.test(nextEmail)) {
+    throw new Error("صيغة البريد الإلكتروني لبطاقة جهة الاتصال غير صالحة");
+  }
+
+  const rawCompany = assertOptionalString(input.vcardCompany, "vcardCompany");
+  const nextCompany = rawCompany !== undefined ? rawCompany.trim().slice(0, 100) : current.vcardCompany;
 
   const updated = await prisma.nfcCard.update({
     where: { userId },
     data: {
       isEnabled: input.isEnabled !== undefined ? Boolean(input.isEnabled) : current.isEnabled,
       cardTitle: nextTitle,
-      cardSubtitle:
-        input.cardSubtitle !== undefined
-          ? input.cardSubtitle.trim().slice(0, 120)
-          : current.cardSubtitle,
+      cardSubtitle: nextSubtitle,
       material:
-        input.material && VALID_MATERIALS.has(input.material) ? input.material : current.material,
+        typeof input.material === "string" && VALID_MATERIALS.has(input.material)
+          ? input.material
+          : current.material,
       orientation:
-        input.orientation && VALID_ORIENTATIONS.has(input.orientation)
+        typeof input.orientation === "string" && VALID_ORIENTATIONS.has(input.orientation)
           ? input.orientation
           : current.orientation,
       accentColor: sanitizeHexColor(input.accentColor, current.accentColor),
       customBgColor: sanitizeHexColor(input.customBgColor, current.customBgColor),
       customTextColor: sanitizeHexColor(input.customTextColor, current.customTextColor),
       cardShape:
-        input.cardShape && VALID_SHAPES.has(input.cardShape) ? input.cardShape : current.cardShape,
+        typeof input.cardShape === "string" && VALID_SHAPES.has(input.cardShape)
+          ? input.cardShape
+          : current.cardShape,
       cardPattern:
-        input.cardPattern && VALID_PATTERNS.has(input.cardPattern)
+        typeof input.cardPattern === "string" && VALID_PATTERNS.has(input.cardPattern)
           ? input.cardPattern
           : current.cardPattern,
       showAvatar: input.showAvatar !== undefined ? Boolean(input.showAvatar) : current.showAvatar,
@@ -190,10 +255,9 @@ export async function updateUserNfcCard(
           : current.showBarcodeOnBack,
       targetMode: nextMode,
       customTargetUrl: nextCustomUrl || null,
-      vcardPhone: input.vcardPhone !== undefined ? input.vcardPhone.trim() : current.vcardPhone,
-      vcardEmail: input.vcardEmail !== undefined ? input.vcardEmail.trim() : current.vcardEmail,
-      vcardCompany:
-        input.vcardCompany !== undefined ? input.vcardCompany.trim() : current.vcardCompany,
+      vcardPhone: nextPhone,
+      vcardEmail: nextEmail,
+      vcardCompany: nextCompany,
       qrForeground: sanitizeHexColor(input.qrForeground, current.qrForeground),
       qrBackground: sanitizeHexColor(input.qrBackground, current.qrBackground),
       barcodeValue: nextBarcode,

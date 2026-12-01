@@ -1,33 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
-import { prisma } from "@/shared/db";
+import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import {
   getOrCreateUserNfcCard,
   updateUserNfcCard,
 } from "@/features/nfc-card/services/nfc-card.service";
 
-async function resolveSessionUserId(): Promise<string | null> {
-  const session = await getServerSession(authOptions);
-  const rawUser = session?.user as { id?: string; email?: string | null } | undefined;
-  if (rawUser?.id) return rawUser.id;
-  if (rawUser?.email) {
-    const u = await prisma.user.findUnique({
-      where: { email: rawUser.email },
-      select: { id: true },
-    });
-    return u?.id || null;
-  }
-  return null;
-}
-
 export async function GET() {
   try {
-    const userId = await resolveSessionUserId();
-    if (!userId) {
+    const auth = await getServerAuthStatus();
+    if (!auth.isAuthenticated || !auth.user?.id) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
-    const card = await getOrCreateUserNfcCard(userId);
+    const card = await getOrCreateUserNfcCard(auth.user.id);
     return NextResponse.json({ success: true, card }, { status: 200 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "تعذر جلب بيانات بطاقة NFC";
@@ -36,13 +21,22 @@ export async function GET() {
 }
 
 export async function PUT(request: NextRequest) {
+  const rateLimit = await enforceRateLimitAsync(request, "nfc_card_update", {
+    maxAttempts: 25,
+    windowMs: 60 * 1000,
+  });
+  if (rateLimit) return rateLimit;
+
   try {
-    const userId = await resolveSessionUserId();
-    if (!userId) {
+    const auth = await getServerAuthStatus();
+    if (!auth.isAuthenticated || !auth.user?.id) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
-    const body = await request.json().catch(() => ({}));
-    const card = await updateUserNfcCard(userId, body);
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ success: false, error: "صيغة الطلب غير صالحة" }, { status: 400 });
+    }
+    const card = await updateUserNfcCard(auth.user.id, body);
     return NextResponse.json({
       success: true,
       message: "تم حفظ إعدادات وتصميم بطاقة NFC بنجاح",

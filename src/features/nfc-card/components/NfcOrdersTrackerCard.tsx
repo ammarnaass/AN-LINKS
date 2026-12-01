@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Package, Truck, ExternalLink, Clock, CheckCircle2, RotateCw } from "lucide-react";
+import { Package, Truck, ExternalLink, RotateCw, XCircle } from "lucide-react";
 import { NfcOrderDTO } from "../types/nfc-orders.types";
 
 const STATUS_MAP: Record<string, { label: string; color: string; step: number }> = {
@@ -16,6 +16,7 @@ const STATUS_MAP: Record<string, { label: string; color: string; step: number }>
 export function NfcOrdersTrackerCard() {
   const [orders, setOrders] = useState<NfcOrderDTO[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const fetchOrders = () => {
@@ -39,6 +40,27 @@ export function NfcOrdersTrackerCard() {
   useEffect(() => {
     fetchOrders();
   }, []);
+
+  const handleCancelPending = async (orderId: string) => {
+    setCancellingId(orderId);
+    try {
+      const res = await fetch(`/api/nfc-card/orders?id=${encodeURIComponent(orderId)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        setOrders((prev) =>
+          prev.map((o) => (o.id === orderId ? { ...o, status: "CANCELLED" } : o))
+        );
+      } else {
+        setError(data?.error || "تعذر إلغاء الطلب");
+      }
+    } catch {
+      setError("حدث خطأ أثناء إلغاء الطلب");
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   if (isLoading && orders.length === 0) {
     return null;
@@ -91,7 +113,14 @@ export function NfcOrdersTrackerCard() {
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-xs text-on-surface">{order.recipientName}</span>
-                    <span className="text-[10px] text-on-surface-variant font-mono">({order.city})</span>
+                    <span className="text-[10px] text-on-surface-variant font-mono">
+                      ({order.country} · {order.city})
+                    </span>
+                    {order.isSandbox && (
+                      <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 text-[10px] font-bold">
+                        تجريبي
+                      </span>
+                    )}
                   </div>
                   <p className="text-[11px] text-on-surface-variant mt-0.5">{order.streetAddress}</p>
                 </div>
@@ -106,33 +135,46 @@ export function NfcOrdersTrackerCard() {
                 </div>
               </div>
 
-              {/* Shipping & Tracking details */}
-              <div className="flex items-center justify-between pt-2 border-t border-outline-variant/20 text-xs text-on-surface-variant">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-outline-variant/20 text-xs text-on-surface-variant">
                 <div className="flex items-center gap-1.5">
                   <Truck className="w-3.5 h-3.5 text-primary" />
                   <span>شركة الشحن: <strong>{order.carrierNameAr || order.carrier}</strong></span>
                 </div>
 
-                {order.trackingNumber ? (
-                  <div className="flex items-center gap-1.5 font-mono">
-                    <span>تتبع:</span>
-                    {order.trackingUrl ? (
-                      <a
-                        href={order.trackingUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary hover:underline font-bold flex items-center gap-1"
-                      >
-                        <span>{order.trackingNumber}</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    ) : (
-                      <span className="font-bold text-on-surface">{order.trackingNumber}</span>
-                    )}
-                  </div>
-                ) : (
-                  <span className="text-[11px] opacity-75">سيتم إصدار رقم التتبع فور الشحن</span>
-                )}
+                <div className="flex items-center gap-3">
+                  {order.status === "PENDING_PAYMENT" && (
+                    <button
+                      type="button"
+                      disabled={cancellingId === order.id}
+                      onClick={() => void handleCancelPending(order.id)}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-400 hover:underline cursor-pointer disabled:opacity-50"
+                    >
+                      <XCircle className="w-3.5 h-3.5" />
+                      <span>إلغاء الطلب</span>
+                    </button>
+                  )}
+
+                  {order.trackingNumber ? (
+                    <div className="flex items-center gap-1.5 font-mono">
+                      <span>تتبع:</span>
+                      {order.trackingUrl ? (
+                        <a
+                          href={order.trackingUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-primary hover:underline font-bold flex items-center gap-1"
+                        >
+                          <span>{order.trackingNumber}</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      ) : (
+                        <span className="font-bold text-on-surface">{order.trackingNumber}</span>
+                      )}
+                    </div>
+                  ) : (
+                    <span className="text-[11px] opacity-75">سيتم إصدار رقم التتبع فور الشحن</span>
+                  )}
+                </div>
               </div>
             </div>
           );

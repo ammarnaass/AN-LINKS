@@ -15,6 +15,16 @@ function stripVCardControlChars(value: string): string {
   return value.replace(/[\r\n\0]/g, "").trim();
 }
 
+function buildStructuredName(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    const firstName = escapeVCardText(parts[0]);
+    const lastName = escapeVCardText(parts.slice(1).join(" "));
+    return `${lastName};${firstName};;;`;
+  }
+  return `${escapeVCardText(fullName.trim())};;;;`;
+}
+
 /**
  * Generates an RFC 2426 / 6350 compatible vCard 3.0 payload for NFC / QR downloads.
  */
@@ -23,7 +33,7 @@ export function buildVCardPayload(input: VCardInput): string {
     "BEGIN:VCARD",
     "VERSION:3.0",
     `FN:${escapeVCardText(input.fullName)}`,
-    `N:${escapeVCardText(input.fullName)};;;;`,
+    `N:${buildStructuredName(input.fullName)}`,
   ];
 
   if (input.company?.trim()) {

@@ -651,6 +651,7 @@ model NfcCard {
   tapCount          Int       @default(0)
   qrScanCount       Int       @default(0)
   lastTappedAt      DateTime?
+  orders            NfcCardOrder[]
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
@@ -875,6 +876,9 @@ model NfcCardOrder {
   userId          String
   user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   cardId          String?
+  card            NfcCard?       @relation(fields: [cardId], references: [id], onDelete: SetNull)
+  designSnapshot  Json?
+  isSandbox       Boolean        @default(false)
   recipientName   String
   phoneNumber     String
   country         String         @default("SA")

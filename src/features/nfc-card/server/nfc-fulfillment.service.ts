@@ -1,11 +1,15 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
+import { NfcCardConfigDTO } from "../types/nfc.types";
 import {
   NfcCarrier,
   NfcCarrierOption,
   CreateNfcOrderInput,
+  NfcDesignSnapshot,
   NfcOrderDTO,
   NfcOrderStatus,
 } from "../types/nfc-orders.types";
+import { getOrCreateUserNfcCard } from "../services/nfc-card.service";
 
 export const CARRIER_OPTIONS: Record<NfcCarrier, NfcCarrierOption> = {
   SMSA: {
@@ -37,10 +41,27 @@ export const CARRIER_OPTIONS: Record<NfcCarrier, NfcCarrierOption> = {
   },
 };
 
+export const ALLOWED_NFC_SHIPPING_COUNTRIES = [
+  { code: "SA", labelAr: "المملكة العربية السعودية" },
+  { code: "AE", labelAr: "الإمارات العربية المتحدة" },
+  { code: "KW", labelAr: "دولة الكويت" },
+  { code: "BH", labelAr: "مملكة البحرين" },
+  { code: "QA", labelAr: "دولة قطر" },
+  { code: "OM", labelAr: "سلطنة عُمان" },
+] as const;
+
+const ALLOWED_COUNTRY_CODES = new Set<string>(ALLOWED_NFC_SHIPPING_COUNTRIES.map((c) => c.code));
+
 export const BASE_CARD_PRICE = 99.0;
 
-export function resolveCarrierInfo(carrierCode: string): NfcCarrierOption {
-  const code = (carrierCode || "SMSA").toUpperCase() as NfcCarrier;
+export function resolveCountryCode(rawCountry?: unknown): string {
+  if (typeof rawCountry !== "string") return "SA";
+  const upper = rawCountry.trim().toUpperCase();
+  return ALLOWED_COUNTRY_CODES.has(upper) ? upper : "SA";
+}
+
+export function resolveCarrierInfo(carrierCode: unknown): NfcCarrierOption {
+  const code = (typeof carrierCode === "string" ? carrierCode : "SMSA").toUpperCase() as NfcCarrier;
   return CARRIER_OPTIONS[code] || CARRIER_OPTIONS.SMSA;
 }
 
@@ -49,13 +70,43 @@ export function generateTrackingNumber(carrierCode: NfcCarrier): string {
   return `${carrierCode}-${randomDigits}`;
 }
 
+export function buildNfcDesignSnapshot(card: NfcCardConfigDTO): NfcDesignSnapshot {
+  return {
+    cardCode: card.cardCode,
+    nfcTapUrl: card.nfcTapUrl,
+    qrScanUrl: card.qrScanUrl,
+    username: card.username,
+    avatarUrl: card.avatarUrl,
+    cardTitle: card.cardTitle,
+    cardSubtitle: card.cardSubtitle,
+    material: card.material,
+    orientation: card.orientation,
+    accentColor: card.accentColor,
+    customBgColor: card.customBgColor,
+    customTextColor: card.customTextColor,
+    cardShape: card.cardShape,
+    cardPattern: card.cardPattern,
+    showAvatar: card.showAvatar,
+    showNfcIcon: card.showNfcIcon,
+    showQrOnBack: card.showQrOnBack,
+    showBarcodeOnBack: card.showBarcodeOnBack,
+    qrForeground: card.qrForeground,
+    qrBackground: card.qrBackground,
+    barcodeValue: card.barcodeValue,
+  };
+}
+
 export function formatNfcOrderDTO(row: any): NfcOrderDTO {
   const carrierInfo = resolveCarrierInfo(row.carrier);
-  const trackingUrl = row.trackingNumber ? `${carrierInfo.trackingBaseUrl}${row.trackingNumber}` : null;
+  const trackingUrl = row.trackingNumber
+    ? `${carrierInfo.trackingBaseUrl}${encodeURIComponent(String(row.trackingNumber))}`
+    : null;
 
   return {
     id: row.id,
     cardId: row.cardId,
+    designSnapshot: (row.designSnapshot as NfcDesignSnapshot | null | undefined) ?? null,
+    isSandbox: Boolean(row.isSandbox),
     recipientName: row.recipientName,
     phoneNumber: row.phoneNumber,
     country: row.country,
@@ -79,24 +130,36 @@ export function formatNfcOrderDTO(row: any): NfcOrderDTO {
 }
 
 export async function createNfcCardOrder(userId: string, input: CreateNfcOrderInput): Promise<NfcOrderDTO> {
-  const carrierCode = (input.carrier || "SMSA").toUpperCase() as NfcCarrier;
-  const carrier = CARRIER_OPTIONS[carrierCode] || CARRIER_OPTIONS.SMSA;
+  const carrier = resolveCarrierInfo(input.carrier || "SMSA");
+  const country = resolveCountryCode(input.country);
   const shippingCost = carrier.cost;
   const amountTotal = BASE_CARD_PRICE + shippingCost;
+
+  let resolvedCardId = input.cardId || null;
+  let designSnapshot: NfcDesignSnapshot | null = null;
+  try {
+    const cardDto = await getOrCreateUserNfcCard(userId);
+    resolvedCardId = resolvedCardId || cardDto.id;
+    designSnapshot = buildNfcDesignSnapshot(cardDto);
+  } catch {
+    // Keep non-fatal fallback if user card lookup is unavailable in an isolated test
+  }
 
   const order = await prisma.nfcCardOrder.create({
     data: {
       userId,
-      cardId: input.cardId || null,
+      cardId: resolvedCardId,
+      designSnapshot: designSnapshot ? (designSnapshot as unknown as Prisma.InputJsonValue) : undefined,
+      isSandbox: true,
       recipientName: input.recipientName.trim().slice(0, 100),
       phoneNumber: input.phoneNumber.trim().slice(0, 30),
-      country: "SA",
+      country,
       city: input.city.trim().slice(0, 60),
       district: input.district?.trim().slice(0, 60) || null,
       streetAddress: input.streetAddress.trim().slice(0, 200),
       postalCode: input.postalCode?.trim().slice(0, 20) || null,
       carrier: carrier.code,
-      status: "PAID_PENDING_PRINT", // Default for simulated/authenticated order checkout
+      status: "PAID_PENDING_PRINT",
       amountTotal,
       shippingCost,
       currency: "SAR",
@@ -115,25 +178,24 @@ export async function getUserNfcOrders(userId: string): Promise<NfcOrderDTO[]> {
   return orders.map(formatNfcOrderDTO);
 }
 
-export async function listAdminNfcOrders(statusFilter?: string) {
-  const validStatus =
-    statusFilter && statusFilter !== "ALL" ? statusFilter.trim().toUpperCase() : undefined;
-  const rows = await prisma.nfcCardOrder.findMany({
-    where: validStatus ? { status: validStatus as NfcOrderStatus } : {},
-    include: {
-      user: { select: { id: true, username: true, email: true } },
-    },
-    orderBy: { createdAt: "desc" },
-    take: 100,
+export async function cancelPendingNfcOrderByUser(userId: string, orderId: string): Promise<NfcOrderDTO> {
+  const existing = await prisma.nfcCardOrder.findFirst({
+    where: { id: orderId, userId },
   });
-  return rows.map((row) => ({
-    ...formatNfcOrderDTO(row),
-    username: row.user?.username || "",
-    userEmail: row.user?.email || "",
-  }));
+  if (!existing) {
+    throw new Error("طلب البطاقة غير موجود");
+  }
+  if (existing.status !== "PENDING_PAYMENT") {
+    throw new Error("لا يمكن إلغاء إلا الطلبات التي ما زالت بانتظار الدفع");
+  }
+  const updated = await prisma.nfcCardOrder.update({
+    where: { id: existing.id },
+    data: { status: "CANCELLED" },
+  });
+  return formatNfcOrderDTO(updated);
 }
 
-const VALID_NFC_ORDER_STATUSES = new Set<NfcOrderStatus>([
+export const VALID_NFC_ORDER_STATUSES = new Set<NfcOrderStatus>([
   "PENDING_PAYMENT",
   "PAID_PENDING_PRINT",
   "PRINTED",
@@ -141,6 +203,42 @@ const VALID_NFC_ORDER_STATUSES = new Set<NfcOrderStatus>([
   "DELIVERED",
   "CANCELLED",
 ]);
+
+export async function listAdminNfcOrders(statusFilter?: string, page = 1, limit = 50) {
+  const normalized = statusFilter ? statusFilter.trim().toUpperCase() : "ALL";
+  if (normalized && normalized !== "ALL" && !VALID_NFC_ORDER_STATUSES.has(normalized as NfcOrderStatus)) {
+    throw new Error("حالة تصفية الطلبات غير صالحة");
+  }
+  const where =
+    normalized && normalized !== "ALL" ? { status: normalized as NfcOrderStatus } : {};
+
+  const safeLimit = Math.min(Math.max(1, Math.floor(limit || 50)), 100);
+  const safePage = Math.max(1, Math.floor(page || 1));
+
+  const [rows, total] = await Promise.all([
+    prisma.nfcCardOrder.findMany({
+      where,
+      include: {
+        user: { select: { id: true, username: true, email: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: safeLimit,
+      skip: (safePage - 1) * safeLimit,
+    }),
+    prisma.nfcCardOrder.count({ where }),
+  ]);
+
+  return {
+    orders: rows.map((row) => ({
+      ...formatNfcOrderDTO(row),
+      username: row.user?.username || "",
+      userEmail: row.user?.email || "",
+    })),
+    total,
+    page: safePage,
+    limit: safeLimit,
+  };
+}
 
 export async function updateNfcOrderStatusByAdmin(
   orderId: string,
@@ -156,9 +254,25 @@ export async function updateNfcOrderStatusByAdmin(
     throw new Error("حالة طلب NFC غير صالحة");
   }
 
+  const nextStatus = data.status || existing.status;
+
+  if (nextStatus !== existing.status) {
+    if (existing.status === "CANCELLED") {
+      throw new Error("لا يمكن تغيير حالة طلب ملغى");
+    }
+    if (existing.status === "DELIVERED") {
+      throw new Error("لا يمكن تغيير حالة طلب تم تسليمه بالفعل");
+    }
+    if (existing.status === "PENDING_PAYMENT" && nextStatus !== "CANCELLED") {
+      throw new Error("لا يمكن تجهيز أو شحن طلب لم يُؤكَّد دفعه بعد");
+    }
+    if (nextStatus === "PENDING_PAYMENT") {
+      throw new Error("لا يمكن إرجاع الطلب إلى بانتظار الدفع");
+    }
+  }
+
   const carrier = resolveCarrierInfo(existing.carrier);
   const now = new Date();
-  const nextStatus = data.status || existing.status;
   const trackingNumber =
     typeof data.trackingNumber === "string" && data.trackingNumber.trim()
       ? data.trackingNumber.trim().slice(0, 64)

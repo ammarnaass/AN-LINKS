@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import QRCode from "qrcode";
 import { Palette, SlidersHorizontal, QrCode, Save, Check, AlertCircle, Printer } from "lucide-react";
 import { AppButton } from "@/shared/ui";
@@ -13,7 +13,19 @@ import { NfcPrintModal } from "./NfcPrintModal";
 
 type StudioTab = "design" | "settings" | "barcode";
 
-export function NfcCardStudio() {
+interface NfcCardStudioProps {
+  headerActionSlot?: React.ReactNode;
+  onCardLoaded?: (card: NfcCardConfigDTO) => void;
+  onDirtyChange?: (dirty: boolean) => void;
+  registerSaveHandler?: (fn: () => Promise<boolean>) => void;
+}
+
+export function NfcCardStudio({
+  headerActionSlot,
+  onCardLoaded,
+  onDirtyChange,
+  registerSaveHandler,
+}: NfcCardStudioProps = {}) {
   const [card, setCard] = useState<NfcCardConfigDTO | null>(null);
   const [activeTab, setActiveTab] = useState<StudioTab>("design");
   const [isLoading, setIsLoading] = useState(true);
@@ -24,6 +36,21 @@ export function NfcCardStudio() {
   const [liveQrSvg, setLiveQrSvg] = useState<string>("");
   const [liveQrPng, setLiveQrPng] = useState<string>("");
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const serverQrKeyRef = useRef<string>("");
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
+
+  useEffect(() => {
+    if (!isDirty || typeof window === "undefined") return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isDirty]);
 
   useEffect(() => {
     fetch("/api/nfc-card")
@@ -33,16 +60,22 @@ export function NfcCardStudio() {
           setCard(data.card);
           setLiveQrSvg(data.card.qrSvgMarkup);
           setLiveQrPng(data.card.qrPngDataUrl);
+          serverQrKeyRef.current = `${data.card.qrScanUrl}|${data.card.qrForeground}|${data.card.qrBackground}`;
+          onCardLoaded?.(data.card);
         } else {
           setErrorMsg("تعذر تحميل بيانات بطاقة NFC");
         }
       })
       .catch(() => setErrorMsg("تعذر الاتصال بالخادم"))
       .finally(() => setIsLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     if (!card) return;
+    const key = `${card.qrScanUrl}|${card.qrForeground}|${card.qrBackground}`;
+    if (key === serverQrKeyRef.current) return;
+
     let active = true;
     Promise.all([
       QRCode.toString(card.qrScanUrl, {
@@ -50,13 +83,13 @@ export function NfcCardStudio() {
         margin: 1,
         width: 240,
         color: { dark: card.qrForeground, light: card.qrBackground },
-        errorCorrectionLevel: "M",
+        errorCorrectionLevel: "Q",
       }),
       QRCode.toDataURL(card.qrScanUrl, {
         margin: 2,
         width: 512,
         color: { dark: card.qrForeground, light: card.qrBackground },
-        errorCorrectionLevel: "M",
+        errorCorrectionLevel: "Q",
       }),
     ])
       .then(([svg, png]) => {
@@ -78,8 +111,8 @@ export function NfcCardStudio() {
     setCard((prev) => (prev ? { ...prev, ...patch } : prev));
   };
 
-  const handleSave = async () => {
-    if (!card) return;
+  const handleSave = useCallback(async (): Promise<boolean> => {
+    if (!card) return false;
     setIsSaving(true);
     setErrorMsg(null);
     try {
@@ -114,18 +147,28 @@ export function NfcCardStudio() {
       const data = await res.json();
       if (!res.ok || !data.success) {
         setErrorMsg(data.error || "فشل حفظ بيانات بطاقة NFC");
-        return;
+        return false;
       }
       setCard(data.card);
+      setLiveQrSvg(data.card.qrSvgMarkup);
+      setLiveQrPng(data.card.qrPngDataUrl);
+      serverQrKeyRef.current = `${data.card.qrScanUrl}|${data.card.qrForeground}|${data.card.qrBackground}`;
       setIsDirty(false);
       setIsSaved(true);
+      onCardLoaded?.(data.card);
       setTimeout(() => setIsSaved(false), 2500);
+      return true;
     } catch {
       setErrorMsg("حدث خطأ في الاتصال أثناء الحفظ");
+      return false;
     } finally {
       setIsSaving(false);
     }
-  };
+  }, [card, onCardLoaded]);
+
+  useEffect(() => {
+    registerSaveHandler?.(handleSave);
+  }, [registerSaveHandler, handleSave]);
 
   if (isLoading) {
     return (
@@ -160,7 +203,9 @@ export function NfcCardStudio() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {headerActionSlot}
+
           <AppButton
             type="button"
             variant="outline"
@@ -219,17 +264,12 @@ export function NfcCardStudio() {
               liveQrSvg={liveQrSvg}
               liveQrPng={liveQrPng}
               onPatch={handlePatch}
-              onOpenPrintModal={() => setIsPrintModalOpen(true)}
             />
           )}
         </div>
 
         <div className="xl:col-span-5 xl:sticky xl:top-24">
-          <NfcCardPreview
-            card={card}
-            liveQrSvg={liveQrSvg}
-            onOpenPrintModal={() => setIsPrintModalOpen(true)}
-          />
+          <NfcCardPreview card={card} liveQrSvg={liveQrSvg} />
         </div>
       </div>
 
@@ -238,6 +278,7 @@ export function NfcCardStudio() {
         liveQrSvg={liveQrSvg}
         isOpen={isPrintModalOpen}
         onClose={() => setIsPrintModalOpen(false)}
+        isDirty={isDirty}
       />
     </div>
   );
