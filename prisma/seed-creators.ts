@@ -17,6 +17,7 @@ export async function seedFamousCreators(prisma: PrismaClient) {
       where: { email: c.email },
       update: {
         username: c.username,
+        passwordHash: defaultPassword,
         role: "USER",
         isSuspended: false,
       },
