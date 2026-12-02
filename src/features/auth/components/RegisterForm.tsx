@@ -32,7 +32,6 @@ export function RegisterForm({
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialUsername = searchParams?.get("username") || "";
-  const rawCallbackUrl = searchParams?.get("callbackUrl");
 
   const [formData, setFormData] = useState({
     displayName: "",
@@ -91,7 +90,8 @@ export function RegisterForm({
         return;
       }
 
-      const destination = resolvePostAuthDestination(searchParams, "/dashboard");
+      const candidate = resolvePostAuthDestination(searchParams, "/dashboard");
+      const destination = candidate.startsWith("/admin") ? "/dashboard" : candidate;
       router.push(destination);
       router.refresh();
     } catch {

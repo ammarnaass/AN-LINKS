@@ -1,11 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { AppButton, AppInput } from "@/shared/ui";
 import { Mail, ArrowRight, CheckCircle2, AlertCircle, KeyRound } from "lucide-react";
+import { buildPreservedAuthHref } from "@/features/auth/utils/auth-ui.utils";
 
-export default function ForgotPasswordPage() {
+function ForgotPasswordForm() {
+  const searchParams = useSearchParams();
+  const loginHref = buildPreservedAuthHref("/login", searchParams);
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -90,7 +94,7 @@ export default function ForgotPasswordPage() {
           )}
 
           <Link
-            href="/login"
+            href={loginHref}
             className="w-full py-2.5 px-4 rounded-xl border border-outline-variant/40 text-sm font-semibold text-on-surface hover:bg-surface-container flex items-center justify-center gap-2 transition-colors mt-2"
           >
             <ArrowRight className="w-4 h-4" />
@@ -124,7 +128,7 @@ export default function ForgotPasswordPage() {
 
           <div className="text-center pt-2">
             <Link
-              href="/login"
+              href={loginHref}
               className="text-xs text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1.5"
             >
               <ArrowRight className="w-3.5 h-3.5" />
@@ -134,5 +138,13 @@ export default function ForgotPasswordPage() {
         </form>
       )}
     </div>
+  );
+}
+
+export default function ForgotPasswordPage() {
+  return (
+    <Suspense fallback={<div className="w-full max-w-md h-64 rounded-3xl bg-surface-container-high/40 animate-pulse" />}>
+      <ForgotPasswordForm />
+    </Suspense>
   );
 }

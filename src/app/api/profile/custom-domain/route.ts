@@ -53,7 +53,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
 
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ success: false, error: "صيغة الطلب غير صالحة" }, { status: 400 });
+    }
     const { domain } = body;
 
     if (!domain) {

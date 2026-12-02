@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { revokeUserSession } from "@/features/auth/server/session.service";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
-export async function DELETE(_request: NextRequest, { params }: RouteParams) {
+export async function DELETE(request: NextRequest, { params }: RouteParams) {
+  const csrfBlocked = enforceSameOrigin(request);
+  if (csrfBlocked) return csrfBlocked;
+
   try {
     const authStatus = await getServerAuthStatus();
     if (!authStatus.isAuthenticated || !authStatus.user?.id) {

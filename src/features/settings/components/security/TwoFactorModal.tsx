@@ -124,10 +124,13 @@ export function TwoFactorModal({
         </div>
 
         <form onSubmit={handleVerify} className="space-y-3">
-          <label className="text-xs font-medium text-on-surface-variant">أدخل الرمز السداسي للتأكيد</label>
+          <label htmlFor="twofactor-setup-totp" className="text-xs font-medium text-on-surface-variant">أدخل الرمز السداسي للتأكيد</label>
           <div className="flex gap-2">
             <input
+              id="twofactor-setup-totp"
               type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
               maxLength={6}
               value={token}
               onChange={(e) => setToken(e.target.value.replace(/\D/g, ""))}

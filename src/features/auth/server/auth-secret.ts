@@ -4,6 +4,7 @@
 export function resolveAuthSecret(): string {
   return (
     process.env.NEXTAUTH_SECRET ||
+    process.env.AUTH_SECRET ||
     (process.env.NODE_ENV !== "production" ? "dev_only_anlinks_secret" : "")
   );
 }

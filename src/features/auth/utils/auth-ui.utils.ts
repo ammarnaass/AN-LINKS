@@ -66,7 +66,7 @@ const PRESERVED_AUTH_PARAMS = ["callbackUrl", "plan", "ref", "username"] as cons
  * Preserves routing/attribution query parameters when switching between /login and /register.
  */
 export function buildPreservedAuthHref(
-  targetPath: "/login" | "/register",
+  targetPath: "/login" | "/register" | "/forgot-password" | "/reset-password",
   searchParams?: { get: (key: string) => string | null } | null
 ): string {
   if (!searchParams) return targetPath;
@@ -87,9 +87,9 @@ export function resolvePostAuthDestination(
   defaultDest = "/dashboard"
 ): string {
   const rawCallbackUrl = searchParams?.get("callbackUrl");
-  const planParam = searchParams?.get("plan")?.trim();
+  const planParam = searchParams?.get("plan")?.trim().toLowerCase();
   const planFallback =
-    planParam && planParam !== "free" && /^[a-zA-Z0-9_-]{2,32}$/.test(planParam)
+    planParam && planParam !== "free" && /^[a-z0-9_-]{2,32}$/.test(planParam)
       ? `/checkout?plan=${encodeURIComponent(planParam)}`
       : defaultDest;
   return sanitizeCallbackUrl(rawCallbackUrl, planFallback);

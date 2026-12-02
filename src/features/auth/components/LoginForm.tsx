@@ -10,7 +10,6 @@ import { clearAuthCache } from "../hooks/useCurrentUser";
 import {
   buildPreservedAuthHref,
   resolvePostAuthDestination,
-  sanitizeCallbackUrl,
   translateAuthErrorCode,
 } from "../utils/auth-ui.utils";
 import { AppButton, AppInput } from "@/shared/ui";
@@ -23,8 +22,7 @@ export function LoginForm({
 } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { update: updateSession } = useSession();
-  const rawCallbackUrl = searchParams?.get("callbackUrl");
+  const { update: updateSession, status: sessionStatus } = useSession();
   const isVerify2faQuery = searchParams?.get("verify2fa") === "1";
   const queryErrorCode = searchParams?.get("error");
 
@@ -39,15 +37,18 @@ export function LoginForm({
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    if (isVerify2faQuery) {
+    if (isVerify2faQuery && sessionStatus !== "unauthenticated") {
       setOauth2faMode(true);
       setNeedsTwoFactor(true);
+    } else if (isVerify2faQuery && sessionStatus === "unauthenticated") {
+      setOauth2faMode(false);
+      setNeedsTwoFactor(false);
     }
-  }, [isVerify2faQuery]);
+  }, [isVerify2faQuery, sessionStatus]);
 
   useEffect(() => {
     const translated = translateAuthErrorCode(queryErrorCode);
-    if (translated) setError(translated);
+    setError(translated);
   }, [queryErrorCode]);
 
   const resolvePostLoginDestination = async (): Promise<string> => {
@@ -208,7 +209,7 @@ export function LoginForm({
                   كلمة المرور
                 </label>
                 <Link
-                  href="/forgot-password"
+                  href={buildPreservedAuthHref("/forgot-password", searchParams)}
                   className="text-[11px] text-primary hover:underline cursor-pointer"
                 >
                   نسيت كلمة المرور؟
@@ -297,7 +298,7 @@ export function LoginForm({
 
       {!oauth2faMode && (
         <GoogleAuthButton
-          label="تسجيل الدخول السريع عبر Google"
+          label="أو المتابعة السريعة عبر"
           mode="login"
           callbackUrl={resolvePostAuthDestination(searchParams, "/dashboard")}
           initialStatuses={initialOAuthStatuses}

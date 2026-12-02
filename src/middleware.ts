@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getToken } from "next-auth/jwt";
+import { getToken, type JWT } from "next-auth/jwt";
 import { resolveAuthSecret } from "@/features/auth/server/auth-secret";
 import {
   OAUTH_2FA_COOKIE,
@@ -185,7 +185,9 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/api/auth/providers") ||
     pathname.startsWith("/api/auth/error") ||
     pathname === "/api/auth/oauth-status" ||
-    pathname.startsWith("/api/auth/verify-oauth-2fa");
+    pathname.startsWith("/api/auth/verify-oauth-2fa") ||
+    pathname === "/api/auth/forgot-password" ||
+    pathname === "/api/auth/reset-password";
 
   const isMaintenanceExempt =
     pathname.startsWith("/_next") ||
@@ -194,49 +196,90 @@ export async function middleware(request: NextRequest) {
     isMaintenanceAuthBypass ||
     pathname.startsWith("/api/health") ||
     pathname === "/login" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password" ||
     pathname === "/favicon.ico";
 
   const secureCookie = isSecureCookieEnvironment();
+  let tokenLoaded = false;
+  let cachedToken: JWT | null = null;
+  let authStateLoaded = false;
+  let cachedAuthState: {
+    hasValidIdentity: boolean;
+    resolvedUserId: string;
+    resolvedSessionToken: string;
+    rememberExpired: boolean;
+    edgeOverlay: { invalidated: boolean; overrideRole?: string };
+    pending2fa: boolean;
+    effectiveRevoked: boolean;
+    effectiveRole: unknown;
+  } | null = null;
+
+  const getTokenOnce = async (): Promise<JWT | null> => {
+    if (!tokenLoaded) {
+      cachedToken = (await getToken({
+        req: request,
+        secret: resolveAuthSecret() || undefined,
+        secureCookie,
+      }).catch(() => null)) as JWT | null;
+      tokenLoaded = true;
+    }
+    return cachedToken;
+  };
+
+  const getEdgeAuthStateOnce = async () => {
+    if (authStateLoaded && cachedAuthState) return cachedAuthState;
+    const token = await getTokenOnce();
+    const hasValidIdentity = Boolean(token?.id || token?.sub);
+    const resolvedUserId = String(token?.id || token?.sub || "");
+    const resolvedSessionToken = String(token?.sessionToken || "");
+    const rememberExpired =
+      typeof token?.rememberExpiresAt === "number" &&
+      Math.floor(Date.now() / 1000) > token.rememberExpiresAt;
+    const edgeOverlay =
+      token && hasValidIdentity && !token.revoked && !rememberExpired
+        ? await getEdgeSessionAuthOverlay(
+            resolvedUserId,
+            resolvedSessionToken,
+            typeof token.iat === "number" ? token.iat : undefined,
+            typeof token.loginAtMs === "number" ? token.loginAtMs : undefined
+          )
+        : { invalidated: false };
+    const effectiveRevoked = Boolean(token?.revoked || rememberExpired || edgeOverlay.invalidated);
+    const pending2fa =
+      Boolean(token?.requires2fa) &&
+      !(await verifyEdge2faProof(
+        request.cookies.get(OAUTH_2FA_COOKIE)?.value,
+        resolvedUserId,
+        resolvedSessionToken
+      ));
+    const effectiveRole = edgeOverlay.overrideRole || token?.role;
+
+    cachedAuthState = {
+      hasValidIdentity,
+      resolvedUserId,
+      resolvedSessionToken,
+      rememberExpired,
+      edgeOverlay,
+      pending2fa,
+      effectiveRevoked,
+      effectiveRole,
+    };
+    authStateLoaded = true;
+    return cachedAuthState;
+  };
 
   if (!isMaintenanceExempt) {
     const maintenance = await getEdgeMaintenanceState();
     if (maintenance.active) {
-      const token = await getToken({
-        req: request,
-        secret: resolveAuthSecret() || undefined,
-        secureCookie,
-      }).catch(() => null);
-
-      const maintUserId = String(token?.id || token?.sub || "");
-      const maintSessionToken = String(token?.sessionToken || "");
-      const maintRememberExpired =
-        typeof token?.rememberExpiresAt === "number" &&
-        Math.floor(Date.now() / 1000) > token.rememberExpiresAt;
-      const maintOverlay =
-        token && maintUserId && !token.revoked && !maintRememberExpired
-          ? await getEdgeSessionAuthOverlay(
-              maintUserId,
-              maintSessionToken,
-              typeof token.iat === "number" ? token.iat : undefined,
-              typeof token.loginAtMs === "number" ? token.loginAtMs : undefined
-            )
-          : { invalidated: false };
-      const maintPending2fa =
-        Boolean(token?.requires2fa) &&
-        !(await verifyEdge2faProof(
-          request.cookies.get(OAUTH_2FA_COOKIE)?.value,
-          maintUserId,
-          maintSessionToken
-        ));
-      const effectiveMaintRole = maintOverlay.overrideRole || token?.role;
+      const token = await getTokenOnce();
+      const edgeAuth = await getEdgeAuthStateOnce();
 
       if (
         !token ||
-        token.revoked ||
-        maintRememberExpired ||
-        maintPending2fa ||
-        maintOverlay.invalidated ||
-        effectiveMaintRole !== "ADMIN"
+        edgeAuth.effectiveRevoked ||
+        edgeAuth.pending2fa ||
+        edgeAuth.effectiveRole !== "ADMIN"
       ) {
         const msg = maintenance.message || "المنصة تخضع لصيانة دورية مجدولة وسنعود للعمل خلال دقائق.";
         if (pathname.startsWith("/api/")) {
@@ -281,29 +324,13 @@ export async function middleware(request: NextRequest) {
     !pathname.startsWith("/api/go/");
 
   if (isDashboardRoute || isAdminRoute || isCheckoutRoute || isAuthFormRoute || isProtectedApiRoute) {
-    const token = await getToken({
-      req: request,
-      secret: resolveAuthSecret() || undefined,
-      secureCookie,
-    });
-
-    const hasValidIdentity = Boolean(token?.id || token?.sub);
-    const resolvedUserId = String(token?.id || token?.sub || "");
-    const resolvedSessionToken = String(token?.sessionToken || "");
-    const nowUnixSeconds = Math.floor(Date.now() / 1000);
-    const rememberExpired =
-      typeof token?.rememberExpiresAt === "number" && nowUnixSeconds > token.rememberExpiresAt;
-    const edgeOverlay =
-      token && hasValidIdentity && !token.revoked && !rememberExpired
-        ? await getEdgeSessionAuthOverlay(
-            resolvedUserId,
-            resolvedSessionToken,
-            typeof token.iat === "number" ? token.iat : undefined,
-            typeof token.loginAtMs === "number" ? token.loginAtMs : undefined
-          )
-        : { invalidated: false };
-    const effectiveRevoked = Boolean(token?.revoked || rememberExpired || edgeOverlay.invalidated);
-    const effectiveRole = edgeOverlay.overrideRole || token?.role;
+    const token = await getTokenOnce();
+    const {
+      hasValidIdentity,
+      effectiveRevoked,
+      effectiveRole,
+      pending2fa: isPendingOAuth2fa,
+    } = await getEdgeAuthStateOnce();
 
     if (isProtectedApiRoute && (!token || !hasValidIdentity)) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
@@ -313,15 +340,8 @@ export async function middleware(request: NextRequest) {
       if (effectiveRevoked) {
         return NextResponse.json({ success: false, error: "تم إنهاء الجلسة" }, { status: 401 });
       }
-      if (token.requires2fa) {
-        const ok2fa = await verifyEdge2faProof(
-          request.cookies.get(OAUTH_2FA_COOKIE)?.value,
-          resolvedUserId,
-          resolvedSessionToken
-        );
-        if (!ok2fa) {
-          return NextResponse.json({ success: false, error: "يتطلب إكمال التحقق الثنائي" }, { status: 401 });
-        }
+      if (isPendingOAuth2fa) {
+        return NextResponse.json({ success: false, error: "يتطلب إكمال التحقق الثنائي" }, { status: 401 });
       }
     }
 
@@ -331,18 +351,11 @@ export async function middleware(request: NextRequest) {
         loginUrl.searchParams.set("callbackUrl", pathname + request.nextUrl.search);
         return NextResponse.redirect(loginUrl);
       }
-      if (token.requires2fa) {
-        const ok2fa = await verifyEdge2faProof(
-          request.cookies.get(OAUTH_2FA_COOKIE)?.value,
-          resolvedUserId,
-          resolvedSessionToken
-        );
-        if (!ok2fa) {
-          const twoFaUrl = new URL("/login", request.url);
-          twoFaUrl.searchParams.set("verify2fa", "1");
-          twoFaUrl.searchParams.set("callbackUrl", pathname + request.nextUrl.search);
-          return NextResponse.redirect(twoFaUrl);
-        }
+      if (isPendingOAuth2fa) {
+        const twoFaUrl = new URL("/login", request.url);
+        twoFaUrl.searchParams.set("verify2fa", "1");
+        twoFaUrl.searchParams.set("callbackUrl", pathname + request.nextUrl.search);
+        return NextResponse.redirect(twoFaUrl);
       }
       const isTokenAdmin = effectiveRole === "ADMIN";
       if (isAdminRoute && !isTokenAdmin) {
@@ -352,14 +365,7 @@ export async function middleware(request: NextRequest) {
     }
 
     if (isAuthFormRoute && token && hasValidIdentity && !effectiveRevoked) {
-      const pending2fa =
-        Boolean(token.requires2fa) &&
-        !(await verifyEdge2faProof(
-          request.cookies.get(OAUTH_2FA_COOKIE)?.value,
-          resolvedUserId,
-          resolvedSessionToken
-        ));
-      if (pending2fa) {
+      if (isPendingOAuth2fa) {
         if (pathname !== "/login" || request.nextUrl.searchParams.get("verify2fa") !== "1") {
           const twoFaUrl = new URL("/login", request.url);
           twoFaUrl.searchParams.set("verify2fa", "1");

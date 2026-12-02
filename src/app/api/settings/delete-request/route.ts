@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyPassword } from "@/shared/lib/password";
 import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import { verifyTwoFactorCodeOrBackup } from "@/features/settings/server/two-factor.service";
 
 export async function POST(req: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
   const rateLimit = await enforceRateLimitAsync(req, "account_delete_request", {
     maxAttempts: 5,
     windowMs: 60 * 60 * 1000,

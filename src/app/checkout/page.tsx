@@ -29,7 +29,7 @@ const CURRENCIES = [
 function CheckoutContent() {
   const searchParams = useSearchParams();
   const { isAuthenticated, isLoading } = useCurrentUser();
-  const planParam = searchParams.get("plan") || "pro";
+  const planParam = (searchParams.get("plan") || "pro").trim().toLowerCase();
   const billingParam = searchParams.get("billing");
 
   const [isYearly, setIsYearly] = useState(billingParam === "yearly");

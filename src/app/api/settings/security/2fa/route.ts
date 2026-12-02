@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync, getClientIp } from "@/lib/rate-limiter";
 import {
   getTwoFactorStatus,
@@ -24,6 +25,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
   try {
     const auth = await getServerAuthStatus();
     if (!auth.isAuthenticated || !auth.user?.id) {
@@ -42,7 +46,10 @@ export async function POST(req: NextRequest) {
     );
     if (limited) return limited;
 
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ success: false, error: "صيغة الطلب غير صالحة" }, { status: 400 });
+    }
     const { action, token, password } = body;
     const ip = getClientIp(req);
     const ua = req.headers.get("user-agent") || undefined;

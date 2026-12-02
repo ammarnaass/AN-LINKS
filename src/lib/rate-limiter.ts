@@ -184,6 +184,16 @@ export function checkRateLimit(
   };
 }
 
+function normalizeRateLimitIdentity(identity: string): string {
+  if (!identity.includes(":")) return identity;
+  const groups = identity.toLowerCase().split(":").filter(Boolean);
+  // Bucket full IPv6 addresses to /64 prefix to prevent trivial /128 address-rotation bypasses
+  if (groups.length >= 4 && !identity.includes(".")) {
+    return `${groups.slice(0, 4).join(":")}::/64`;
+  }
+  return identity;
+}
+
 /**
  * Enforces a route rate limit and returns a localized HTTP 429 response when exceeded, or null if allowed.
  */
@@ -193,7 +203,7 @@ export function enforceRateLimit(
   options: RateLimitOptions,
   customIdentity?: string
 ): NextResponse | null {
-  const identity = customIdentity || getClientIp(request);
+  const identity = normalizeRateLimitIdentity(customIdentity || getClientIp(request));
   const res = checkRateLimit(`${namespace}:${identity}`, options);
   if (res.allowed) return null;
 
@@ -262,7 +272,7 @@ export async function enforceRateLimitAsync(
   options: RateLimitOptions,
   customIdentity?: string
 ): Promise<NextResponse | null> {
-  const identity = customIdentity || getClientIp(request);
+  const identity = normalizeRateLimitIdentity(customIdentity || getClientIp(request));
   const res = await checkRateLimitAsync(`${namespace}:${identity}`, options);
   if (res.allowed) return null;
 

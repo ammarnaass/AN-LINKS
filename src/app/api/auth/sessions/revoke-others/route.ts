@@ -1,8 +1,12 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { revokeAllOtherSessions } from "@/features/auth/server/session.service";
 
-export async function POST() {
+export async function POST(request: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(request);
+  if (csrfBlocked) return csrfBlocked;
+
   try {
     const authStatus = await getServerAuthStatus();
     if (!authStatus.isAuthenticated || !authStatus.user?.id) {

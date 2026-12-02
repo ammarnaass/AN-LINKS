@@ -9,12 +9,20 @@ function buildAppleClientSecret(
   clientId: string,
   rawSecret: string,
   extraConfig?: { teamId?: string; keyId?: string }
-): string {
+): string | null {
   const teamId = extraConfig?.teamId?.trim();
   const keyId = extraConfig?.keyId?.trim();
   const normalizedSecret = rawSecret.replace(/\\n/g, "\n").trim();
-  if (!teamId || !keyId || !normalizedSecret.includes("BEGIN PRIVATE KEY")) {
+  if (!normalizedSecret) return null;
+
+  // Already a pre-signed JWT
+  if (!normalizedSecret.includes("BEGIN ") && normalizedSecret.split(".").length === 3) {
     return normalizedSecret;
+  }
+
+  if (!teamId || !keyId || !normalizedSecret.includes("BEGIN PRIVATE KEY")) {
+    console.error("[DynamicAuth] Apple OAuth requires valid PKCS8 .p8 key, Team ID, and Key ID");
+    return null;
   }
   try {
     const now = Math.floor(Date.now() / 1000);
@@ -37,7 +45,7 @@ function buildAppleClientSecret(
     return `${signingInput}.${signature}`;
   } catch (err) {
     console.error("[DynamicAuth] Failed to sign Apple ES256 clientSecret:", err);
-    return normalizedSecret;
+    return null;
   }
 }
 
@@ -50,28 +58,60 @@ export function createDynamicAuthOptions(baseOptions: NextAuthOptions) {
         return meta.id === "credentials" || meta.name === "credentials";
       }) ?? baseOptions.providers[baseOptions.providers.length - 1];
 
-    const dynamicOAuthProviders = runtimeConfigs.map((cfg) => {
+    type DynamicProvider = NextAuthOptions["providers"][number];
+    const dynamicOAuthProviders: DynamicProvider[] = runtimeConfigs.flatMap((cfg): DynamicProvider[] => {
       if (cfg.provider === "facebook") {
-        return FacebookProvider({
-          clientId: cfg.clientId,
-          clientSecret: cfg.clientSecret,
-        });
+        return [
+          FacebookProvider({
+            clientId: cfg.clientId,
+            clientSecret: cfg.clientSecret,
+          }),
+        ];
       }
       if (cfg.provider === "apple") {
-        return AppleProvider({
-          clientId: cfg.clientId,
-          clientSecret: buildAppleClientSecret(cfg.clientId, cfg.clientSecret, cfg.extraConfig),
-          checks: ["pkce" as const, "state" as const],
-        });
+        const appleSecret = buildAppleClientSecret(cfg.clientId, cfg.clientSecret, cfg.extraConfig);
+        if (!appleSecret) return [];
+        return [
+          AppleProvider({
+            clientId: cfg.clientId,
+            clientSecret: appleSecret,
+            checks: ["pkce" as const, "state" as const],
+          }),
+        ];
       }
-      return GoogleProvider({
-        clientId: cfg.clientId,
-        clientSecret: cfg.clientSecret,
-      });
+      return [
+        GoogleProvider({
+          clientId: cfg.clientId,
+          clientSecret: cfg.clientSecret,
+        }),
+      ];
     });
+
+    const hasApple = dynamicOAuthProviders.some((p) => (p as { id?: string }).id === "apple");
+    const cookies =
+      hasApple && baseOptions.cookies?.pkceCodeVerifier && baseOptions.cookies?.state
+        ? {
+            ...baseOptions.cookies,
+            pkceCodeVerifier: {
+              ...baseOptions.cookies.pkceCodeVerifier,
+              options: {
+                ...baseOptions.cookies.pkceCodeVerifier.options,
+                sameSite: "none" as const,
+              },
+            },
+            state: {
+              ...baseOptions.cookies.state,
+              options: {
+                ...baseOptions.cookies.state.options,
+                sameSite: "none" as const,
+              },
+            },
+          }
+        : baseOptions.cookies;
 
     return {
       ...baseOptions,
+      ...(cookies ? { cookies } : {}),
       providers: [
         ...dynamicOAuthProviders,
         ...(credentialsProvider ? [credentialsProvider] : []),

@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
 import { isUsernameReserved } from "@/shared/utils/reserved-usernames";
+import { sanitizeThumbnailUrl } from "@/shared/utils/url-sanitizer";
 import { getPlatformSettingsAsync } from "@/features/admin/services/admin.service";
 import { recordReferralAttribution } from "@/features/affiliate/server/affiliate.service";
 
@@ -172,6 +173,9 @@ export async function provisionOAuthUser(
     }
   }
 
+  const thumbCheck = image ? sanitizeThumbnailUrl(image) : null;
+  const safeAvatarUrl = thumbCheck?.valid ? (thumbCheck.normalizedUrl || image) : null;
+
   let created:
     | {
         id: string;
@@ -195,7 +199,7 @@ export async function provisionOAuthUser(
           profile: {
             create: {
               displayName,
-              avatarUrl: image || null,
+              avatarUrl: safeAvatarUrl,
               themeKey: "layanDark",
               isPublished: true,
             },

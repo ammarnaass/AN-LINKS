@@ -24,9 +24,14 @@ let runtimeCache: {
   visibility: Map<string, boolean>;
   expiresAt: number;
 } | null = null;
+let lastGoodRuntimeCache: {
+  data: RuntimeOAuthProviderConfig[];
+  visibility: Map<string, boolean>;
+} | null = null;
 
 export function invalidateOAuthProviderCache() {
   runtimeCache = null;
+  lastGoodRuntimeCache = null;
 }
 
 /**
@@ -97,7 +102,7 @@ export async function updateOAuthProviderConfig(
   let nextEncryptedSecret = existing?.clientSecretEncrypted || null;
   if (incomingSecret) {
     nextEncryptedSecret = encryptSecret(incomingSecret);
-  } else if (!nextEncryptedSecret && envCreds?.clientSecret) {
+  } else if (!nextEncryptedSecret && input.isEnabled && envCreds?.clientSecret) {
     nextEncryptedSecret = encryptSecret(envCreds.clientSecret);
   }
 
@@ -114,6 +119,14 @@ export async function updateOAuthProviderConfig(
     keyId: input.extraConfig?.keyId !== undefined ? input.extraConfig.keyId.trim() : prevExtra.keyId || "",
     showWhenDisabled: nextShowWhenDisabled,
   };
+
+  if (input.isEnabled && input.provider === "apple") {
+    const effectiveRaw = incomingSecret || envCreds?.clientSecret || "";
+    const looksLikePem = effectiveRaw.includes("BEGIN ");
+    if ((looksLikePem || (!extraPayload.teamId && !extraPayload.keyId)) && (!extraPayload.teamId || !extraPayload.keyId)) {
+      throw new Error("يجب إدخال Team ID و Key ID قبل تفعيل تسجيل الدخول عبر أبل (Apple)");
+    }
+  }
 
   await prisma.oAuthProviderConfig.upsert({
     where: { provider: input.provider },
@@ -167,8 +180,8 @@ export async function getActiveRuntimeOAuthConfigs(): Promise<RuntimeOAuthProvid
             clientSecret,
             extraConfig: parseExtraConfig(row.extraConfig),
           });
-        } catch {
-          // Skip malformed encrypted payload
+        } catch (err) {
+          console.error(`[OAuthSettings] Failed to decrypt credentials for ${provider}:`, err);
         }
       } else if (envCreds) {
         active.push({
@@ -181,8 +194,13 @@ export async function getActiveRuntimeOAuthConfigs(): Promise<RuntimeOAuthProvid
     }
 
     runtimeCache = { data: active, visibility, expiresAt: now + RUNTIME_CACHE_TTL_MS };
+    lastGoodRuntimeCache = { data: active, visibility };
     return active;
-  } catch {
+  } catch (err) {
+    console.error("[OAuthSettings] Failed loading runtime OAuth config:", err);
+    if (lastGoodRuntimeCache) {
+      return lastGoodRuntimeCache.data;
+    }
     return SUPPORTED_PROVIDERS.flatMap((provider) => {
       const envCreds = getEnvCredentials(provider);
       return envCreds ? [{ provider, ...envCreds }] : [];

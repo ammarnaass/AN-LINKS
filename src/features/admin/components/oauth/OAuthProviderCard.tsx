@@ -172,14 +172,14 @@ export function OAuthProviderCard({
       {item.provider === "apple" && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <AppInput
-            label="Apple Team ID (اختياري)"
+            label="Apple Team ID"
             value={form.teamId}
             onChange={(e) => onChange({ teamId: e.target.value })}
             placeholder="مثال: 9A8B7C6D5E"
             dir="ltr"
           />
           <AppInput
-            label="Apple Key ID (اختياري)"
+            label="Apple Key ID"
             value={form.keyId}
             onChange={(e) => onChange({ keyId: e.target.value })}
             placeholder="مثال: ABC123DEF4"

@@ -13,6 +13,14 @@ const POSITION_CLASSES: Record<string, string> = {
   BOTTOM_LEFT: "bottom-20 left-4 right-4 sm:right-auto sm:bottom-6 sm:left-6",
 };
 
+const POSITION_ANIMATIONS: Record<string, string> = {
+  TOP_RIGHT: "slide-in-from-right",
+  BOTTOM_RIGHT: "slide-in-from-right",
+  BOTTOM_CENTER: "slide-in-from-bottom",
+  TOP_LEFT: "slide-in-from-left",
+  BOTTOM_LEFT: "slide-in-from-left",
+};
+
 export function NotificationToastContainer() {
   const { notifications, dismiss, handleClickAction } = useActiveNotifications();
 
@@ -35,7 +43,7 @@ export function NotificationToastContainer() {
           key={position}
           aria-live="polite"
           aria-label="تنبيهات وإشعارات المنصة"
-          className={`fixed ${POSITION_CLASSES[position]} z-40 flex flex-col gap-3 pointer-events-none max-w-full sm:max-w-md animate-in slide-in-from-left duration-300 font-cairo`}
+          className={`fixed ${POSITION_CLASSES[position]} z-40 flex flex-col gap-3 pointer-events-none max-w-full sm:max-w-md animate-in ${POSITION_ANIMATIONS[position] || "slide-in-from-left"} duration-300 font-cairo`}
         >
           {items.map((item) => (
             <NotificationToast

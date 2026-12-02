@@ -30,7 +30,8 @@ export function NotificationToast({
   const accentColor = /^#[0-9a-fA-F]{6}$/.test(notification.color || "")
     ? notification.color!
     : typeConfig.defaultColor;
-  const customBgColor = notification.bgColor?.trim() || undefined;
+  const rawBgColor = notification.bgColor?.trim() || "";
+  const customBgColor = /^#[0-9a-fA-F]{6}$/.test(rawBgColor) ? rawBgColor : undefined;
 
   const [progress, setProgress] = useState(100);
   const autoDismissSec = notification.autoDismissSeconds ?? 0;

@@ -1,5 +1,6 @@
 import { prisma } from "@/shared/db";
 import { sendSignedWebPush } from "./vapid-push-sender";
+import { validateWebhookUrl } from "@/features/webhooks/validators/webhooks.validator";
 
 export interface PushSubscriptionKeys {
   p256dh: string;
@@ -25,12 +26,16 @@ export async function registerPushSubscription(input: RegisterPushInput) {
   if (!input.endpoint || !input.keys?.p256dh || !input.keys?.auth) {
     throw new Error("بيانات اشتراك الإشعارات غير مكتملة");
   }
+  const cleanEndpoint = input.endpoint.trim();
+  if (!cleanEndpoint.startsWith("https://") || !validateWebhookUrl(cleanEndpoint)) {
+    throw new Error("رابط اشتراك الإشعارات غير صالح أو غير آمن");
+  }
 
   return prisma.webPushSubscription.upsert({
-    where: { endpoint: input.endpoint },
+    where: { endpoint: cleanEndpoint },
     create: {
       userId: input.userId,
-      endpoint: input.endpoint,
+      endpoint: cleanEndpoint,
       p256dhKey: input.keys.p256dh,
       authKey: input.keys.auth,
       userAgent: input.userAgent || null,

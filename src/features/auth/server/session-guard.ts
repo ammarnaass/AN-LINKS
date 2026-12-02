@@ -23,6 +23,7 @@ export interface AuthStatusResult {
   isAuthenticated: boolean;
   isRegistered: boolean;
   isAdmin: boolean;
+  requires2fa?: boolean;
   user: AuthUser | null;
   sessionToken: string | null;
 }
@@ -66,7 +67,14 @@ export async function getServerAuthStatus(): Promise<AuthStatusResult> {
         proof = undefined;
       }
       if (!verifyOAuth2faProof(proof, user.id, sessionToken)) {
-        return { isAuthenticated: false, isRegistered: false, isAdmin: false, user: null, sessionToken: null };
+        return {
+          isAuthenticated: false,
+          isRegistered: false,
+          isAdmin: false,
+          requires2fa: true,
+          user: null,
+          sessionToken: null,
+        };
       }
     }
 

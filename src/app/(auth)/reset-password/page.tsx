@@ -6,10 +6,13 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { AppButton, AppInput } from "@/shared/ui";
 import { Lock, CheckCircle2, AlertCircle, ShieldCheck, Eye, EyeOff } from "lucide-react";
 
+import { buildPreservedAuthHref } from "@/features/auth/utils/auth-ui.utils";
+
 function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token") || "";
+  const loginHref = buildPreservedAuthHref("/login", searchParams);
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -21,10 +24,10 @@ function ResetPasswordForm() {
   useEffect(() => {
     if (!isSuccess) return;
     const timer = setTimeout(() => {
-      router.push("/login");
+      router.push(loginHref);
     }, 2500);
     return () => clearTimeout(timer);
-  }, [isSuccess, router]);
+  }, [isSuccess, router, loginHref]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,6 +40,10 @@ function ResetPasswordForm() {
 
     if (password.length < 8) {
       setErrorMessage("يجب ألا تقل كلمة المرور عن 8 أحرف");
+      return;
+    }
+    if (password.length > 128) {
+      setErrorMessage("كلمة المرور يجب ألا تتجاوز 128 حرفاً");
       return;
     }
 
@@ -108,6 +115,12 @@ function ResetPasswordForm() {
           <CheckCircle2 className="w-8 h-8 mx-auto" />
           <h3 className="font-bold text-sm">تم تغيير كلمة المرور بنجاح!</h3>
           <p className="text-xs text-on-surface-variant">جاري توجيهك إلى صفحة تسجيل الدخول تلقائياً...</p>
+          <Link
+            href={loginHref}
+            className="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-primary hover:underline pt-1"
+          >
+            تسجيل الدخول الآن
+          </Link>
         </div>
       ) : (
         <form className="space-y-4" onSubmit={handleSubmit}>

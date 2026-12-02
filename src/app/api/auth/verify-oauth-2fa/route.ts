@@ -5,12 +5,15 @@ import { resolveAuthSecret } from "@/features/auth/server/auth-secret";
 import { verifyTwoFactorCodeOrBackup } from "@/features/settings/server/two-factor.service";
 import { OAUTH_2FA_COOKIE, signOAuth2faProof } from "@/features/auth/server/oauth-2fa.service";
 import { isSecureCookieEnvironment } from "@/features/auth/server/auth-constants";
-import { enforceRateLimitAsync, getClientIp } from "@/lib/rate-limiter";
+import { checkRateLimitAsync, enforceRateLimitAsync, getClientIp } from "@/lib/rate-limiter";
 import { logSecurityEvent } from "@/features/settings/server/security.service";
-
 import { markSessionRevokedInEdge } from "@/features/auth/server/session-revocation.service";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 
 export async function POST(request: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(request);
+  if (csrfBlocked) return csrfBlocked;
+
   const ipLimited = await enforceRateLimitAsync(request, "oauth_2fa_verify", {
     maxAttempts: 8,
     windowMs: 5 * 60 * 1000,
@@ -69,12 +72,34 @@ export async function POST(request: NextRequest) {
     const isValid = await verifyTwoFactorCodeOrBackup(user.id, totpCode);
     if (!isValid) {
       await logSecurityEvent(user.id, "2FA_FAILED", ip, ua).catch(() => {});
+      const sessionFailBudget = await checkRateLimitAsync(`oauth_2fa_sess_fail:${user.sessionToken}`, {
+        maxAttempts: 4,
+        windowMs: 30 * 60 * 1000,
+      });
+      if (!sessionFailBudget.allowed) {
+        await prisma.userSession
+          ?.updateMany?.({
+            where: { sessionToken: user.sessionToken, isActive: true },
+            data: { isActive: false },
+          })
+          .catch(() => {});
+        await markSessionRevokedInEdge(user.sessionToken).catch(() => {});
+        return NextResponse.json(
+          { success: false, error: "تم تجاوز الحد المسموح لمحاولات التحقق الثنائي. يرجى تسجيل الدخول من جديد." },
+          { status: 401 }
+        );
+      }
       return NextResponse.json({ success: false, error: "رمز التحقق الثنائي غير صحيح" }, { status: 403 });
+    }
+
+    const proof = signOAuth2faProof(user.id, user.sessionToken);
+    if (!proof) {
+      console.error("[OAuth2FA] Missing auth signing secret; refusing to issue empty 2FA proof");
+      return NextResponse.json({ success: false, error: "خطأ في تهيئة خادم المصادقة" }, { status: 500 });
     }
 
     await logSecurityEvent(user.id, "LOGIN", ip, ua, { provider: "oauth_2fa" }).catch(() => {});
     const isHttps = isSecureCookieEnvironment();
-    const proof = signOAuth2faProof(user.id, user.sessionToken);
     const res = NextResponse.json({ success: true });
     res.cookies.set(OAUTH_2FA_COOKIE, proof, {
       httpOnly: true,
@@ -91,6 +116,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(request);
+  if (csrfBlocked) return csrfBlocked;
+
   try {
     const token = await getToken({
       req: request,

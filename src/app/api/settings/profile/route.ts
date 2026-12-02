@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 import {
   getProfileData,
   updateProfileData,
@@ -21,14 +22,24 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
   try {
     const auth = await getServerAuthStatus();
     if (!auth.isAuthenticated || !auth.user?.id) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
 
-    const body = await req.json();
-    const updated = await updateProfileData(auth.user.id, body);
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ success: false, error: "صيغة البيانات غير صالحة" }, { status: 400 });
+    }
+    const updated = await updateProfileData(
+      auth.user.id,
+      body,
+      auth.sessionToken ?? undefined
+    );
     return NextResponse.json({ success: true, data: updated });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "فشل تحديث بيانات الملف الشخصي";

@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
 import { sanitizeThumbnailUrl } from "@/shared/utils/url-sanitizer";
+import { revokeAllOtherSessions } from "@/features/auth/server/session.service";
 import {
   ProfileSettingsInput,
   validateSettingsProfile,
@@ -53,7 +54,8 @@ export async function getProfileData(userId: string) {
 
 export async function updateProfileData(
   userId: string,
-  input: ProfileSettingsInput
+  input: ProfileSettingsInput,
+  currentSessionToken?: string
 ) {
   const validation = validateSettingsProfile(input);
   if (!validation.valid) {
@@ -91,13 +93,15 @@ export async function updateProfileData(
   }
 
   try {
-    return await prisma.$transaction(async (tx) => {
+    let didChangeEmail = false;
+    const result = await prisma.$transaction(async (tx) => {
       const currentUser = await tx.user.findUnique({
         where: { id: userId },
         select: { email: true },
       });
       const nextEmail = input.email.toLowerCase().trim();
       const emailChanged = Boolean(currentUser && currentUser.email !== nextEmail);
+      didChangeEmail = emailChanged;
 
       const updatedUser = await tx.user.update({
         where: { id: userId },
@@ -162,6 +166,12 @@ export async function updateProfileData(
         snapchatPixelId: updatedProfile.snapchatPixelId,
       };
     });
+
+    if (didChangeEmail && currentSessionToken) {
+      await revokeAllOtherSessions(userId, currentSessionToken).catch(() => {});
+    }
+
+    return result;
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       throw new Error("البريد الإلكتروني أو اسم المستخدم مستخدم بالفعل");

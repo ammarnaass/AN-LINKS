@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
+import { assertSafeWebhookUrl } from "@/features/webhooks/validators/webhooks.validator";
 import { prisma } from "@/shared/db";
 import {
   registerPushSubscription,
@@ -8,13 +9,13 @@ import {
 } from "@/features/notifications/server/web-push.service";
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
+  const auth = await getServerAuthStatus();
+  if (!auth.isAuthenticated || !auth.user?.id) {
     return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
   }
 
   const count = await prisma.webPushSubscription.count({
-    where: { userId: session.user.id },
+    where: { userId: auth.user.id },
   });
   const vapidPublicKey =
     process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() ||
@@ -30,13 +31,19 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
+  const auth = await getServerAuthStatus();
+  if (!auth.isAuthenticated || !auth.user?.id) {
     return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
   }
 
   try {
-    const body = await req.json().catch(() => ({}));
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ success: false, error: "صيغة البيانات غير صالحة" }, { status: 400 });
+    }
     if (!body.endpoint || !body.keys) {
       return NextResponse.json(
         { success: false, error: "بيانات الاشتراك غير مكتملة" },
@@ -44,9 +51,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const endpoint = typeof body.endpoint === "string" ? body.endpoint.trim() : "";
+    if (!endpoint.startsWith("https://")) {
+      return NextResponse.json(
+        { success: false, error: "يجب أن يستخدم رابط الإشعارات بروتوكول HTTPS" },
+        { status: 400 }
+      );
+    }
+    const ssrfCheck = await assertSafeWebhookUrl(endpoint);
+    if (!ssrfCheck.ok) {
+      return NextResponse.json(
+        { success: false, error: ssrfCheck.error || "رابط الاشتراك محظور لأسباب أمنية" },
+        { status: 400 }
+      );
+    }
+
     const sub = await registerPushSubscription({
-      userId: session.user.id,
-      endpoint: body.endpoint,
+      userId: auth.user.id,
+      endpoint,
       keys: body.keys,
       userAgent: req.headers.get("user-agent") || undefined,
     });
@@ -61,8 +83,11 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
+  const auth = await getServerAuthStatus();
+  if (!auth.isAuthenticated || !auth.user?.id) {
     return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
   }
 
@@ -76,7 +101,7 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    await removePushSubscription(endpoint, session.user.id);
+    await removePushSubscription(endpoint, auth.user.id);
     return NextResponse.json({ success: true });
   } catch (err: any) {
     return NextResponse.json(

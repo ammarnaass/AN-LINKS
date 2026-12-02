@@ -79,7 +79,7 @@ export const authOptions: NextAuthOptions = {
             name: "__Secure-next-auth.pkce.code_verifier",
             options: {
               httpOnly: true,
-              sameSite: "none" as const,
+              sameSite: "lax" as const,
               path: "/",
               secure: true,
             },
@@ -88,7 +88,7 @@ export const authOptions: NextAuthOptions = {
             name: "__Secure-next-auth.state",
             options: {
               httpOnly: true,
-              sameSite: "none" as const,
+              sameSite: "lax" as const,
               path: "/",
               secure: true,
             },
@@ -130,18 +130,12 @@ export const authOptions: NextAuthOptions = {
         const maxEmailAttempts =
           Number.isFinite(configuredMax) && configuredMax > 0 ? configuredMax : 10;
 
-        const [pairRateLimit, emailRateLimit] = await Promise.all([
-          checkRateLimitAsync(`cred_login:${ip}:${cleanEmail}`, {
-            maxAttempts: maxEmailAttempts,
-            windowMs: 10 * 60 * 1000,
-          }),
-          checkRateLimitAsync(`cred_login_email:${cleanEmail}`, {
-            maxAttempts: Math.max(maxEmailAttempts * 2, 15),
-            windowMs: 10 * 60 * 1000,
-          }),
-        ]);
+        const pairRateLimit = await checkRateLimitAsync(`cred_login:${ip}:${cleanEmail}`, {
+          maxAttempts: maxEmailAttempts,
+          windowMs: 10 * 60 * 1000,
+        });
 
-        if (!pairRateLimit.allowed || !emailRateLimit.allowed) {
+        if (!pairRateLimit.allowed) {
           throw new Error("تم تجاوز الحد المسموح لمحاولات تسجيل الدخول. يرجى المحاولة لاحقاً.");
         }
 
@@ -182,6 +176,13 @@ export const authOptions: NextAuthOptions = {
           const totpCode = (credentials as Record<string, string>).totpCode;
           if (!totpCode || !totpCode.trim()) {
             throw new Error("2FA_REQUIRED");
+          }
+          const twoFaBudget = await checkRateLimitAsync(`cred_2fa:${ip}:${user.id}`, {
+            maxAttempts: 5,
+            windowMs: 10 * 60 * 1000,
+          });
+          if (!twoFaBudget.allowed) {
+            throw new Error("تم تجاوز الحد المسموح لمحاولات التحقق الثنائي. يرجى الانتظار والمحاولة لاحقاً.");
           }
           const isTwoFactorValid = await verifyTwoFactorCodeOrBackup(user.id, totpCode);
           if (!isTwoFactorValid) {
@@ -287,6 +288,7 @@ export const authOptions: NextAuthOptions = {
           return { revoked: true };
         }
 
+        let oauthSessionSaved = true;
         await recordSession(
           provisioned.id,
           token.sessionToken as string,
@@ -294,8 +296,12 @@ export const authOptions: NextAuthOptions = {
           userAgent,
           AUTH_LONG_SESSION_SECONDS
         ).catch((err) => {
+          oauthSessionSaved = false;
           console.error("OAuth session recording error:", err);
         });
+        if (!oauthSessionSaved) {
+          return { revoked: true };
+        }
 
         await markUserAuthStateInEdge(provisioned.id, {
           isSuspended: false,
@@ -327,6 +333,7 @@ export const authOptions: NextAuthOptions = {
         token.loginAtMs = Date.now();
         token.rememberExpiresAt = Math.floor(Date.now() / 1000) + ttlSeconds;
 
+        let credSessionSaved = true;
         await recordSession(
           user.id,
           token.sessionToken as string,
@@ -334,8 +341,12 @@ export const authOptions: NextAuthOptions = {
           userAgent,
           ttlSeconds
         ).catch((err) => {
+          credSessionSaved = false;
           console.error("Session recording error in jwt callback:", err);
         });
+        if (!credSessionSaved) {
+          return { revoked: true };
+        }
 
         await markUserAuthStateInEdge(user.id, {
           isSuspended: false,
@@ -375,7 +386,7 @@ export const authOptions: NextAuthOptions = {
           if (dbUser.email) token.email = dbUser.email;
           if (dbUser.username) token.username = dbUser.username;
           if (dbUser.profile) {
-            if (dbUser.profile.avatarUrl) token.picture = dbUser.profile.avatarUrl;
+            token.picture = dbUser.profile.avatarUrl || null;
             if (dbUser.profile.displayName) token.name = dbUser.profile.displayName;
           }
         } catch {
