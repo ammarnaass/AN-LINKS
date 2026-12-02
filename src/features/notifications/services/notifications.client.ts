@@ -22,6 +22,7 @@ export async function trackNotificationClick(id: string): Promise<void> {
     await fetch(`/api/notifications/${id}/click`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      keepalive: true,
     });
   } catch {
     // Ignore tracking failures gracefully

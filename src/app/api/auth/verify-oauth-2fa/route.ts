@@ -21,6 +21,7 @@ export async function POST(request: NextRequest) {
     const token = await getToken({
       req: request,
       secret: resolveAuthSecret() || undefined,
+      secureCookie: isSecureCookieEnvironment(),
     });
     const user = token as { id?: string; sessionToken?: string; revoked?: boolean } | null;
     if (!user?.id || !user?.sessionToken || user.revoked) {
@@ -94,6 +95,7 @@ export async function DELETE(request: NextRequest) {
     const token = await getToken({
       req: request,
       secret: resolveAuthSecret() || undefined,
+      secureCookie: isSecureCookieEnvironment(),
     });
     const sessionToken = (token as { sessionToken?: string } | null)?.sessionToken;
     if (sessionToken) {

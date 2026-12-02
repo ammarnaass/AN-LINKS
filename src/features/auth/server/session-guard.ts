@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { getToken } from "next-auth/jwt";
 import { authOptions } from "./auth.options";
 import { resolveAuthSecret } from "./auth-secret";
+import { isSecureCookieEnvironment } from "./auth-constants";
 import { prisma } from "@/shared/db";
 import { touchSession } from "./session.service";
 import { OAUTH_2FA_COOKIE, verifyOAuth2faProof } from "./oauth-2fa.service";
@@ -41,6 +42,7 @@ export async function getServerAuthStatus(): Promise<AuthStatusResult> {
         const jwtToken = await getToken({
           req: { cookies: cookieStore } as never,
           secret: resolveAuthSecret() || undefined,
+          secureCookie: isSecureCookieEnvironment(),
         });
         sessionToken = typeof jwtToken?.sessionToken === "string" ? jwtToken.sessionToken : null;
       } catch {

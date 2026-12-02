@@ -47,11 +47,14 @@ export function sanitizeCallbackUrl(
     if (parsed.origin !== "https://anlinks.local") {
       return fallback;
     }
-    const cleanPath = `${parsed.pathname}${parsed.search}${parsed.hash}`;
-    if (/^\/(login|register)(\/|\?|$)/.test(cleanPath)) {
+    if (
+      /^\/(login|register)(\/|$)/.test(parsed.pathname) ||
+      parsed.pathname === "/api/auth/signout" ||
+      parsed.pathname === "/api/auth/clear-session"
+    ) {
       return fallback;
     }
-    return cleanPath;
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
   } catch {
     return fallback;
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Check, Copy, X } from "lucide-react";
 
 interface TwoFactorModalProps {
@@ -25,16 +25,23 @@ export function TwoFactorModal({
   const [error, setError] = useState<string | null>(null);
   const [copiedCodes, setCopiedCodes] = useState(false);
 
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!isOpen) return;
     setToken("");
     setError(null);
+  }, [isOpen, secret]);
+
+  useEffect(() => {
+    if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, secret, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -102,7 +109,7 @@ export function TwoFactorModal({
         <div className="space-y-2 bg-surface-container-lowest p-3 rounded-xl border border-outline-variant/10">
           <div className="flex items-center justify-between text-xs">
             <span className="font-bold text-on-surface">رموز الاسترداد الاحتياطية (احفظها في مكان آمن):</span>
-            <button onClick={copyBackupCodes} className="text-primary hover:underline flex items-center gap-1 text-[11px]">
+            <button type="button" onClick={copyBackupCodes} className="text-primary hover:underline flex items-center gap-1 text-[11px] cursor-pointer">
               {copiedCodes ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               {copiedCodes ? "تم النسخ" : "نسخ الرموز"}
             </button>

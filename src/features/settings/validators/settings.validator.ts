@@ -20,7 +20,15 @@ export interface ProfileSettingsInput {
   snapchatPixelId?: string | null;
 }
 
-const PIXEL_ID_REGEX = /^[a-zA-Z0-9_\-\.]{3,64}$/;
+const PIXEL_ID_REGEX = /^[a-zA-Z0-9_\-\.]{3,40}$/;
+
+function validateOptionalPixel(val: unknown, errorMessage: string): string | null {
+  if (val === undefined || val === null) return null;
+  if (typeof val !== "string") return errorMessage;
+  const trimmed = val.trim();
+  if (!trimmed) return null;
+  return PIXEL_ID_REGEX.test(trimmed) ? null : errorMessage;
+}
 
 export function validateSettingsProfile(
   input: ProfileSettingsInput
@@ -35,14 +43,26 @@ export function validateSettingsProfile(
   if (displayName.length > 80) {
     return { valid: false, error: "الاسم المعروض يجب ألا يتجاوز 80 حرفاً" };
   }
+  if (input.bio !== undefined && input.bio !== null && typeof input.bio !== "string") {
+    return { valid: false, error: "النبذة التعريفية غير صالحة" };
+  }
   if (typeof input.bio === "string" && input.bio.trim().length > 500) {
     return { valid: false, error: "النبذة التعريفية يجب ألا تتجاوز 500 حرف" };
+  }
+  if (input.phone !== undefined && input.phone !== null && typeof input.phone !== "string") {
+    return { valid: false, error: "رقم الهاتف غير صالح" };
   }
   if (typeof input.phone === "string" && input.phone.trim().length > 30) {
     return { valid: false, error: "رقم الهاتف يجب ألا يتجاوز 30 حرفاً" };
   }
+  if (input.location !== undefined && input.location !== null && typeof input.location !== "string") {
+    return { valid: false, error: "الموقع الجغرافي غير صالح" };
+  }
   if (typeof input.location === "string" && input.location.trim().length > 80) {
     return { valid: false, error: "الموقع الجغرافي يجب ألا يتجاوز 80 حرفاً" };
+  }
+  if (input.avatarUrl !== undefined && input.avatarUrl !== null && typeof input.avatarUrl !== "string") {
+    return { valid: false, error: "رابط الصورة الشخصية غير صالح" };
   }
   if (typeof input.avatarUrl === "string" && input.avatarUrl.trim()) {
     const thumbCheck = sanitizeThumbnailUrl(input.avatarUrl.trim());
@@ -59,17 +79,20 @@ export function validateSettingsProfile(
   if (isUsernameReserved(username)) {
     return { valid: false, error: "اسم المستخدم هذا محجوز للنظام" };
   }
-  if (input.metaPixelId && !PIXEL_ID_REGEX.test(input.metaPixelId.trim())) {
-    return { valid: false, error: "معرف Meta Pixel غير صالح (يجب أن يحتوي على أرقام أو حروف بدون مسافات)" };
-  }
-  if (input.tiktokPixelId && !PIXEL_ID_REGEX.test(input.tiktokPixelId.trim())) {
-    return { valid: false, error: "معرف TikTok Pixel غير صالح" };
-  }
-  if (input.googleAnalyticsId && !PIXEL_ID_REGEX.test(input.googleAnalyticsId.trim())) {
-    return { valid: false, error: "معرف Google Analytics (GA4) غير صالح (مثال: G-XXXXXXXXXX)" };
-  }
-  if (input.snapchatPixelId && !PIXEL_ID_REGEX.test(input.snapchatPixelId.trim())) {
-    return { valid: false, error: "معرف Snapchat Pixel غير صالح" };
+
+  const pixelError =
+    validateOptionalPixel(
+      input.metaPixelId,
+      "معرف Meta Pixel غير صالح (يجب أن يحتوي على أرقام أو حروف بدون مسافات)"
+    ) ||
+    validateOptionalPixel(input.tiktokPixelId, "معرف TikTok Pixel غير صالح") ||
+    validateOptionalPixel(
+      input.googleAnalyticsId,
+      "معرف Google Analytics (GA4) غير صالح (مثال: G-XXXXXXXXXX)"
+    ) ||
+    validateOptionalPixel(input.snapchatPixelId, "معرف Snapchat Pixel غير صالح");
+  if (pixelError) {
+    return { valid: false, error: pixelError };
   }
   return { valid: true };
 }

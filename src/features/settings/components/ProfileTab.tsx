@@ -35,12 +35,17 @@ export function ProfileTab() {
   };
 
   const handleAvatarChange = async (nextAvatarUrl: string | null) => {
+    const prevAvatarUrl = avatarUrl;
+    const prevProfile = profile;
     setAvatarUrl(nextAvatarUrl);
     const nextProfile = { ...profile, avatarUrl: nextAvatarUrl };
     setProfile(nextProfile);
     const ok = await handleUpdate(nextProfile);
     if (ok) {
       previewCtx?.updateProfile({ avatarUrl: nextAvatarUrl });
+    } else {
+      setAvatarUrl(prevAvatarUrl);
+      setProfile(prevProfile);
     }
   };
 

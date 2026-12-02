@@ -27,12 +27,16 @@ export function NotificationToast({
   onActionClick,
 }: NotificationToastProps) {
   const typeConfig = NOTIFICATION_TYPE_MAP[notification.type] || NOTIFICATION_TYPE_MAP.ANNOUNCEMENT;
-  const accentColor = notification.color || typeConfig.defaultColor;
+  const accentColor = /^#[0-9a-fA-F]{6}$/.test(notification.color || "")
+    ? notification.color!
+    : typeConfig.defaultColor;
+  const customBgColor = notification.bgColor?.trim() || undefined;
 
   const [progress, setProgress] = useState(100);
   const autoDismissSec = notification.autoDismissSeconds ?? 0;
 
   useEffect(() => {
+    setProgress(100);
     if (!autoDismissSec || autoDismissSec <= 0) return;
 
     const intervalMs = 100;
@@ -85,6 +89,7 @@ export function NotificationToast({
       dir="rtl"
       className="relative w-80 sm:w-96 rounded-2xl bg-surface-container-lowest/95 backdrop-blur-2xl border border-outline-variant/35 shadow-2xl p-4 overflow-hidden transition-all duration-300 pointer-events-auto group hover:border-outline-variant/60"
       style={{
+        ...(customBgColor ? { backgroundColor: customBgColor } : {}),
         boxShadow: `0 12px 35px -8px ${accentColor}25, 0 4px 15px rgba(0,0,0,0.3)`,
       }}
     >
@@ -147,7 +152,7 @@ export function NotificationToast({
           </p>
 
           {/* Action CTA Button */}
-          {notification.actionLabel && (
+          {notification.actionLabel && notification.actionUrl && (
             <div className="mt-3 pt-2 border-t border-outline-variant/20 flex items-center justify-between">
               <button
                 type="button"
@@ -156,7 +161,7 @@ export function NotificationToast({
                 style={{ backgroundColor: accentColor }}
               >
                 <span>{notification.actionLabel}</span>
-                {notification.actionUrl?.startsWith("http") ? (
+                {notification.actionUrl.startsWith("http") ? (
                   <ExternalLink className="w-3.5 h-3.5" />
                 ) : (
                   <ChevronLeft className="w-3.5 h-3.5" />

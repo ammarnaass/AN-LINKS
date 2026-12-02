@@ -175,6 +175,7 @@ export async function getActiveRuntimeOAuthConfigs(): Promise<RuntimeOAuthProvid
           provider,
           clientId: envCreds.clientId,
           clientSecret: envCreds.clientSecret,
+          ...(envCreds.extraConfig ? { extraConfig: envCreds.extraConfig } : {}),
         });
       }
     }

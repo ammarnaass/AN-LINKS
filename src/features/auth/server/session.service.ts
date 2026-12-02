@@ -209,17 +209,22 @@ export async function refreshSessionMetadata(
   userAgent?: string | null
 ): Promise<void> {
   if (!sessionToken) return;
-  const { browser, os, deviceType } = parseUserAgent(userAgent);
+  const hasUserAgent = Boolean(userAgent && userAgent.trim());
+  const parsed = hasUserAgent ? parseUserAgent(userAgent) : null;
   try {
     await prisma.userSession.updateMany({
       where: { sessionToken, isActive: true },
       data: {
         lastActive: new Date(),
         ...(ipAddress ? { ipAddress } : {}),
-        ...(userAgent ? { userAgent } : {}),
-        browser,
-        os,
-        deviceType,
+        ...(hasUserAgent && parsed
+          ? {
+              userAgent: userAgent!.trim(),
+              browser: parsed.browser,
+              os: parsed.os,
+              deviceType: parsed.deviceType,
+            }
+          : {}),
       },
     });
   } catch {

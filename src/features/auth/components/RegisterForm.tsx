@@ -229,7 +229,7 @@ export function RegisterForm({
 
       <GoogleAuthButton
         mode="register"
-        callbackUrl={rawCallbackUrl || undefined}
+        callbackUrl={resolvePostAuthDestination(searchParams, "/dashboard")}
         initialStatuses={initialOAuthStatuses}
       />
     </div>

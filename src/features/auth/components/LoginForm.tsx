@@ -299,7 +299,7 @@ export function LoginForm({
         <GoogleAuthButton
           label="تسجيل الدخول السريع عبر Google"
           mode="login"
-          callbackUrl={rawCallbackUrl || undefined}
+          callbackUrl={resolvePostAuthDestination(searchParams, "/dashboard")}
           initialStatuses={initialOAuthStatuses}
         />
       )}

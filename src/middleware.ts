@@ -5,7 +5,10 @@ import {
   OAUTH_2FA_COOKIE,
   isSecureCookieEnvironment,
 } from "@/features/auth/server/auth-constants";
-import { sanitizeCallbackUrl } from "@/features/auth/utils/auth-ui.utils";
+import {
+  sanitizeCallbackUrl,
+  resolvePostAuthDestination,
+} from "@/features/auth/utils/auth-ui.utils";
 
 const ROOT_DOMAINS = [
   "localhost",
@@ -176,6 +179,7 @@ export async function middleware(request: NextRequest) {
     pathname === "/api/auth/session" ||
     pathname.startsWith("/api/auth/signin") ||
     pathname.startsWith("/api/auth/signout") ||
+    pathname.startsWith("/api/auth/clear-session") ||
     pathname.startsWith("/api/auth/callback") ||
     pathname.startsWith("/api/auth/csrf") ||
     pathname.startsWith("/api/auth/providers") ||
@@ -192,12 +196,15 @@ export async function middleware(request: NextRequest) {
     pathname === "/login" ||
     pathname === "/favicon.ico";
 
+  const secureCookie = isSecureCookieEnvironment();
+
   if (!isMaintenanceExempt) {
     const maintenance = await getEdgeMaintenanceState();
     if (maintenance.active) {
       const token = await getToken({
         req: request,
         secret: resolveAuthSecret() || undefined,
+        secureCookie,
       }).catch(() => null);
 
       const maintUserId = String(token?.id || token?.sub || "");
@@ -277,6 +284,7 @@ export async function middleware(request: NextRequest) {
     const token = await getToken({
       req: request,
       secret: resolveAuthSecret() || undefined,
+      secureCookie,
     });
 
     const hasValidIdentity = Boolean(token?.id || token?.sub);
@@ -360,15 +368,11 @@ export async function middleware(request: NextRequest) {
           return NextResponse.redirect(twoFaUrl);
         }
       } else {
-        const planParam = request.nextUrl.searchParams.get("plan");
-        if (planParam && planParam !== "free") {
-          const checkoutUrl = new URL("/checkout", request.url);
-          checkoutUrl.searchParams.set("plan", planParam);
-          return NextResponse.redirect(checkoutUrl);
-        }
-        const rawCallback = request.nextUrl.searchParams.get("callbackUrl");
         const defaultDest = effectiveRole === "ADMIN" ? "/admin" : "/dashboard";
-        const destPath = sanitizeCallbackUrl(rawCallback, defaultDest);
+        let destPath = resolvePostAuthDestination(request.nextUrl.searchParams, defaultDest);
+        if (effectiveRole !== "ADMIN" && destPath.startsWith("/admin")) {
+          destPath = "/dashboard";
+        }
         const destUrl = new URL(destPath, request.url);
         return NextResponse.redirect(destUrl);
       }

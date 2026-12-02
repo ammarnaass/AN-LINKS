@@ -33,10 +33,14 @@ function sanitizeIpToken(raw: string | null | undefined): string | null {
   const candidate = raw?.trim();
   if (!candidate || candidate.length > 45) return null;
   if (isValidIpv4(candidate)) return candidate;
+  if (candidate.toLowerCase().startsWith("::ffff:") && isValidIpv4(candidate.slice(7))) {
+    return candidate.slice(7);
+  }
   if (
     candidate.includes(":") &&
-    /^[0-9a-fA-F:]+(\.\d{1,3}){0,4}$/.test(candidate) &&
-    !candidate.includes(":::")
+    /^[0-9a-fA-F:]+$/.test(candidate) &&
+    !candidate.includes(":::") &&
+    candidate.split(":").length <= 8
   ) {
     return candidate;
   }
@@ -45,7 +49,15 @@ function sanitizeIpToken(raw: string | null | undefined): string | null {
 
 function isPrivateOrLoopbackIp(ip: string): boolean {
   const normalized = ip.toLowerCase().startsWith("::ffff:") ? ip.slice(7) : ip;
-  if (normalized === "::1" || normalized === "0.0.0.0" || normalized.startsWith("127.")) return true;
+  if (
+    normalized === "::1" ||
+    normalized === "0.0.0.0" ||
+    normalized.startsWith("0.") ||
+    normalized.startsWith("127.") ||
+    normalized.startsWith("169.254.")
+  ) {
+    return true;
+  }
   if (normalized.startsWith("10.") || normalized.startsWith("192.168.")) return true;
   if (normalized.startsWith("172.")) {
     const secondOctet = Number(normalized.split(".")[1]);
@@ -56,7 +68,9 @@ function isPrivateOrLoopbackIp(ip: string): boolean {
     if (Number.isFinite(secondOctet) && secondOctet >= 64 && secondOctet <= 127) return true;
   }
   const lower = normalized.toLowerCase();
-  return lower === "::" || lower.startsWith("fc") || lower.startsWith("fd") || lower.startsWith("fe80:");
+  const firstHextet = lower.split(":")[0] || "";
+  const ulaMatch = firstHextet.length === 4 && (firstHextet.startsWith("fc") || firstHextet.startsWith("fd"));
+  return lower === "::" || ulaMatch || lower.startsWith("fe80:");
 }
 
 function extractForwardedClientIp(forwardedHeader: string | null | undefined): string | null {
@@ -113,7 +127,6 @@ export function getClientIp(request: Request): string {
         ? sanitizeIpToken(request.headers.get("x-real-ip"))
         : null) ||
       extractForwardedClientIp(request.headers.get("x-forwarded-for")) ||
-      sanitizeIpToken(request.headers.get("x-real-ip")) ||
       "127.0.0.1"
     );
   }
