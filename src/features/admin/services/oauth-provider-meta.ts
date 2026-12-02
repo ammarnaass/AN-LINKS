@@ -51,11 +51,22 @@ export function getCallbackUrl(provider: OAuthProviderKey): string {
   return `${baseUrl}/api/auth/callback/${provider}`;
 }
 
-export function getEnvCredentials(provider: OAuthProviderKey): { clientId: string; clientSecret: string } | null {
+export function getEnvCredentials(
+  provider: OAuthProviderKey
+): { clientId: string; clientSecret: string; extraConfig?: OAuthExtraConfig } | null {
   const meta = PROVIDER_META[provider];
   const clientId = process.env[meta.envIdKey]?.trim();
   const clientSecret = process.env[meta.envSecretKey]?.trim();
   if (clientId && clientSecret) {
+    if (provider === "apple") {
+      const teamId = process.env.APPLE_TEAM_ID?.trim() || "";
+      const keyId = process.env.APPLE_KEY_ID?.trim() || "";
+      return {
+        clientId,
+        clientSecret,
+        ...(teamId || keyId ? { extraConfig: { teamId, keyId } } : {}),
+      };
+    }
     return { clientId, clientSecret };
   }
   return null;

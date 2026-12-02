@@ -1,6 +1,8 @@
 import crypto from "crypto";
 import { prisma } from "@/shared/db";
-import { hashPassword } from "../server/auth.options";
+import { hashPassword } from "@/shared/lib/password";
+import { MAX_PASSWORD_LENGTH } from "../validators/auth.validator";
+import { markUserAuthStateInEdge } from "../server/session-revocation.service";
 import { sendPasswordResetEmail } from "@/lib/mailer";
 
 export interface PasswordResetResult {
@@ -22,8 +24,8 @@ export async function createPasswordResetToken(email: string): Promise<PasswordR
     where: { email: cleanEmail },
   });
 
-  // For security, do not leak whether an email exists or not
-  if (!user) {
+  // For security, do not leak whether an email exists or is suspended
+  if (!user || user.isSuspended) {
     return { ok: true };
   }
 
@@ -44,7 +46,10 @@ export async function createPasswordResetToken(email: string): Promise<PasswordR
     },
   });
 
-  await sendPasswordResetEmail(cleanEmail, token);
+  const mailResult = await sendPasswordResetEmail(cleanEmail, token);
+  if (!mailResult.sent) {
+    console.warn("[PasswordReset] Email dispatch failed:", mailResult.error);
+  }
 
   return { ok: true, token };
 }
@@ -64,11 +69,15 @@ export async function verifyAndResetPassword(
     return { ok: false, error: "يجب ألا تقل كلمة المرور عن 8 أحرف" };
   }
 
+  if (newPassword.length > MAX_PASSWORD_LENGTH) {
+    return { ok: false, error: `يجب ألا تتجاوز كلمة المرور ${MAX_PASSWORD_LENGTH} حرفاً` };
+  }
+
   const trimmed = token.trim();
   const tokenHash = hashResetToken(trimmed);
   const resetRecord = await prisma.passwordResetToken.findFirst({
     where: {
-      OR: [{ token: tokenHash }, { token: trimmed }],
+      token: tokenHash,
     },
   });
 
@@ -77,7 +86,7 @@ export async function verifyAndResetPassword(
   }
 
   if (resetRecord.expiresAt < new Date()) {
-    await prisma.passwordResetToken.delete({ where: { id: resetRecord.id } });
+    await prisma.passwordResetToken.deleteMany({ where: { id: resetRecord.id } });
     return { ok: false, error: "انتهت صلاحية هذا الرابط. يرجى طلب رابط جديد" };
   }
 
@@ -85,32 +94,48 @@ export async function verifyAndResetPassword(
     where: { email: resetRecord.email },
   });
 
-  if (!user) {
-    return { ok: false, error: "المستخدم غير موجود" };
+  if (!user || user.isSuspended) {
+    return { ok: false, error: "المستخدم غير موجود أو موقوف" };
   }
 
   const newHash = await hashPassword(newPassword);
 
-  await prisma.$transaction([
-    prisma.user.update({
-      where: { id: user.id },
-      data: { passwordHash: newHash },
-    }),
-    prisma.passwordResetToken.delete({
+  const consumed = await prisma.$transaction(async (tx) => {
+    const deleted = await tx.passwordResetToken.deleteMany({
       where: { id: resetRecord.id },
-    }),
-    prisma.userSession.updateMany({
+    });
+    if (deleted.count === 0) {
+      return false;
+    }
+
+    await tx.user.update({
+      where: { id: user.id },
+      data: {
+        passwordHash: newHash,
+        emailVerified: user.emailVerified ?? new Date(),
+      },
+    });
+    await tx.userSession.updateMany({
       where: { userId: user.id, isActive: true },
       data: { isActive: false },
-    }),
-    prisma.securityAuditLog.create({
+    });
+    await tx.securityAuditLog.create({
       data: {
         userId: user.id,
         eventType: "PASSWORD_CHANGE",
         details: { method: "RESET_TOKEN" },
       },
-    }),
-  ]);
+    });
+    return true;
+  });
+
+  if (!consumed) {
+    return { ok: false, error: "تم استخدام رابط الاستعادة مسبقاً أو انتهت صلاحيته" };
+  }
+
+  await markUserAuthStateInEdge(user.id, {
+    minIatMs: Date.now(),
+  }).catch(() => {});
 
   return { ok: true };
 }

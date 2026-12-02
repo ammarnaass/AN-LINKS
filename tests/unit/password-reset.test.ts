@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   createPasswordResetToken,
@@ -35,12 +36,13 @@ describe("Password Reset Service Unit Tests", () => {
     expect(res.error).toContain("غير صالح أو منتهي الصلاحية");
   });
 
-  it("rejects expired token and deletes it", async () => {
+  it("rejects expired hashed token and deletes it", async () => {
     const expiredToken = "expired_token_mock_test_123456789";
+    const expiredTokenHash = crypto.createHash("sha256").update(expiredToken).digest("hex");
     await prisma.passwordResetToken.create({
       data: {
         email: "reset-test@anlinks.dev",
-        token: expiredToken,
+        token: expiredTokenHash,
         expiresAt: new Date(Date.now() - 60000), // 1 minute in the past
       },
     });
@@ -51,7 +53,7 @@ describe("Password Reset Service Unit Tests", () => {
 
     // Token should have been removed
     const remaining = await prisma.passwordResetToken.findUnique({
-      where: { token: expiredToken },
+      where: { token: expiredTokenHash },
     });
     expect(remaining).toBeNull();
   });

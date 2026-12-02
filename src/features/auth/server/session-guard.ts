@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 import { getServerSession } from "next-auth";
+import { getToken } from "next-auth/jwt";
 import { authOptions } from "./auth.options";
+import { resolveAuthSecret } from "./auth-secret";
 import { prisma } from "@/shared/db";
 import { touchSession } from "./session.service";
 import { OAUTH_2FA_COOKIE, verifyOAuth2faProof } from "./oauth-2fa.service";
@@ -32,7 +34,23 @@ export async function getServerAuthStatus(): Promise<AuthStatusResult> {
     }
 
     const user = session.user as unknown as AuthUser;
-    const sessionToken = user.sessionToken || null;
+    let sessionToken = user.sessionToken || null;
+    if (!sessionToken) {
+      try {
+        const cookieStore = await cookies();
+        const jwtToken = await getToken({
+          req: { cookies: cookieStore } as never,
+          secret: resolveAuthSecret() || undefined,
+        });
+        sessionToken = typeof jwtToken?.sessionToken === "string" ? jwtToken.sessionToken : null;
+      } catch {
+        sessionToken = null;
+      }
+    }
+
+    if (!sessionToken) {
+      return { isAuthenticated: false, isRegistered: false, isAdmin: false, user: null, sessionToken: null };
+    }
 
     if (user.requires2fa) {
       if (!sessionToken) {
@@ -53,10 +71,11 @@ export async function getServerAuthStatus(): Promise<AuthStatusResult> {
     if (sessionToken) {
       const dbSession = await prisma.userSession.findUnique({
         where: { sessionToken },
-        select: { isActive: true },
+        select: { isActive: true, expiresAt: true },
       });
 
-      if (!dbSession || !dbSession.isActive) {
+      const isExpired = dbSession?.expiresAt ? dbSession.expiresAt < new Date() : false;
+      if (!dbSession || !dbSession.isActive || isExpired) {
         return { isAuthenticated: false, isRegistered: false, isAdmin: false, user: null, sessionToken: null };
       }
 

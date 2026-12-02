@@ -5,9 +5,9 @@ import { Lock } from "lucide-react";
 
 interface SecurityPasswordFormProps {
   passwordState: {
-    currentPassword: "";
-    newPassword: "";
-    confirmPassword: "";
+    currentPassword: string;
+    newPassword: string;
+    confirmPassword: string;
   };
   setPasswordState: React.Dispatch<
     React.SetStateAction<{

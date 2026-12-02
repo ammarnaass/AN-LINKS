@@ -1,4 +1,4 @@
-import React, { forwardRef } from "react";
+import React, { forwardRef, useId } from "react";
 
 export interface AppInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -22,7 +22,11 @@ export const AppInput = forwardRef<HTMLInputElement, AppInputProps>(function App
   },
   ref
 ) {
-  const inputId = id || (label ? `input-${label.replace(/\s+/g, "-")}` : undefined);
+  const reactId = useId();
+  const inputId = id || (label ? `input-${label.replace(/\s+/g, "-")}-${reactId}` : reactId);
+  const messageId = error || helperText ? `${inputId}-message` : undefined;
+  const paddingRight = startAdornment ? "pr-10" : "pr-4";
+  const paddingLeft = endAdornment ? "pl-10" : "pl-4";
 
   return (
     <div className="w-full flex flex-col gap-1.5 font-cairo" dir="rtl">
@@ -32,7 +36,7 @@ export const AppInput = forwardRef<HTMLInputElement, AppInputProps>(function App
         </label>
       )}
 
-      <div className="relative w-full flex items-center">
+      <div className="relative w-full flex items-center" dir="rtl">
         {startAdornment && (
           <div className="absolute right-3.5 flex items-center pointer-events-none text-outline">
             {startAdornment}
@@ -43,11 +47,13 @@ export const AppInput = forwardRef<HTMLInputElement, AppInputProps>(function App
           ref={ref}
           id={inputId}
           disabled={disabled}
-          className={`w-full bg-surface-container-low border text-on-surface text-sm rounded-xl px-4 py-2.5 transition-all duration-200 placeholder:text-outline/60 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed ${
+          aria-invalid={Boolean(error)}
+          aria-describedby={messageId}
+          className={`w-full bg-surface-container-low border text-on-surface text-sm rounded-xl py-2.5 transition-all duration-200 placeholder:text-outline/60 focus:outline-none focus:ring-2 disabled:opacity-50 disabled:cursor-not-allowed ${
             error
               ? "border-error focus:ring-error/30"
               : "border-outline-variant/40 focus:border-primary focus:ring-primary/20"
-          } ${startAdornment ? "pr-10" : ""} ${endAdornment ? "pl-10" : ""} ${className}`}
+          } ${paddingRight} ${paddingLeft} ${className}`}
           {...props}
         />
 
@@ -59,9 +65,13 @@ export const AppInput = forwardRef<HTMLInputElement, AppInputProps>(function App
       </div>
 
       {error ? (
-        <p className="text-xs text-error font-medium px-0.5">{error}</p>
+        <p id={messageId} role="alert" className="text-xs text-error font-medium px-0.5">
+          {error}
+        </p>
       ) : helperText ? (
-        <p className="text-xs text-on-surface-variant/70 px-0.5">{helperText}</p>
+        <p id={messageId} className="text-xs text-on-surface-variant/70 px-0.5">
+          {helperText}
+        </p>
       ) : null}
     </div>
   );

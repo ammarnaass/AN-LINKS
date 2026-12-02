@@ -1,5 +1,5 @@
-import bcrypt from "bcryptjs";
 import { prisma } from "@/shared/db";
+import { hashPassword, verifyPassword } from "@/shared/lib/password";
 import { validatePasswordChange } from "../validators/settings.validator";
 
 export async function logSecurityEvent(
@@ -47,14 +47,20 @@ export async function changePassword(
     throw new Error("المستخدم غير موجود أو لا يملك كلمة مرور مسجلة");
   }
 
-  const isValid = await bcrypt.compare(currentPass, user.passwordHash);
+  const isValid = await verifyPassword(currentPass, user.passwordHash);
   if (!isValid) {
     await logSecurityEvent(userId, "PASSWORD_CHANGE_FAILED", ipAddress, userAgent);
     throw new Error("كلمة المرور الحالية غير صحيحة");
   }
 
-  const salt = await bcrypt.genSalt(10);
-  const newHash = await bcrypt.hash(newPass, salt);
+  const newHash = await hashPassword(newPass);
+
+  const otherSessions = currentSessionToken
+    ? await prisma.userSession?.findMany?.({
+        where: { userId, isActive: true, sessionToken: { not: currentSessionToken } },
+        select: { sessionToken: true },
+      })
+    : undefined;
 
   await prisma.$transaction([
     prisma.user.update({
@@ -70,6 +76,19 @@ export async function changePassword(
       data: { isActive: false },
     }),
   ]);
+
+  const { markSessionRevokedInEdge, markUserAuthStateInEdge } = await import(
+    "@/features/auth/server/session-revocation.service"
+  );
+  if (currentSessionToken) {
+    if (Array.isArray(otherSessions) && otherSessions.length > 0) {
+      await Promise.all(
+        otherSessions.map((s) => markSessionRevokedInEdge(s.sessionToken).catch(() => {}))
+      );
+    }
+  } else {
+    await markUserAuthStateInEdge(userId, { minIatMs: Date.now() }).catch(() => {});
+  }
 
   await logSecurityEvent(userId, "PASSWORD_CHANGE", ipAddress, userAgent);
   return { success: true, message: "تم تحديث كلمة المرور بنجاح" };

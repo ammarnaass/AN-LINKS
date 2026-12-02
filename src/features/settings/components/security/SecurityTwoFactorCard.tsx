@@ -83,7 +83,7 @@ export function SecurityTwoFactorCard({
           <form onSubmit={handleDisableSubmit} className="space-y-2 pt-2">
             <input
               type="password"
-              placeholder="أدخل كلمة المرور للتأكيد"
+              placeholder="كلمة المرور أو رمز 2FA لحسابات الدخول الاجتماعي"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full bg-surface-container px-3 py-2 rounded-xl text-xs border border-outline-variant/30 text-on-surface"

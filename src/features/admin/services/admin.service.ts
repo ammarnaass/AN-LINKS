@@ -108,7 +108,21 @@ export async function executeAccountDeletion(targetUserId: string, currentAdminI
   if (!user) {
     return { ok: false, status: 404, error: "المستخدم غير موجود" };
   }
-  await prisma.user.delete({ where: { id: targetUserId } });
+  await prisma.$transaction(async (tx) => {
+    // Delete AppointmentBooking rows referencing ConsultationService (onDelete: Restrict in schema)
+    const services = await tx.consultationService?.findMany?.({
+      where: { creatorId: targetUserId },
+      select: { id: true },
+    });
+    if (Array.isArray(services) && services.length > 0) {
+      await tx.appointmentBooking?.deleteMany?.({
+        where: { serviceId: { in: services.map((s) => s.id) } },
+      });
+    }
+    await tx.user.delete({ where: { id: targetUserId } });
+  });
+  const { markUserAuthStateInEdge } = await import("@/features/auth/server/session-revocation.service");
+  await markUserAuthStateInEdge(targetUserId, { isDeleted: true, minIatMs: Date.now() }).catch(() => {});
   return { ok: true, status: 200, deletedUsername: user.username };
 }
 
@@ -131,6 +145,19 @@ export async function toggleUserSuspension(
     data: { isSuspended },
   });
 
+  if (isSuspended) {
+    await prisma.userSession?.updateMany?.({
+      where: { userId: targetUserId, isActive: true },
+      data: { isActive: false },
+    }).catch(() => {});
+  }
+  const { markUserAuthStateInEdge } = await import("@/features/auth/server/session-revocation.service");
+  await markUserAuthStateInEdge(targetUserId, {
+    isSuspended,
+    role: updated.role,
+    minIatMs: isSuspended ? Date.now() : undefined,
+  }).catch(() => {});
+
   return { ok: true, status: 200, user: updated };
 }
 
@@ -152,6 +179,16 @@ export async function toggleUserRole(
     where: { id: targetUserId },
     data: { role: newRole },
   });
+
+  await prisma.userSession?.updateMany?.({
+    where: { userId: targetUserId, isActive: true },
+    data: { isActive: false },
+  }).catch(() => {});
+  const { markUserAuthStateInEdge } = await import("@/features/auth/server/session-revocation.service");
+  await markUserAuthStateInEdge(targetUserId, {
+    role: newRole,
+    minIatMs: Date.now(),
+  }).catch(() => {});
 
   return { ok: true, status: 200, user: updated };
 }
@@ -181,12 +218,14 @@ async function syncMaintenanceStateToRedis(settings: AdminPlatformSettings): Pro
       method: "POST",
       signal: AbortSignal.timeout(1200),
       headers: { Authorization: `Bearer ${redisToken}`, "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: payload,
     });
   } catch {
     // Silent fallback when Redis REST is unreachable
   }
 }
+
+let lastMaintenanceResyncAt = 0;
 
 export async function getPlatformSettingsAsync(): Promise<AdminPlatformSettings> {
   const base = getStatefulSettings();
@@ -198,7 +237,7 @@ export async function getPlatformSettingsAsync(): Promise<AdminPlatformSettings>
     try {
       const row = await dbModel.findUnique({ where: { id: "global" } });
       if (row) {
-        return updateStatefulSettings({
+        const nextSettings = updateStatefulSettings({
           siteName: typeof row.siteName === "string" ? row.siteName : base.siteName,
           supportEmail: typeof row.supportEmail === "string" ? row.supportEmail : base.supportEmail,
           canonicalDomain: typeof row.canonicalDomain === "string" ? row.canonicalDomain : base.canonicalDomain,
@@ -210,6 +249,11 @@ export async function getPlatformSettingsAsync(): Promise<AdminPlatformSettings>
           rateLimitMaxAttempts:
             typeof row.rateLimitMaxAttempts === "number" ? row.rateLimitMaxAttempts : base.rateLimitMaxAttempts,
         });
+        if (nextSettings.maintenanceMode && Date.now() - lastMaintenanceResyncAt > 30_000) {
+          lastMaintenanceResyncAt = Date.now();
+          void syncMaintenanceStateToRedis(nextSettings);
+        }
+        return nextSettings;
       }
     } catch {
       // Fallback cleanly to in-memory runtime defaults

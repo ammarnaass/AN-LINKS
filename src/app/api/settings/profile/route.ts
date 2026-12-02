@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { getServerAuthStatus } from "@/features/auth/server/session-guard";
 import {
   getProfileData,
   updateProfileData,
@@ -8,12 +7,12 @@ import {
 
 export async function GET() {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    const auth = await getServerAuthStatus();
+    if (!auth.isAuthenticated || !auth.user?.id) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
 
-    const data = await getProfileData(session.user.id);
+    const data = await getProfileData(auth.user.id);
     return NextResponse.json({ success: true, data });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "فشل جلب بيانات الملف الشخصي";
@@ -23,13 +22,13 @@ export async function GET() {
 
 export async function PUT(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    const auth = await getServerAuthStatus();
+    if (!auth.isAuthenticated || !auth.user?.id) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
 
     const body = await req.json();
-    const updated = await updateProfileData(session.user.id, body);
+    const updated = await updateProfileData(auth.user.id, body);
     return NextResponse.json({ success: true, data: updated });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "فشل تحديث بيانات الملف الشخصي";

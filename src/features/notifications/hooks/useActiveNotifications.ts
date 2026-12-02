@@ -37,10 +37,11 @@ export function useActiveNotifications() {
     (id: string, url?: string | null) => {
       trackNotificationClick(id);
       if (url && typeof window !== "undefined") {
-        if (url.startsWith("http://") || url.startsWith("https://")) {
-          window.open(url, "_blank", "noopener,noreferrer");
-        } else {
-          window.location.href = url;
+        const trimmed = url.trim();
+        if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+          window.open(trimmed, "_blank", "noopener,noreferrer");
+        } else if (trimmed.startsWith("/") && !trimmed.startsWith("//") && !/[\u0000-\u001f\u007f\\]/.test(trimmed)) {
+          window.location.href = trimmed;
         }
       }
       dismiss(id);

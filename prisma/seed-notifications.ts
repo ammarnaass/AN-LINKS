@@ -43,14 +43,14 @@ export async function seedNotifications(prisma: PrismaClient) {
   const n3 = await prisma.systemNotification.create({
     data: {
       title: "تحديث أمني جديد 🛡️",
-      message: "تم تفعيل حماية إضافية للتحقق الثنائي ومفاتيح المرور Passkeys لجميع الحسابات.",
+      message: "تم تفعيل حماية التحقق الثنائي (TOTP) وإدارة الجلسات النشطة لجميع الحسابات.",
       type: "ANNOUNCEMENT",
       target: "ALL",
       position: "BOTTOM_LEFT",
       color: "#10b981",
       icon: "ShieldCheck",
       actionLabel: "إعدادات الأمان",
-      actionUrl: "/dashboard/settings/security",
+      actionUrl: "/dashboard/settings?tab=security",
       autoDismissSeconds: 12,
       priority: 3,
       isActive: false,

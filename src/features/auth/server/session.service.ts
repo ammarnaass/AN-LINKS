@@ -1,5 +1,7 @@
 import { prisma } from "@/shared/db";
 import { UserSessionDTO, AdminSessionDTO } from "../types/session.types";
+import { AUTH_LONG_SESSION_SECONDS } from "./auth-constants";
+import { markSessionRevokedInEdge } from "./session-revocation.service";
 
 function parseUserAgent(ua?: string | null): { browser: string; os: string; deviceType: "desktop" | "mobile" | "tablet" } {
   if (!ua) return { browser: "متصفح غير معروف", os: "نظام غير معروف", deviceType: "desktop" };
@@ -32,15 +34,18 @@ export async function recordSession(
   userId: string,
   sessionToken: string,
   ipAddress?: string | null,
-  userAgent?: string | null
+  userAgent?: string | null,
+  ttlSeconds: number = AUTH_LONG_SESSION_SECONDS
 ): Promise<void> {
   const { browser, os, deviceType } = parseUserAgent(userAgent);
-  const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + 30);
+  const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
 
   await prisma.userSession.upsert({
     where: { sessionToken },
     update: {
+      userId,
+      isActive: true,
+      expiresAt,
       lastActive: new Date(),
       ipAddress: ipAddress || undefined,
       userAgent: userAgent || undefined,
@@ -69,7 +74,7 @@ function redactSessionToken(token: string): string {
 
 export async function getUserActiveSessions(userId: string, currentToken?: string): Promise<UserSessionDTO[]> {
   const sessions = await prisma.userSession.findMany({
-    where: { userId, isActive: true },
+    where: { userId, isActive: true, expiresAt: { gt: new Date() } },
     orderBy: { lastActive: "desc" },
   });
 
@@ -98,12 +103,20 @@ export async function revokeUserSession(sessionId: string, userId: string): Prom
     where: { id: sessionId },
     data: { isActive: false },
   });
+  await markSessionRevokedInEdge(session.sessionToken).catch(() => { });
+  await prisma.securityAuditLog?.create?.({
+    data: {
+      userId,
+      eventType: "SESSION_REVOKE",
+      details: { sessionId },
+    },
+  }).catch(() => { });
   return true;
 }
 
 export async function getAllPlatformSessions(): Promise<AdminSessionDTO[]> {
   const sessions = await prisma.userSession.findMany({
-    where: { isActive: true },
+    where: { isActive: true, expiresAt: { gt: new Date() } },
     include: {
       user: {
         select: {
@@ -144,6 +157,7 @@ export async function adminRevokeSession(sessionId: string): Promise<boolean> {
     where: { id: sessionId },
     data: { isActive: false },
   });
+  await markSessionRevokedInEdge(session.sessionToken).catch(() => { });
   return true;
 }
 
@@ -151,6 +165,15 @@ export async function revokeAllOtherSessions(
   userId: string,
   currentToken: string
 ): Promise<number> {
+  const activeOthers = await prisma.userSession.findMany?.({
+    where: {
+      userId,
+      isActive: true,
+      sessionToken: { not: currentToken },
+    },
+    select: { sessionToken: true },
+  });
+
   const result = await prisma.userSession.updateMany({
     where: {
       userId,
@@ -159,6 +182,12 @@ export async function revokeAllOtherSessions(
     },
     data: { isActive: false },
   });
+
+  if (Array.isArray(activeOthers) && activeOthers.length > 0) {
+    await Promise.all(
+      activeOthers.map((s) => markSessionRevokedInEdge(s.sessionToken).catch(() => { }))
+    );
+  }
   return result.count;
 }
 
@@ -170,7 +199,31 @@ export async function touchSession(sessionToken: string): Promise<void> {
       data: { lastActive: new Date() },
     });
   } catch {
-    // Non-blocking catch
+    // Non-blocking session touch
+  }
+}
+
+export async function refreshSessionMetadata(
+  sessionToken: string,
+  ipAddress?: string | null,
+  userAgent?: string | null
+): Promise<void> {
+  if (!sessionToken) return;
+  const { browser, os, deviceType } = parseUserAgent(userAgent);
+  try {
+    await prisma.userSession.updateMany({
+      where: { sessionToken, isActive: true },
+      data: {
+        lastActive: new Date(),
+        ...(ipAddress ? { ipAddress } : {}),
+        ...(userAgent ? { userAgent } : {}),
+        browser,
+        os,
+        deviceType,
+      },
+    });
+  } catch {
+    // Non-blocking metadata refresh
   }
 }
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerAuthStatus } from "@/features/auth/server/session-guard";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync, getClientIp } from "@/lib/rate-limiter";
 import {
   getTwoFactorStatus,
   setupTwoFactor,
@@ -31,15 +31,20 @@ export async function POST(req: NextRequest) {
     }
     const session = { user: auth.user };
 
-    const limited = await enforceRateLimitAsync(req, `2fa:${session.user.id}`, {
-      maxAttempts: 10,
-      windowMs: 15 * 60 * 1000,
-    });
+    const limited = await enforceRateLimitAsync(
+      req,
+      "2fa_user",
+      {
+        maxAttempts: 10,
+        windowMs: 15 * 60 * 1000,
+      },
+      session.user.id
+    );
     if (limited) return limited;
 
     const body = await req.json();
     const { action, token, password } = body;
-    const ip = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || undefined;
+    const ip = getClientIp(req);
     const ua = req.headers.get("user-agent") || undefined;
 
     if (action === "setup") {
@@ -49,7 +54,13 @@ export async function POST(req: NextRequest) {
 
     if (action === "verify") {
       if (!token) throw new Error("رمز التحقق مطلوب");
-      const result = await verifyAndEnableTwoFactor(session.user.id, token, ip, ua);
+      const result = await verifyAndEnableTwoFactor(
+        session.user.id,
+        token,
+        ip,
+        ua,
+        auth.sessionToken ?? undefined
+      );
       return NextResponse.json(result);
     }
 

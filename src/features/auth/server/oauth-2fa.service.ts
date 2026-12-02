@@ -1,7 +1,8 @@
 import crypto from "crypto";
 import { resolveAuthSecret } from "./auth-secret";
+import { OAUTH_2FA_COOKIE } from "./auth-constants";
 
-export const OAUTH_2FA_COOKIE = "anlinks_oauth_2fa";
+export { OAUTH_2FA_COOKIE };
 
 export function signOAuth2faProof(userId: string, sessionToken: string): string {
   const secret = resolveAuthSecret();

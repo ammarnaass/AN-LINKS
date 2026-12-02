@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
 import { fetchProfileSettings, updateProfileSettings } from "../services/settings.client";
 import { ProfileSettingsInput } from "../validators/settings.validator";
 
 export function useSettingsProfile() {
+  const sessionCtx = useSession();
   const [profile, setProfile] = useState<ProfileSettingsInput>({
     displayName: "",
     username: "",
@@ -65,6 +67,7 @@ export function useSettingsProfile() {
     try {
       const res = await updateProfileSettings(input);
       setProfile((prev) => ({ ...prev, ...res.data }));
+      await sessionCtx?.update?.().catch(() => {});
       setStatusMessage({ type: "success", text: "تم حفظ بيانات الملف الشخصي بنجاح" });
       return true;
     } catch (err: unknown) {

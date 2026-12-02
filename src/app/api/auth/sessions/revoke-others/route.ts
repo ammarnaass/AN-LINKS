@@ -1,19 +1,18 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { getServerAuthStatus } from "@/features/auth/server/session-guard";
 import { revokeAllOtherSessions } from "@/features/auth/server/session.service";
 
 export async function POST() {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    const authStatus = await getServerAuthStatus();
+    if (!authStatus.isAuthenticated || !authStatus.user?.id) {
       return NextResponse.json(
         { success: false, error: "غير مصرح" },
         { status: 401 }
       );
     }
 
-    const currentToken = (session.user as unknown as { sessionToken?: string }).sessionToken;
+    const currentToken = authStatus.sessionToken;
     if (!currentToken) {
       return NextResponse.json(
         { success: false, error: "رمز الجلسة غير متوفر" },
@@ -21,7 +20,7 @@ export async function POST() {
       );
     }
 
-    const count = await revokeAllOtherSessions(session.user.id, currentToken);
+    const count = await revokeAllOtherSessions(authStatus.user.id, currentToken);
     return NextResponse.json({
       success: true,
       message: `تم إنهاء ${count} جلسة أخرى بنجاح`,

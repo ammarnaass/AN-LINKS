@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { validateRegistrationInput, hashPassword } from "@/lib/auth";
 import { enforceRateLimitAsync } from "@/lib/rate-limiter";
@@ -11,23 +12,29 @@ function readCookieValue(cookieHeader: string | null, name: string): string | un
     .split(";")
     .map((p) => p.trim())
     .find((p) => p.startsWith(`${name}=`));
-  return match ? decodeURIComponent(match.slice(name.length + 1)) : undefined;
+  if (!match) return undefined;
+  const raw = match.slice(name.length + 1);
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
 }
 
 export async function POST(request: Request) {
   try {
+    const limited = await enforceRateLimitAsync(request, "auth_register", {
+      maxAttempts: 10,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (limited) return limited;
+
     if (!(await getPlatformSettingsAsync()).allowRegistration) {
       return NextResponse.json(
         { success: false, errors: ["تسجيل الحسابات الجديدة مغلق مؤقتاً من إدارة المنصة"] },
         { status: 403 }
       );
     }
-
-    const limited = await enforceRateLimitAsync(request, "auth_register", {
-      maxAttempts: 10,
-      windowMs: 15 * 60 * 1000,
-    });
-    if (limited) return limited;
 
     const body = await request.json().catch(() => ({}));
     const email = typeof body.email === "string" ? body.email : "";
@@ -87,8 +94,8 @@ export async function POST(request: Request) {
           create: {
             displayName: displayName.trim(),
             bio: "مرحباً بكم في صفحتي!",
-            themeKey: "default",
-            accentColor: "#3B82F6",
+            themeKey: "layanDark",
+            accentColor: "#4edea3",
             buttonStyle: "filled",
             borderRadius: "rounded-xl",
             font: "Cairo",
@@ -120,6 +127,12 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return NextResponse.json(
+        { success: false, errors: ["البريد الإلكتروني أو اسم المستخدم مسجل بالفعل"] },
+        { status: 409 }
+      );
+    }
     console.error("Registration error:", error);
     return NextResponse.json(
       { success: false, errors: ["حدث خطأ أثناء إنشاء الحساب. يرجى المحاولة لاحقاً"] },

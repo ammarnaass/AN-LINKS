@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useState, Suspense } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { ThemeToggle, BrandLogo, AppButton, AppInput } from "@/shared/ui";
-import { AuthSideBanner } from "@/features/auth";
-import { Lock, CheckCircle2, AlertCircle, ShieldCheck } from "lucide-react";
+import { AppButton, AppInput } from "@/shared/ui";
+import { Lock, CheckCircle2, AlertCircle, ShieldCheck, Eye, EyeOff } from "lucide-react";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -14,9 +13,18 @@ function ResetPasswordForm() {
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
+
+  useEffect(() => {
+    if (!isSuccess) return;
+    const timer = setTimeout(() => {
+      router.push("/login");
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [isSuccess, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,9 +53,6 @@ function ResetPasswordForm() {
         setErrorMessage(data.error || "فشل تعيين كلمة المرور");
       } else {
         setIsSuccess(true);
-        setTimeout(() => {
-          router.push("/login");
-        }, 2500);
       }
     } catch {
       setErrorMessage("فشل الاتصال بالخادم. يرجى إعادة المحاولة.");
@@ -64,8 +69,11 @@ function ResetPasswordForm() {
         <p className="text-xs text-on-surface-variant">
           رمز الاستعادة غير موجود في الرابط. يرجى طلب رابط جديد.
         </p>
-        <Link href="/forgot-password">
-          <AppButton variant="primary" size="md" fullWidth>طلب رابط استعادة جديد</AppButton>
+        <Link
+          href="/forgot-password"
+          className="w-full py-2.5 px-4 rounded-xl bg-primary text-on-primary text-sm font-bold flex items-center justify-center hover:opacity-90 transition-opacity"
+        >
+          طلب رابط استعادة جديد
         </Link>
       </div>
     );
@@ -85,7 +93,11 @@ function ResetPasswordForm() {
       </div>
 
       {errorMessage && (
-        <div className="bg-error-container/20 border border-error/30 text-error px-4 py-3 rounded-2xl flex items-center gap-2 text-xs">
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="bg-error-container/20 border border-error/30 text-error px-4 py-3 rounded-2xl flex items-center gap-2 text-xs"
+        >
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
@@ -100,20 +112,34 @@ function ResetPasswordForm() {
       ) : (
         <form className="space-y-4" onSubmit={handleSubmit}>
           <AppInput
+            id="reset-new-password"
             label="كلمة المرور الجديدة"
-            type="password"
+            type={showPassword ? "text" : "password"}
             required
+            autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
             dir="ltr"
             startAdornment={<Lock className="w-4 h-4" />}
+            endAdornment={
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                className="p-1 text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            }
           />
 
           <AppInput
+            id="reset-confirm-password"
             label="تأكيد كلمة المرور"
-            type="password"
+            type={showPassword ? "text" : "password"}
             required
+            autoComplete="new-password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="••••••••"
@@ -138,22 +164,12 @@ function ResetPasswordForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-surface text-on-surface font-cairo" dir="rtl">
-      <div className="max-w-7xl w-full mx-auto p-4 sm:px-8 flex items-center justify-between">
-        <BrandLogo href="/" variant="minimal" size="sm" />
-        <ThemeToggle />
-      </div>
-
-      <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-8 flex items-center justify-center">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 xl:gap-16 w-full items-center">
-          <div className="flex justify-center lg:justify-end">
-            <Suspense fallback={<div className="p-8 text-center text-sm">جاري التحميل...</div>}>
-              <ResetPasswordForm />
-            </Suspense>
-          </div>
-          <AuthSideBanner />
-        </div>
-      </div>
-    </div>
+    <Suspense
+      fallback={
+        <div className="w-full max-w-md h-[420px] p-8 rounded-3xl bg-surface-container-high/60 border border-white/5 animate-pulse" />
+      }
+    >
+      <ResetPasswordForm />
+    </Suspense>
   );
 }

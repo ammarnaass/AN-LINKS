@@ -1,31 +1,19 @@
-"use client";
+import React, { Suspense } from "react";
+import { RegisterForm } from "@/features/auth";
+import { getPublicOAuthStatuses } from "@/features/admin/services/oauth-settings.service";
 
-import React from "react";
-import Link from "next/link";
-import { Link2 } from "lucide-react";
-import { RegisterForm, AuthSideBanner } from "@/features/auth";
-import { ThemeToggle, BrandLogo } from "@/shared/ui";
+export const dynamic = "force-dynamic";
 
-export default function RegisterPage() {
+export default async function RegisterPage() {
+  const initialOAuthStatuses = await getPublicOAuthStatuses().catch(() => undefined);
+
   return (
-    <div className="min-h-screen flex flex-col bg-surface text-on-surface" dir="rtl">
-      {/* Top Bar */}
-      <div className="max-w-7xl w-full mx-auto p-4 sm:px-8 flex items-center justify-between">
-        <BrandLogo href="/" variant="minimal" size="sm" />
-        <ThemeToggle />
-      </div>
-
-      {/* Main Split Content */}
-      <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-8 flex items-center justify-center">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 xl:gap-16 w-full items-center">
-          <div className="flex justify-center lg:justify-end">
-            <React.Suspense fallback={<div className="w-full max-w-md p-8 rounded-3xl bg-surface-container-high/60 animate-pulse" />}>
-              <RegisterForm />
-            </React.Suspense>
-          </div>
-          <AuthSideBanner />
-        </div>
-      </div>
-    </div>
+    <Suspense
+      fallback={
+        <div className="w-full max-w-md h-[540px] p-8 rounded-3xl bg-surface-container-high/60 border border-white/5 animate-pulse" />
+      }
+    >
+      <RegisterForm initialOAuthStatuses={initialOAuthStatuses} />
+    </Suspense>
   );
 }

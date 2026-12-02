@@ -43,7 +43,6 @@ export function NotificationToast({
       setProgress((prev) => {
         if (prev <= step) {
           clearInterval(timer);
-          onDismiss(notification.id);
           return 0;
         }
         return prev - step;
@@ -51,7 +50,13 @@ export function NotificationToast({
     }, intervalMs);
 
     return () => clearInterval(timer);
-  }, [notification.id, autoDismissSec, onDismiss]);
+  }, [notification.id, autoDismissSec]);
+
+  useEffect(() => {
+    if (autoDismissSec > 0 && progress === 0) {
+      onDismiss(notification.id);
+    }
+  }, [autoDismissSec, progress, notification.id, onDismiss]);
 
   const renderIcon = () => {
     const iconName = notification.icon || typeConfig.defaultIcon;

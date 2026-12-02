@@ -2,10 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import { getProviders, signIn } from "next-auth/react";
+import { sanitizeCallbackUrl } from "../utils/auth-ui.utils";
 
 type SupportedOAuthId = "google" | "facebook" | "apple";
 
-interface OAuthStatusItem {
+export interface OAuthStatusItem {
   provider: SupportedOAuthId;
   label: string;
   isEnabled: boolean;
@@ -55,13 +56,29 @@ function OAuthSvg({ id }: { id: SupportedOAuthId }) {
  * Active providers launch OAuth immediately; when none are activated yet,
  * renders disabled status buttons so admins/users know social login is supported.
  */
-export function GoogleAuthButton({ mode = "login" }: { label?: string; mode?: "login" | "register" }) {
-  const [statuses, setStatuses] = useState<OAuthStatusItem[]>(DEFAULT_STATUSES);
-  const [loaded, setLoaded] = useState(false);
+export function GoogleAuthButton({
+  label,
+  mode = "login",
+  callbackUrl,
+  initialStatuses,
+}: {
+  label?: string;
+  mode?: "login" | "register";
+  callbackUrl?: string;
+  initialStatuses?: OAuthStatusItem[];
+}) {
+  const [statuses, setStatuses] = useState<OAuthStatusItem[]>(
+    () => (initialStatuses && initialStatuses.length > 0 ? initialStatuses : DEFAULT_STATUSES)
+  );
+  const [loaded, setLoaded] = useState(
+    () => Boolean(initialStatuses && initialStatuses.length > 0)
+  );
   const [activeRedirect, setActiveRedirect] = useState<SupportedOAuthId | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
+    if (initialStatuses && initialStatuses.length > 0) return;
+
     Promise.allSettled([
       getProviders(),
       fetch("/api/auth/oauth-status").then((r) => (r.ok ? r.json() : null)),
@@ -88,28 +105,27 @@ export function GoogleAuthButton({ mode = "login" }: { label?: string; mode?: "l
         setStatuses(merged);
       })
       .finally(() => setLoaded(true));
-  }, []);
+  }, [initialStatuses]);
 
   const itemsToRender = statuses.filter((s) => s.isEnabled || s.showWhenDisabled);
   if (itemsToRender.length === 0) return null;
 
   const isSetupPending = loaded && itemsToRender.every((s) => !s.isEnabled);
   const prefix = mode === "register" ? "التسجيل عبر" : "المتابعة عبر";
+  const targetCallbackUrl = sanitizeCallbackUrl(callbackUrl, "/dashboard");
 
   const handleClick = async (item: OAuthStatusItem) => {
     if (!item.isEnabled) {
-      setNotice(
-        `تسجيل الدخول عبر ${item.label} معطّل حالياً. يمكن لمدير النظام تفعيله وإضافة مفاتيح OAuth من لوحة الإدارة.`
-      );
+      setNotice(`تسجيل الدخول عبر ${item.label} غير متاح حالياً.`);
       return;
     }
     setNotice(null);
     setActiveRedirect(item.provider);
-    await signIn(item.provider, { callbackUrl: "/dashboard" });
+    await signIn(item.provider, { callbackUrl: targetCallbackUrl });
   };
 
   return (
-    <div className="space-y-3 pt-2">
+    <div className="space-y-3 pt-2" aria-label={label || prefix}>
       <div className="relative flex items-center justify-center">
         <div className="h-px flex-1 bg-outline-variant/25" />
         <span className="px-3 text-[11px] font-medium text-on-surface-variant">أو</span>
@@ -143,9 +159,9 @@ export function GoogleAuthButton({ mode = "login" }: { label?: string; mode?: "l
         ))}
       </div>
 
-      {isSetupPending && (
-        <p className="text-[11px] text-center text-on-surface-variant/80">
-          {notice || "بانتظار تفعيل مزودي Google و Facebook و Apple وإضافة المفاتيح من لوحة الإدارة"}
+      {(notice || isSetupPending) && (
+        <p role="status" className="text-[11px] text-center text-on-surface-variant/80">
+          {notice || "تسجيل الدخول عبر الشبكات الاجتماعية قيد التفعيل حالياً"}
         </p>
       )}
     </div>

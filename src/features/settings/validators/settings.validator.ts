@@ -25,25 +25,38 @@ const PIXEL_ID_REGEX = /^[a-zA-Z0-9_\-\.]{3,64}$/;
 export function validateSettingsProfile(
   input: ProfileSettingsInput
 ): { valid: boolean; error?: string } {
-  if (!input.displayName || input.displayName.trim().length === 0) {
+  const displayName = typeof input.displayName === "string" ? input.displayName.trim() : "";
+  const email = typeof input.email === "string" ? input.email.trim() : "";
+  const username = typeof input.username === "string" ? input.username.trim() : "";
+
+  if (!displayName) {
     return { valid: false, error: "الاسم المعروض مطلوب" };
   }
-  if (input.bio && input.bio.trim().length > 500) {
+  if (displayName.length > 80) {
+    return { valid: false, error: "الاسم المعروض يجب ألا يتجاوز 80 حرفاً" };
+  }
+  if (typeof input.bio === "string" && input.bio.trim().length > 500) {
     return { valid: false, error: "النبذة التعريفية يجب ألا تتجاوز 500 حرف" };
   }
-  if (input.avatarUrl && input.avatarUrl.trim()) {
+  if (typeof input.phone === "string" && input.phone.trim().length > 30) {
+    return { valid: false, error: "رقم الهاتف يجب ألا يتجاوز 30 حرفاً" };
+  }
+  if (typeof input.location === "string" && input.location.trim().length > 80) {
+    return { valid: false, error: "الموقع الجغرافي يجب ألا يتجاوز 80 حرفاً" };
+  }
+  if (typeof input.avatarUrl === "string" && input.avatarUrl.trim()) {
     const thumbCheck = sanitizeThumbnailUrl(input.avatarUrl.trim());
     if (!thumbCheck.valid) {
       return { valid: false, error: thumbCheck.error || "رابط الصورة الشخصية غير صالح" };
     }
   }
-  if (!input.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) {
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { valid: false, error: "البريد الإلكتروني غير صالح" };
   }
-  if (!input.username || !/^[a-zA-Z0-9_-]{3,30}$/.test(input.username)) {
+  if (!username || !/^[a-zA-Z0-9_-]{3,30}$/.test(username)) {
     return { valid: false, error: "اسم المستخدم غير صالح" };
   }
-  if (isUsernameReserved(input.username)) {
+  if (isUsernameReserved(username)) {
     return { valid: false, error: "اسم المستخدم هذا محجوز للنظام" };
   }
   if (input.metaPixelId && !PIXEL_ID_REGEX.test(input.metaPixelId.trim())) {
@@ -61,16 +74,29 @@ export function validateSettingsProfile(
   return { valid: true };
 }
 
+const MAX_SETTINGS_PASSWORD_LENGTH = 128;
+
 export function validatePasswordChange(
   currentPass: string,
   newPass: string,
   confirmPass: string
 ): { valid: boolean; error?: string } {
-  if (!currentPass) return { valid: false, error: "كلمة المرور الحالية مطلوبة" };
-  if (!newPass || newPass.length < 8) {
+  if (typeof currentPass !== "string" || !currentPass) {
+    return { valid: false, error: "كلمة المرور الحالية مطلوبة" };
+  }
+  if (currentPass.length > MAX_SETTINGS_PASSWORD_LENGTH) {
+    return { valid: false, error: "كلمة المرور الحالية غير صالحة" };
+  }
+  if (typeof newPass !== "string" || newPass.length < 8) {
     return { valid: false, error: "كلمة المرور الجديدة يجب ألا تقل عن 8 أحرف" };
   }
-  if (newPass !== confirmPass) {
+  if (newPass.length > MAX_SETTINGS_PASSWORD_LENGTH) {
+    return {
+      valid: false,
+      error: `كلمة المرور الجديدة يجب ألا تتجاوز ${MAX_SETTINGS_PASSWORD_LENGTH} حرفاً`,
+    };
+  }
+  if (typeof confirmPass !== "string" || newPass !== confirmPass) {
     return { valid: false, error: "تأكيد كلمة المرور غير متطابق" };
   }
   return { valid: true };

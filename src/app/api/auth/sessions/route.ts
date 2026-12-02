@@ -1,24 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
-import { getUserActiveSessions, recordSession } from "@/features/auth/server/session.service";
+import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { getUserActiveSessions, refreshSessionMetadata } from "@/features/auth/server/session.service";
+import { getClientIp } from "@/lib/rate-limiter";
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    const authStatus = await getServerAuthStatus();
+    if (!authStatus.isAuthenticated || !authStatus.user?.id) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
 
-    const currentToken = (session.user as unknown as { sessionToken?: string }).sessionToken;
-    const ip = request.headers.get("x-forwarded-for") || request.headers.get("x-real-ip");
+    const currentToken = authStatus.sessionToken ?? undefined;
+    const ip = getClientIp(request);
     const userAgent = request.headers.get("user-agent");
 
     if (currentToken) {
-      await recordSession(session.user.id, currentToken, ip, userAgent).catch(() => {});
+      await refreshSessionMetadata(currentToken, ip, userAgent);
     }
 
-    const sessions = await getUserActiveSessions(session.user.id, currentToken);
+    const sessions = await getUserActiveSessions(authStatus.user.id, currentToken);
     return NextResponse.json({ success: true, sessions });
   } catch (error) {
     console.error("Get user sessions error:", error);

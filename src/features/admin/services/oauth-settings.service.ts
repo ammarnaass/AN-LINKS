@@ -19,7 +19,11 @@ import {
 export { isValidOAuthProvider };
 
 const RUNTIME_CACHE_TTL_MS = 30_000;
-let runtimeCache: { data: RuntimeOAuthProviderConfig[]; expiresAt: number } | null = null;
+let runtimeCache: {
+  data: RuntimeOAuthProviderConfig[];
+  visibility: Map<string, boolean>;
+  expiresAt: number;
+} | null = null;
 
 export function invalidateOAuthProviderCache() {
   runtimeCache = null;
@@ -147,9 +151,11 @@ export async function getActiveRuntimeOAuthConfigs(): Promise<RuntimeOAuthProvid
     const rowMap = new Map(rows.map((r) => [r.provider, r]));
     const active: RuntimeOAuthProviderConfig[] = [];
 
+    const visibility = new Map<string, boolean>();
     for (const provider of SUPPORTED_PROVIDERS) {
       const row = rowMap.get(provider);
       const envCreds = getEnvCredentials(provider);
+      visibility.set(provider, parseExtraConfig(row?.extraConfig).showWhenDisabled !== false);
 
       if (row) {
         if (!row.isEnabled || !row.clientId || !row.clientSecretEncrypted) continue;
@@ -173,7 +179,7 @@ export async function getActiveRuntimeOAuthConfigs(): Promise<RuntimeOAuthProvid
       }
     }
 
-    runtimeCache = { data: active, expiresAt: now + RUNTIME_CACHE_TTL_MS };
+    runtimeCache = { data: active, visibility, expiresAt: now + RUNTIME_CACHE_TTL_MS };
     return active;
   } catch {
     return SUPPORTED_PROVIDERS.flatMap((provider) => {
@@ -190,18 +196,7 @@ export async function getActiveRuntimeOAuthConfigs(): Promise<RuntimeOAuthProvid
 export async function getPublicOAuthStatuses(): Promise<PublicOAuthProviderStatus[]> {
   const active = await getActiveRuntimeOAuthConfigs();
   const activeSet = new Set(active.map((a) => a.provider));
-
-  let visibilityMap = new Map<string, boolean>();
-  try {
-    const rows = await prisma.oAuthProviderConfig.findMany({
-      select: { provider: true, extraConfig: true },
-    });
-    visibilityMap = new Map(
-      rows.map((r) => [r.provider, parseExtraConfig(r.extraConfig).showWhenDisabled !== false])
-    );
-  } catch {
-    // Keep default visibility true if DB query fails temporarily
-  }
+  const visibilityMap = runtimeCache?.visibility ?? new Map<string, boolean>();
 
   return SUPPORTED_PROVIDERS.map((provider) => ({
     provider,

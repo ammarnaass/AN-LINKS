@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { resolveAuthSecret } from "@/features/auth/server/auth-secret";
+import {
+  OAUTH_2FA_COOKIE,
+  isSecureCookieEnvironment,
+} from "@/features/auth/server/auth-constants";
+import { sanitizeCallbackUrl } from "@/features/auth/utils/auth-ui.utils";
 
 const ROOT_DOMAINS = [
   "localhost",
@@ -95,17 +100,94 @@ async function getEdgeMaintenanceState(): Promise<{ active: boolean; message?: s
   }
 }
 
+async function getEdgeSessionAuthOverlay(
+  userId: string,
+  sessionToken: string,
+  tokenIatSec?: number,
+  tokenLoginAtMs?: number
+): Promise<{ invalidated: boolean; overrideRole?: string }> {
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (!redisUrl || !redisToken || !userId) return { invalidated: false };
+
+  const base = redisUrl.replace(/\/$/, "");
+  const headers = { Authorization: `Bearer ${redisToken}` };
+  try {
+    const checks: Promise<Response>[] = [
+      fetch(`${base}/hgetall/${encodeURIComponent(`user:auth:${userId}`)}`, {
+        signal: AbortSignal.timeout(350),
+        headers,
+      }),
+    ];
+    if (sessionToken) {
+      checks.push(
+        fetch(`${base}/get/session:revoked:${encodeURIComponent(sessionToken)}`, {
+          signal: AbortSignal.timeout(350),
+          headers,
+        })
+      );
+    }
+    const [userRes, sessRes] = await Promise.all(checks);
+    if (sessRes?.ok) {
+      const sJson = (await sessRes.json()) as { result?: string | null };
+      if (sJson?.result === "1") return { invalidated: true };
+    }
+    if (userRes?.ok) {
+      const uJson = (await userRes.json()) as { result?: string[] | null };
+      if (Array.isArray(uJson?.result) && uJson.result.length > 0) {
+        const hash: Record<string, string> = {};
+        for (let i = 0; i < uJson.result.length - 1; i += 2) {
+          hash[uJson.result[i]] = uJson.result[i + 1];
+        }
+        if (hash.isDeleted === "1" || hash.isSuspended === "1") {
+          return { invalidated: true };
+        }
+        const minIatMs = hash.minIatMs ? Number(hash.minIatMs) : undefined;
+        const issuedAtMs =
+          typeof tokenLoginAtMs === "number"
+            ? tokenLoginAtMs
+            : typeof tokenIatSec === "number"
+              ? tokenIatSec * 1000 + 999
+              : undefined;
+        if (
+          typeof minIatMs === "number" &&
+          Number.isFinite(minIatMs) &&
+          typeof issuedAtMs === "number" &&
+          issuedAtMs < minIatMs
+        ) {
+          return { invalidated: true };
+        }
+        return { invalidated: false, overrideRole: hash.role };
+      }
+    }
+  } catch {
+    // Non-blocking fallback to Node DB checks
+  }
+  return { invalidated: false };
+}
+
 export async function middleware(request: NextRequest) {
   const hostHeader = request.headers.get("host") || "";
   const hostname = hostHeader.split(":")[0]?.toLowerCase();
   const pathname = request.nextUrl.pathname;
 
-  // Enforce platform-wide maintenance mode (exempt admins, auth, health, and static assets)
+  // Enforce platform-wide maintenance mode (exempt admins, core NextAuth handshake, health, and static assets)
+  const isMaintenanceAuthBypass =
+    pathname === "/api/auth/session" ||
+    pathname.startsWith("/api/auth/signin") ||
+    pathname.startsWith("/api/auth/signout") ||
+    pathname.startsWith("/api/auth/callback") ||
+    pathname.startsWith("/api/auth/csrf") ||
+    pathname.startsWith("/api/auth/providers") ||
+    pathname.startsWith("/api/auth/error") ||
+    pathname === "/api/auth/oauth-status" ||
+    pathname.startsWith("/api/auth/verify-oauth-2fa");
+
   const isMaintenanceExempt =
     pathname.startsWith("/_next") ||
     pathname.startsWith("/admin") ||
     pathname.startsWith("/api/admin") ||
-    pathname.startsWith("/api/auth") ||
+    isMaintenanceAuthBypass ||
     pathname.startsWith("/api/health") ||
     pathname === "/login" ||
     pathname === "/favicon.ico";
@@ -118,7 +200,37 @@ export async function middleware(request: NextRequest) {
         secret: resolveAuthSecret() || undefined,
       }).catch(() => null);
 
-      if (token?.role !== "ADMIN") {
+      const maintUserId = String(token?.id || token?.sub || "");
+      const maintSessionToken = String(token?.sessionToken || "");
+      const maintRememberExpired =
+        typeof token?.rememberExpiresAt === "number" &&
+        Math.floor(Date.now() / 1000) > token.rememberExpiresAt;
+      const maintOverlay =
+        token && maintUserId && !token.revoked && !maintRememberExpired
+          ? await getEdgeSessionAuthOverlay(
+              maintUserId,
+              maintSessionToken,
+              typeof token.iat === "number" ? token.iat : undefined,
+              typeof token.loginAtMs === "number" ? token.loginAtMs : undefined
+            )
+          : { invalidated: false };
+      const maintPending2fa =
+        Boolean(token?.requires2fa) &&
+        !(await verifyEdge2faProof(
+          request.cookies.get(OAUTH_2FA_COOKIE)?.value,
+          maintUserId,
+          maintSessionToken
+        ));
+      const effectiveMaintRole = maintOverlay.overrideRole || token?.role;
+
+      if (
+        !token ||
+        token.revoked ||
+        maintRememberExpired ||
+        maintPending2fa ||
+        maintOverlay.invalidated ||
+        effectiveMaintRole !== "ADMIN"
+      ) {
         const msg = maintenance.message || "المنصة تخضع لصيانة دورية مجدولة وسنعود للعمل خلال دقائق.";
         if (pathname.startsWith("/api/")) {
           return NextResponse.json({ success: false, error: msg, maintenanceMode: true }, { status: 503 });
@@ -169,20 +281,35 @@ export async function middleware(request: NextRequest) {
 
     const hasValidIdentity = Boolean(token?.id || token?.sub);
     const resolvedUserId = String(token?.id || token?.sub || "");
+    const resolvedSessionToken = String(token?.sessionToken || "");
+    const nowUnixSeconds = Math.floor(Date.now() / 1000);
+    const rememberExpired =
+      typeof token?.rememberExpiresAt === "number" && nowUnixSeconds > token.rememberExpiresAt;
+    const edgeOverlay =
+      token && hasValidIdentity && !token.revoked && !rememberExpired
+        ? await getEdgeSessionAuthOverlay(
+            resolvedUserId,
+            resolvedSessionToken,
+            typeof token.iat === "number" ? token.iat : undefined,
+            typeof token.loginAtMs === "number" ? token.loginAtMs : undefined
+          )
+        : { invalidated: false };
+    const effectiveRevoked = Boolean(token?.revoked || rememberExpired || edgeOverlay.invalidated);
+    const effectiveRole = edgeOverlay.overrideRole || token?.role;
 
     if (isProtectedApiRoute && (!token || !hasValidIdentity)) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
 
     if (isProtectedApiRoute && token) {
-      if (token.revoked) {
+      if (effectiveRevoked) {
         return NextResponse.json({ success: false, error: "تم إنهاء الجلسة" }, { status: 401 });
       }
       if (token.requires2fa) {
         const ok2fa = await verifyEdge2faProof(
-          request.cookies.get("anlinks_oauth_2fa")?.value,
+          request.cookies.get(OAUTH_2FA_COOKIE)?.value,
           resolvedUserId,
-          String(token.sessionToken || "")
+          resolvedSessionToken
         );
         if (!ok2fa) {
           return NextResponse.json({ success: false, error: "يتطلب إكمال التحقق الثنائي" }, { status: 401 });
@@ -191,46 +318,59 @@ export async function middleware(request: NextRequest) {
     }
 
     if (isDashboardRoute || isAdminRoute || isCheckoutRoute) {
-      if (!token || !hasValidIdentity || token.revoked) {
+      if (!token || !hasValidIdentity || effectiveRevoked) {
         const loginUrl = new URL("/login", request.url);
         loginUrl.searchParams.set("callbackUrl", pathname + request.nextUrl.search);
         return NextResponse.redirect(loginUrl);
       }
       if (token.requires2fa) {
         const ok2fa = await verifyEdge2faProof(
-          request.cookies.get("anlinks_oauth_2fa")?.value,
+          request.cookies.get(OAUTH_2FA_COOKIE)?.value,
           resolvedUserId,
-          String(token.sessionToken || "")
+          resolvedSessionToken
         );
         if (!ok2fa) {
-          const twoFaUrl = new URL("/login?verify2fa=1", request.url);
+          const twoFaUrl = new URL("/login", request.url);
+          twoFaUrl.searchParams.set("verify2fa", "1");
+          twoFaUrl.searchParams.set("callbackUrl", pathname + request.nextUrl.search);
           return NextResponse.redirect(twoFaUrl);
         }
       }
-      const isTokenAdmin = token.role === "ADMIN";
+      const isTokenAdmin = effectiveRole === "ADMIN";
       if (isAdminRoute && !isTokenAdmin) {
         const dashboardUrl = new URL("/dashboard", request.url);
         return NextResponse.redirect(dashboardUrl);
       }
     }
 
-    if (isAuthFormRoute && token && hasValidIdentity && !token.revoked) {
+    if (isAuthFormRoute && token && hasValidIdentity && !effectiveRevoked) {
       const pending2fa =
         Boolean(token.requires2fa) &&
         !(await verifyEdge2faProof(
-          request.cookies.get("anlinks_oauth_2fa")?.value,
+          request.cookies.get(OAUTH_2FA_COOKIE)?.value,
           resolvedUserId,
-          String(token.sessionToken || "")
+          resolvedSessionToken
         ));
-      if (!pending2fa) {
+      if (pending2fa) {
+        if (pathname !== "/login" || request.nextUrl.searchParams.get("verify2fa") !== "1") {
+          const twoFaUrl = new URL("/login", request.url);
+          twoFaUrl.searchParams.set("verify2fa", "1");
+          const rawCallback = request.nextUrl.searchParams.get("callbackUrl");
+          if (rawCallback) twoFaUrl.searchParams.set("callbackUrl", rawCallback);
+          return NextResponse.redirect(twoFaUrl);
+        }
+      } else {
         const planParam = request.nextUrl.searchParams.get("plan");
         if (planParam && planParam !== "free") {
           const checkoutUrl = new URL("/checkout", request.url);
           checkoutUrl.searchParams.set("plan", planParam);
           return NextResponse.redirect(checkoutUrl);
         }
-        const dashboardUrl = new URL("/dashboard", request.url);
-        return NextResponse.redirect(dashboardUrl);
+        const rawCallback = request.nextUrl.searchParams.get("callbackUrl");
+        const defaultDest = effectiveRole === "ADMIN" ? "/admin" : "/dashboard";
+        const destPath = sanitizeCallbackUrl(rawCallback, defaultDest);
+        const destUrl = new URL(destPath, request.url);
+        return NextResponse.redirect(destUrl);
       }
     }
   }
@@ -300,7 +440,7 @@ export async function middleware(request: NextRequest) {
       path: "/",
       maxAge: 30 * 24 * 60 * 60,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: isSecureCookieEnvironment(),
     });
   }
 

@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { getServerAuthStatus } from "@/features/auth/server/session-guard";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import { escapeCsvCell } from "@/shared/utils/csv";
 
 export async function GET(req: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    const auth = await getServerAuthStatus();
+    if (!auth.isAuthenticated || !auth.user?.id) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
 
@@ -16,7 +15,7 @@ export async function GET(req: NextRequest) {
       req,
       "settings_export",
       { maxAttempts: 10, windowMs: 10 * 60 * 1000 },
-      session.user.id
+      auth.user.id
     );
     if (limited) return limited;
 
@@ -24,7 +23,7 @@ export async function GET(req: NextRequest) {
     const format = searchParams.get("format") || "json";
 
     const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
+      where: { id: auth.user.id },
       select: {
         id: true,
         email: true,

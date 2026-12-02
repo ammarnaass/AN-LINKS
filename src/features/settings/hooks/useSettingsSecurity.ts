@@ -95,6 +95,7 @@ export function useSettingsSecurity() {
     await verifyTwoFactorAuth(token);
     setIs2FAEnabled(true);
     setIsModalOpen(false);
+    setSetupData(null);
     setTwoFactorFeedback({ type: "success", text: "تم تفعيل المصادقة الثنائية بنجاح" });
   };
 

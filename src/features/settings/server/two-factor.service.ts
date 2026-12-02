@@ -1,8 +1,8 @@
 import crypto from "crypto";
 import { generateSecret, generateURI, verifySync } from "otplib";
 import QRCode from "qrcode";
-import bcrypt from "bcryptjs";
 import { prisma } from "@/shared/db";
+import { verifyPassword } from "@/shared/lib/password";
 import { encryptSecret, decryptSecret } from "@/shared/lib/crypto";
 import { logSecurityEvent } from "./security.service";
 
@@ -20,6 +20,14 @@ export async function setupTwoFactor(userId: string) {
     select: { username: true },
   });
   if (!user) throw new Error("المستخدم غير موجود");
+
+  const existingTwoFa = await prisma.userTwoFactorAuth.findUnique({
+    where: { userId },
+    select: { isEnabled: true },
+  });
+  if (existingTwoFa?.isEnabled) {
+    throw new Error("المصادقة الثنائية مفعّلة بالفعل. يجب تعطيلها أولاً قبل إعادة الإعداد");
+  }
 
   const secret = generateSecret();
   const backupCodes = Array.from({ length: 8 }, () =>
@@ -50,7 +58,8 @@ export async function verifyAndEnableTwoFactor(
   userId: string,
   token: string,
   ip?: string,
-  ua?: string
+  ua?: string,
+  currentSessionToken?: string
 ) {
   const record = await prisma.userTwoFactorAuth.findUnique({ where: { userId } });
   if (!record) throw new Error("لم يتم بدء إعداد المصادقة الثنائية");
@@ -63,6 +72,35 @@ export async function verifyAndEnableTwoFactor(
     where: { userId },
     data: { isEnabled: true, verifiedAt: new Date() },
   });
+
+  const sessionsToRevoke = currentSessionToken
+    ? await prisma.userSession?.findMany?.({
+      where: { userId, isActive: true, sessionToken: { not: currentSessionToken } },
+      select: { sessionToken: true },
+    })
+    : undefined;
+
+  await prisma.userSession?.updateMany?.({
+    where: {
+      userId,
+      isActive: true,
+      ...(currentSessionToken ? { sessionToken: { not: currentSessionToken } } : {}),
+    },
+    data: { isActive: false },
+  }).catch(() => { });
+
+  const { markSessionRevokedInEdge, markUserAuthStateInEdge } = await import(
+    "@/features/auth/server/session-revocation.service"
+  );
+  if (currentSessionToken) {
+    if (Array.isArray(sessionsToRevoke) && sessionsToRevoke.length > 0) {
+      await Promise.all(
+        sessionsToRevoke.map((s) => markSessionRevokedInEdge(s.sessionToken).catch(() => { }))
+      );
+    }
+  } else {
+    await markUserAuthStateInEdge(userId, { minIatMs: Date.now() }).catch(() => { });
+  }
 
   await logSecurityEvent(userId, "2FA_ENABLE", ip, ua);
   return { success: true, message: "تم تفعيل المصادقة الثنائية بنجاح" };
@@ -81,11 +119,17 @@ export async function disableTwoFactor(
   if (!user) throw new Error("المستخدم غير مسجل");
 
   if (user.passwordHash) {
-    const validPass = await bcrypt.compare(passwordVerify, user.passwordHash);
+    const validPass = await verifyPassword(passwordVerify, user.passwordHash);
     if (!validPass) throw new Error("كلمة المرور غير صحيحة");
   } else {
-    const validTotp = await verifyTwoFactorCodeOrBackup(userId, passwordVerify);
-    if (!validTotp) throw new Error("رمز التحقق الثنائي غير صحيح لحساب الدخول الاجتماعي");
+    const twoFa = await prisma.userTwoFactorAuth.findUnique({
+      where: { userId },
+      select: { isEnabled: true },
+    });
+    if (twoFa?.isEnabled) {
+      const validTotp = await verifyTwoFactorCodeOrBackup(userId, passwordVerify);
+      if (!validTotp) throw new Error("رمز التحقق الثنائي غير صحيح لحساب الدخول الاجتماعي");
+    }
   }
 
   await prisma.userTwoFactorAuth.update({
@@ -99,7 +143,7 @@ export async function disableTwoFactor(
 
 export async function verifyTwoFactorCodeOrBackup(userId: string, codeOrBackup: string): Promise<boolean> {
   const record = await prisma.userTwoFactorAuth.findUnique({ where: { userId } });
-  if (!record || !record.isEnabled) return true;
+  if (!record || !record.isEnabled) return false;
 
   const clean = codeOrBackup.trim();
   const secret = decryptSecret(record.secretEncrypted);
@@ -107,7 +151,15 @@ export async function verifyTwoFactorCodeOrBackup(userId: string, codeOrBackup: 
   if (result.valid) return true;
 
   try {
-    const cleanHash = crypto.createHash("sha256").update(clean.toUpperCase()).digest("hex");
+    const normalizedInput = clean.toUpperCase();
+    const compactInput = normalizedInput.replace(/[^A-Z0-9]/g, "");
+    const formattedHyphen =
+      compactInput.length === 8 ? `${compactInput.slice(0, 4)}-${compactInput.slice(4)}` : normalizedInput;
+    const candidateHashes = new Set([
+      crypto.createHash("sha256").update(normalizedInput).digest("hex"),
+      crypto.createHash("sha256").update(formattedHyphen).digest("hex"),
+    ]);
+
     return await prisma.$transaction(async (tx) => {
       const freshRecord = await tx.userTwoFactorAuth.findUnique({ where: { userId } });
       if (!freshRecord || !freshRecord.isEnabled) return false;
@@ -117,8 +169,10 @@ export async function verifyTwoFactorCodeOrBackup(userId: string, codeOrBackup: 
       const matchedIndex = codesList.findIndex(
         (item) =>
           !item.used &&
-          (item.codeHash === cleanHash ||
-            (typeof item.code === "string" && item.code.toUpperCase() === clean.toUpperCase()))
+          ((typeof item.codeHash === "string" && candidateHashes.has(item.codeHash)) ||
+            (typeof item.code === "string" &&
+              (item.code.toUpperCase() === normalizedInput ||
+                item.code.toUpperCase() === formattedHyphen)))
       );
       if (matchedIndex === -1) return false;
 

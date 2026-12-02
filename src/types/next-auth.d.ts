@@ -7,6 +7,8 @@ declare module "next-auth" {
       id: string;
       username: string;
       role: "ADMIN" | "USER" | string;
+      sessionToken?: string;
+      requires2fa?: boolean;
     } & DefaultSession["user"];
   }
 
@@ -14,6 +16,7 @@ declare module "next-auth" {
     id: string;
     username: string;
     role: "ADMIN" | "USER" | string;
+    rememberMe?: boolean;
   }
 }
 
@@ -22,6 +25,11 @@ declare module "next-auth/jwt" {
     id?: string;
     username?: string;
     role?: "ADMIN" | "USER" | string;
+    sessionToken?: string;
+    requires2fa?: boolean;
+    revoked?: boolean;
+    rememberExpiresAt?: number;
+    loginAtMs?: number;
   }
 }
 

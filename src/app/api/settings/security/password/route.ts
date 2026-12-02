@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { getServerAuthStatus } from "@/features/auth/server/session-guard";
 import { changePassword } from "@/features/settings/server/security.service";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync, getClientIp } from "@/lib/rate-limiter";
 
 export async function POST(req: NextRequest) {
   const limited = await enforceRateLimitAsync(req, "settings_password_change", {
@@ -12,25 +11,32 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
 
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
+    const auth = await getServerAuthStatus();
+    if (!auth.isAuthenticated || !auth.user?.id) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
 
+    const userLimited = await enforceRateLimitAsync(
+      req,
+      "settings_password_change_user",
+      { maxAttempts: 10, windowMs: 15 * 60 * 1000 },
+      auth.user.id
+    );
+    if (userLimited) return userLimited;
+
     const body = await req.json().catch(() => ({}));
     const { currentPassword, newPassword, confirmPassword } = body;
-    const ip = req.headers.get("x-forwarded-for") || req.headers.get("x-real-ip") || undefined;
+    const ip = getClientIp(req);
     const ua = req.headers.get("user-agent") || undefined;
 
-    const currentSessionToken = (session.user as unknown as { sessionToken?: string }).sessionToken;
     const result = await changePassword(
-      session.user.id,
+      auth.user.id,
       currentPassword,
       newPassword,
       confirmPassword,
       ip,
       ua,
-      currentSessionToken
+      auth.sessionToken ?? undefined
     );
 
     return NextResponse.json(result);

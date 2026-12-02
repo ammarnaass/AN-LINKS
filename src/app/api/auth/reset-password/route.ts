@@ -10,10 +10,18 @@ export async function POST(request: NextRequest) {
     });
     if (limited) return limited;
 
-    const body = await request.json();
-    const { token, newPassword } = body;
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json(
+        { success: false, error: "صيغة الطلب غير صالحة" },
+        { status: 400 }
+      );
+    }
 
-    if (!token || !newPassword) {
+    const token = typeof body.token === "string" ? body.token : "";
+    const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
+
+    if (!token.trim() || !newPassword) {
       return NextResponse.json(
         { success: false, error: "رمز الاستعادة وكلمة المرور الجديدة مطلوبان" },
         { status: 400 }

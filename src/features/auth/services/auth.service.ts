@@ -33,12 +33,14 @@ export async function registerAccount(formData: RegistrationInput): Promise<Regi
 export async function loginWithCredentials(
   email: string,
   password: string,
-  totpCode?: string
+  totpCode?: string,
+  rememberMe = true
 ) {
   return signIn("credentials", {
     redirect: false,
     email,
     password,
+    rememberMe: rememberMe ? "true" : "false",
     ...(totpCode ? { totpCode } : {}),
   });
 }

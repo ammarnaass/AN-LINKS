@@ -4,7 +4,11 @@ import { prisma } from "@/shared/db";
 import { resolveAuthSecret } from "@/features/auth/server/auth-secret";
 import { verifyTwoFactorCodeOrBackup } from "@/features/settings/server/two-factor.service";
 import { OAUTH_2FA_COOKIE, signOAuth2faProof } from "@/features/auth/server/oauth-2fa.service";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { isSecureCookieEnvironment } from "@/features/auth/server/auth-constants";
+import { enforceRateLimitAsync, getClientIp } from "@/lib/rate-limiter";
+import { logSecurityEvent } from "@/features/settings/server/security.service";
+
+import { markSessionRevokedInEdge } from "@/features/auth/server/session-revocation.service";
 
 export async function POST(request: NextRequest) {
   const ipLimited = await enforceRateLimitAsync(request, "oauth_2fa_verify", {
@@ -23,21 +27,34 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "جلسة الدخول غير صالحة أو منتهية" }, { status: 401 });
     }
 
-    const userLimited = await enforceRateLimitAsync(request, `oauth_2fa_user:${user.id}`, {
-      maxAttempts: 8,
-      windowMs: 5 * 60 * 1000,
-    });
+    const userLimited = await enforceRateLimitAsync(
+      request,
+      "oauth_2fa_user",
+      {
+        maxAttempts: 8,
+        windowMs: 5 * 60 * 1000,
+      },
+      user.id
+    );
     if (userLimited) return userLimited;
 
     const [dbUser, dbSession] = await Promise.all([
-      prisma.user.findUnique({ where: { id: user.id }, select: { isSuspended: true } }),
+      prisma.user.findUnique({
+        where: { id: user.id },
+        select: { isSuspended: true, twoFactorAuth: { select: { isEnabled: true } } },
+      }),
       prisma.userSession.findUnique({
         where: { sessionToken: user.sessionToken },
-        select: { isActive: true },
+        select: { isActive: true, expiresAt: true },
       }),
     ]);
-    if (!dbUser || dbUser.isSuspended || !dbSession?.isActive) {
+    const expired = dbSession?.expiresAt ? dbSession.expiresAt < new Date() : false;
+    if (!dbUser || dbUser.isSuspended || !dbSession?.isActive || expired) {
       return NextResponse.json({ success: false, error: "الحساب موقوف أو الجلسة منتهية" }, { status: 401 });
+    }
+
+    if (!dbUser.twoFactorAuth?.isEnabled) {
+      return NextResponse.json({ success: false, error: "المصادقة الثنائية غير مفعّلة لهذا الحساب" }, { status: 400 });
     }
 
     const body = await request.json().catch(() => ({}));
@@ -46,17 +63,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "يرجى إدخال رمز التحقق الثنائي" }, { status: 400 });
     }
 
+    const ip = getClientIp(request);
+    const ua = request.headers.get("user-agent") || undefined;
     const isValid = await verifyTwoFactorCodeOrBackup(user.id, totpCode);
     if (!isValid) {
+      await logSecurityEvent(user.id, "2FA_FAILED", ip, ua).catch(() => {});
       return NextResponse.json({ success: false, error: "رمز التحقق الثنائي غير صحيح" }, { status: 403 });
     }
 
+    await logSecurityEvent(user.id, "LOGIN", ip, ua, { provider: "oauth_2fa" }).catch(() => {});
+    const isHttps = isSecureCookieEnvironment();
     const proof = signOAuth2faProof(user.id, user.sessionToken);
     const res = NextResponse.json({ success: true });
     res.cookies.set(OAUTH_2FA_COOKIE, proof, {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps,
       path: "/",
       maxAge: 30 * 24 * 60 * 60,
     });
@@ -65,4 +87,36 @@ export async function POST(request: NextRequest) {
     console.error("OAuth 2FA verification error:", error);
     return NextResponse.json({ success: false, error: "تعذر إتمام التحقق الثنائي" }, { status: 500 });
   }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const token = await getToken({
+      req: request,
+      secret: resolveAuthSecret() || undefined,
+    });
+    const sessionToken = (token as { sessionToken?: string } | null)?.sessionToken;
+    if (sessionToken) {
+      await prisma.userSession
+        ?.updateMany?.({
+          where: { sessionToken, isActive: true },
+          data: { isActive: false },
+        })
+        .catch(() => {});
+      await markSessionRevokedInEdge(sessionToken).catch(() => {});
+    }
+  } catch {
+    // Clear cookie regardless
+  }
+
+  const isHttps = isSecureCookieEnvironment();
+  const res = NextResponse.json({ success: true });
+  res.cookies.set(OAUTH_2FA_COOKIE, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isHttps,
+    path: "/",
+    maxAge: 0,
+  });
+  return res;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { useSession } from "next-auth/react";
 
 export interface CurrentUserData {
@@ -23,74 +23,46 @@ export interface CurrentUserResult {
   isOwner: (targetUsername?: string | null) => boolean;
 }
 
-const STORAGE_KEY = "an_auth_session";
-let memoryUser: CurrentUserData | null = null;
+const LEGACY_STORAGE_KEY = "an_auth_session";
 
+/**
+ * Scrubs any legacy localStorage cache entry so client storage can never spoof auth state.
+ */
 export function clearAuthCache(): void {
-  memoryUser = null;
   if (typeof window !== "undefined") {
     try {
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
     } catch {
       // ignore storage access errors
     }
   }
 }
 
-export function setAuthCache(user: CurrentUserData): void {
-  memoryUser = user;
-  if (typeof window !== "undefined") {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-    } catch {
-      // ignore storage access errors
-    }
-  }
+/**
+ * Retained for API compatibility with callers; relies strictly on server-verified NextAuth session.
+ */
+export function setAuthCache(_user: CurrentUserData): void {
+  clearAuthCache();
 }
 
 export function getCachedAuthUser(): CurrentUserData | null {
-  if (memoryUser) return memoryUser;
-  if (typeof window !== "undefined") {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        memoryUser = JSON.parse(raw);
-        return memoryUser;
-      }
-    } catch {
-      return null;
-    }
-  }
   return null;
 }
 
 export function useCurrentUser(): CurrentUserResult {
-  const [cachedUser, setCachedUser] = useState<CurrentUserData | null>(() => getCachedAuthUser());
-
   useEffect(() => {
-    const cached = getCachedAuthUser();
-    if (cached) setCachedUser(cached);
+    clearAuthCache();
   }, []);
 
   const session = useSession();
   const liveUser = (session?.data?.user as CurrentUserData) || null;
-  const isLiveAuth = session?.status === "authenticated";
+  const isLiveAuth = session?.status === "authenticated" && Boolean(liveUser);
   const isLoading = session?.status === "loading";
 
-  useEffect(() => {
-    if (isLiveAuth && liveUser) {
-      setAuthCache(liveUser);
-      setCachedUser(liveUser);
-    } else if (session?.status === "unauthenticated") {
-      clearAuthCache();
-      setCachedUser(null);
-    }
-  }, [isLiveAuth, liveUser, session?.status]);
-
-  const activeUser = liveUser || cachedUser || memoryUser;
-  const isAuthenticated = isLiveAuth || Boolean(activeUser);
+  const activeUser = isLiveAuth ? liveUser : null;
+  const isAuthenticated = isLiveAuth;
   const isSystemAdmin = activeUser?.role?.toUpperCase() === "ADMIN";
-  const role = isSystemAdmin ? "ADMIN" : (activeUser?.role || "USER");
+  const role = isSystemAdmin ? "ADMIN" : activeUser?.role || "USER";
   const isAdmin = isSystemAdmin;
   const isGuest = !isAuthenticated && !isLoading;
 
@@ -104,7 +76,7 @@ export function useCurrentUser(): CurrentUserResult {
     user: activeUser,
     isAuthenticated,
     isGuest,
-    isLoading: isLoading && !activeUser,
+    isLoading,
     role,
     isAdmin,
     isOwner,

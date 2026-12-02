@@ -41,7 +41,7 @@ export function SecurityTab() {
         </div>
         <div className="lg:col-span-6 flex">
           <SecurityPasswordForm
-            passwordState={passwordState as unknown as { currentPassword: ""; newPassword: ""; confirmPassword: "" }}
+            passwordState={passwordState}
             setPasswordState={setPasswordState}
             onSubmit={handlePasswordSubmit}
             isSubmitting={isSubmittingPassword}
