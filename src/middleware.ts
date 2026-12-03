@@ -5,215 +5,53 @@ import {
   OAUTH_2FA_COOKIE,
   isSecureCookieEnvironment,
 } from "@/features/auth/server/auth-constants";
+import { resolvePostAuthDestination } from "@/features/auth/utils/auth-ui.utils";
 import {
-  sanitizeCallbackUrl,
-  resolvePostAuthDestination,
-} from "@/features/auth/utils/auth-ui.utils";
+  applyEdgeSecurityHeaders,
+  createMaintenanceResponse,
+  getEdgeMaintenanceState,
+  getEdgeSessionAuthOverlay,
+  isInternalOrLocalHost,
+  verifyEdge2faProof,
+  type EdgeAuthState,
+} from "@/features/auth/server/edge-middleware.helper";
 
-const ROOT_DOMAINS = [
-  "localhost",
-  "127.0.0.1",
-  "0.0.0.0",
-  "anlinks.dev",
-  "www.anlinks.dev",
-  "app.anlinks.dev",
+const MAINTENANCE_EXEMPT_EXACT = new Set([
+  "/api/auth/session", "/api/auth/oauth-status", "/api/auth/forgot-password",
+  "/api/auth/reset-password", "/login", "/forgot-password", "/reset-password", "/favicon.ico",
+]);
+
+const MAINTENANCE_EXEMPT_PREFIXES = [
+  "/_next", "/admin", "/api/admin", "/api/health",
+  "/api/auth/signin", "/api/auth/signout", "/api/auth/clear-session",
+  "/api/auth/callback", "/api/auth/csrf", "/api/auth/providers",
+  "/api/auth/error", "/api/auth/verify-oauth-2fa",
 ];
 
-function getConfiguredRootHosts(): string[] {
-  const configured = new Set<string>(ROOT_DOMAINS);
-  const extra = process.env.APP_ROOT_DOMAINS || "";
-  for (const raw of extra.split(",")) {
-    const clean = raw.trim().toLowerCase().split(":")[0];
-    if (clean) configured.add(clean);
-  }
-  for (const envUrl of [process.env.NEXTAUTH_URL, process.env.NEXT_PUBLIC_APP_URL]) {
-    if (!envUrl) continue;
-    try {
-      const parsedHost = new URL(envUrl).hostname.toLowerCase();
-      if (parsedHost) configured.add(parsedHost);
-    } catch {
-      // Ignore invalid env URL
-    }
-  }
-  return Array.from(configured);
-}
+const PUBLIC_API_EXACT = new Set(["/api/newsletter/subscribe", "/api/newsletter/unsubscribe"]);
 
-function isInternalOrLocalHost(hostname: string): boolean {
-  const cleanHost = hostname.toLowerCase().split(":")[0];
-  if (getConfiguredRootHosts().includes(cleanHost)) return true;
-  if (/^(127\.|192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/.test(hostname)) return true;
-  if (hostname === "::1" || hostname === "[::1]") return true;
-  if (hostname.endsWith(".local") || hostname.endsWith(".internal")) return true;
-  return false;
-}
-
-async function verifyEdge2faProof(
-  cookieVal: string | undefined,
-  userId: string,
-  sessionToken: string
-): Promise<boolean> {
-  if (!cookieVal || !userId || !sessionToken) return false;
-  const secret = resolveAuthSecret();
-  if (!secret || !globalThis.crypto?.subtle) return false;
-  try {
-    const key = await globalThis.crypto.subtle.importKey(
-      "raw",
-      new TextEncoder().encode(secret),
-      { name: "HMAC", hash: "SHA-256" },
-      false,
-      ["sign"]
-    );
-    const sig = await globalThis.crypto.subtle.sign(
-      "HMAC",
-      key,
-      new TextEncoder().encode(`oauth2fa:${userId}:${sessionToken}`)
-    );
-    const hex = Array.from(new Uint8Array(sig))
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-    const expected = `${userId}:${hex}`;
-    if (cookieVal.length !== expected.length) return false;
-    let diff = 0;
-    for (let i = 0; i < expected.length; i++) {
-      diff |= cookieVal.charCodeAt(i) ^ expected.charCodeAt(i);
-    }
-    return diff === 0;
-  } catch {
-    return false;
-  }
-}
-
-async function getEdgeMaintenanceState(): Promise<{ active: boolean; message?: string }> {
-  const redisUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
-  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
-  if (!redisUrl || !redisToken) return { active: false };
-
-  try {
-    const res = await fetch(`${redisUrl.replace(/\/$/, "")}/get/platform:maintenance`, {
-      signal: AbortSignal.timeout(400),
-      headers: { Authorization: `Bearer ${redisToken}` },
-    });
-    if (!res.ok) return { active: false };
-    const json = (await res.json()) as { result?: string | null };
-    if (!json?.result) return { active: false };
-    const parsed = JSON.parse(json.result) as { maintenanceMode?: boolean; maintenanceMessage?: string };
-    return { active: Boolean(parsed?.maintenanceMode), message: parsed?.maintenanceMessage };
-  } catch {
-    return { active: false };
-  }
-}
-
-async function getEdgeSessionAuthOverlay(
-  userId: string,
-  sessionToken: string,
-  tokenIatSec?: number,
-  tokenLoginAtMs?: number
-): Promise<{ invalidated: boolean; overrideRole?: string }> {
-  const redisUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
-  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
-  if (!redisUrl || !redisToken || !userId) return { invalidated: false };
-
-  const base = redisUrl.replace(/\/$/, "");
-  const headers = { Authorization: `Bearer ${redisToken}` };
-  try {
-    const checks: Promise<Response>[] = [
-      fetch(`${base}/hgetall/${encodeURIComponent(`user:auth:${userId}`)}`, {
-        signal: AbortSignal.timeout(350),
-        headers,
-      }),
-    ];
-    if (sessionToken) {
-      checks.push(
-        fetch(`${base}/get/session:revoked:${encodeURIComponent(sessionToken)}`, {
-          signal: AbortSignal.timeout(350),
-          headers,
-        })
-      );
-    }
-    const [userRes, sessRes] = await Promise.all(checks);
-    if (sessRes?.ok) {
-      const sJson = (await sessRes.json()) as { result?: string | null };
-      if (sJson?.result === "1") return { invalidated: true };
-    }
-    if (userRes?.ok) {
-      const uJson = (await userRes.json()) as { result?: string[] | null };
-      if (Array.isArray(uJson?.result) && uJson.result.length > 0) {
-        const hash: Record<string, string> = {};
-        for (let i = 0; i < uJson.result.length - 1; i += 2) {
-          hash[uJson.result[i]] = uJson.result[i + 1];
-        }
-        if (hash.isDeleted === "1" || hash.isSuspended === "1") {
-          return { invalidated: true };
-        }
-        const minIatMs = hash.minIatMs ? Number(hash.minIatMs) : undefined;
-        const issuedAtMs =
-          typeof tokenLoginAtMs === "number"
-            ? tokenLoginAtMs
-            : typeof tokenIatSec === "number"
-              ? tokenIatSec * 1000 + 999
-              : undefined;
-        if (
-          typeof minIatMs === "number" &&
-          Number.isFinite(minIatMs) &&
-          typeof issuedAtMs === "number" &&
-          issuedAtMs < minIatMs
-        ) {
-          return { invalidated: true };
-        }
-        return { invalidated: false, overrideRole: hash.role };
-      }
-    }
-  } catch {
-    // Non-blocking fallback to Node DB checks
-  }
-  return { invalidated: false };
-}
+const PUBLIC_API_PREFIXES = [
+  "/api/auth/", "/api/bio/", "/api/payments/", "/api/subscriptions/webhooks/",
+  "/api/subscriptions/plans", "/api/subscriptions/validate-coupon", "/api/platforms",
+  "/api/currencies", "/api/views/", "/api/library/", "/api/learn/",
+  "/api/notifications/active", "/api/og/", "/api/products/download/",
+  "/api/webhooks/", "/api/i18n/", "/api/reports", "/api/health", "/api/cron/", "/api/go/",
+];
 
 export async function middleware(request: NextRequest) {
   const hostHeader = request.headers.get("host") || "";
   const hostname = hostHeader.split(":")[0]?.toLowerCase();
   const pathname = request.nextUrl.pathname;
 
-  // Enforce platform-wide maintenance mode (exempt admins, core NextAuth handshake, health, and static assets)
-  const isMaintenanceAuthBypass =
-    pathname === "/api/auth/session" ||
-    pathname.startsWith("/api/auth/signin") ||
-    pathname.startsWith("/api/auth/signout") ||
-    pathname.startsWith("/api/auth/clear-session") ||
-    pathname.startsWith("/api/auth/callback") ||
-    pathname.startsWith("/api/auth/csrf") ||
-    pathname.startsWith("/api/auth/providers") ||
-    pathname.startsWith("/api/auth/error") ||
-    pathname === "/api/auth/oauth-status" ||
-    pathname.startsWith("/api/auth/verify-oauth-2fa") ||
-    pathname === "/api/auth/forgot-password" ||
-    pathname === "/api/auth/reset-password";
-
   const isMaintenanceExempt =
-    pathname.startsWith("/_next") ||
-    pathname.startsWith("/admin") ||
-    pathname.startsWith("/api/admin") ||
-    isMaintenanceAuthBypass ||
-    pathname.startsWith("/api/health") ||
-    pathname === "/login" ||
-    pathname === "/forgot-password" ||
-    pathname === "/reset-password" ||
-    pathname === "/favicon.ico";
+    MAINTENANCE_EXEMPT_EXACT.has(pathname) ||
+    MAINTENANCE_EXEMPT_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
   const secureCookie = isSecureCookieEnvironment();
   let tokenLoaded = false;
   let cachedToken: JWT | null = null;
   let authStateLoaded = false;
-  let cachedAuthState: {
-    hasValidIdentity: boolean;
-    resolvedUserId: string;
-    resolvedSessionToken: string;
-    rememberExpired: boolean;
-    edgeOverlay: { invalidated: boolean; overrideRole?: string };
-    pending2fa: boolean;
-    effectiveRevoked: boolean;
-    effectiveRole: unknown;
-  } | null = null;
+  let cachedAuthState: EdgeAuthState | null = null;
 
   const getTokenOnce = async (): Promise<JWT | null> => {
     if (!tokenLoaded) {
@@ -221,13 +59,14 @@ export async function middleware(request: NextRequest) {
         req: request,
         secret: resolveAuthSecret() || undefined,
         secureCookie,
+        raw: false,
       }).catch(() => null)) as JWT | null;
       tokenLoaded = true;
     }
     return cachedToken;
   };
 
-  const getEdgeAuthStateOnce = async () => {
+  const getEdgeAuthStateOnce = async (): Promise<EdgeAuthState> => {
     if (authStateLoaded && cachedAuthState) return cachedAuthState;
     const token = await getTokenOnce();
     const hasValidIdentity = Boolean(token?.id || token?.sub);
@@ -253,7 +92,6 @@ export async function middleware(request: NextRequest) {
         resolvedUserId,
         resolvedSessionToken
       ));
-    const effectiveRole = edgeOverlay.overrideRole || token?.role;
 
     cachedAuthState = {
       hasValidIdentity,
@@ -263,7 +101,7 @@ export async function middleware(request: NextRequest) {
       edgeOverlay,
       pending2fa,
       effectiveRevoked,
-      effectiveRole,
+      effectiveRole: edgeOverlay.overrideRole || token?.role,
     };
     authStateLoaded = true;
     return cachedAuthState;
@@ -274,21 +112,8 @@ export async function middleware(request: NextRequest) {
     if (maintenance.active) {
       const token = await getTokenOnce();
       const edgeAuth = await getEdgeAuthStateOnce();
-
-      if (
-        !token ||
-        edgeAuth.effectiveRevoked ||
-        edgeAuth.pending2fa ||
-        edgeAuth.effectiveRole !== "ADMIN"
-      ) {
-        const msg = maintenance.message || "المنصة تخضع لصيانة دورية مجدولة وسنعود للعمل خلال دقائق.";
-        if (pathname.startsWith("/api/")) {
-          return NextResponse.json({ success: false, error: msg, maintenanceMode: true }, { status: 503 });
-        }
-        return new NextResponse(
-          `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>وضع الصيانة | AN LINKS</title></head><body style="font-family:sans-serif;background:#090b10;color:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center"><main style="max-width:460px;background:#111521;padding:32px;border-radius:20px;border:1px solid #262c3d"><h1 style="margin:0 0 12px;font-size:22px">المنصة تحت الصيانة المجدولة</h1><p style="margin:0;color:#94a3b8;line-height:1.7">${msg.replace(/[<>&"']/g, "")}</p></main></body></html>`,
-          { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Retry-After": "300" } }
-        );
+      if (!token || edgeAuth.effectiveRevoked || edgeAuth.pending2fa || edgeAuth.effectiveRole !== "ADMIN") {
+        return createMaintenanceResponse(pathname, maintenance.message);
       }
     }
   }
@@ -300,28 +125,8 @@ export async function middleware(request: NextRequest) {
   const isAuthFormRoute = pathname === "/login" || pathname === "/register";
   const isProtectedApiRoute =
     pathname.startsWith("/api/") &&
-    !pathname.startsWith("/api/auth/") &&
-    !pathname.startsWith("/api/bio/") &&
-    !pathname.startsWith("/api/payments/") &&
-    !pathname.startsWith("/api/subscriptions/webhooks/") &&
-    !pathname.startsWith("/api/subscriptions/plans") &&
-    !pathname.startsWith("/api/subscriptions/validate-coupon") &&
-    pathname !== "/api/newsletter/subscribe" &&
-    pathname !== "/api/newsletter/unsubscribe" &&
-    !pathname.startsWith("/api/platforms") &&
-    !pathname.startsWith("/api/currencies") &&
-    !pathname.startsWith("/api/views/") &&
-    !pathname.startsWith("/api/library/") &&
-    !pathname.startsWith("/api/learn/") &&
-    !pathname.startsWith("/api/notifications/active") &&
-    !pathname.startsWith("/api/og/") &&
-    !pathname.startsWith("/api/products/download/") &&
-    !pathname.startsWith("/api/webhooks/") &&
-    !pathname.startsWith("/api/i18n/") &&
-    !pathname.startsWith("/api/reports") &&
-    !pathname.startsWith("/api/health") &&
-    !pathname.startsWith("/api/cron/") &&
-    !pathname.startsWith("/api/go/");
+    !PUBLIC_API_EXACT.has(pathname) &&
+    !PUBLIC_API_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
   if (isDashboardRoute || isAdminRoute || isCheckoutRoute || isAuthFormRoute || isProtectedApiRoute) {
     const token = await getTokenOnce();
@@ -357,10 +162,8 @@ export async function middleware(request: NextRequest) {
         twoFaUrl.searchParams.set("callbackUrl", pathname + request.nextUrl.search);
         return NextResponse.redirect(twoFaUrl);
       }
-      const isTokenAdmin = effectiveRole === "ADMIN";
-      if (isAdminRoute && !isTokenAdmin) {
-        const dashboardUrl = new URL("/dashboard", request.url);
-        return NextResponse.redirect(dashboardUrl);
+      if (isAdminRoute && effectiveRole !== "ADMIN") {
+        return NextResponse.redirect(new URL("/dashboard", request.url));
       }
     }
 
@@ -379,8 +182,7 @@ export async function middleware(request: NextRequest) {
         if (effectiveRole !== "ADMIN" && destPath.startsWith("/admin")) {
           destPath = "/dashboard";
         }
-        const destUrl = new URL(destPath, request.url);
-        return NextResponse.redirect(destUrl);
+        return NextResponse.redirect(new URL(destPath, request.url));
       }
     }
   }
@@ -393,56 +195,23 @@ export async function middleware(request: NextRequest) {
     !hostname.endsWith(".vercel.app");
 
   let response: NextResponse;
-
-  if (isCustomDomain) {
-    if (
-      pathname.startsWith("/_next") ||
-      pathname.startsWith("/api") ||
-      pathname.startsWith("/go/") ||
-      pathname.startsWith("/ref/") ||
-      pathname === "/favicon.ico"
-    ) {
-      response = NextResponse.next();
-    } else {
-      const url = request.nextUrl.clone();
-      url.pathname = `/domain/${hostname}${pathname === "/" ? "" : pathname}`;
-      response = NextResponse.rewrite(url);
-    }
+  if (
+    isCustomDomain &&
+    !pathname.startsWith("/_next") &&
+    !pathname.startsWith("/api") &&
+    !pathname.startsWith("/go/") &&
+    !pathname.startsWith("/ref/") &&
+    pathname !== "/favicon.ico"
+  ) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/domain/${hostname}${pathname === "/" ? "" : pathname}`;
+    response = NextResponse.rewrite(url);
   } else {
     response = NextResponse.next();
   }
 
-  // 3. SaaS Security Headers
-  response.headers.set("X-Content-Type-Options", "nosniff");
-  response.headers.set("X-XSS-Protection", "1; mode=block");
-  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)");
-  response.headers.set("X-Frame-Options", "SAMEORIGIN");
-
-  if (process.env.NODE_ENV === "production") {
-    response.headers.set(
-      "Strict-Transport-Security",
-      "max-age=31536000; includeSubDomains; preload"
-    );
-  }
-
-  response.headers.set(
-    "Content-Security-Policy",
-    [
-      "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://connect.facebook.net https://analytics.tiktok.com https://www.googletagmanager.com https://sc-static.net",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "font-src 'self' data: https://fonts.gstatic.com",
-      "img-src 'self' data: blob: https:",
-      "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://open.spotify.com",
-      "connect-src 'self' https:",
-      "frame-ancestors 'self'",
-    ].join("; ")
-  );
-
-  if (pathname.startsWith("/go/")) {
-    response.headers.set("Cache-Control", "no-store, max-age=0");
-  }
+  // 3. SaaS Security Headers & Referral Cookie
+  applyEdgeSecurityHeaders(response, pathname);
 
   const refCode = request.nextUrl.searchParams.get("ref")?.trim();
   if (refCode && /^[a-zA-Z0-9_-]{2,40}$/.test(refCode)) {

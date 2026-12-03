@@ -104,6 +104,12 @@ import { enforceRateLimitAsync, resetRateLimitStore } from "@/lib/rate-limiter";
 import { registerPushSubscription } from "@/features/notifications/server/web-push.service";
 import { NotificationToast } from "@/features/notifications/components/NotificationToast";
 import { updateProfileData } from "@/features/settings/server/profile.service";
+import {
+  getEdgeMaintenanceState,
+  getEdgeSessionAuthOverlay,
+  isInternalOrLocalHost,
+  verifyEdge2faProof,
+} from "@/features/auth/server/edge-middleware.helper";
 import CredentialsProvider from "next-auth/providers/credentials";
 
 describe("Phase 36 P0/P1/P2 Auth, Session & Security Remediation Suite", () => {
@@ -392,5 +398,75 @@ describe("Phase 36 P0/P1/P2 Auth, Session & Security Remediation Suite", () => {
       })
     );
     expect(unsafeHtml).not.toContain("evil.test");
+  });
+
+  it("edge-middleware.helper verifies 2FA HMAC proofs, maintenance state, session overlay, and root hosts", async () => {
+    const prevNextSecret = process.env.NEXTAUTH_SECRET;
+    const prevRedisUrl = process.env.UPSTASH_REDIS_REST_URL;
+    const prevRedisTok = process.env.UPSTASH_REDIS_REST_TOKEN;
+    try {
+      process.env.NEXTAUTH_SECRET = "edge_helper_secret_123";
+      const key = await globalThis.crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode("edge_helper_secret_123"),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+      );
+      const sig = await globalThis.crypto.subtle.sign(
+        "HMAC",
+        key,
+        new TextEncoder().encode("oauth2fa:u_edge_1:sess_edge_1")
+      );
+      const hex = Array.from(new Uint8Array(sig))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+
+      await expect(
+        verifyEdge2faProof(`u_edge_1:${hex}`, "u_edge_1", "sess_edge_1")
+      ).resolves.toBe(true);
+      await expect(
+        verifyEdge2faProof(`u_edge_1:${"0".repeat(hex.length)}`, "u_edge_1", "sess_edge_1")
+      ).resolves.toBe(false);
+      await expect(verifyEdge2faProof(undefined, "u_edge_1", "sess_edge_1")).resolves.toBe(false);
+
+      delete process.env.UPSTASH_REDIS_REST_URL;
+      delete process.env.UPSTASH_REDIS_REST_TOKEN;
+      await expect(getEdgeMaintenanceState()).resolves.toEqual({ active: false });
+
+      process.env.UPSTASH_REDIS_REST_URL = "https://redis.example.test";
+      process.env.UPSTASH_REDIS_REST_TOKEN = "tok_edge";
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.includes("/get/platform:maintenance")) {
+          return new Response(
+            JSON.stringify({ result: JSON.stringify({ maintenanceMode: true, maintenanceMessage: "صيانة" }) }),
+            { status: 200 }
+          );
+        }
+        if (url.includes("/get/session:revoked:")) {
+          return new Response(JSON.stringify({ result: null }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ result: ["role", "ADMIN", "minIatMs", "1000"] }), { status: 200 });
+      });
+
+      await expect(getEdgeMaintenanceState()).resolves.toEqual({ active: true, message: "صيانة" });
+      await expect(getEdgeSessionAuthOverlay("u_edge_1", "sess_edge_1", undefined, 2000)).resolves.toEqual({
+        invalidated: false,
+        overrideRole: "ADMIN",
+      });
+      await expect(getEdgeSessionAuthOverlay("u_edge_1", "sess_edge_1", undefined, 500)).resolves.toEqual({
+        invalidated: true,
+      });
+      fetchSpy.mockRestore();
+
+      expect(isInternalOrLocalHost("anlinks.dev")).toBe(true);
+      expect(isInternalOrLocalHost("127.0.0.1")).toBe(true);
+      expect(isInternalOrLocalHost("creator.customdomain.example")).toBe(false);
+    } finally {
+      process.env.NEXTAUTH_SECRET = prevNextSecret;
+      process.env.UPSTASH_REDIS_REST_URL = prevRedisUrl;
+      process.env.UPSTASH_REDIS_REST_TOKEN = prevRedisTok;
+    }
   });
 });
