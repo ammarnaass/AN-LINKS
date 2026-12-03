@@ -91,7 +91,10 @@ export function RegisterForm({
       }
 
       const candidate = resolvePostAuthDestination(searchParams, "/dashboard");
-      const destination = candidate.startsWith("/admin") ? "/dashboard" : candidate;
+      const baseDestination = candidate.startsWith("/admin") ? "/dashboard" : candidate;
+      const destination = regRes.requiresEmailVerification
+        ? `${baseDestination}${baseDestination.includes("?") ? "&" : "?"}verifyNotice=1`
+        : baseDestination;
       router.push(destination);
       router.refresh();
     } catch {

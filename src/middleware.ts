@@ -18,7 +18,8 @@ import {
 
 const MAINTENANCE_EXEMPT_EXACT = new Set([
   "/api/auth/session", "/api/auth/oauth-status", "/api/auth/forgot-password",
-  "/api/auth/reset-password", "/login", "/forgot-password", "/reset-password", "/favicon.ico",
+  "/api/auth/reset-password", "/api/auth/verify-email", "/api/auth/resend-verification",
+  "/login", "/forgot-password", "/reset-password", "/verify-email", "/favicon.ico",
 ]);
 
 const MAINTENANCE_EXEMPT_PREFIXES = [

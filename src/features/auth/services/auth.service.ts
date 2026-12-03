@@ -4,6 +4,8 @@ import { RegistrationInput } from "../types/auth.types";
 export interface RegisterResponse {
   ok: boolean;
   errors?: string[];
+  requiresEmailVerification?: boolean;
+  verificationEmailSent?: boolean;
   user?: {
     id: string;
     username: string;
@@ -24,7 +26,12 @@ export async function registerAccount(formData: RegistrationInput): Promise<Regi
       return { ok: false, errors: data.errors || ["فشل إنشاء الحساب"] };
     }
 
-    return { ok: true, user: data.user };
+    return {
+      ok: true,
+      user: data.user,
+      requiresEmailVerification: Boolean(data.requiresEmailVerification),
+      verificationEmailSent: Boolean(data.verificationEmailSent),
+    };
   } catch {
     return { ok: false, errors: ["حدث خطأ في الاتصال، يرجى المحاولة مرة أخرى"] };
   }

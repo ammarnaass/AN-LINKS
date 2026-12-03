@@ -5,6 +5,7 @@ import { validateRegistrationInput, hashPassword } from "@/lib/auth";
 import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import { recordReferralAttribution } from "@/features/affiliate/server/affiliate.service";
 import { getPlatformSettingsAsync } from "@/features/admin/services/admin.service";
+import { createAndSendVerificationToken } from "@/features/auth/services/email-verification.service";
 
 function readCookieValue(cookieHeader: string | null, name: string): string | undefined {
   if (!cookieHeader) return undefined;
@@ -114,9 +115,18 @@ export async function POST(request: Request) {
       );
     }
 
+    const verificationResult = await createAndSendVerificationToken(newUser.email).catch(
+      (err) => {
+        console.error("Email verification dispatch error on register:", err);
+        return { sent: false };
+      }
+    );
+
     return NextResponse.json(
       {
         success: true,
+        requiresEmailVerification: true,
+        verificationEmailSent: verificationResult.sent,
         user: {
           id: newUser.id,
           email: newUser.email,

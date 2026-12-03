@@ -504,6 +504,16 @@ model PasswordResetToken {
   @@index([email])
 }
 
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  email     String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email])
+}
+
 model CreatorSubscriber {
   id        String   @id @default(cuid())
   creatorId String

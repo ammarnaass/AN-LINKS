@@ -105,3 +105,38 @@ export async function sendPasswordResetEmail(
     text: `لإعادة تعيين كلمة المرور، افتح الرابط التالي: ${resetUrl}`,
   });
 }
+
+/**
+ * Sends a localized RTL Arabic email verification message with a 24-hour expiry notice.
+ */
+export async function sendVerificationEmail(
+  email: string,
+  token: string
+): Promise<SendEmailResult> {
+  const baseUrl = (process.env.NEXTAUTH_URL || "https://anlinks.dev").replace(/\/$/, "");
+  const verifyUrl = `${baseUrl}/verify-email?token=${encodeURIComponent(token)}`;
+
+  const html = `
+    <div dir="rtl" style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 24px; background: #0f172a; color: #f8fafc; border-radius: 16px;">
+      <h2 style="color: #4edea3; margin-top: 0;">تأكيد البريد الإلكتروني | AN LINKS</h2>
+      <p style="line-height: 1.7; color: #cbd5e1;">
+        مرحباً بك في AN LINKS! اضغط على الزر أدناه لتأكيد بريدك الإلكتروني وتفعيل حسابك بالكامل (صالح لمدة 24 ساعة):
+      </p>
+      <div style="text-align: center; margin: 28px 0;">
+        <a href="${verifyUrl}" style="background: #4edea3; color: #052e16; text-decoration: none; padding: 12px 24px; border-radius: 10px; font-weight: bold; display: inline-block;">
+          تأكيد البريد الإلكتروني
+        </a>
+      </div>
+      <p style="font-size: 12px; color: #94a3b8;">
+        إذا لم تقم بإنشاء حساب في AN LINKS، يمكنك تجاهل هذه الرسالة بأمان.
+      </p>
+    </div>
+  `;
+
+  return sendTransactionalEmail({
+    to: email,
+    subject: "تأكيد البريد الإلكتروني | AN LINKS",
+    html,
+    text: `لتأكيد بريدك الإلكتروني، افتح الرابط التالي: ${verifyUrl}`,
+  });
+}
