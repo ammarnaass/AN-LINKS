@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { prisma } from "@/shared/db";
 import { UpdateLinkInput } from "@/features/links/types/links.types";
 import { resolvePlatformIdFromInput } from "@/features/links/server/platform-lookup.helper";
@@ -21,6 +22,9 @@ interface RouteParams {
 }
 
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
+  const csrfBlocked = enforceSameOrigin(request);
+  if (csrfBlocked) return csrfBlocked;
+
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
@@ -188,6 +192,9 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 }
 
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
+  const csrfBlocked = enforceSameOrigin(request);
+  if (csrfBlocked) return csrfBlocked;
+
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {

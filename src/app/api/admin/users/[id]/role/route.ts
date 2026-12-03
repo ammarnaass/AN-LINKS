@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { toggleUserRole } from "@/features/admin/services/admin.service";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
 export async function POST(request: NextRequest, { params }: RouteParams) {
+  const csrfBlocked = enforceSameOrigin(request);
+  if (csrfBlocked) return csrfBlocked;
+
   const guard = await requireAdminSession();
   if (!guard.authorized) return guard.response;
 

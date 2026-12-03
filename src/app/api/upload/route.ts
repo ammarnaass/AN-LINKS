@@ -4,8 +4,12 @@ import { authOptions } from "@/features/auth/server/auth.options";
 import { ALLOWED_MIME_TYPES, MAX_FILE_SIZE, validateAndProcessImage } from "@/lib/image-processor";
 import { uploadProcessedImage } from "@/lib/storage";
 import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 
 export async function POST(request: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(request);
+  if (csrfBlocked) return csrfBlocked;
+
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {

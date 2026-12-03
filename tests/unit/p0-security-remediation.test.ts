@@ -10,7 +10,19 @@ import {
 } from "@/lib/html-escape";
 import { GET as cronGet, POST as cronPost } from "@/app/api/cron/dispatch-webhooks/route";
 import { PATCH as adminPayoutPatch } from "@/app/api/admin/payouts/route";
+import { PUT as adminAuthProvidersPut } from "@/app/api/admin/auth-providers/route";
+import { PATCH as adminSettingsPatch } from "@/app/api/admin/settings/route";
+import { POST as adminUserRolePost } from "@/app/api/admin/users/[id]/role/route";
+import { POST as adminUserSuspendPost } from "@/app/api/admin/users/[id]/suspend/route";
+import { DELETE as adminUserDelete } from "@/app/api/admin/users/[id]/delete/route";
+import { DELETE as adminSessionDelete } from "@/app/api/admin/sessions/[id]/route";
+import { POST as linksPost, PUT as linksPut } from "@/app/api/links/route";
+import { PATCH as linkPatch, DELETE as linkDelete } from "@/app/api/links/[id]/route";
+import { PATCH as profilePatch } from "@/app/api/profile/route";
+import { POST as uploadPost } from "@/app/api/upload/route";
+import { POST as subscriptionCheckoutPost } from "@/app/api/subscriptions/checkout/route";
 import { POST as storeCheckoutPost } from "@/app/api/bio/[username]/checkout/route";
+import { isSecureCookieEnvironment, SESSION_VERIFIED_IN_JWT } from "@/features/auth/server/auth-constants";
 import { prisma } from "@/shared/db";
 import { getServerSession } from "next-auth";
 
@@ -73,7 +85,8 @@ describe("P0 Security & Integration Remediation Suite", () => {
     expect(unauthRes.status).toBe(401);
 
     vi.mocked(getServerSession).mockResolvedValueOnce({
-      user: { id: "u1", role: "USER" },
+      user: { id: "u1", role: "USER", sessionToken: "tok_u1" },
+      [SESSION_VERIFIED_IN_JWT]: true,
     } as never);
     const nonAdminRes = await adminPayoutPatch(
       new NextRequest("http://localhost/api/admin/payouts", {
@@ -137,5 +150,68 @@ describe("P0 Security & Integration Remediation Suite", () => {
     expect(escapeHtml('<script>alert("x")</script>')).toBe(
       "&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;"
     );
+  });
+
+  it("blocks cross-origin and cross-site mutating requests with 403 across admin & creator routes", async () => {
+    const paramsCtx = { params: Promise.resolve({ id: "target_1" }) };
+    const targets: Array<{
+      name: string;
+      method: string;
+      url: string;
+      call: (req: NextRequest) => Promise<Response>;
+    }> = [
+      { name: "admin/auth-providers PUT", method: "PUT", url: "https://anlinks.dev/api/admin/auth-providers", call: (r) => adminAuthProvidersPut(r) },
+      { name: "admin/settings PATCH", method: "PATCH", url: "https://anlinks.dev/api/admin/settings", call: (r) => adminSettingsPatch(r) },
+      { name: "admin/users/role POST", method: "POST", url: "https://anlinks.dev/api/admin/users/target_1/role", call: (r) => adminUserRolePost(r, paramsCtx) },
+      { name: "admin/users/suspend POST", method: "POST", url: "https://anlinks.dev/api/admin/users/target_1/suspend", call: (r) => adminUserSuspendPost(r, paramsCtx) },
+      { name: "admin/users/delete DELETE", method: "DELETE", url: "https://anlinks.dev/api/admin/users/target_1/delete", call: (r) => adminUserDelete(r, paramsCtx) },
+      { name: "admin/sessions DELETE", method: "DELETE", url: "https://anlinks.dev/api/admin/sessions/target_1", call: (r) => adminSessionDelete(r, paramsCtx) },
+      { name: "links POST", method: "POST", url: "https://anlinks.dev/api/links", call: (r) => linksPost(r) },
+      { name: "links PUT", method: "PUT", url: "https://anlinks.dev/api/links", call: (r) => linksPut(r) },
+      { name: "links/[id] PATCH", method: "PATCH", url: "https://anlinks.dev/api/links/target_1", call: (r) => linkPatch(r, paramsCtx) },
+      { name: "links/[id] DELETE", method: "DELETE", url: "https://anlinks.dev/api/links/target_1", call: (r) => linkDelete(r, paramsCtx) },
+      { name: "profile PATCH", method: "PATCH", url: "https://anlinks.dev/api/profile", call: (r) => profilePatch(r) },
+      { name: "upload POST", method: "POST", url: "https://anlinks.dev/api/upload", call: (r) => uploadPost(r) },
+      { name: "subscriptions/checkout POST", method: "POST", url: "https://anlinks.dev/api/subscriptions/checkout", call: (r) => subscriptionCheckoutPost(r) },
+    ];
+
+    vi.mocked(getServerSession).mockResolvedValue({ user: { id: "u_admin", role: "ADMIN" } } as never);
+    for (const t of targets) {
+      const originRes = await t.call(
+        new NextRequest(t.url, { method: t.method, headers: { origin: "https://evil.example" } })
+      );
+      expect(originRes.status, `${t.name} origin`).toBe(403);
+      const secFetchRes = await t.call(
+        new NextRequest(t.url, { method: t.method, headers: { "sec-fetch-site": "cross-site" } })
+      );
+      expect(secFetchRes.status, `${t.name} sec-fetch-site`).toBe(403);
+    }
+  });
+
+  it("treats NODE_ENV=production as secure cookie env unless ALLOW_INSECURE_LOCAL_HTTP=true", () => {
+    const mutableEnv = process.env as Record<string, string | undefined>;
+    delete mutableEnv.NEXTAUTH_URL;
+    delete mutableEnv.NEXT_PUBLIC_APP_URL;
+    delete mutableEnv.VERCEL_URL;
+    delete mutableEnv.VERCEL;
+    delete mutableEnv.FORCE_SECURE_COOKIES;
+    delete mutableEnv.ALLOW_INSECURE_LOCAL_HTTP;
+
+    mutableEnv.NODE_ENV = "production";
+    expect(isSecureCookieEnvironment()).toBe(true);
+
+    mutableEnv.ALLOW_INSECURE_LOCAL_HTTP = "true";
+    expect(isSecureCookieEnvironment()).toBe(false);
+
+    mutableEnv.NODE_ENV = "development";
+    delete mutableEnv.ALLOW_INSECURE_LOCAL_HTTP;
+    expect(isSecureCookieEnvironment()).toBe(false);
+
+    mutableEnv.NEXT_PUBLIC_APP_URL = "https://anlinks.dev";
+    expect(isSecureCookieEnvironment()).toBe(true);
+    delete mutableEnv.NEXT_PUBLIC_APP_URL;
+
+    mutableEnv.VERCEL_URL = "https://preview.anlinks.dev";
+    expect(isSecureCookieEnvironment()).toBe(true);
   });
 });

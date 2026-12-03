@@ -19,8 +19,14 @@ export const CLEARABLE_AUTH_COOKIE_PREFIXES = [
  * Resolves whether auth/session cookies should enforce the Secure attribute.
  */
 export function isSecureCookieEnvironment(): boolean {
+  const isProd =
+    process.env.NODE_ENV === "production" &&
+    process.env.ALLOW_INSECURE_LOCAL_HTTP !== "true";
   return Boolean(
-    process.env.NEXTAUTH_URL?.startsWith("https://") ||
+    isProd ||
+      process.env.NEXTAUTH_URL?.startsWith("https://") ||
+      process.env.NEXT_PUBLIC_APP_URL?.startsWith("https://") ||
+      process.env.VERCEL_URL?.startsWith("https://") ||
       process.env.VERCEL === "1" ||
       process.env.FORCE_SECURE_COOKIES === "true"
   );
