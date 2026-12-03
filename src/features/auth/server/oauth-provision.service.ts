@@ -5,6 +5,7 @@ import { isUsernameReserved } from "@/shared/utils/reserved-usernames";
 import { sanitizeThumbnailUrl } from "@/shared/utils/url-sanitizer";
 import { getPlatformSettingsAsync } from "@/features/admin/services/admin.service";
 import { recordReferralAttribution } from "@/features/affiliate/server/affiliate.service";
+import { hasBoundOAuthIdentity, recordOAuthIdentityLink } from "./oauth-identity-link.helper";
 
 export interface ProvisionedOAuthUser {
   id: string;
@@ -21,59 +22,16 @@ export interface ProvisionOAuthOptions {
   providerAccountId?: string;
 }
 
-async function hasBoundOAuthIdentity(
-  userId: string,
-  provider?: string,
-  providerAccountId?: string,
-  currentEmail?: string
-): Promise<boolean> {
-  if (!provider || !providerAccountId) return false;
-  try {
-    const links = await prisma.securityAuditLog?.findMany?.({
-      where: { userId, eventType: "OAUTH_LINK" },
-      select: { details: true },
-      orderBy: { createdAt: "desc" },
-      take: 20,
-    });
-    if (!Array.isArray(links)) return false;
-    return links.some((entry) => {
-      const details = entry.details as {
-        provider?: string;
-        providerAccountId?: string;
-        email?: string | null;
-      } | null;
-      if (details?.provider !== provider || details?.providerAccountId !== providerAccountId) {
-        return false;
-      }
-      if (currentEmail && details?.email && details.email.toLowerCase() !== currentEmail) {
-        return false;
-      }
-      return true;
-    });
-  } catch {
-    return false;
-  }
-}
+export type ProvisionOAuthFailureReason =
+  | "MISSING_EMAIL"
+  | "SUSPENDED"
+  | "ACCOUNT_NOT_LINKED"
+  | "REGISTRATION_DISABLED"
+  | "CONFLICT";
 
-async function recordOAuthIdentityLink(
-  userId: string,
-  provider?: string,
-  providerAccountId?: string,
-  email?: string
-): Promise<void> {
-  if (!provider || !providerAccountId) return;
-  try {
-    await prisma.securityAuditLog?.create?.({
-      data: {
-        userId,
-        eventType: "OAUTH_LINK",
-        details: { provider, providerAccountId, email: email || null },
-      },
-    });
-  } catch {
-    // Non-blocking audit log write
-  }
-}
+export type ProvisionOAuthResult =
+  | { ok: true; user: ProvisionedOAuthUser }
+  | { ok: false; reason: ProvisionOAuthFailureReason };
 
 function sanitizeUsernameBase(raw: string): string {
   const cleaned = raw
@@ -106,17 +64,17 @@ async function generateUniqueUsername(email: string): Promise<string> {
 }
 
 /**
- * Finds or provisions a local User and Profile record for verified OAuth logins (e.g. Google).
- * Returns null if the account is suspended, missing an email address, or unsafe to auto-link.
+ * Finds or provisions a local User and Profile record for verified OAuth logins,
+ * returning a structured rejection reason so signIn can distinguish unlinked accounts from suspensions.
  */
-export async function provisionOAuthUser(
+export async function provisionOAuthUserWithReason(
   email?: string | null,
   name?: string | null,
   image?: string | null,
   referralCode?: string | null,
   options?: ProvisionOAuthOptions
-): Promise<ProvisionedOAuthUser | null> {
-  if (!email) return null;
+): Promise<ProvisionOAuthResult> {
+  if (!email) return { ok: false, reason: "MISSING_EMAIL" };
   const cleanEmail = email.toLowerCase().trim();
 
   const existing = await prisma.user.findUnique({
@@ -125,7 +83,7 @@ export async function provisionOAuthUser(
   });
 
   if (existing) {
-    if (existing.isSuspended) return null;
+    if (existing.isSuspended) return { ok: false, reason: "SUSPENDED" };
 
     const alreadyBound = await hasBoundOAuthIdentity(
       existing.id,
@@ -138,29 +96,27 @@ export async function provisionOAuthUser(
       // Security guard: require BOTH provider email verification AND local verified email before auto-linking,
       // closing unverified pre-hijack via password accounts or modified OAuth emails.
       if (options?.emailVerified !== true || !existing.emailVerified) {
-        return null;
+        return { ok: false, reason: "ACCOUNT_NOT_LINKED" };
       }
-      await recordOAuthIdentityLink(
-        existing.id,
-        options?.provider,
-        options?.providerAccountId,
-        cleanEmail
-      );
+      await recordOAuthIdentityLink(existing.id, options?.provider, options?.providerAccountId, cleanEmail);
     }
 
     return {
-      id: existing.id,
-      email: existing.email,
-      username: existing.username,
-      role: existing.role,
-      name: existing.profile?.displayName ?? existing.username,
-      image: existing.profile?.avatarUrl ?? image,
+      ok: true,
+      user: {
+        id: existing.id,
+        email: existing.email,
+        username: existing.username,
+        role: existing.role,
+        name: existing.profile?.displayName ?? existing.username,
+        image: existing.profile?.avatarUrl ?? image,
+      },
     };
   }
 
   const platformSettings = await getPlatformSettingsAsync();
   if (!platformSettings.allowRegistration) {
-    return null;
+    return { ok: false, reason: "REGISTRATION_DISABLED" };
   }
 
   let resolvedRef = referralCode?.trim() || undefined;
@@ -176,15 +132,13 @@ export async function provisionOAuthUser(
   const thumbCheck = image ? sanitizeThumbnailUrl(image) : null;
   const safeAvatarUrl = thumbCheck?.valid ? (thumbCheck.normalizedUrl || image) : null;
 
-  let created:
-    | {
-        id: string;
-        email: string;
-        username: string;
-        role: string;
-        profile: { displayName: string; avatarUrl: string | null } | null;
-      }
-    | null = null;
+  let created: {
+    id: string;
+    email: string;
+    username: string;
+    role: string;
+    profile: { displayName: string; avatarUrl: string | null } | null;
+  } | null = null;
 
   for (let attempt = 0; attempt < 3; attempt++) {
     const username = await generateUniqueUsername(cleanEmail);
@@ -197,12 +151,7 @@ export async function provisionOAuthUser(
           role: "USER",
           emailVerified: options?.emailVerified ? new Date() : null,
           profile: {
-            create: {
-              displayName,
-              avatarUrl: safeAvatarUrl,
-              themeKey: "layanDark",
-              isPublished: true,
-            },
+            create: { displayName, avatarUrl: safeAvatarUrl, themeKey: "layanDark", isPublished: true },
           },
         },
         include: { profile: true },
@@ -210,21 +159,16 @@ export async function provisionOAuthUser(
       break;
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-        if (attempt === 2) return null;
+        if (attempt === 2) return { ok: false, reason: "CONFLICT" };
         continue;
       }
       throw err;
     }
   }
 
-  if (!created) return null;
+  if (!created) return { ok: false, reason: "CONFLICT" };
 
-  await recordOAuthIdentityLink(
-    created.id,
-    options?.provider,
-    options?.providerAccountId,
-    cleanEmail
-  );
+  await recordOAuthIdentityLink(created.id, options?.provider, options?.providerAccountId, cleanEmail);
 
   if (resolvedRef) {
     await recordReferralAttribution(created.id, resolvedRef).catch((err) =>
@@ -233,11 +177,26 @@ export async function provisionOAuthUser(
   }
 
   return {
-    id: created.id,
-    email: created.email,
-    username: created.username,
-    role: created.role,
-    name: created.profile?.displayName ?? created.username,
-    image: created.profile?.avatarUrl,
+    ok: true,
+    user: {
+      id: created.id,
+      email: created.email,
+      username: created.username,
+      role: created.role,
+      name: created.profile?.displayName ?? created.username,
+      image: created.profile?.avatarUrl,
+    },
   };
+}
+
+/** Backward-compatible wrapper returning the provisioned user or null on rejection. */
+export async function provisionOAuthUser(
+  email?: string | null,
+  name?: string | null,
+  image?: string | null,
+  referralCode?: string | null,
+  options?: ProvisionOAuthOptions
+): Promise<ProvisionedOAuthUser | null> {
+  const result = await provisionOAuthUserWithReason(email, name, image, referralCode, options);
+  return result.ok ? result.user : null;
 }

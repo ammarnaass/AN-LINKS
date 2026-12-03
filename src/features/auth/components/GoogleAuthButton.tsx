@@ -14,9 +14,9 @@ export interface OAuthStatusItem {
 }
 
 const DEFAULT_STATUSES: OAuthStatusItem[] = [
-  { provider: "google", label: "Google", isEnabled: false, showWhenDisabled: true },
-  { provider: "facebook", label: "Facebook", isEnabled: false, showWhenDisabled: true },
-  { provider: "apple", label: "Apple", isEnabled: false, showWhenDisabled: true },
+  { provider: "google", label: "Google", isEnabled: false, showWhenDisabled: false },
+  { provider: "facebook", label: "Facebook", isEnabled: false, showWhenDisabled: false },
+  { provider: "apple", label: "Apple", isEnabled: false, showWhenDisabled: false },
 ];
 
 const PROVIDER_CLASSES: Record<SupportedOAuthId, string> = {
@@ -99,7 +99,7 @@ export function GoogleAuthButton({
           const showWhenDisabled =
             fromApi && typeof fromApi.showWhenDisabled === "boolean"
               ? fromApi.showWhenDisabled
-              : true;
+              : false;
           return { ...base, isEnabled, showWhenDisabled };
         });
         setStatuses(merged);
@@ -110,7 +110,8 @@ export function GoogleAuthButton({
   const itemsToRender = statuses.filter((s) => s.isEnabled || s.showWhenDisabled);
   if (itemsToRender.length === 0) return null;
 
-  const isSetupPending = loaded && itemsToRender.every((s) => !s.isEnabled);
+  const hasAnyEnabled = itemsToRender.some((s) => s.isEnabled);
+  const isSetupPending = loaded && !hasAnyEnabled;
   const prefix = mode === "register" ? "التسجيل عبر" : "المتابعة عبر";
   const targetCallbackUrl = sanitizeCallbackUrl(callbackUrl, "/dashboard");
 
@@ -123,6 +124,22 @@ export function GoogleAuthButton({
     setActiveRedirect(item.provider);
     await signIn(item.provider, { callbackUrl: targetCallbackUrl });
   };
+
+  if (!hasAnyEnabled) {
+    if (!isSetupPending) return null;
+    return (
+      <div className="space-y-3 pt-2" aria-label={label || prefix}>
+        <div className="relative flex items-center justify-center">
+          <div className="h-px flex-1 bg-outline-variant/25" />
+          <span className="px-3 text-[11px] font-medium text-on-surface-variant">أو</span>
+          <div className="h-px flex-1 bg-outline-variant/25" />
+        </div>
+        <p role="status" className="text-[11px] text-center text-on-surface-variant/80">
+          تسجيل الدخول عبر الشبكات الاجتماعية قيد التفعيل حالياً
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3 pt-2" aria-label={label || prefix}>
@@ -159,9 +176,9 @@ export function GoogleAuthButton({
         ))}
       </div>
 
-      {(notice || isSetupPending) && (
+      {notice && (
         <p role="status" className="text-[11px] text-center text-on-surface-variant/80">
-          {notice || "تسجيل الدخول عبر الشبكات الاجتماعية قيد التفعيل حالياً"}
+          {notice}
         </p>
       )}
     </div>

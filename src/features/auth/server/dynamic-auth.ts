@@ -1,52 +1,32 @@
-import crypto from "crypto";
 import GoogleProvider from "next-auth/providers/google";
 import FacebookProvider from "next-auth/providers/facebook";
 import AppleProvider from "next-auth/providers/apple";
 import type { NextAuthOptions } from "next-auth";
 import { getActiveRuntimeOAuthConfigs } from "@/features/admin/services/oauth-settings.service";
+import { buildAppleClientSecret } from "@/features/admin/services/oauth-provider-meta";
+import { isSecureCookieEnvironment } from "./auth-constants";
 
-function buildAppleClientSecret(
-  clientId: string,
-  rawSecret: string,
-  extraConfig?: { teamId?: string; keyId?: string }
-): string | null {
-  const teamId = extraConfig?.teamId?.trim();
-  const keyId = extraConfig?.keyId?.trim();
-  const normalizedSecret = rawSecret.replace(/\\n/g, "\n").trim();
-  if (!normalizedSecret) return null;
-
-  // Already a pre-signed JWT
-  if (!normalizedSecret.includes("BEGIN ") && normalizedSecret.split(".").length === 3) {
-    return normalizedSecret;
-  }
-
-  if (!teamId || !keyId || !normalizedSecret.includes("BEGIN PRIVATE KEY")) {
-    console.error("[DynamicAuth] Apple OAuth requires valid PKCS8 .p8 key, Team ID, and Key ID");
-    return null;
-  }
-  try {
-    const now = Math.floor(Date.now() / 1000);
-    const header = Buffer.from(JSON.stringify({ alg: "ES256", kid: keyId, typ: "JWT" })).toString("base64url");
-    const payload = Buffer.from(
-      JSON.stringify({
-        iss: teamId,
-        iat: now,
-        exp: now + 180 * 24 * 60 * 60,
-        aud: "https://appleid.apple.com",
-        sub: clientId,
-      })
-    ).toString("base64url");
-    const signingInput = `${header}.${payload}`;
-    const signature = crypto
-      .createSign("SHA256")
-      .update(signingInput)
-      .sign({ key: normalizedSecret, dsaEncoding: "ieee-p1363" })
-      .toString("base64url");
-    return `${signingInput}.${signature}`;
-  } catch (err) {
-    console.error("[DynamicAuth] Failed to sign Apple ES256 clientSecret:", err);
-    return null;
-  }
+function buildAppleSameSiteNoneCookie(
+  existing: NonNullable<NextAuthOptions["cookies"]>["pkceCodeVerifier"] | undefined,
+  baseName: string,
+  secureCookies: boolean
+) {
+  const cookiePrefix = secureCookies ? "__Secure-" : "";
+  const defaultName = `${cookiePrefix}${baseName}`;
+  const existingName = existing?.name;
+  const isDefaultVariant =
+    !existingName || existingName === baseName || existingName === `__Secure-${baseName}`;
+  const name = isDefaultVariant ? defaultName : existingName;
+  return {
+    name,
+    options: {
+      httpOnly: true,
+      path: "/",
+      ...existing?.options,
+      sameSite: "none" as const,
+      secure: name.startsWith("__Secure-") ? true : secureCookies,
+    },
+  };
 }
 
 export function createDynamicAuthOptions(baseOptions: NextAuthOptions) {
@@ -88,26 +68,22 @@ export function createDynamicAuthOptions(baseOptions: NextAuthOptions) {
     });
 
     const hasApple = dynamicOAuthProviders.some((p) => (p as { id?: string }).id === "apple");
-    const cookies =
-      hasApple && baseOptions.cookies?.pkceCodeVerifier && baseOptions.cookies?.state
-        ? {
-            ...baseOptions.cookies,
-            pkceCodeVerifier: {
-              ...baseOptions.cookies.pkceCodeVerifier,
-              options: {
-                ...baseOptions.cookies.pkceCodeVerifier.options,
-                sameSite: "none" as const,
-              },
-            },
-            state: {
-              ...baseOptions.cookies.state,
-              options: {
-                ...baseOptions.cookies.state.options,
-                sameSite: "none" as const,
-              },
-            },
-          }
-        : baseOptions.cookies;
+    const secureCookies = isSecureCookieEnvironment();
+    const cookies = hasApple
+      ? {
+          ...baseOptions.cookies,
+          pkceCodeVerifier: buildAppleSameSiteNoneCookie(
+            baseOptions.cookies?.pkceCodeVerifier,
+            "next-auth.pkce.code_verifier",
+            secureCookies
+          ),
+          state: buildAppleSameSiteNoneCookie(
+            baseOptions.cookies?.state,
+            "next-auth.state",
+            secureCookies
+          ),
+        }
+      : baseOptions.cookies;
 
     return {
       ...baseOptions,

@@ -8,7 +8,11 @@ import {
   SESSION_VERIFIED_IN_JWT,
 } from "./auth-constants";
 import { recordSession } from "./session.service";
-import { provisionOAuthUser } from "./oauth-provision.service";
+import {
+  provisionOAuthUser,
+  provisionOAuthUserWithReason,
+  type ProvisionedOAuthUser,
+} from "./oauth-provision.service";
 import { markUserAuthStateInEdge } from "./session-revocation.service";
 import { logSecurityEvent } from "@/features/settings/server/security.service";
 
@@ -19,19 +23,23 @@ export async function handleOAuthSignIn(params: {
   user: User;
   account: Account | null;
   profile?: Profile;
-}): Promise<boolean> {
+}): Promise<boolean | string> {
   const { user, account, profile } = params;
   if (account?.provider && OAUTH_PROVIDER_KEYS.has(account.provider)) {
     const rawVerified = (profile as { email_verified?: boolean | string } | undefined)?.email_verified;
     if (rawVerified === false || rawVerified === "false") return false;
     const emailVerified = rawVerified === true || rawVerified === "true";
-    const provisioned = await provisionOAuthUser(user.email, user.name, user.image, undefined, {
+    const result = await provisionOAuthUserWithReason(user.email, user.name, user.image, undefined, {
       emailVerified,
       provider: account.provider,
       providerAccountId: account.providerAccountId,
     });
-    if (!provisioned) return false;
-    (user as unknown as { provisioned?: typeof provisioned }).provisioned = provisioned;
+    if (!result.ok) {
+      return result.reason === "ACCOUNT_NOT_LINKED"
+        ? "/login?error=OAuthAccountNotLinked"
+        : false;
+    }
+    (user as unknown as { provisioned?: ProvisionedOAuthUser }).provisioned = result.user;
   }
   return true;
 }

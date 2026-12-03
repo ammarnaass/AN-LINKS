@@ -14,6 +14,7 @@ import {
   getCallbackUrl,
   getEnvCredentials,
   parseExtraConfig,
+  buildAppleClientSecret,
 } from "./oauth-provider-meta";
 
 export { isValidOAuthProvider };
@@ -121,10 +122,22 @@ export async function updateOAuthProviderConfig(
   };
 
   if (input.isEnabled && input.provider === "apple") {
-    const effectiveRaw = incomingSecret || envCreds?.clientSecret || "";
-    const looksLikePem = effectiveRaw.includes("BEGIN ");
-    if ((looksLikePem || (!extraPayload.teamId && !extraPayload.keyId)) && (!extraPayload.teamId || !extraPayload.keyId)) {
+    if (!extraPayload.teamId || !extraPayload.keyId) {
       throw new Error("يجب إدخال Team ID و Key ID قبل تفعيل تسجيل الدخول عبر أبل (Apple)");
+    }
+    let effectiveRaw = incomingSecret;
+    if (!effectiveRaw && existing?.clientSecretEncrypted) {
+      try {
+        effectiveRaw = decryptSecret(existing.clientSecretEncrypted);
+      } catch {
+        effectiveRaw = "";
+      }
+    }
+    if (!effectiveRaw && envCreds?.clientSecret) effectiveRaw = envCreds.clientSecret;
+    const normalizedSecret = effectiveRaw.replace(/\\n/g, "\n").trim();
+    const isPreSignedJwt = !normalizedSecret.includes("BEGIN ") && normalizedSecret.split(".").length === 3;
+    if (!isPreSignedJwt && !normalizedSecret.includes("BEGIN PRIVATE KEY")) {
+      throw new Error("مفتاح Apple (.p8) غير صالح: يجب أن يكون بصيغة PKCS#8 (BEGIN PRIVATE KEY)");
     }
   }
 
@@ -158,6 +171,7 @@ export async function getActiveRuntimeOAuthConfigs(): Promise<RuntimeOAuthProvid
   if (runtimeCache && runtimeCache.expiresAt > now) {
     return runtimeCache.data;
   }
+  runtimeCache = null;
 
   try {
     const rows = await prisma.oAuthProviderConfig.findMany();
@@ -214,8 +228,17 @@ export async function getActiveRuntimeOAuthConfigs(): Promise<RuntimeOAuthProvid
  */
 export async function getPublicOAuthStatuses(): Promise<PublicOAuthProviderStatus[]> {
   const active = await getActiveRuntimeOAuthConfigs();
-  const activeSet = new Set(active.map((a) => a.provider));
-  const visibilityMap = runtimeCache?.visibility ?? new Map<string, boolean>();
+  const activeSet = new Set(
+    active
+      .filter(
+        (cfg) =>
+          cfg.provider !== "apple" ||
+          Boolean(buildAppleClientSecret(cfg.clientId, cfg.clientSecret, cfg.extraConfig))
+      )
+      .map((a) => a.provider)
+  );
+  const visibilityMap =
+    runtimeCache?.visibility ?? lastGoodRuntimeCache?.visibility ?? new Map<string, boolean>();
 
   return SUPPORTED_PROVIDERS.map((provider) => ({
     provider,
