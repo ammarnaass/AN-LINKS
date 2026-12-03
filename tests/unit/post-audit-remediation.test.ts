@@ -104,7 +104,15 @@ describe("Post-Audit Market, Security & Financial Remediation Suite", () => {
 
   it("settles only FIFO affiliate rows up to payout amount on partial withdrawal", async () => {
     vi.mocked(getServerSession).mockResolvedValueOnce({
-      user: { id: "admin_1", role: "ADMIN" },
+      user: { id: "admin_1", username: "admin_1", role: "ADMIN", sessionToken: "admin_sess_1" },
+    } as never);
+
+    const findSessionSpy = vi.spyOn(prisma.userSession, "findUnique").mockResolvedValueOnce({
+      isActive: true,
+      expiresAt: new Date(Date.now() + 60_000),
+    } as never);
+    const touchSessionSpy = vi.spyOn(prisma.userSession, "updateMany").mockResolvedValueOnce({
+      count: 1,
     } as never);
 
     const findPayoutSpy = vi.spyOn(prisma.payoutRequest, "findUnique").mockResolvedValueOnce({
@@ -138,6 +146,8 @@ describe("Post-Audit Market, Security & Financial Remediation Suite", () => {
         body: JSON.stringify({ payoutId: "pay_req_1", action: "TRANSFERRED" }),
       })
     );
+    findSessionSpy.mockRestore();
+    touchSessionSpy.mockRestore();
     findPayoutSpy.mockRestore();
     txSpy.mockRestore();
 

@@ -3,7 +3,11 @@ import { getServerSession } from "next-auth";
 import { getToken } from "next-auth/jwt";
 import { authOptions } from "./auth.options";
 import { resolveAuthSecret } from "./auth-secret";
-import { isSecureCookieEnvironment } from "./auth-constants";
+import {
+  SESSION_TOKEN_SYMBOL,
+  SESSION_VERIFIED_IN_JWT,
+  isSecureCookieEnvironment,
+} from "./auth-constants";
 import { prisma } from "@/shared/db";
 import { touchSession } from "./session.service";
 import { OAUTH_2FA_COOKIE, verifyOAuth2faProof } from "./oauth-2fa.service";
@@ -28,57 +32,65 @@ export interface AuthStatusResult {
   sessionToken: string | null;
 }
 
+const UNAUTHENTICATED_RESULT: AuthStatusResult = {
+  isAuthenticated: false,
+  isRegistered: false,
+  isAdmin: false,
+  user: null,
+  sessionToken: null,
+};
+
+async function resolveSessionTokenFallback(): Promise<string | null> {
+  try {
+    const cookieStore = await cookies();
+    const jwtToken = await getToken({
+      req: { cookies: cookieStore } as never,
+      secret: resolveAuthSecret() || undefined,
+      secureCookie: isSecureCookieEnvironment(),
+    });
+    return typeof jwtToken?.sessionToken === "string" ? jwtToken.sessionToken : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getServerAuthStatus(): Promise<AuthStatusResult> {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return { isAuthenticated: false, isRegistered: false, isAdmin: false, user: null, sessionToken: null };
+      return UNAUTHENTICATED_RESULT;
     }
 
     const user = session.user as unknown as AuthUser;
-    let sessionToken = user.sessionToken || null;
+    const symbolSessionToken = (session as unknown as Record<symbol, unknown>)[SESSION_TOKEN_SYMBOL];
+    const sessionToken =
+      user.sessionToken ||
+      (typeof symbolSessionToken === "string" ? symbolSessionToken : null) ||
+      (await resolveSessionTokenFallback());
     if (!sessionToken) {
-      try {
-        const cookieStore = await cookies();
-        const jwtToken = await getToken({
-          req: { cookies: cookieStore } as never,
-          secret: resolveAuthSecret() || undefined,
-          secureCookie: isSecureCookieEnvironment(),
-        });
-        sessionToken = typeof jwtToken?.sessionToken === "string" ? jwtToken.sessionToken : null;
-      } catch {
-        sessionToken = null;
-      }
+      return UNAUTHENTICATED_RESULT;
     }
 
-    if (!sessionToken) {
-      return { isAuthenticated: false, isRegistered: false, isAdmin: false, user: null, sessionToken: null };
-    }
+    const verifiedInJwt =
+      (session as unknown as Record<symbol, unknown>)[SESSION_VERIFIED_IN_JWT] === true;
 
-    if (user.requires2fa) {
-      if (!sessionToken) {
-        return { isAuthenticated: false, isRegistered: false, isAdmin: false, user: null, sessionToken: null };
+    if (!verifiedInJwt) {
+      if (user.requires2fa) {
+        let proof: string | undefined;
+        try {
+          const cookieStore = await cookies();
+          proof = cookieStore.get(OAUTH_2FA_COOKIE)?.value;
+        } catch {
+          proof = undefined;
+        }
+        if (!verifyOAuth2faProof(proof, user.id, sessionToken)) {
+          return {
+            ...UNAUTHENTICATED_RESULT,
+            requires2fa: true,
+          };
+        }
       }
-      let proof: string | undefined;
-      try {
-        const cookieStore = await cookies();
-        proof = cookieStore.get(OAUTH_2FA_COOKIE)?.value;
-      } catch {
-        proof = undefined;
-      }
-      if (!verifyOAuth2faProof(proof, user.id, sessionToken)) {
-        return {
-          isAuthenticated: false,
-          isRegistered: false,
-          isAdmin: false,
-          requires2fa: true,
-          user: null,
-          sessionToken: null,
-        };
-      }
-    }
 
-    if (sessionToken) {
       const dbSession = await prisma.userSession.findUnique({
         where: { sessionToken },
         select: { isActive: true, expiresAt: true },
@@ -86,11 +98,11 @@ export async function getServerAuthStatus(): Promise<AuthStatusResult> {
 
       const isExpired = dbSession?.expiresAt ? dbSession.expiresAt < new Date() : false;
       if (!dbSession || !dbSession.isActive || isExpired) {
-        return { isAuthenticated: false, isRegistered: false, isAdmin: false, user: null, sessionToken: null };
+        return UNAUTHENTICATED_RESULT;
       }
-
-      touchSession(sessionToken).catch(() => {});
     }
+
+    touchSession(sessionToken).catch(() => {});
 
     return {
       isAuthenticated: true,
@@ -100,7 +112,7 @@ export async function getServerAuthStatus(): Promise<AuthStatusResult> {
       sessionToken,
     };
   } catch {
-    return { isAuthenticated: false, isRegistered: false, isAdmin: false, user: null, sessionToken: null };
+    return UNAUTHENTICATED_RESULT;
   }
 }
 

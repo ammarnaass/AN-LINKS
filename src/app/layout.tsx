@@ -1,8 +1,10 @@
+import React from "react";
 import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/features/auth";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
+import { hasNextAuthSessionCookie } from "@/features/auth/server/auth-constants";
 import { cookies } from "next/headers";
 import {
   I18nProvider,
@@ -35,8 +37,10 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await getServerSession(authOptions);
   const cookieStore = await cookies();
+  const session = hasNextAuthSessionCookie(cookieStore)
+    ? await getServerSession(authOptions)
+    : null;
   const rawLocale = cookieStore.get(LOCALE_COOKIE_NAME)?.value;
   const initialLocale = normalizeLocale(rawLocale);
   const initialDir = getDirection(initialLocale);

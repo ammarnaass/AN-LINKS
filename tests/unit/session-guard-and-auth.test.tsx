@@ -6,9 +6,20 @@ import {
   requireAuth,
   requireAdmin,
 } from "@/features/auth/server/session-guard";
+import { authOptions } from "@/features/auth/server/auth.options";
+import { SESSION_TOKEN_SYMBOL } from "@/features/auth/server/auth-constants";
 import { revokeAllOtherSessions } from "@/features/auth/server/session.service";
 import { BioOwnerBar } from "@/features/bio/components/BioOwnerBar";
 import { setAuthCache, clearAuthCache } from "@/features/auth/hooks/useCurrentUser";
+import RootLayout from "@/app/layout";
+
+const { mockCookies } = vi.hoisted(() => ({
+  mockCookies: vi.fn(),
+}));
+
+vi.mock("next/headers", () => ({
+  cookies: mockCookies,
+}));
 
 // Mock next-auth
 vi.mock("next-auth", () => ({
@@ -24,6 +35,9 @@ vi.mock("next-auth/react", () => ({
 // Mock shared db
 vi.mock("@/shared/db", () => ({
   prisma: {
+    user: {
+      findUnique: vi.fn(),
+    },
     userSession: {
       findUnique: vi.fn(),
       updateMany: vi.fn(),
@@ -37,8 +51,12 @@ import { prisma } from "@/shared/db";
 
 describe("Session Guard & Auth State Suite", () => {
   beforeEach(() => {
-    vi.restoreAllMocks();
+    vi.clearAllMocks();
     clearAuthCache();
+    mockCookies.mockResolvedValue({
+      get: () => undefined,
+      getAll: () => [],
+    });
   });
 
   describe("Server Session Guard (getServerAuthStatus, requireAuth, requireAdmin)", () => {
@@ -166,6 +184,124 @@ describe("Session Guard & Auth State Suite", () => {
 
       const html = renderToStaticMarkup(<BioOwnerBar username="faisal_tech" />);
       expect(html).toBe("");
+    });
+  });
+
+  describe("authOptions.callbacks.session & Single-Pass Session Guard", () => {
+    it("propagates token.sessionToken via non-enumerable SESSION_TOKEN_SYMBOL while hiding it from session.user", async () => {
+      const sessionCb = authOptions.callbacks!.session!;
+      const out = await sessionCb({
+        session: {
+          user: { name: "Sami", email: "sami@example.com" },
+          expires: "2099-01-01",
+        } as any,
+        token: {
+          id: "u_sami",
+          username: "sami",
+          role: "USER",
+          sessionToken: "tok_prop_123",
+        },
+        user: {} as any,
+        newSession: undefined,
+        trigger: "update",
+      });
+
+      expect((out.user as any).sessionToken).toBeUndefined();
+      expect((out as unknown as Record<symbol, unknown>)[SESSION_TOKEN_SYMBOL]).toBe("tok_prop_123");
+      expect((out.user as any).id).toBe("u_sami");
+    });
+
+    it("returns { expires } without user when requires2fa proof fails", async () => {
+      mockCookies.mockResolvedValueOnce({
+        get: () => undefined,
+        getAll: () => [],
+      });
+
+      const sessionCb = authOptions.callbacks!.session!;
+      const out = await sessionCb({
+        session: {
+          user: { name: "Sami", email: "sami@example.com" },
+          expires: "2099-01-01",
+        } as any,
+        token: {
+          id: "u_sami",
+          username: "sami",
+          role: "USER",
+          sessionToken: "tok_2fa_missing",
+          requires2fa: true,
+        },
+        user: {} as any,
+        newSession: undefined,
+        trigger: "update",
+      });
+
+      expect(out).toEqual({ expires: "2099-01-01" });
+      expect((out as any).user).toBeUndefined();
+    });
+
+    it("avoids duplicate userSession DB query in getServerAuthStatus when jwt/session callbacks already verified it", async () => {
+      vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
+        role: "USER",
+        username: "sami",
+        email: "sami@example.com",
+        isSuspended: false,
+        profile: { avatarUrl: null, displayName: "سامي" },
+      } as any);
+      vi.mocked(prisma.userSession.findUnique).mockResolvedValueOnce({
+        isActive: true,
+        expiresAt: new Date(Date.now() + 60_000),
+      } as any);
+      vi.mocked(prisma.userSession.updateMany).mockResolvedValueOnce({ count: 1 } as any);
+
+      const token = await authOptions.callbacks!.jwt!({
+        token: { id: "u_sami", sessionToken: "tok_single_pass" },
+      } as any);
+
+      const session = await authOptions.callbacks!.session!({
+        session: {
+          user: { name: "سامي", email: "sami@example.com" },
+          expires: "2099-01-01",
+        } as any,
+        token,
+        user: {} as any,
+        newSession: undefined,
+        trigger: "update",
+      });
+
+      vi.mocked(prisma.userSession.findUnique).mockClear();
+      vi.mocked(getServerSession).mockResolvedValueOnce(session as any);
+
+      const status = await getServerAuthStatus();
+      expect(status.isAuthenticated).toBe(true);
+      expect(status.sessionToken).toBe("tok_single_pass");
+      expect(prisma.userSession.findUnique).not.toHaveBeenCalled();
+      expect(prisma.userSession.updateMany).toHaveBeenCalledWith({
+        where: { sessionToken: "tok_single_pass", isActive: true },
+        data: { lastActive: expect.any(Date) },
+      });
+    });
+  });
+
+  describe("RootLayout Session Cookie Gate", () => {
+    it("skips getServerSession when no NextAuth session cookie exists", async () => {
+      mockCookies.mockResolvedValueOnce({
+        get: () => undefined,
+        getAll: () => [{ name: "anlinks_locale", value: "ar" }],
+      });
+
+      await RootLayout({ children: <div>public</div> });
+      expect(getServerSession).not.toHaveBeenCalled();
+    });
+
+    it("calls getServerSession when a NextAuth session cookie (including chunked) exists", async () => {
+      mockCookies.mockResolvedValueOnce({
+        get: () => undefined,
+        getAll: () => [{ name: "__Secure-next-auth.session-token.0", value: "chunk0" }],
+      });
+      vi.mocked(getServerSession).mockResolvedValueOnce(null);
+
+      await RootLayout({ children: <div>authed</div> });
+      expect(getServerSession).toHaveBeenCalledTimes(1);
     });
   });
 });

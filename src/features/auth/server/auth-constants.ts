@@ -1,6 +1,8 @@
 export const OAUTH_2FA_COOKIE = "anlinks_oauth_2fa";
 export const AUTH_SHORT_SESSION_SECONDS = 12 * 60 * 60; // 12 hours when rememberMe is unchecked
 export const AUTH_LONG_SESSION_SECONDS = 30 * 24 * 60 * 60; // 30 days default
+export const SESSION_VERIFIED_IN_JWT = Symbol.for("anlinks.sessionVerifiedInJwt");
+export const SESSION_TOKEN_SYMBOL = Symbol.for("anlinks.sessionToken");
 
 export const SESSION_COOKIE_PREFIXES = [
   "next-auth.session-token",
