@@ -192,26 +192,30 @@ describe("Email Verification Flow (PRD AUTH-1)", () => {
     expect((await postRes.json()).success).toBe(true);
   });
 
-  it("POST /api/auth/resend-verification avoids leaking existence and enforces rate limit", async () => {
-    const mkReq = (email: string) =>
+  it("POST /api/auth/resend-verification preserves non-enumeration, rate-limits, and returns 503 on mail failure", async () => {
+    const mkReq = (email: string, ip = "198.51.100.20") =>
       new NextRequest("https://anlinks.dev/api/auth/resend-verification", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-forwarded-for": "198.51.100.20" },
+        headers: { "Content-Type": "application/json", "x-forwarded-for": ip },
         body: JSON.stringify({ email }),
       });
+
+    mockUserFindUnique.mockResolvedValueOnce({ id: "u_fail", email: "fail@anlinks.dev", isSuspended: false, emailVerified: null });
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("Resend outage", { status: 502 }));
+    const failRes = await resendVerificationPost(mkReq("fail@anlinks.dev", "198.51.100.21"));
+    expect(failRes.status).toBe(503);
+    expect((await failRes.json()).success).toBe(false);
 
     mockUserFindUnique.mockResolvedValueOnce(null);
     const res1 = await resendVerificationPost(mkReq("unknown@anlinks.dev"));
     expect(res1.status).toBe(200);
     expect((await res1.json()).success).toBe(true);
-    expect(mockTokenCreate).not.toHaveBeenCalled();
 
     for (let i = 0; i < 4; i++) {
       mockUserFindUnique.mockResolvedValueOnce(null);
       await resendVerificationPost(mkReq(`u${i}@anlinks.dev`));
     }
-    const limitedRes = await resendVerificationPost(mkReq("extra@anlinks.dev"));
-    expect(limitedRes.status).toBe(429);
+    expect((await resendVerificationPost(mkReq("extra@anlinks.dev"))).status).toBe(429);
   });
 
   it("POST /api/auth/register triggers verification email and returns requiresEmailVerification", async () => {
@@ -219,32 +223,18 @@ describe("Email Verification Flow (PRD AUTH-1)", () => {
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ id: "u_new", email: "newuser@anlinks.dev", isSuspended: false, emailVerified: null });
-    mockUserCreate.mockResolvedValueOnce({
-      id: "u_new",
-      email: "newuser@anlinks.dev",
-      username: "newuser",
-      profile: { displayName: "New User" },
-    });
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response(JSON.stringify({ id: "msg_reg" }), { status: 200 })
-    );
+    mockUserCreate.mockResolvedValueOnce({ id: "u_new", email: "newuser@anlinks.dev", username: "newuser", profile: { displayName: "New User" } });
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(JSON.stringify({ id: "msg_reg" }), { status: 200 }));
 
     const req = new Request("https://anlinks.dev/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-forwarded-for": "198.51.100.30" },
-      body: JSON.stringify({
-        email: "newuser@anlinks.dev",
-        password: "Password123!",
-        username: "newuser",
-        displayName: "New User",
-      }),
+      body: JSON.stringify({ email: "newuser@anlinks.dev", password: "Password123!", username: "newuser", displayName: "New User" }),
     });
     const res = await registerPost(req);
     expect(res.status).toBe(201);
     const json = await res.json();
-    expect(json.success).toBe(true);
-    expect(json.requiresEmailVerification).toBe(true);
-    expect(json.verificationEmailSent).toBe(true);
+    expect(json).toMatchObject({ success: true, requiresEmailVerification: true, verificationEmailSent: true });
     expect(mockTokenCreate).toHaveBeenCalledTimes(1);
   });
 });

@@ -40,7 +40,13 @@ export async function POST(request: NextRequest) {
     );
     if (emailLimited) return emailLimited;
 
-    await createAndSendVerificationToken(cleanEmail);
+    const result = await createAndSendVerificationToken(cleanEmail);
+    if (!result.sent && result.error) {
+      return NextResponse.json(
+        { success: false, error: "تعذر إرسال رابط التفعيل حالياً. يرجى المحاولة لاحقاً." },
+        { status: 503 }
+      );
+    }
 
     return NextResponse.json(
       {
