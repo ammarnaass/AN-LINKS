@@ -22,7 +22,7 @@ export async function sendTransactionalEmail(
 ): Promise<SendEmailResult> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   const fromAddress =
-    process.env.EMAIL_FROM?.trim() || "AN LINKS <noreply@anlinks.dev>";
+    process.env.EMAIL_FROM?.trim() || "AN LINKS <noreply@anlinks.app>";
 
   if (!apiKey) {
     if (process.env.NODE_ENV === "production") {
@@ -71,6 +71,15 @@ export async function sendTransactionalEmail(
   }
 }
 
+function resolveAppBaseUrl(): string {
+  const vercelUrl = process.env.VERCEL_URL?.trim().replace(/^https?:\/\//, "");
+  const raw =
+    process.env.NEXTAUTH_URL?.trim() ||
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    (vercelUrl ? `https://${vercelUrl}` : "https://anlinks.dev");
+  return raw.replace(/\/$/, "");
+}
+
 /**
  * Sends a localized RTL Arabic password reset email with a 1-hour expiry notice.
  */
@@ -78,7 +87,7 @@ export async function sendPasswordResetEmail(
   email: string,
   token: string
 ): Promise<SendEmailResult> {
-  const baseUrl = (process.env.NEXTAUTH_URL || "https://anlinks.dev").replace(/\/$/, "");
+  const baseUrl = resolveAppBaseUrl();
   const resetUrl = `${baseUrl}/reset-password?token=${encodeURIComponent(token)}`;
 
   const html = `
@@ -113,7 +122,7 @@ export async function sendVerificationEmail(
   email: string,
   token: string
 ): Promise<SendEmailResult> {
-  const baseUrl = (process.env.NEXTAUTH_URL || "https://anlinks.dev").replace(/\/$/, "");
+  const baseUrl = resolveAppBaseUrl();
   const verifyUrl = `${baseUrl}/verify-email?token=${encodeURIComponent(token)}`;
 
   const html = `

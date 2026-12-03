@@ -11,21 +11,33 @@ export interface PasswordResetResult {
   token?: string;
 }
 
+const TIMING_FLOOR_MS = 150;
+
 function hashResetToken(rawToken: string): string {
   return crypto.createHash("sha256").update(rawToken).digest("hex");
+}
+
+async function enforceTimingFloor(startedAtMs: number): Promise<void> {
+  if (process.env.NODE_ENV === "test") return;
+  const remaining = TIMING_FLOOR_MS - (Date.now() - startedAtMs);
+  if (remaining > 0) {
+    await new Promise((resolve) => setTimeout(resolve, remaining));
+  }
 }
 
 /**
  * Creates a secure time-limited password reset token for a registered user.
  */
 export async function createPasswordResetToken(email: string): Promise<PasswordResetResult> {
+  const startedAtMs = Date.now();
   const cleanEmail = email.toLowerCase().trim();
   const user = await prisma.user.findUnique({
     where: { email: cleanEmail },
   });
 
-  // For security, do not leak whether an email exists or is suspended
-  if (!user || user.isSuspended) {
+  // Do not leak user existence, suspension, or allow unverified passwordless account takeover
+  if (!user || user.isSuspended || (!user.passwordHash && !user.emailVerified)) {
+    await enforceTimingFloor(startedAtMs);
     return { ok: true };
   }
 
@@ -49,8 +61,13 @@ export async function createPasswordResetToken(email: string): Promise<PasswordR
   const mailResult = await sendPasswordResetEmail(cleanEmail, token);
   if (!mailResult.sent) {
     console.warn("[PasswordReset] Email dispatch failed:", mailResult.error);
+    await prisma.passwordResetToken.deleteMany({
+      where: { token: tokenHash },
+    });
+    return { ok: false, error: "EMAIL_DELIVERY_FAILED" };
   }
 
+  await enforceTimingFloor(startedAtMs);
   return { ok: true, token };
 }
 

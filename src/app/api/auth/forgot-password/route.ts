@@ -35,6 +35,15 @@ export async function POST(request: NextRequest) {
     if (emailLimited) return emailLimited;
 
     const result = await createPasswordResetToken(cleanEmail);
+    if (!result.ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "تعذر إرسال رسالة استعادة كلمة المرور حالياً. يرجى المحاولة لاحقاً.",
+        },
+        { status: 503 }
+      );
+    }
 
     return NextResponse.json(
       {
