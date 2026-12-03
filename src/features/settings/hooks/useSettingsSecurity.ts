@@ -11,6 +11,7 @@ import {
 
 export function useSettingsSecurity() {
   const [is2FAEnabled, setIs2FAEnabled] = useState(false);
+  const [hasPassword, setHasPassword] = useState(true);
   const [is2FALoading, setIs2FALoading] = useState(true);
   const [isStartingSetup, setIsStartingSetup] = useState(false);
   const [passwordState, setPasswordState] = useState({
@@ -40,7 +41,12 @@ export function useSettingsSecurity() {
     let mounted = true;
     fetchTwoFactorStatus()
       .then((res) => {
-        if (mounted && res.data) setIs2FAEnabled(res.data.isEnabled);
+        if (mounted && res.data) {
+          setIs2FAEnabled(res.data.isEnabled);
+          if (typeof res.data.hasPassword === "boolean") {
+            setHasPassword(res.data.hasPassword);
+          }
+        }
       })
       .catch(() => {
         if (mounted) {
@@ -107,6 +113,7 @@ export function useSettingsSecurity() {
 
   return {
     is2FAEnabled,
+    hasPassword,
     is2FALoading,
     isStartingSetup,
     passwordState,

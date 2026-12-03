@@ -5,6 +5,7 @@ import { Lock } from "lucide-react";
 
 interface SecurityTwoFactorCardProps {
   isEnabled: boolean;
+  hasPassword?: boolean;
   isLoading: boolean;
   isStartingSetup?: boolean;
   feedback?: { type: "success" | "error"; text: string } | null;
@@ -14,6 +15,7 @@ interface SecurityTwoFactorCardProps {
 
 export function SecurityTwoFactorCard({
   isEnabled,
+  hasPassword = true,
   isLoading,
   isStartingSetup = false,
   feedback = null,
@@ -82,8 +84,14 @@ export function SecurityTwoFactorCard({
         {showDisablePrompt && (
           <form onSubmit={handleDisableSubmit} className="space-y-2 pt-2">
             <input
-              type="password"
-              placeholder="كلمة المرور أو رمز 2FA لحسابات الدخول الاجتماعي"
+              type={hasPassword ? "password" : "text"}
+              placeholder={
+                hasPassword
+                  ? "أدخل كلمة المرور لتأكيد التعطيل"
+                  : "أدخل رمز التحقق الثنائي أو الرمز الاحتياطي"
+              }
+              dir={hasPassword ? undefined : "ltr"}
+              autoComplete={hasPassword ? "current-password" : "one-time-code"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full bg-surface-container px-3 py-2 rounded-xl text-xs border border-outline-variant/30 text-on-surface"

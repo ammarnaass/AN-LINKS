@@ -94,3 +94,22 @@ export function resolvePostAuthDestination(
       : defaultDest;
   return sanitizeCallbackUrl(rawCallbackUrl, planFallback);
 }
+
+/**
+ * Fetches the verified session role after login and guards /admin redirects for non-admin users.
+ */
+export async function resolveVerifiedPostLoginDestination(
+  searchParams?: { get: (key: string) => string | null } | null
+): Promise<string> {
+  let verifiedRole: "ADMIN" | "USER" = "USER";
+  try {
+    const sessRes = await fetch("/api/auth/session", { cache: "no-store" });
+    const sessJson = await sessRes.json();
+    if (sessJson?.user?.role === "ADMIN") verifiedRole = "ADMIN";
+  } catch {
+    // Fall back cleanly to default USER navigation if session fetch fails
+  }
+  const defaultDest = verifiedRole === "ADMIN" ? "/admin" : "/dashboard";
+  const candidate = resolvePostAuthDestination(searchParams, defaultDest);
+  return verifiedRole !== "ADMIN" && candidate.startsWith("/admin") ? "/dashboard" : candidate;
+}

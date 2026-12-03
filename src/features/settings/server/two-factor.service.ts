@@ -51,11 +51,21 @@ async function claimTotpReplaySlot(userId: string, token: string): Promise<boole
 }
 
 export async function getTwoFactorStatus(userId: string) {
-  const record = await prisma.userTwoFactorAuth.findUnique({
-    where: { userId },
-    select: { isEnabled: true, verifiedAt: true },
-  });
-  return { isEnabled: record?.isEnabled ?? false, verifiedAt: record?.verifiedAt ?? null };
+  const [record, user] = await Promise.all([
+    prisma.userTwoFactorAuth.findUnique({
+      where: { userId },
+      select: { isEnabled: true, verifiedAt: true },
+    }),
+    prisma.user?.findUnique?.({
+      where: { id: userId },
+      select: { passwordHash: true },
+    }),
+  ]);
+  return {
+    isEnabled: record?.isEnabled ?? false,
+    verifiedAt: record?.verifiedAt ?? null,
+    hasPassword: Boolean(user?.passwordHash),
+  };
 }
 
 export async function setupTwoFactor(userId: string) {
@@ -162,16 +172,20 @@ export async function disableTwoFactor(
   });
   if (!user) throw new Error("المستخدم غير مسجل");
 
+  const trimmedVerify = typeof passwordVerify === "string" ? passwordVerify.trim() : "";
+
   if (user.passwordHash) {
+    if (!trimmedVerify) throw new Error("كلمة المرور مطلوبة للتعطيل");
     const validPass = await verifyPassword(passwordVerify, user.passwordHash);
     if (!validPass) throw new Error("كلمة المرور غير صحيحة");
   } else {
+    if (!trimmedVerify) throw new Error("رمز التحقق الثنائي مطلوب للتعطيل");
     const twoFa = await prisma.userTwoFactorAuth.findUnique({
       where: { userId },
       select: { isEnabled: true },
     });
     if (twoFa?.isEnabled) {
-      const validTotp = await verifyTwoFactorCodeOrBackup(userId, passwordVerify);
+      const validTotp = await verifyTwoFactorCodeOrBackup(userId, trimmedVerify);
       if (!validTotp) throw new Error("رمز التحقق الثنائي غير صحيح لحساب الدخول الاجتماعي");
     }
   }

@@ -10,6 +10,7 @@ import { TwoFactorModal } from "./security/TwoFactorModal";
 export function SecurityTab() {
   const {
     is2FAEnabled,
+    hasPassword,
     is2FALoading,
     isStartingSetup,
     passwordState,
@@ -32,6 +33,7 @@ export function SecurityTab() {
         <div className="lg:col-span-6 flex">
           <SecurityTwoFactorCard
             isEnabled={is2FAEnabled}
+            hasPassword={hasPassword}
             isLoading={is2FALoading}
             isStartingSetup={isStartingSetup}
             feedback={twoFactorFeedback}

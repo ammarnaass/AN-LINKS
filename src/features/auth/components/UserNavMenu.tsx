@@ -175,10 +175,11 @@ export function UserNavMenu({ user, isAdmin, onClose }: UserNavMenuProps) {
       {/* Sign Out Button */}
       <button
         type="button"
-        onClick={() => {
+        onClick={async () => {
           onClose();
           clearAuthCache();
-          signOut({ callbackUrl: "/login" });
+          await fetch("/api/auth/verify-oauth-2fa", { method: "DELETE" }).catch(() => {});
+          await signOut({ callbackUrl: "/login" });
         }}
         className="w-full flex items-center gap-2.5 p-2 rounded-xl text-error hover:bg-error-container/20 text-xs font-bold transition-all cursor-pointer"
       >

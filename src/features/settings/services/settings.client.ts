@@ -82,7 +82,7 @@ export async function disableTwoFactorAuth(password: string) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.success) {
-    throw new Error(data.error || "كلمة المرور غير صحيحة");
+    throw new Error(data.error || "فشل تعطيل المصادقة الثنائية");
   }
   return data;
 }

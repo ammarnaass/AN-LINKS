@@ -72,8 +72,13 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "disable") {
-      if (!password) throw new Error("كلمة المرور مطلوبة للتعطيل");
-      const result = await disableTwoFactor(session.user.id, password, ip, ua);
+      const credential =
+        typeof password === "string"
+          ? password
+          : typeof token === "string"
+            ? token
+            : "";
+      const result = await disableTwoFactor(session.user.id, credential, ip, ua);
       return NextResponse.json(result);
     }
 
