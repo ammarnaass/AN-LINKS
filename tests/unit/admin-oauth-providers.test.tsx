@@ -91,7 +91,7 @@ describe("Admin OAuth Providers (Google, Facebook, Apple) Suite", () => {
       provider: "apple",
       isEnabled: true,
       clientId: "dev.anlinks.signin",
-      clientSecret: "apple-jwt-secret-333",
+      clientSecret: "eyJhbGciOiJFUzI1NiJ9.eyJzdWIiOiJkZXYuYW5saW5rcy5zaWduaW4ifQ.sig",
       extraConfig: { teamId: "TEAM123", keyId: "KEY456" },
     });
 
@@ -164,13 +164,25 @@ describe("Admin OAuth Providers (Google, Facebook, Apple) Suite", () => {
       "apple",
     ]);
 
-    const loginButtonsHtml = renderToStaticMarkup(<SocialOAuthButtons mode="login" />);
+    // Default collapsed state hides social OAuth buttons until providers/status load
+    expect(renderToStaticMarkup(<SocialOAuthButtons mode="login" />)).toBe("");
+
+    const mixedStatuses = [
+      { provider: "google" as const, label: "Google", isEnabled: true, showWhenDisabled: true },
+      { provider: "facebook" as const, label: "Facebook", isEnabled: false, showWhenDisabled: true },
+      { provider: "apple" as const, label: "Apple", isEnabled: false, showWhenDisabled: true },
+    ];
+    const loginButtonsHtml = renderToStaticMarkup(
+      <SocialOAuthButtons mode="login" initialStatuses={mixedStatuses} />
+    );
     expect(loginButtonsHtml).toContain("Google");
     expect(loginButtonsHtml).toContain("Facebook");
     expect(loginButtonsHtml).toContain("Apple");
     expect(loginButtonsHtml).toContain("بانتظار التفعيل");
 
-    const registerButtonsHtml = renderToStaticMarkup(<SocialOAuthButtons mode="register" />);
+    const registerButtonsHtml = renderToStaticMarkup(
+      <SocialOAuthButtons mode="register" initialStatuses={mixedStatuses} />
+    );
     expect(registerButtonsHtml).toContain("التسجيل عبر Google");
     expect(registerButtonsHtml).toContain("التسجيل عبر Facebook");
     expect(registerButtonsHtml).toContain("التسجيل عبر Apple");

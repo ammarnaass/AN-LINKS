@@ -44,13 +44,11 @@ export function LoginForm({
     if (isVerify2faQuery && sessionStatus === "authenticated") {
       setOauth2faMode(true);
       setNeedsTwoFactor(true);
-    } else if (!isVerify2faQuery || sessionStatus === "unauthenticated") {
-      setOauth2faMode((prev) => {
-        if (prev) setNeedsTwoFactor(false);
-        return false;
-      });
+    } else if ((!isVerify2faQuery || sessionStatus === "unauthenticated") && oauth2faMode) {
+      setOauth2faMode(false);
+      setNeedsTwoFactor(false);
     }
-  }, [isVerify2faQuery, sessionStatus]);
+  }, [isVerify2faQuery, sessionStatus, oauth2faMode]);
 
   useEffect(() => {
     setError(translateAuthErrorCode(queryErrorCode));

@@ -29,6 +29,7 @@ declare module "next-auth/jwt" {
     requires2fa?: boolean;
     revoked?: boolean;
     rememberExpiresAt?: number;
+    rememberMe?: boolean;
     loginAtMs?: number;
   }
 }

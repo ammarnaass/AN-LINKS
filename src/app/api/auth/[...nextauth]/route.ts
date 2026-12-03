@@ -1,6 +1,8 @@
 import NextAuth from "next-auth";
+import { getToken, type JWT } from "next-auth/jwt";
 import { NextResponse, type NextRequest } from "next/server";
 import { buildDynamicAuthOptions } from "@/lib/auth";
+import { resolveAuthSecret } from "@/features/auth/server/auth-secret";
 import {
   OAUTH_2FA_COOKIE,
   SESSION_COOKIE_PREFIXES,
@@ -67,16 +69,32 @@ async function handler(
 ) {
   const resolvedParams = await Promise.resolve(context?.params).catch(() => undefined);
   const segments = Array.isArray(resolvedParams?.nextauth) ? resolvedParams.nextauth : [];
+  const segmentPath = segments.join("/");
   const pathname = req.nextUrl?.pathname || "";
   const isPost = req.method === "POST";
+  const isGetOrPost = req.method === "GET" || isPost;
   const isCredCallback =
     isPost &&
-    (segments.join("/") === "callback/credentials" ||
+    (segmentPath === "callback/credentials" ||
       pathname.endsWith("/api/auth/callback/credentials"));
+  const isSessionEndpoint =
+    isGetOrPost &&
+    (segmentPath === "session" || pathname.endsWith("/api/auth/session"));
   const isSignOut =
-    isPost && (segments.join("/") === "signout" || pathname.endsWith("/api/auth/signout"));
+    isPost && (segmentPath === "signout" || pathname.endsWith("/api/auth/signout"));
 
-  const shouldStripPersistence = isCredCallback ? await isRememberMeFalse(req) : false;
+  let shouldStripPersistence = false;
+  if (isCredCallback) {
+    shouldStripPersistence = await isRememberMeFalse(req);
+  } else if (isSessionEndpoint) {
+    const token = (await getToken({
+      req,
+      secret: resolveAuthSecret() || undefined,
+      secureCookie: isSecureCookieEnvironment(),
+      raw: false,
+    }).catch(() => null)) as JWT | null;
+    shouldStripPersistence = token?.rememberMe === false;
+  }
 
   const dynamicOptions = await buildDynamicAuthOptions();
   const nextAuthHandler = NextAuth(dynamicOptions);

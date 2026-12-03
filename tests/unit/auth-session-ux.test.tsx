@@ -4,51 +4,24 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
 
 const {
-  mockNextAuthHandler,
-  mockSignOut,
-  mockUseSession,
-  mockRouterPush,
-  mockRouterRefresh,
-  mockLoginWithCredentials,
-  mockGetServerAuthStatus,
-  mockUserFindUnique,
-  mockTwoFactorFindUnique,
-  mockSearchParamsGet,
+  mockNextAuthHandler, mockGetToken, mockSignOut, mockUseSession, mockRouterPush, mockRouterRefresh,
+  mockLoginWithCredentials, mockGetServerAuthStatus, mockUserFindUnique, mockTwoFactorFindUnique, mockSearchParamsGet,
 } = vi.hoisted(() => ({
-  mockNextAuthHandler: vi.fn(),
-  mockSignOut: vi.fn(),
-  mockUseSession: vi.fn(),
-  mockRouterPush: vi.fn(),
-  mockRouterRefresh: vi.fn(),
-  mockLoginWithCredentials: vi.fn(),
-  mockGetServerAuthStatus: vi.fn(),
-  mockUserFindUnique: vi.fn(),
-  mockTwoFactorFindUnique: vi.fn(),
-  mockSearchParamsGet: vi.fn(),
+  mockNextAuthHandler: vi.fn(), mockGetToken: vi.fn(), mockSignOut: vi.fn(), mockUseSession: vi.fn(),
+  mockRouterPush: vi.fn(), mockRouterRefresh: vi.fn(), mockLoginWithCredentials: vi.fn(),
+  mockGetServerAuthStatus: vi.fn(), mockUserFindUnique: vi.fn(), mockTwoFactorFindUnique: vi.fn(), mockSearchParamsGet: vi.fn(),
 }));
 
 vi.mock("next-auth", () => ({ default: vi.fn(() => mockNextAuthHandler) }));
-vi.mock("next-auth/react", () => ({
-  signOut: mockSignOut,
-  useSession: mockUseSession,
-  getProviders: vi.fn().mockResolvedValue({}),
-}));
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: mockRouterPush, refresh: mockRouterRefresh }),
-  useSearchParams: () => ({ get: mockSearchParamsGet, toString: () => "" }),
-}));
+vi.mock("next-auth/jwt", () => ({ getToken: mockGetToken }));
+vi.mock("next-auth/react", () => ({ signOut: mockSignOut, useSession: mockUseSession, getProviders: vi.fn().mockResolvedValue({}) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mockRouterPush, refresh: mockRouterRefresh }), useSearchParams: () => ({ get: mockSearchParamsGet, toString: () => "" }) }));
 vi.mock("@/features/auth/services/auth.service", () => ({ loginWithCredentials: mockLoginWithCredentials }));
 vi.mock("@/lib/auth", () => ({ buildDynamicAuthOptions: vi.fn().mockResolvedValue({}) }));
 vi.mock("@/features/auth/server/session-guard", () => ({ getServerAuthStatus: mockGetServerAuthStatus }));
-vi.mock("@/shared/db", () => ({
-  prisma: {
-    user: { findUnique: mockUserFindUnique },
-    userTwoFactorAuth: { findUnique: mockTwoFactorFindUnique },
-    securityAuditLog: { create: vi.fn().mockResolvedValue({}) },
-  },
-}));
+vi.mock("@/shared/db", () => ({ prisma: { user: { findUnique: mockUserFindUnique }, userTwoFactorAuth: { findUnique: mockTwoFactorFindUnique }, securityAuditLog: { create: vi.fn().mockResolvedValue({}) } } }));
 
-import { POST as nextAuthPost } from "@/app/api/auth/[...nextauth]/route";
+import { GET as nextAuthGet, POST as nextAuthPost } from "@/app/api/auth/[...nextauth]/route";
 import { GET as security2faGet, POST as security2faPost } from "@/app/api/settings/security/2fa/route";
 import { UserNavMenu } from "@/features/auth/components/UserNavMenu";
 import { LoginForm } from "@/features/auth/components/LoginForm";
@@ -151,6 +124,24 @@ describe("Task 6: rememberMe Cookie Persistence, signOut 2FA Cleanup & Login/2FA
     const signoutReq = new NextRequest("http://localhost:3000/api/auth/signout", { method: "POST" });
     const signoutRes = await nextAuthPost(signoutReq, { params: Promise.resolve({ nextauth: ["signout"] }) });
     expect(signoutRes.headers.getSetCookie().some((c) => c.startsWith(`${OAUTH_2FA_COOKIE}=;`) && c.includes("Max-Age=0"))).toBe(true);
+
+    const sessionCtx = { params: Promise.resolve({ nextauth: ["session"] }) };
+    const mkSessionRes = () => new Response(JSON.stringify({ user: { id: "u1" } }), { status: 200, headers: { "set-cookie": "next-auth.session-token=refreshed; Path=/; Max-Age=2592000; Expires=Fri, 02 Jan 2027 00:00:00 GMT; HttpOnly; SameSite=Lax" } });
+    mockGetToken.mockResolvedValueOnce({ id: "u1", rememberMe: false }).mockResolvedValueOnce({ id: "u1", rememberMe: false });
+    mockNextAuthHandler.mockImplementationOnce(async () => mkSessionRes()).mockImplementationOnce(async () => mkSessionRes());
+    for (const [fn, method] of [[nextAuthGet, "GET"], [nextAuthPost, "POST"]] as const) {
+      const res = await fn(new NextRequest("http://localhost:3000/api/auth/session", { method }), sessionCtx);
+      const cookie = res.headers.getSetCookie()[0].toLowerCase();
+      expect(cookie).toContain("next-auth.session-token=refreshed");
+      expect(cookie).not.toContain("max-age=");
+      expect(cookie).not.toContain("expires=");
+    }
+    mockGetToken.mockResolvedValueOnce({ id: "u1", rememberMe: true }).mockResolvedValueOnce({ id: "u1", rememberMe: true });
+    mockNextAuthHandler.mockImplementationOnce(async () => mkSessionRes()).mockImplementationOnce(async () => mkSessionRes());
+    for (const [fn, method] of [[nextAuthGet, "GET"], [nextAuthPost, "POST"]] as const) {
+      const res = await fn(new NextRequest("http://localhost:3000/api/auth/session", { method }), sessionCtx);
+      expect(res.headers.getSetCookie()[0]).toContain("Max-Age=2592000");
+    }
   });
 
   it("calls DELETE /api/auth/verify-oauth-2fa before signOut in UserNavMenu", async () => {

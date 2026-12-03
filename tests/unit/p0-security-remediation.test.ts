@@ -10,6 +10,7 @@ import {
 } from "@/lib/html-escape";
 import { GET as cronGet, POST as cronPost } from "@/app/api/cron/dispatch-webhooks/route";
 import { PATCH as adminPayoutPatch } from "@/app/api/admin/payouts/route";
+import { PATCH as adminBookingsPatch } from "@/app/api/admin/bookings/route";
 import { PUT as adminAuthProvidersPut } from "@/app/api/admin/auth-providers/route";
 import { PATCH as adminSettingsPatch } from "@/app/api/admin/settings/route";
 import { POST as adminUserRolePost } from "@/app/api/admin/users/[id]/role/route";
@@ -23,6 +24,7 @@ import { POST as uploadPost } from "@/app/api/upload/route";
 import { POST as subscriptionCheckoutPost } from "@/app/api/subscriptions/checkout/route";
 import { POST as storeCheckoutPost } from "@/app/api/bio/[username]/checkout/route";
 import { isSecureCookieEnvironment, SESSION_VERIFIED_IN_JWT } from "@/features/auth/server/auth-constants";
+import { middleware } from "@/middleware";
 import { prisma } from "@/shared/db";
 import { getServerSession } from "next-auth";
 
@@ -35,10 +37,12 @@ describe("P0 Security & Integration Remediation Suite", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getServerSession).mockReset();
   });
 
   afterEach(() => {
     process.env = { ...prevEnv };
+    vi.mocked(getServerSession).mockReset();
   });
 
   it("blocks extended SSRF vectors (CGNAT, IPv6 mapped, credential URLs, numeric IP)", () => {
@@ -162,6 +166,8 @@ describe("P0 Security & Integration Remediation Suite", () => {
     }> = [
       { name: "admin/auth-providers PUT", method: "PUT", url: "https://anlinks.dev/api/admin/auth-providers", call: (r) => adminAuthProvidersPut(r) },
       { name: "admin/settings PATCH", method: "PATCH", url: "https://anlinks.dev/api/admin/settings", call: (r) => adminSettingsPatch(r) },
+      { name: "admin/payouts PATCH", method: "PATCH", url: "https://anlinks.dev/api/admin/payouts", call: (r) => adminPayoutPatch(r) },
+      { name: "admin/bookings PATCH", method: "PATCH", url: "https://anlinks.dev/api/admin/bookings", call: (r) => adminBookingsPatch(r) },
       { name: "admin/users/role POST", method: "POST", url: "https://anlinks.dev/api/admin/users/target_1/role", call: (r) => adminUserRolePost(r, paramsCtx) },
       { name: "admin/users/suspend POST", method: "POST", url: "https://anlinks.dev/api/admin/users/target_1/suspend", call: (r) => adminUserSuspendPost(r, paramsCtx) },
       { name: "admin/users/delete DELETE", method: "DELETE", url: "https://anlinks.dev/api/admin/users/target_1/delete", call: (r) => adminUserDelete(r, paramsCtx) },
@@ -176,15 +182,38 @@ describe("P0 Security & Integration Remediation Suite", () => {
     ];
 
     vi.mocked(getServerSession).mockResolvedValue({ user: { id: "u_admin", role: "ADMIN" } } as never);
-    for (const t of targets) {
-      const originRes = await t.call(
-        new NextRequest(t.url, { method: t.method, headers: { origin: "https://evil.example" } })
+    try {
+      for (const t of targets) {
+        const originRes = await t.call(
+          new NextRequest(t.url, { method: t.method, headers: { origin: "https://evil.example" } })
+        );
+        expect(originRes.status, `${t.name} origin`).toBe(403);
+        const secFetchRes = await t.call(
+          new NextRequest(t.url, { method: t.method, headers: { "sec-fetch-site": "cross-site" } })
+        );
+        expect(secFetchRes.status, `${t.name} sec-fetch-site`).toBe(403);
+      }
+    } finally {
+      vi.mocked(getServerSession).mockReset();
+    }
+  });
+
+  it("enforces same-origin CSRF in middleware for mutating /api/admin/* requests", async () => {
+    const adminMutations = [
+      { method: "PATCH", path: "/api/admin/payouts" },
+      { method: "POST", path: "/api/admin/notifications" },
+      { method: "PUT", path: "/api/admin/financials/gateways" },
+      { method: "DELETE", path: "/api/admin/platforms/1" },
+    ];
+    for (const item of adminMutations) {
+      const crossOrigin = await middleware(
+        new NextRequest(`https://anlinks.dev${item.path}`, { method: item.method, headers: { origin: "https://evil.example" } })
       );
-      expect(originRes.status, `${t.name} origin`).toBe(403);
-      const secFetchRes = await t.call(
-        new NextRequest(t.url, { method: t.method, headers: { "sec-fetch-site": "cross-site" } })
+      expect(crossOrigin.status, `middleware ${item.method} ${item.path} origin`).toBe(403);
+      const crossSite = await middleware(
+        new NextRequest(`https://anlinks.dev${item.path}`, { method: item.method, headers: { "sec-fetch-site": "cross-site" } })
       );
-      expect(secFetchRes.status, `${t.name} sec-fetch-site`).toBe(403);
+      expect(crossSite.status, `middleware ${item.method} ${item.path} sec-fetch-site`).toBe(403);
     }
   });
 

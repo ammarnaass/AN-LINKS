@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { dispatchInstantSariePayout } from "@/features/settings/server/instant-payout.service";
 import { processAutomatedPayout } from "@/features/settings/server/payout-gateway.service";
 
@@ -27,6 +28,8 @@ export async function GET() {
 }
 
 export async function PATCH(req: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
   const guard = await requireAdminSession();
   if (!guard.authorized) return guard.response;
 

@@ -136,6 +136,7 @@ export async function applyCredentialsJwtSignIn(params: {
   token.requires2fa = false;
   token.revoked = false;
   token.loginAtMs = Date.now();
+  token.rememberMe = rememberMe;
   token.rememberExpiresAt = Math.floor(Date.now() / 1000) + ttlSeconds;
 
   let credSessionSaved = true;
