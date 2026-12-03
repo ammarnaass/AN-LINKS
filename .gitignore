@@ -41,3 +41,4 @@ next-env.d.ts
 ACCOUNTS.md
 
 stitch_arabic_bio_link_platform*/
+.worktrees/
