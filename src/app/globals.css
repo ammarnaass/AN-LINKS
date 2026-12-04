@@ -5,11 +5,6 @@
 @layer base {
   :root,
   .bio-theme-light {
-    --font-cairo: 'Cairo', sans-serif;
-    --font-tajawal: 'Tajawal', sans-serif;
-    --font-plex: 'IBM Plex Sans Arabic', sans-serif;
-    --font-almarai: 'Almarai', sans-serif;
-    --font-readex: 'Readex Pro', sans-serif;
     color-scheme: light;
 
     /* Rawabet Luxury Light Tokens */
@@ -85,13 +80,13 @@
   }
 
   html {
-    font-family: 'IBM Plex Sans Arabic', 'Cairo', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-plex), var(--font-cairo), system-ui, -apple-system, sans-serif;
   }
 
   body {
     background-color: rgb(var(--surface-container-lowest));
     color: rgb(var(--on-surface));
-    font-family: 'IBM Plex Sans Arabic', 'Cairo', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-plex), var(--font-cairo), system-ui, -apple-system, sans-serif;
     overscroll-behavior: none;
     -webkit-font-smoothing: antialiased;
     transition: background-color 0.2s ease, color 0.2s ease;
