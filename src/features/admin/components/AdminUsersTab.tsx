@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import { AdminUserItem } from "../types/admin.types";
+import { AdminUserItem, AdminUsersPagination } from "../types/admin.types";
 import { AppInput } from "@/shared/ui";
 import { Search } from "lucide-react";
 import { AdminEditLocationModal } from "./AdminEditLocationModal";
 import { AdminUserRow } from "./AdminUserRow";
+import { AdminUsersPaginationBar } from "./AdminUsersPaginationBar";
 
 export interface AdminUsersTabProps {
   users: AdminUserItem[];
@@ -14,6 +15,9 @@ export interface AdminUsersTabProps {
   onDeleteUser?: (userId: string) => Promise<void> | void;
   onUpdateLocation?: (userId: string, location: string | null) => Promise<void> | void;
   isUpdatingId?: string | null;
+  pagination?: AdminUsersPagination | null;
+  isLoadingPage?: boolean;
+  onPageChange?: (page: number) => void;
 }
 
 type UserFilter = "all" | "active" | "suspended" | "admin" | "deletion_requested";
@@ -25,6 +29,9 @@ export function AdminUsersTab({
   onDeleteUser,
   onUpdateLocation,
   isUpdatingId,
+  pagination,
+  isLoadingPage,
+  onPageChange,
 }: AdminUsersTabProps) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<UserFilter>("all");
@@ -131,6 +138,14 @@ export function AdminUsersTab({
           </tbody>
         </table>
       </div>
+
+      {pagination && (
+        <AdminUsersPaginationBar
+          pagination={pagination}
+          isLoading={isLoadingPage}
+          onPageChange={onPageChange}
+        />
+      )}
 
       {onUpdateLocation && (
         <AdminEditLocationModal

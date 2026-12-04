@@ -79,15 +79,21 @@ export async function resolveSubscriptionSubtotal(opts: {
   currency: string;
   usdToTarget: number;
 }): Promise<number> {
+  const targetCurrency = opts.currency.trim().toUpperCase();
+  const activePrices = (opts.prices || []).filter((p) => p.isActive !== false);
   const matchedPrice =
-    opts.prices?.find(
+    activePrices.find(
       (p) =>
-        p.currency.toUpperCase() === opts.currency &&
-        p.billingCycle.toUpperCase() === opts.cycle &&
-        p.isActive !== false
+        p.currency.toUpperCase() === targetCurrency &&
+        p.billingCycle.toUpperCase() === opts.cycle
     ) ||
-    opts.prices?.find(
-      (p) => p.billingCycle.toUpperCase() === opts.cycle && p.isActive !== false
+    activePrices.find(
+      (p) =>
+        p.currency.toUpperCase() === "USD" &&
+        p.billingCycle.toUpperCase() === opts.cycle
+    ) ||
+    activePrices.find(
+      (p) => p.billingCycle.toUpperCase() === opts.cycle
     );
 
   if (!matchedPrice) {
@@ -99,19 +105,20 @@ export async function resolveSubscriptionSubtotal(opts: {
     return Math.round(baseUsd * mult * opts.usdToTarget * 100) / 100;
   }
 
-  if (matchedPrice.currency.toUpperCase() === opts.currency) {
+  const srcCurrency = matchedPrice.currency.toUpperCase();
+  if (srcCurrency === targetCurrency) {
     return matchedPrice.amount;
   }
 
-  const srcCfg = await prisma.currencyConfig.findUnique({
-    where: { code: matchedPrice.currency.toUpperCase() },
-  });
-  const srcRate =
-    srcCfg?.exchangeRateToUSD && srcCfg.exchangeRateToUSD > 0 ? srcCfg.exchangeRateToUSD : 3.75;
-  const usdVal =
-    matchedPrice.currency.toUpperCase() === "USD"
-      ? matchedPrice.amount
-      : matchedPrice.amount / srcRate;
+  let srcRate = 1;
+  if (srcCurrency !== "USD") {
+    const srcCfg = await prisma.currencyConfig.findUnique({
+      where: { code: srcCurrency },
+    });
+    srcRate =
+      srcCfg?.exchangeRateToUSD && srcCfg.exchangeRateToUSD > 0 ? srcCfg.exchangeRateToUSD : 3.7508;
+  }
+  const usdVal = srcCurrency === "USD" ? matchedPrice.amount : matchedPrice.amount / srcRate;
   return Math.round(usdVal * opts.usdToTarget * 100) / 100;
 }
 

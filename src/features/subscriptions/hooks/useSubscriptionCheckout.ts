@@ -8,6 +8,7 @@ import {
   DEFAULT_CHECKOUT_CURRENCIES,
   LiveSubscriptionPlan,
   PricingBreakdown,
+  SUBSCRIPTION_VAT_RATE,
   computeSubscriptionPricingBreakdown,
   fetchLiveCheckoutCatalog,
   resolvePlanPriceAmount,
@@ -18,6 +19,7 @@ export interface UseSubscriptionCheckoutOptions {
   initialYearly?: boolean;
   initialLivePlans?: LiveSubscriptionPlan[];
   initialCurrencyCode?: string;
+  initialVatRate?: number;
   locale?: string;
 }
 
@@ -52,6 +54,7 @@ export function useSubscriptionCheckout({
   initialYearly = false,
   initialLivePlans,
   initialCurrencyCode = "SAR",
+  initialVatRate,
   locale = "ar",
 }: UseSubscriptionCheckoutOptions): UseSubscriptionCheckoutResult {
   const [isYearly, setIsYearly] = useState(initialYearly);
@@ -59,6 +62,7 @@ export function useSubscriptionCheckout({
   const [selectedCurrencyCode, setSelectedCurrencyCode] = useState(initialCurrencyCode);
   const [liveCurrencies, setLiveCurrencies] = useState<CurrencyOption[]>(DEFAULT_CHECKOUT_CURRENCIES);
   const [livePlans, setLivePlans] = useState<LiveSubscriptionPlan[]>(initialLivePlans || []);
+  const [serverVatRate, setServerVatRate] = useState<number>(initialVatRate ?? SUBSCRIPTION_VAT_RATE);
   const [couponCode, setCouponCodeState] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
   const [couponStatusMsg, setCouponStatusMsg] = useState<string | null>(null);
@@ -82,9 +86,10 @@ export function useSubscriptionCheckout({
 
   useEffect(() => {
     let active = true;
-    fetchLiveCheckoutCatalog().then(({ plans, currencies, detectedCurrency }) => {
+    fetchLiveCheckoutCatalog().then(({ plans, currencies, detectedCurrency, vatRate }) => {
       if (!active) return;
       if (plans) setLivePlans(plans);
+      if (typeof vatRate === "number") setServerVatRate(vatRate);
       if (currencies) {
         setLiveCurrencies(currencies);
         if (detectedCurrency && currencies.some((m) => m.code === detectedCurrency)) {
@@ -138,8 +143,9 @@ export function useSubscriptionCheckout({
       computeSubscriptionPricingBreakdown({
         subtotal: isYearly ? yearlySubtotal : monthlySubtotal,
         coupon: appliedCoupon,
+        vatRate: serverVatRate,
       }),
-    [isYearly, yearlySubtotal, monthlySubtotal, appliedCoupon]
+    [isYearly, yearlySubtotal, monthlySubtotal, appliedCoupon, serverVatRate]
   );
 
   const setCouponCode = (code: string) => {

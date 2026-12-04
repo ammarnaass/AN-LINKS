@@ -71,6 +71,13 @@ export interface AdminUserItem {
   deletionRequestedAt?: string | null;
 }
 
+export interface AdminUsersPagination {
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}
+
 export type AdminUsersListResult = AdminUserItem[] & {
   items: AdminUserItem[];
   page: number;

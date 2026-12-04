@@ -3,9 +3,7 @@
 import React, { useState, useCallback } from "react";
 import { Flag, X, AlertTriangle, CheckCircle } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { createEscapeKeyListener, useEscapeKey } from "../utils/modal-a11y";
-
-export { createEscapeKeyListener };
+import { useEscapeKey } from "../utils/modal-a11y";
 
 interface ReportModalProps {
   username: string;

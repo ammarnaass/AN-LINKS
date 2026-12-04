@@ -75,13 +75,15 @@ export function PricingCard({
     }
   };
 
-  const ctaButtonText = isFree
-    ? isAuthenticated
-      ? "لوحة التحكم"
-      : plan.ctaText
-    : isAuthenticated
-      ? "الترقية والاشتراك في الخطة"
-      : plan.ctaText;
+  const ctaButtonText = isAuthenticated
+    ? isFree
+      ? ({ ar: "لوحة التحكم", en: "Dashboard", fr: "Tableau de bord" } as const)[locale]
+      : ({
+          ar: "الترقية والاشتراك في الخطة",
+          en: "Upgrade & Subscribe",
+          fr: "Passer à l'offre et s'abonner",
+        } as const)[locale]
+    : plan.ctaText;
 
   return (
     <div

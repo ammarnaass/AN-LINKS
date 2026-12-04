@@ -118,6 +118,7 @@ export async function fetchLiveCheckoutCatalog(): Promise<{
   plans?: LiveSubscriptionPlan[];
   currencies?: CurrencyOption[];
   detectedCurrency?: string;
+  vatRate?: number;
 }> {
   if (typeof fetch !== "function") return {};
   const [plansJson, currJson] = await Promise.all([
@@ -125,6 +126,10 @@ export async function fetchLiveCheckoutCatalog(): Promise<{
     fetch("/api/currencies").then((r) => (r.ok ? r.json() : null)).catch(() => null),
   ]);
   const plans = plansJson?.success && Array.isArray(plansJson.plans) ? plansJson.plans : undefined;
+  const vatRate =
+    typeof plansJson?.vatRate === "number" && Number.isFinite(plansJson.vatRate)
+      ? plansJson.vatRate
+      : undefined;
   let currencies: CurrencyOption[] | undefined;
   if (currJson?.success && Array.isArray(currJson.currencies) && currJson.currencies.length > 0) {
     currencies = currJson.currencies.map((c: { code: string; symbol: string; exchangeRateToUSD: number }) => {
@@ -137,5 +142,5 @@ export async function fetchLiveCheckoutCatalog(): Promise<{
       };
     });
   }
-  return { plans, currencies, detectedCurrency: currJson?.detectedCurrency };
+  return { plans, currencies, detectedCurrency: currJson?.detectedCurrency, vatRate };
 }

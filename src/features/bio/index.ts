@@ -6,6 +6,7 @@ export * from "./components/SocialIconsRow";
 export * from "./components/LinkButton";
 export * from "./components/QrShareModal";
 export * from "./components/ReportModal";
+export { createEscapeKeyListener } from "./utils/modal-a11y";
 export * from "./components/BioPageContent";
 export * from "./components/BioOwnerBar";
 export * from "./components/ProfileJsonLd";

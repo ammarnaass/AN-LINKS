@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LandingPricingTier, PricingBannerSectionProps } from "../types/landing.types";
 import { useTranslation } from "@/shared/i18n";
@@ -128,6 +127,7 @@ function PricingTierButton({
   isYearly: boolean;
 }) {
   const { isAuthenticated } = useCurrentUser();
+  const { locale } = useTranslation();
   let router: ReturnType<typeof useRouter> | null = null;
   try {
     // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -163,13 +163,15 @@ function PricingTierButton({
     }
   };
 
-  const buttonText = isFree
-    ? isAuthenticated
-      ? "لوحة التحكم"
-      : tier.ctaText
-    : isAuthenticated
-      ? "الترقية والاشتراك الآن"
-      : tier.ctaText;
+  const buttonText = isAuthenticated
+    ? isFree
+      ? ({ ar: "لوحة التحكم", en: "Dashboard", fr: "Tableau de bord" } as const)[locale]
+      : ({
+          ar: "الترقية والاشتراك الآن",
+          en: "Upgrade & Subscribe Now",
+          fr: "Passer à l'offre maintenant",
+        } as const)[locale]
+    : tier.ctaText;
 
   return (
     <button

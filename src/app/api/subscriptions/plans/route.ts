@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
+import { resolvePlatformTaxConfig } from "@/features/payments/services/zatca-tlv.service";
 
 export async function GET(request: NextRequest) {
   try {
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest) {
       : {
           code: "SAR",
           symbol: "ر.س",
-          exchangeRateToUSD: 3.75,
+          exchangeRateToUSD: 3.7508,
         };
 
     // 4. Fetch active plans ordered by sortOrder asc with prices and quotas
@@ -54,10 +55,14 @@ export async function GET(request: NextRequest) {
       orderBy: { sortOrder: "asc" },
     });
 
+    const taxCfg = resolvePlatformTaxConfig();
+    const vatRate = taxCfg.vatNumber ? taxCfg.vatRate : 0;
+
     return NextResponse.json({
       success: true,
       country,
       currency,
+      vatRate,
       plans,
     });
   } catch (error) {

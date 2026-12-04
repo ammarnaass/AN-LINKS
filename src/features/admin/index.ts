@@ -11,6 +11,7 @@ export * from "./components/AdminEditLocationModal";
 export * from "./components/AdminReportsTable";
 export * from "./components/AdminAnalyticsTab";
 export * from "./components/AdminUsersTab";
+export * from "./components/AdminUsersPaginationBar";
 export * from "./components/AdminPaymentsTab";
 export * from "./components/AdminSubscriptionsTab";
 export * from "./components/subscriptions/AdminSubscriptionsContainer";

@@ -1,21 +1,27 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   AdminTabKey,
   AdminAnalyticsData,
   AdminPlatformSettings,
   AdminReportItem,
   AdminUserItem,
+  AdminUsersPagination,
 } from "../types/admin.types";
 import { AdminSessionDTO } from "@/features/auth/types/session.types";
+
+const ADMIN_USERS_PAGE_SIZE = 50;
 
 export function useAdminConsole() {
   const [activeTab, setActiveTab] = useState<AdminTabKey>("analytics");
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingUsers, setIsLoadingUsers] = useState(false);
 
   const [analytics, setAnalytics] = useState<AdminAnalyticsData | null>(null);
   const [users, setUsers] = useState<AdminUserItem[]>([]);
+  const [usersPagination, setUsersPagination] = useState<AdminUsersPagination | null>(null);
+  const usersPageRef = useRef<number>(1);
   const [sessions, setSessions] = useState<AdminSessionDTO[]>([]);
   const [settings, setSettings] = useState<AdminPlatformSettings | null>(null);
   const [reports, setReports] = useState<AdminReportItem[]>([]);
@@ -24,9 +30,12 @@ export function useAdminConsole() {
   const loadAllData = useCallback(async () => {
     setIsLoading(true);
     try {
+      const currentUsersPage = usersPageRef.current;
       const [anRes, uRes, sRes, setRes, rRes, lRes] = await Promise.all([
         fetch("/api/admin/analytics").then((r) => (r.ok ? r.json() : null)),
-        fetch("/api/admin/users").then((r) => (r.ok ? r.json() : null)),
+        fetch(`/api/admin/users?page=${currentUsersPage}&pageSize=${ADMIN_USERS_PAGE_SIZE}`).then((r) =>
+          r.ok ? r.json() : null
+        ),
         fetch("/api/admin/sessions").then((r) => (r.ok ? r.json() : null)),
         fetch("/api/admin/settings").then((r) => (r.ok ? r.json() : null)),
         fetch("/api/admin/reports").then((r) => (r.ok ? r.json() : null)),
@@ -35,6 +44,10 @@ export function useAdminConsole() {
 
       if (anRes?.analytics) setAnalytics(anRes.analytics);
       if (uRes?.users) setUsers(uRes.users);
+      if (uRes?.pagination) {
+        setUsersPagination(uRes.pagination);
+        usersPageRef.current = uRes.pagination.page ?? currentUsersPage;
+      }
       if (sRes?.sessions) setSessions(sRes.sessions);
       if (setRes?.settings) setSettings(setRes.settings);
       if (rRes?.reports) setReports(rRes.reports);
@@ -47,6 +60,27 @@ export function useAdminConsole() {
       console.error("Admin data load error:", err);
     } finally {
       setIsLoading(false);
+    }
+  }, []);
+
+  const loadUsersPage = useCallback(async (page: number) => {
+    const safePage = Math.max(1, Math.floor(page));
+    setIsLoadingUsers(true);
+    try {
+      const res = await fetch(`/api/admin/users?page=${safePage}&pageSize=${ADMIN_USERS_PAGE_SIZE}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.users) setUsers(data.users);
+      if (data?.pagination) {
+        setUsersPagination(data.pagination);
+        usersPageRef.current = data.pagination.page ?? safePage;
+      } else {
+        usersPageRef.current = safePage;
+      }
+    } catch (err) {
+      console.error("Admin users page load error:", err);
+    } finally {
+      setIsLoadingUsers(false);
     }
   }, []);
 
@@ -91,6 +125,9 @@ export function useAdminConsole() {
       throw new Error(err?.error || "فشل تنفيذ حذف الحساب");
     }
     setUsers((prev) => prev.filter((u) => u.id !== userId));
+    setUsersPagination((prev) =>
+      prev ? { ...prev, totalCount: Math.max(0, prev.totalCount - 1) } : prev
+    );
   };
 
   const handleUpdateUserLocation = async (userId: string, location: string | null) => {
@@ -143,8 +180,11 @@ export function useAdminConsole() {
     activeTab,
     setActiveTab,
     isLoading,
+    isLoadingUsers,
     analytics,
     users,
+    usersPagination,
+    loadUsersPage,
     sessions,
     settings,
     reports,

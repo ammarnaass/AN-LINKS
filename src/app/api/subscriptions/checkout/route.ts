@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
         ? currConfig.exchangeRateToUSD
         : currency === "USD"
           ? 1.0
-          : 3.75;
+          : 3.7508;
 
     const now = new Date();
     const amountSubtotal = await resolveSubscriptionSubtotal({

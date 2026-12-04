@@ -27,8 +27,10 @@ describe("Task 4: Modals, FAQ Accordions, ProfileActionBar, and 404 Accessibilit
     expect(html).toContain('aria-labelledby="qr-share-modal-title"');
     expect(html).toContain('id="qr-share-modal-title"');
 
-    const mod = (await import("@/features/bio/components/QrShareModal")) as any;
+    const mod = (await import("@/features/bio/utils/modal-a11y")) as any;
+    const bioMod = (await import("@/features/bio")) as any;
     expect(typeof mod.createEscapeKeyListener).toBe("function");
+    expect(bioMod.createEscapeKeyListener).toBe(mod.createEscapeKeyListener);
     const handler = mod.createEscapeKeyListener(onClose);
     handler({ key: "Enter" } as KeyboardEvent);
     expect(onClose).not.toHaveBeenCalled();
@@ -50,7 +52,7 @@ describe("Task 4: Modals, FAQ Accordions, ProfileActionBar, and 404 Accessibilit
     expect(html).toContain('id="report-modal-title"');
     expect(html).toContain('aria-label=');
 
-    const mod = (await import("@/features/bio/components/ReportModal")) as any;
+    const mod = (await import("@/features/bio/utils/modal-a11y")) as any;
     expect(typeof mod.createEscapeKeyListener).toBe("function");
     const handler = mod.createEscapeKeyListener(onClose);
     handler({ key: "Escape" } as KeyboardEvent);

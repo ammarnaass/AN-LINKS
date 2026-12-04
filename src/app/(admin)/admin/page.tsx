@@ -34,8 +34,11 @@ export default function AdminConsolePage() {
     activeTab,
     setActiveTab,
     isLoading,
+    isLoadingUsers,
     analytics,
     users,
+    usersPagination,
+    loadUsersPage,
     sessions,
     settings,
     reports,
@@ -59,7 +62,7 @@ export default function AdminConsolePage() {
       <AdminSidebar
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        usersCount={users.length}
+        usersCount={usersPagination?.totalCount ?? users.length}
         sessionsCount={sessions.length}
         pendingReportsCount={pendingReportsCount}
         linksCount={linksCount}
@@ -140,6 +143,9 @@ export default function AdminConsolePage() {
               onToggleRole={handleToggleRole}
               onDeleteUser={handleDeleteUser}
               onUpdateLocation={handleUpdateUserLocation}
+              pagination={usersPagination}
+              isLoadingPage={isLoadingUsers}
+              onPageChange={loadUsersPage}
             />
           )}
 

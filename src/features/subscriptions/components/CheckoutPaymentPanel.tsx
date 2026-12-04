@@ -46,6 +46,7 @@ export function CheckoutPaymentPanel({ checkout, title }: CheckoutPaymentPanelPr
   } = checkout;
 
   const SubmitArrow = isRtl ? ChevronLeft : ChevronRight;
+  const vatPercent = Math.round(breakdown.vatRate * 100);
 
   return (
     <div className="space-y-4">
@@ -164,7 +165,9 @@ export function CheckoutPaymentPanel({ checkout, title }: CheckoutPaymentPanelPr
           </div>
         )}
         <div className="flex justify-between text-on-surface-variant">
-          <span>{isAr ? "ضريبة القيمة المضافة (15% VAT):" : "Value Added Tax (15% VAT):"}</span>
+          <span>
+            {isAr ? `ضريبة القيمة المضافة (${vatPercent}% VAT):` : `Value Added Tax (${vatPercent}% VAT):`}
+          </span>
           <span className="font-mono">{breakdown.vatAmount} {activeCurrency.symbol}</span>
         </div>
         <div className="pt-1.5 border-t border-outline-variant/20 flex justify-between font-black text-on-surface">

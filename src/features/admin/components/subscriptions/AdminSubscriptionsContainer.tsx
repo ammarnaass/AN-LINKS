@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useAdminFinancials } from "../../hooks/useAdminFinancials";
 import { AdminSubscriptionPlanItem } from "../../types/admin.types";
 import { AppButton } from "@/shared/ui";
-import { Package, RotateCcw, CheckCircle2, AlertCircle, X, Sparkles, Sliders, Tag } from "lucide-react";
+import { Package, RotateCcw, CheckCircle2, AlertCircle, X, Sparkles, Tag } from "lucide-react";
 import { PlansSubTab } from "../payments/tabs/PlansSubTab";
 import { PlanQuotasSubTab } from "../payments/tabs/PlanQuotasSubTab";
 import { CouponsSubTab } from "../payments/tabs/CouponsSubTab";
@@ -50,7 +50,6 @@ export function AdminSubscriptionsContainer({
 
   const totalPlans = overview?.totalPlans ?? plans.length;
   const activePlans = plans.filter((p) => p.isActive).length;
-  const totalCoupons = overview?.totalCoupons ?? coupons.length;
   const activeCoupons = coupons.filter((c) => c.isActive).length;
 
   return (

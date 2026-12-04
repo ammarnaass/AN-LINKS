@@ -84,7 +84,7 @@ export function BioStoreProductCard({
   }
 
   return (
-    <div className="p-4 rounded-2xl border border-outline-variant/30 bg-surface-container/50 backdrop-blur-md shadow-lg space-y-3 text-right">
+    <div className="p-4 rounded-2xl border border-outline-variant/30 bg-surface-container/50 backdrop-blur-md shadow-lg space-y-3 text-start">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: `${effectiveAccent}20`, color: effectiveAccent }}>
@@ -109,7 +109,7 @@ export function BioStoreProductCard({
           type="button"
           disabled={isSoldOut}
           onClick={() => onOpenCheckout(isBuying ? null : product.id)}
-          className="px-3 py-1.5 rounded-xl text-[11px] font-bold text-slate-950 shrink-0 shadow-sm hover:brightness-110 disabled:opacity-50 transition cursor-pointer text-left"
+          className="px-3 py-1.5 rounded-xl text-[11px] font-bold text-slate-950 shrink-0 shadow-sm hover:brightness-110 disabled:opacity-50 transition cursor-pointer text-end"
           style={{ backgroundColor: effectiveAccent }}
         >
           {isSoldOut ? "نفدت الكمية" : effectivePrice === 0 ? "مجاني 🎁" : (

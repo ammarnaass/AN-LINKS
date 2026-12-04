@@ -170,7 +170,7 @@ export function CoursePortalView({
               <>
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/20 pb-3">
                   <h2 className="text-lg font-black">{activeLesson.title}</h2>
-                  {portal.hasAccess && (
+                  {portal.hasAccess && Boolean(token) && (
                     <button
                       type="button"
                       onClick={() => onToggleComplete(activeLesson.id)}

@@ -5,9 +5,7 @@ import QRCode from "qrcode";
 import { X, Check, Copy, Share2 } from "lucide-react";
 import { TwitterXIcon, WhatsappIcon, TelegramIcon } from "@/shared/ui";
 import { useTranslation } from "@/shared/i18n";
-import { createEscapeKeyListener, useEscapeKey } from "../utils/modal-a11y";
-
-export { createEscapeKeyListener };
+import { useEscapeKey } from "../utils/modal-a11y";
 
 interface QrShareModalProps {
   isOpen: boolean;
@@ -51,9 +49,13 @@ export function QrShareModal({
   if (!isOpen) return null;
 
   const handleCopy = () => {
-    navigator.clipboard?.writeText?.(pageUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    navigator.clipboard
+      ?.writeText?.(pageUrl)
+      ?.then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      })
+      .catch(() => {});
   };
 
   const shareText = encodeURIComponent(`تصفح روابط ${displayName} عبر منصة AN LINKS:\n${pageUrl}`);
