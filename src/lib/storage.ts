@@ -110,6 +110,12 @@ export async function uploadToS3(
     : targetUrl.toString();
 }
 
+function assertS3ConfiguredInProduction(): void {
+  if (process.env.VERCEL === "1" || process.env.NODE_ENV === "production") {
+    throw new Error("التخزين السحابي S3/R2 غير مهيأ في بيئة الإنتاج");
+  }
+}
+
 /**
  * Uploads an image to S3/R2 when configured, or falls back to local `public/uploads` in dev.
  */
@@ -124,9 +130,7 @@ export async function uploadProcessedImage(
     return { url, provider: "s3" };
   }
 
-  if (process.env.VERCEL === "1" || process.env.NODE_ENV === "production") {
-    throw new Error("التخزين السحابي S3/R2 غير مهيأ في بيئة الإنتاج");
-  }
+  assertS3ConfiguredInProduction();
 
   const uploadsDir = path.join(process.cwd(), "public", "uploads");
   await fs.mkdir(uploadsDir, { recursive: true });
@@ -148,9 +152,7 @@ export async function uploadPrivateVaultObject(
     return;
   }
 
-  if (process.env.VERCEL === "1") {
-    throw new Error("التخزين السحابي S3/R2 مطلوب على بيئة Vercel");
-  }
+  assertS3ConfiguredInProduction();
 
   const vaultDir = path.join(process.cwd(), "storage", "vault");
   const fullPath = path.resolve(vaultDir, objectKey);

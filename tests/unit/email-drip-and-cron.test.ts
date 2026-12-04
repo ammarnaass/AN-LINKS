@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
 import { NextRequest } from "next/server";
 import { prisma } from "@/shared/db";
 import { sendTransactionalEmail } from "@/lib/mailer";
@@ -81,5 +83,22 @@ describe("Phase 12 Task 3: Email Drip Sequences & Marketing Cron", () => {
 
     const res = await runCronPost(req);
     expect(res.status).toBe(401);
+  });
+
+  it("schedules /api/cron/marketing-automations and /api/cron/dispatch-webhooks in vercel.json", () => {
+    const vercelPath = path.resolve(__dirname, "../../vercel.json");
+    const config = JSON.parse(fs.readFileSync(vercelPath, "utf-8")) as {
+      crons?: Array<{ path?: string; schedule?: string }>;
+    };
+
+    const crons = config.crons ?? [];
+    const paths = crons.map((c) => c.path);
+
+    expect(paths).toContain("/api/cron/dispatch-webhooks");
+    expect(paths).toContain("/api/cron/marketing-automations");
+
+    for (const cron of crons) {
+      expect(cron.schedule).toMatch(/^(\S+\s+){4}\S+$/);
+    }
   });
 });

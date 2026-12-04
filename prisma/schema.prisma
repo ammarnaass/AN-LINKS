@@ -52,6 +52,7 @@ model User {
   creatorCoupons      CreatorCoupon[]
   productReviews      ProductReview[]
   emailDripSteps      EmailDripStep[]
+  digitalProducts     DigitalProduct[]
 }
 
 model Profile {
@@ -548,6 +549,7 @@ model NewsletterBroadcast {
 model DigitalProduct {
   id                 String         @id @default(cuid())
   creatorId          String
+  creator            User           @relation(fields: [creatorId], references: [id], onDelete: Cascade)
   title              String
   description        String?
   price              Float
@@ -617,6 +619,8 @@ model DigitalOrder {
   @@index([productId])
   @@index([parentOrderId])
   @@index([status, createdAt])
+  @@index([gatewayTxId])
+  @@index([buyerEmail, status])
 }
 
 model OAuthProviderConfig {
@@ -1193,6 +1197,7 @@ model CourseCertificate {
 
   @@unique([productId, studentEmail])
   @@index([certificateCode])
+  @@index([enrollmentId])
 }
 
 model PlatformSetting {

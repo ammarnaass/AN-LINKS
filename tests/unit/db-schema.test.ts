@@ -58,4 +58,27 @@ describe("Database Schema & Prisma Client Singleton", () => {
     const schemaContent = fs.readFileSync(schemaPath, "utf-8");
     expect(schemaContent).toContain('role          String       @default("USER")');
   });
+
+  it("should enforce DigitalOrder indexes, CourseCertificate enrollmentId index, and DigitalProduct -> User relation", () => {
+    const schemaPath = path.resolve(__dirname, "../../prisma/schema.prisma");
+    const schemaContent = fs.readFileSync(schemaPath, "utf-8");
+
+    const extractModel = (name: string) => {
+      const match = schemaContent.match(new RegExp(`model ${name} \\{[\\s\\S]*?\\n\\}`));
+      return match?.[0] ?? "";
+    };
+
+    const userModel = extractModel("User");
+    const digitalProductModel = extractModel("DigitalProduct");
+    const digitalOrderModel = extractModel("DigitalOrder");
+    const courseCertificateModel = extractModel("CourseCertificate");
+
+    expect(digitalOrderModel).toContain("@@index([gatewayTxId])");
+    expect(digitalOrderModel).toContain("@@index([buyerEmail, status])");
+    expect(courseCertificateModel).toContain("@@index([enrollmentId])");
+    expect(digitalProductModel).toMatch(
+      /creator\s+User\s+@relation\(fields:\s*\[creatorId\],\s*references:\s*\[id\],\s*onDelete:\s*Cascade\)/
+    );
+    expect(userModel).toMatch(/digitalProducts\s+DigitalProduct\[\]/);
+  });
 });
