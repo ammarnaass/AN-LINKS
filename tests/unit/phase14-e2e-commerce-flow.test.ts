@@ -9,6 +9,8 @@ import {
   verifySignedDownloadToken,
 } from "@/features/products/server/digital-vault.service";
 import { createVerifiedProductReview } from "@/features/products/server/product-reviews.service";
+import { captureDigitalOrderByGatewayTxId } from "@/features/payments/services/payment-capture.service";
+import { runPaidOrderSideEffects } from "@/features/products/server/checkout-fulfillment.service";
 import { prisma } from "@/shared/db";
 
 // Mock prisma for isolated, resilient unit/integration testing
@@ -19,11 +21,22 @@ vi.mock("@/shared/db", () => ({
     },
     digitalOrder: {
       findFirst: vi.fn(),
+      findMany: vi.fn(),
+      update: vi.fn(),
+      updateMany: vi.fn(),
     },
     productReview: {
       upsert: vi.fn(),
     },
+    $transaction: vi.fn(),
   },
+}));
+
+vi.mock("@/features/products/server/checkout-fulfillment.service", () => ({
+  runPaidOrderSideEffects: vi.fn().mockResolvedValue({
+    coursePortalUrl: null,
+    bundleDeliverables: [],
+  }),
 }));
 
 describe("Phase 14: Comprehensive E2E Commerce Flow", () => {
@@ -164,5 +177,64 @@ describe("Phase 14: Comprehensive E2E Commerce Flow", () => {
         comment: "محاولة تقييم بدون شراء",
       })
     ).rejects.toThrow("التقييم متاح فقط لمن أتم عملية شراء مدفوعة لهذا المنتج");
+  });
+
+  it("rejects underpaid capture when parent ($50) + pending child bump ($20) receives paidAmount: 50", async () => {
+    vi.mocked(prisma.digitalOrder.findFirst).mockResolvedValueOnce({
+      id: "ord-parent-50", productId: "prod-parent", creatorId: "creator-1",
+      buyerEmail: "buyer@anlinks.sa", amount: 50, currency: "SAR", status: "PENDING",
+      gatewayCode: "moyasar", isSandbox: false,
+      product: { id: "prod-parent", title: "المنتج الرئيسي", productType: "DIGITAL", bundleProductIds: [], fileUrl: "https://cdn.anlinks.sa/main.pdf", vaultAssetKey: null },
+    } as any);
+    vi.mocked(prisma.digitalOrder.findMany).mockResolvedValueOnce([
+      { id: "ord-bump-20", amount: 20, status: "PENDING" },
+    ] as any);
+
+    await expect(
+      captureDigitalOrderByGatewayTxId("tx-underpaid-bump", { paidAmount: 50, paidCurrency: "SAR" })
+    ).rejects.toThrow("WEBHOOK_AMOUNT_UNDERPAID");
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("passes bundleProductIds and hasOrderBump: true to runPaidOrderSideEffects on BUNDLE + child bump capture", async () => {
+    const parentBundleOrder = {
+      id: "ord-bundle-1", productId: "prod-bundle-1", creatorId: "creator-1",
+      buyerEmail: "buyer@anlinks.sa", buyerPhone: null, amount: 120, currency: "SAR",
+      status: "PENDING", gatewayCode: "moyasar", isSandbox: false, creatorNetAmount: 114,
+      affiliateCode: null, createdAt: new Date("2026-12-01T10:00:00Z"),
+      product: { id: "prod-bundle-1", title: "باقة النخبة", productType: "BUNDLE", bundleProductIds: ["sub-prod-1", "sub-prod-2"], fileUrl: null, vaultAssetKey: null },
+    };
+    const childBumpOrder = {
+      id: "ord-bump-30", productId: "prod-bump-1", creatorId: "creator-1",
+      buyerEmail: "buyer@anlinks.sa", amount: 30, currency: "SAR", status: "PENDING",
+      isSandbox: false, creatorNetAmount: 28.5,
+      product: { id: "prod-bump-1", title: "ملحق إضافي", productType: "DIGITAL", fileUrl: "https://cdn.anlinks.sa/bonus.pdf", vaultAssetKey: null },
+    };
+
+    vi.mocked(prisma.digitalOrder.findFirst).mockResolvedValueOnce(parentBundleOrder as any);
+    vi.mocked(prisma.digitalOrder.findMany).mockResolvedValueOnce([childBumpOrder] as any);
+    vi.mocked(prisma.$transaction).mockImplementationOnce(async (fn: any) =>
+      fn({
+        digitalOrder: {
+          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+          update: vi.fn().mockResolvedValue({ ...parentBundleOrder, status: "PAID" }),
+          findMany: vi.fn().mockResolvedValue([childBumpOrder]),
+        },
+        digitalProduct: { update: vi.fn().mockResolvedValue({}) },
+        creatorLedgerEntry: { upsert: vi.fn().mockResolvedValue({}) },
+      })
+    );
+
+    const result = await captureDigitalOrderByGatewayTxId("tx-bundle-bump", { paidAmount: 150, paidCurrency: "SAR" });
+    expect(result?.alreadyPaid).toBe(false);
+    expect(runPaidOrderSideEffects).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderId: "ord-bundle-1",
+        productType: "BUNDLE",
+        bundleProductIds: ["sub-prod-1", "sub-prod-2"],
+        hasOrderBump: true,
+        amount: 150,
+      })
+    );
   });
 });

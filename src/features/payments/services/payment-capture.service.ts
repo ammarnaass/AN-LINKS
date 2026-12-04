@@ -6,12 +6,15 @@ import {
 } from "@/features/bio/services/gated-media.service";
 import { runPaidOrderSideEffects } from "@/features/products/server/checkout-fulfillment.service";
 import { resolveDigitalDeliveryUrl } from "@/features/products/server/digital-vault.service";
+import {
+  assertExpectedPayment,
+  captureNfcCardOrder,
+  type CaptureExpectedAmounts,
+} from "./nfc-capture.helper";
 
-export interface CaptureExpectedAmounts {
-  paidAmount?: number | null;
-  paidCurrency?: string | null;
-}
+export type { CaptureExpectedAmounts };
 
+/** Captures a pending digital order (and its pending child order bumps) by gateway transaction ID. */
 export async function captureDigitalOrderByGatewayTxId(
   gatewayTxId: string,
   expected?: CaptureExpectedAmounts
@@ -32,28 +35,24 @@ export async function captureDigitalOrderByGatewayTxId(
     return { alreadyClosed: true, order: existing };
   }
 
-  if (
-    expected?.paidCurrency &&
-    existing.currency &&
-    expected.paidCurrency.toUpperCase() !== existing.currency.toUpperCase()
-  ) {
-    throw new Error("WEBHOOK_CURRENCY_MISMATCH");
+  let expectedTotal = existing.amount;
+  if (typeof prisma.digitalOrder?.findMany === "function") {
+    const pendingBumps = await prisma.digitalOrder.findMany({
+      where: { parentOrderId: existing.id, status: "PENDING" },
+    });
+    if (Array.isArray(pendingBumps) && pendingBumps.length > 0) {
+      expectedTotal =
+        Math.round((existing.amount + pendingBumps.reduce((sum, b) => sum + b.amount, 0)) * 100) / 100;
+    }
   }
-  if (
-    typeof expected?.paidAmount === "number" &&
-    Number.isFinite(expected.paidAmount) &&
-    existing.amount > 0 &&
-    expected.paidAmount + 0.05 < existing.amount
-  ) {
-    throw new Error("WEBHOOK_AMOUNT_UNDERPAID");
-  }
+  assertExpectedPayment(expectedTotal, existing.currency, expected);
 
   const netAmount =
     typeof existing.creatorNetAmount === "number"
       ? existing.creatorNetAmount
       : existing.amount;
 
-  const { updated, totalGrossAmount, skippedDuplicate } = await prisma.$transaction(async (tx) => {
+  const { updated, totalGrossAmount, capturedBumpsCount, skippedDuplicate } = await prisma.$transaction(async (tx) => {
     const deliveryUrl = resolveDigitalDeliveryUrl({
       productId: existing.productId,
       buyerEmail: existing.buyerEmail,
@@ -68,16 +67,18 @@ export async function captureDigitalOrderByGatewayTxId(
         data: { status: "PAID", deliveryUrl },
       });
       if (claim.count === 0) {
-        return { updated: existing, totalGrossAmount: existing.amount, skippedDuplicate: true };
+        return {
+          updated: existing,
+          totalGrossAmount: existing.amount,
+          capturedBumpsCount: 0,
+          skippedDuplicate: true,
+        };
       }
     }
 
     const order = await tx.digitalOrder.update({
       where: { id: existing.id },
-      data: {
-        status: "PAID",
-        deliveryUrl,
-      },
+      data: { status: "PAID", deliveryUrl },
     });
     await tx.digitalProduct.update({
       where: { id: existing.productId },
@@ -107,53 +108,62 @@ export async function captureDigitalOrderByGatewayTxId(
     }
 
     let sumGross = order.amount;
+    let bumpsCount = 0;
     if (typeof tx.digitalOrder?.findMany === "function") {
       const childBumps = await tx.digitalOrder.findMany({
         where: { parentOrderId: existing.id, status: "PENDING" },
         include: { product: true },
       });
-      for (const bump of childBumps) {
-        sumGross = Math.round((sumGross + bump.amount) * 100) / 100;
-        const bumpNet = typeof bump.creatorNetAmount === "number" ? bump.creatorNetAmount : bump.amount;
-        await tx.digitalOrder.update({
-          where: { id: bump.id },
-          data: {
-            status: "PAID",
-            deliveryUrl: bump.product
-              ? resolveDigitalDeliveryUrl({
-                  productId: bump.productId,
-                  buyerEmail: bump.buyerEmail,
-                  productType: bump.product.productType,
-                  vaultAssetKey: bump.product.vaultAssetKey,
-                  fileUrl: bump.product.fileUrl,
-                })
-              : null,
-          },
-        });
-        await tx.digitalProduct.update({
-          where: { id: bump.productId },
-          data: { salesCount: { increment: 1 } },
-        });
-        if (tx.creatorLedgerEntry?.upsert && !bump.isSandbox && bumpNet > 0) {
-          await tx.creatorLedgerEntry.upsert({
-            where: { idempotencyKey: `order_bump:${bump.id}` },
-            update: {},
-            create: {
-              userId: bump.creatorId,
-              type: "CREDIT",
-              sourceType: "DIGITAL_ORDER",
-              sourceId: bump.id,
-              amount: bumpNet,
-              currency: bump.currency,
-              description: `عرض إضافي (Order Bump): ${bump.product?.title || bump.productId}`,
-              idempotencyKey: `order_bump:${bump.id}`,
+      if (Array.isArray(childBumps)) {
+        for (const bump of childBumps) {
+          bumpsCount += 1;
+          sumGross = Math.round((sumGross + bump.amount) * 100) / 100;
+          const bumpNet = typeof bump.creatorNetAmount === "number" ? bump.creatorNetAmount : bump.amount;
+          await tx.digitalOrder.update({
+            where: { id: bump.id },
+            data: {
+              status: "PAID",
+              deliveryUrl: bump.product
+                ? resolveDigitalDeliveryUrl({
+                    productId: bump.productId,
+                    buyerEmail: bump.buyerEmail,
+                    productType: bump.product.productType,
+                    vaultAssetKey: bump.product.vaultAssetKey,
+                    fileUrl: bump.product.fileUrl,
+                  })
+                : null,
             },
           });
+          await tx.digitalProduct.update({
+            where: { id: bump.productId },
+            data: { salesCount: { increment: 1 } },
+          });
+          if (tx.creatorLedgerEntry?.upsert && !bump.isSandbox && bumpNet > 0) {
+            await tx.creatorLedgerEntry.upsert({
+              where: { idempotencyKey: `order_bump:${bump.id}` },
+              update: {},
+              create: {
+                userId: bump.creatorId,
+                type: "CREDIT",
+                sourceType: "DIGITAL_ORDER",
+                sourceId: bump.id,
+                amount: bumpNet,
+                currency: bump.currency,
+                description: `عرض إضافي (Order Bump): ${bump.product?.title || bump.productId}`,
+                idempotencyKey: `order_bump:${bump.id}`,
+              },
+            });
+          }
         }
       }
     }
 
-    return { updated: order, totalGrossAmount: sumGross, skippedDuplicate: false };
+    return {
+      updated: order,
+      totalGrossAmount: sumGross,
+      capturedBumpsCount: bumpsCount,
+      skippedDuplicate: false,
+    };
   });
 
   if (skippedDuplicate) {
@@ -180,13 +190,14 @@ export async function captureDigitalOrderByGatewayTxId(
     productId: updated.productId,
     productTitle: existing.product.title,
     productType: existing.product.productType,
+    bundleProductIds: existing.product.bundleProductIds,
     buyerEmail: updated.buyerEmail,
     buyerPhone: updated.buyerPhone,
     amount: totalGrossAmount,
     currency: updated.currency,
     gatewayCode: updated.gatewayCode || "unknown",
     isSandbox: updated.isSandbox,
-    hasOrderBump: false,
+    hasOrderBump: capturedBumpsCount > 0,
     affiliateCode: existing.affiliateCode,
     deliveryUrl: updated.deliveryUrl,
   });
@@ -201,6 +212,7 @@ export async function captureDigitalOrderByGatewayTxId(
   return { alreadyPaid: false, order: updated, entitlementToken };
 }
 
+/** Captures a digital store order, appointment booking, or NFC card order by gateway transaction ID. */
 export async function captureStoreOrBookingPayment(
   gatewayTxId: string,
   expected?: CaptureExpectedAmounts
@@ -211,71 +223,5 @@ export async function captureStoreOrBookingPayment(
   const bookingCapture = await confirmPendingBookingAtomic(gatewayTxId);
   if (bookingCapture) return { kind: "APPOINTMENT" as const, ...bookingCapture };
 
-  const nfcOrder = await prisma.nfcCardOrder?.findFirst?.({
-    where: { OR: [{ paymentTxId: gatewayTxId }, { id: gatewayTxId }] },
-  });
-  if (nfcOrder && nfcOrder.status === "PENDING_PAYMENT") {
-    if (
-      expected?.paidCurrency &&
-      nfcOrder.currency &&
-      expected.paidCurrency.toUpperCase() !== nfcOrder.currency.toUpperCase()
-    ) {
-      throw new Error("WEBHOOK_CURRENCY_MISMATCH");
-    }
-    if (
-      typeof expected?.paidAmount === "number" &&
-      Number.isFinite(expected.paidAmount) &&
-      nfcOrder.amountTotal > 0 &&
-      expected.paidAmount + 0.05 < nfcOrder.amountTotal
-    ) {
-      throw new Error("WEBHOOK_AMOUNT_UNDERPAID");
-    }
-    if (typeof (prisma.nfcCardOrder as unknown as { updateMany?: unknown })?.updateMany === "function") {
-      const claimed = await prisma.nfcCardOrder.updateMany({
-        where: { id: nfcOrder.id, status: "PENDING_PAYMENT" },
-        data: { status: "PAID_PENDING_PRINT", paidAt: new Date() },
-      });
-      if (claimed.count === 0) {
-        return { kind: "NFC_ORDER" as const, alreadyPaid: true, order: nfcOrder };
-      }
-      const updatedNfc = await prisma.nfcCardOrder.findUnique({ where: { id: nfcOrder.id } });
-      await recordNfcFinancialInvoice(updatedNfc ?? nfcOrder, gatewayTxId).catch(() => {});
-      return { kind: "NFC_ORDER" as const, order: updatedNfc ?? nfcOrder };
-    }
-    const updatedNfc = await prisma.nfcCardOrder.update({
-      where: { id: nfcOrder.id },
-      data: { status: "PAID_PENDING_PRINT", paidAt: new Date() },
-    });
-    await recordNfcFinancialInvoice(updatedNfc, gatewayTxId).catch(() => {});
-    return { kind: "NFC_ORDER" as const, order: updatedNfc };
-  }
-
-  return null;
-}
-
-async function recordNfcFinancialInvoice(
-  nfcOrder: { id: string; userId: string; amountTotal: number; currency: string; paymentTxId: string | null },
-  gatewayTxId: string
-) {
-  if (!prisma.financialInvoice?.upsert || nfcOrder.amountTotal <= 0) return;
-  const subtotal = Math.round((nfcOrder.amountTotal / 1.15) * 100) / 100;
-  const tax = Math.round((nfcOrder.amountTotal - subtotal) * 100) / 100;
-  await prisma.financialInvoice.upsert({
-    where: { clientReferenceId: `nfc:${nfcOrder.id}` },
-    update: { status: "PAID", paidAt: new Date() },
-    create: {
-      invoiceNumber: `INV-NFC-${nfcOrder.id.slice(-8).toUpperCase()}`,
-      userId: nfcOrder.userId,
-      amountSubtotal: subtotal,
-      vatRate: 0.15,
-      taxAmount: tax,
-      amountTotal: nfcOrder.amountTotal,
-      currency: nfcOrder.currency || "SAR",
-      gatewayCode: "psp",
-      gatewayTxId: nfcOrder.paymentTxId || gatewayTxId,
-      clientReferenceId: `nfc:${nfcOrder.id}`,
-      status: "PAID",
-      paidAt: new Date(),
-    },
-  });
+  return captureNfcCardOrder(gatewayTxId, expected);
 }
