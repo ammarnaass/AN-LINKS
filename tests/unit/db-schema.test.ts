@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/shared/db/prisma";
 import fs from "fs";
 import path from "path";
 

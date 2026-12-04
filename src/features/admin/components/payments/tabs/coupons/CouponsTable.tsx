@@ -96,7 +96,7 @@ export function CouponsTable({
               </tr>
             ))}
             {coupons.length === 0 && (
-              <tr><td colSpan={7} className="py-8 text-center text-on-surface-variant text-xs">لا توجد أكواد خصم منشأة حالياً. انقر على "إنشاء كود خصم جديد" لإضافة قسيمة.</td></tr>
+              <tr><td colSpan={7} className="py-8 text-center text-on-surface-variant text-xs">لا توجد أكواد خصم منشأة حالياً. انقر على &quot;إنشاء كود خصم جديد&quot; لإضافة قسيمة.</td></tr>
             )}
           </tbody>
         </table>

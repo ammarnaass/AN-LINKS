@@ -141,9 +141,9 @@ export function MobilePreview({ profile, username, links, socials, servicesCount
         avatarUrl={profile.avatarUrl}
         themeKey={profile.themeKey}
         accentColor={profile.accentColor}
-        buttonStyle={(profile.buttonStyle as any) || "filled"}
+        buttonStyle={(profile.buttonStyle as "filled" | "outline" | "glass" | "pill" | "gradient") || "filled"}
         buttonShadow={profile.buttonShadow}
-        borderRadius={(profile.borderRadius as any) || "rounded-xl"}
+        borderRadius={(profile.borderRadius as "rounded-none" | "rounded-md" | "rounded-xl" | "rounded-full") || "rounded-xl"}
         font={profile.font || "Cairo"}
         cardStyle={profile.cardStyle}
         bgOverlayOpacity={profile.bgOverlayOpacity}

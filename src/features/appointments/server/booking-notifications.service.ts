@@ -1,4 +1,5 @@
-import { sendTransactionalEmail } from "@/lib/mailer";
+import { Prisma } from "@prisma/client";
+import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { processPendingOutboxBatch } from "@/features/webhooks/services/webhook-outbox.service";
 import { WebhookEventType } from "@/features/webhooks/types/webhooks.types";
 import { sendWhatsAppMessage } from "@/features/notifications/server/whatsapp-cloud.service";
@@ -21,7 +22,7 @@ export function escapeHtml(str?: string | null): string {
  * Persists WebhookOutbox rows inside the caller's Prisma transaction for durability.
  */
 export async function enqueueBookingWebhookTx(
-  tx: any,
+  tx: Prisma.TransactionClient,
   creatorId: string,
   event: WebhookEventType,
   payload: Record<string, unknown>
@@ -57,7 +58,7 @@ export async function enqueueBookingWebhookTx(
         data: {
           endpointId: ep.id,
           event,
-          payload: payload as any,
+          payload: payload as Prisma.InputJsonValue,
           status: "PENDING",
         },
       })

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyEmailToken } from "@/features/auth/services/email-verification.service";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 
 /**
  * Safe GET handler: redirects to the interactive /verify-email page without consuming

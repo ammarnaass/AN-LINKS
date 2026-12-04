@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerAuthStatus } from "@/features/auth/server/session-guard";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { changePassword } from "@/features/settings/server/security.service";
-import { enforceRateLimitAsync, getClientIp } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync, getClientIp } from "@/shared/lib/rate-limiter";
 
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);

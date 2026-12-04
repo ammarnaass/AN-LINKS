@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import type { DigitalProduct } from "@prisma/client";
 import { prisma } from "@/shared/db";
 import { createLivePspCheckoutSession } from "@/features/payments/services/psp-adapters.service";
 import { applyImmediateOrderPaidEffectsTx } from "./checkout-fulfillment.service";
@@ -146,8 +147,8 @@ export async function resolveBioGatewayAndSession(params: {
 
 /** Persists parent DigitalOrder, optional child bump order, and immediate paid effects atomically. */
 export async function persistBioCheckoutOrderTx(params: {
-  product: any;
-  pricedProduct: any;
+  product: DigitalProduct;
+  pricedProduct: DigitalProduct;
   creatorId: string;
   input: ParsedBioCheckoutInput;
   appliedCouponCode: string | null;
@@ -162,7 +163,7 @@ export async function persistBioCheckoutOrderTx(params: {
   gatewayFeeAmount: number;
   creatorNetAmount: number;
   affiliateCode: string | null;
-  bumpRes: { hasBump: boolean; bumpProduct: any; bumpPrice: number };
+  bumpRes: { hasBump: boolean; bumpProduct: DigitalProduct | null; bumpPrice: number };
 }) {
   const { product, input } = params;
   return prisma.$transaction(async (tx) => {

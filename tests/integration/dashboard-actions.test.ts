@@ -3,9 +3,9 @@ import {
   validateLinkInput,
   reorderLinkItems,
   filterLinks,
-  calculateQuickMetrics,
   formatSentinelStatus,
-} from "@/lib/dashboard-actions";
+} from "@/features/links";
+import { calculateQuickMetrics } from "@/features/analytics";
 
 describe("Dashboard Actions & Link Management Logic", () => {
   it("should validate and sanitize link addition correctly", () => {

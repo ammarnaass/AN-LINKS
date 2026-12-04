@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
 import { EnqueueWebhookInput, WebhookDispatchResult } from "../types/webhooks.types";
 import { createWebhookSignature, resolveWebhookSigningSecret } from "./webhook-signer.service";
@@ -44,7 +45,7 @@ export async function enqueueWebhookEvent(input: EnqueueWebhookInput) {
         data: {
           endpointId: ep.id,
           event: input.event,
-          payload: input.payload as any,
+          payload: input.payload as Prisma.InputJsonValue,
           status: "PENDING",
         },
       })
@@ -54,7 +55,17 @@ export async function enqueueWebhookEvent(input: EnqueueWebhookInput) {
 
 type SingleDeliveryOutcome = "delivered" | "failed" | "skipped";
 
-async function processSingleDelivery(item: any, now: Date): Promise<SingleDeliveryOutcome> {
+interface PendingOutboxItem {
+  id: string;
+  payload: unknown;
+  attempts: number;
+  endpoint: {
+    url: string;
+    secretEncrypted: string;
+  };
+}
+
+async function processSingleDelivery(item: PendingOutboxItem, now: Date): Promise<SingleDeliveryOutcome> {
   const claim = await prisma.webhookOutbox.updateMany({
     where: { id: item.id, status: "PENDING" },
     data: { status: "PROCESSING", lockedUntil: new Date(Date.now() + 60_000) },

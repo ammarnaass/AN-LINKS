@@ -44,7 +44,7 @@ const {
 });
 
 vi.mock("@/shared/db", () => ({ prisma: mockPrisma, db: mockPrisma }));
-vi.mock("@/lib/prisma", () => ({ default: mockPrisma, prisma: mockPrisma }));
+vi.mock("@/shared/db/prisma", () => ({ default: mockPrisma, prisma: mockPrisma }));
 vi.mock("@/features/auth/server/session-guard", () => ({
   getServerAuthStatus: mockGetServerAuthStatus,
 }));
@@ -62,7 +62,7 @@ import {
 import { GET as verifyEmailGet, POST as verifyEmailPost } from "@/app/api/auth/verify-email/route";
 import { POST as resendVerificationPost } from "@/app/api/auth/resend-verification/route";
 import { POST as registerPost } from "@/app/api/auth/register/route";
-import { resetRateLimitStore } from "@/lib/rate-limiter";
+import { resetRateLimitStore } from "@/shared/lib/rate-limiter";
 
 const sha256 = (val: string) => crypto.createHash("sha256").update(val).digest("hex");
 

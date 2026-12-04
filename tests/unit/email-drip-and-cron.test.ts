@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { NextRequest } from "next/server";
 import { prisma } from "@/shared/db";
-import { sendTransactionalEmail } from "@/lib/mailer";
+import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { processPendingDripSequences } from "@/features/newsletter/server/email-drip.service";
 import { POST as runCronPost } from "@/app/api/cron/marketing-automations/route";
 
@@ -27,7 +27,7 @@ vi.mock("@/shared/db", () => ({
   },
 }));
 
-vi.mock("@/lib/mailer", () => ({
+vi.mock("@/shared/lib/mailer", () => ({
   sendTransactionalEmail: vi.fn().mockResolvedValue(undefined),
 }));
 

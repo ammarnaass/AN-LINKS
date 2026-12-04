@@ -7,7 +7,7 @@ import {
   createUnsubscribeSignature,
   verifyUnsubscribeSignature,
   escapeHtml,
-} from "@/lib/html-escape";
+} from "@/shared/lib/html-escape";
 import { GET as cronGet, POST as cronPost } from "@/app/api/cron/dispatch-webhooks/route";
 import { PATCH as adminPayoutPatch } from "@/app/api/admin/payouts/route";
 import { PATCH as adminBookingsPatch } from "@/app/api/admin/bookings/route";

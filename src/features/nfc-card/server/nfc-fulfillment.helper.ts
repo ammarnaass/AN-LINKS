@@ -1,0 +1,136 @@
+import { NfcCardConfigDTO } from "../types/nfc.types";
+import {
+  NfcCarrier,
+  NfcCarrierOption,
+  NfcDesignSnapshot,
+  NfcOrderDTO,
+  NfcOrderStatus,
+} from "../types/nfc-orders.types";
+
+export const CARRIER_OPTIONS: Record<NfcCarrier, NfcCarrierOption> = {
+  SMSA: {
+    code: "SMSA",
+    nameAr: "سمسا إكسبريس (SMSA)",
+    nameEn: "SMSA Express",
+    cost: 28,
+    currency: "SAR",
+    estimatedDays: "2-3 أيام عمل",
+    trackingBaseUrl: "https://www.smsaexpress.com/track/",
+  },
+  ARAMEX: {
+    code: "ARAMEX",
+    nameAr: "أرامكس (Aramex)",
+    nameEn: "Aramex Priority",
+    cost: 32,
+    currency: "SAR",
+    estimatedDays: "1-2 يوم عمل",
+    trackingBaseUrl: "https://www.aramex.com/track/results?mode=0&ShipmentNumber=",
+  },
+  SPL: {
+    code: "SPL",
+    nameAr: "سبل - البريد السعودي (SPL)",
+    nameEn: "Saudi Post (SPL)",
+    cost: 18,
+    currency: "SAR",
+    estimatedDays: "3-5 أيام عمل",
+    trackingBaseUrl: "https://splonline.com.sa/ar/tracking/?tracking=",
+  },
+};
+
+export const ALLOWED_NFC_SHIPPING_COUNTRIES = [
+  { code: "SA", labelAr: "المملكة العربية السعودية" },
+  { code: "AE", labelAr: "الإمارات العربية المتحدة" },
+  { code: "KW", labelAr: "دولة الكويت" },
+  { code: "BH", labelAr: "مملكة البحرين" },
+  { code: "QA", labelAr: "دولة قطر" },
+  { code: "OM", labelAr: "سلطنة عُمان" },
+] as const;
+
+const ALLOWED_COUNTRY_CODES = new Set<string>(ALLOWED_NFC_SHIPPING_COUNTRIES.map((c) => c.code));
+
+export const BASE_CARD_PRICE = 99.0;
+
+export const VALID_NFC_ORDER_STATUSES = new Set<NfcOrderStatus>([
+  "PENDING_PAYMENT",
+  "PAID_PENDING_PRINT",
+  "PRINTED",
+  "IN_TRANSIT",
+  "DELIVERED",
+  "CANCELLED",
+]);
+
+export function resolveCountryCode(rawCountry?: unknown): string {
+  if (typeof rawCountry !== "string") return "SA";
+  const upper = rawCountry.trim().toUpperCase();
+  return ALLOWED_COUNTRY_CODES.has(upper) ? upper : "SA";
+}
+
+export function resolveCarrierInfo(carrierCode: unknown): NfcCarrierOption {
+  const code = (typeof carrierCode === "string" ? carrierCode : "SMSA").toUpperCase() as NfcCarrier;
+  return CARRIER_OPTIONS[code] || CARRIER_OPTIONS.SMSA;
+}
+
+export function generateTrackingNumber(carrierCode: NfcCarrier): string {
+  const randomDigits = Math.floor(10000000 + Math.random() * 90000000);
+  return `${carrierCode}-${randomDigits}`;
+}
+
+export function buildNfcDesignSnapshot(card: NfcCardConfigDTO): NfcDesignSnapshot {
+  return {
+    cardCode: card.cardCode,
+    nfcTapUrl: card.nfcTapUrl,
+    qrScanUrl: card.qrScanUrl,
+    username: card.username,
+    avatarUrl: card.avatarUrl,
+    cardTitle: card.cardTitle,
+    cardSubtitle: card.cardSubtitle,
+    material: card.material,
+    orientation: card.orientation,
+    accentColor: card.accentColor,
+    customBgColor: card.customBgColor,
+    customTextColor: card.customTextColor,
+    cardShape: card.cardShape,
+    cardPattern: card.cardPattern,
+    showAvatar: card.showAvatar,
+    showNfcIcon: card.showNfcIcon,
+    showQrOnBack: card.showQrOnBack,
+    showBarcodeOnBack: card.showBarcodeOnBack,
+    qrForeground: card.qrForeground,
+    qrBackground: card.qrBackground,
+    barcodeValue: card.barcodeValue,
+  };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function formatNfcOrderDTO(row: any): NfcOrderDTO {
+  const carrierInfo = resolveCarrierInfo(row.carrier);
+  const trackingUrl = row.trackingNumber
+    ? `${carrierInfo.trackingBaseUrl}${encodeURIComponent(String(row.trackingNumber))}`
+    : null;
+
+  return {
+    id: row.id,
+    cardId: row.cardId,
+    designSnapshot: (row.designSnapshot as NfcDesignSnapshot | null | undefined) ?? null,
+    isSandbox: Boolean(row.isSandbox),
+    recipientName: row.recipientName,
+    phoneNumber: row.phoneNumber,
+    country: row.country,
+    city: row.city,
+    district: row.district,
+    streetAddress: row.streetAddress,
+    postalCode: row.postalCode,
+    carrier: row.carrier,
+    carrierNameAr: carrierInfo.nameAr,
+    trackingNumber: row.trackingNumber,
+    trackingUrl,
+    status: row.status,
+    amountTotal: row.amountTotal,
+    shippingCost: row.shippingCost,
+    currency: row.currency,
+    paidAt: row.paidAt ? row.paidAt.toISOString() : null,
+    shippedAt: row.shippedAt ? row.shippedAt.toISOString() : null,
+    deliveredAt: row.deliveredAt ? row.deliveredAt.toISOString() : null,
+    createdAt: row.createdAt.toISOString(),
+  };
+}

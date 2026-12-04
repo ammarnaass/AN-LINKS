@@ -59,7 +59,7 @@ import {
   resolvePostAuthDestination,
 } from "@/features/auth/utils/auth-ui.utils";
 import { provisionOAuthUser } from "@/features/auth/server/oauth-provision.service";
-import { getClientIp } from "@/lib/rate-limiter";
+import { getClientIp } from "@/shared/lib/rate-limiter";
 import { middleware } from "@/middleware";
 import { GET as sessionsGet } from "@/app/api/auth/sessions/route";
 import {

@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Sparkles, Bot, Check, Loader2, Play } from "lucide-react";
+import { Sparkles, Bot, Check } from "lucide-react";
 import { ALLOWED_AI_TONES, AiTone } from "../../validators/ai-settings.validator";
+import { AiCopilotPlayground } from "./AiCopilotPlayground";
 
 const TONE_LABELS: Record<AiTone, string> = {
   professional: "احترافي ومحفز",
@@ -31,11 +32,6 @@ export function AiCopilotSettingsCard() {
   });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
-
-  // Playground state
-  const [testInput, setTestInput] = useState("");
-  const [playgroundLoading, setPlaygroundLoading] = useState(false);
-  const [testFeedback, setTestFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
     fetch("/api/settings/ai")
@@ -89,47 +85,6 @@ export function AiCopilotSettingsCard() {
     }
   };
 
-  const handlePlaygroundTest = async () => {
-    if (!testInput.trim()) return;
-    setPlaygroundLoading(true);
-    setTestFeedback(null);
-    try {
-      const isUrl = testInput.startsWith("http://") || testInput.startsWith("https://");
-      const res = await fetch("/api/ai/copilot", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          isUrl
-            ? { mode: "link_suggest", url: testInput.trim() }
-            : { mode: "bio_suggest", niche: testInput.trim() }
-        ),
-      });
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.success) {
-        setTestFeedback({
-          type: "success",
-          text:
-            data.data?.title ||
-            data.data?.bio ||
-            data.title ||
-            data.suggestions?.[0] ||
-            "تم التوليد بنجاح",
-        });
-        setTotalGenerations((prev) => prev + 1);
-        setQuotaInfo((prev) => (prev ? { ...prev, dailyUsed: prev.dailyUsed + 1 } : prev));
-      } else {
-        setTestFeedback({
-          type: "error",
-          text: data?.error || "تعذر تشغيل المساعد في باقتك الحالية",
-        });
-      }
-    } catch {
-      setTestFeedback({ type: "error", text: "تعذر الاتصال بنموذج الذكاء الاصطناعي" });
-    } finally {
-      setPlaygroundLoading(false);
-    }
-  };
-
   return (
     <div className="bg-surface-container-low rounded-2xl p-6 lg:p-8 space-y-6 shadow-xl border border-outline-variant/30">
       <div className="flex items-center justify-between border-b border-outline-variant/20 pb-4">
@@ -144,7 +99,6 @@ export function AiCopilotSettingsCard() {
         </div>
       </div>
 
-      {/* KPI Counters */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 rounded-2xl bg-surface-container/60 border border-outline-variant/30">
         <div className="space-y-1">
           <span className="text-[11px] text-on-surface-variant flex items-center gap-1 font-medium">
@@ -182,8 +136,11 @@ export function AiCopilotSettingsCard() {
                 key={t}
                 type="button"
                 onClick={() => setTone(t)}
-                className={`p-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-between ${tone === t ? "bg-primary text-on-primary border-primary shadow-sm" : "bg-surface-container text-on-surface border-outline-variant/30 hover:bg-surface-container-high"
-                  }`}
+                className={`p-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-between ${
+                  tone === t
+                    ? "bg-primary text-on-primary border-primary shadow-sm"
+                    : "bg-surface-container text-on-surface border-outline-variant/30 hover:bg-surface-container-high"
+                }`}
               >
                 <span>{TONE_LABELS[t]}</span>
                 {tone === t && <Check className="w-3.5 h-3.5" />}
@@ -213,39 +170,12 @@ export function AiCopilotSettingsCard() {
           <span className="text-on-surface font-medium">تفعيل الاقتراح التلقائي لعنوان الرابط عند إضافته</span>
         </label>
 
-        {/* Live Playground */}
-        <div className="p-3 bg-surface-container rounded-xl border border-outline-variant/30 space-y-2">
-          <span className="text-xs font-bold text-on-surface flex items-center gap-1.5">
-            <Play className="w-3.5 h-3.5 text-primary" /> مختبر الذكاء الاصطناعي التجريبي (Live Tester)
-          </span>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={testInput}
-              onChange={(e) => setTestInput(e.target.value)}
-              placeholder="اكتب فكرة أو الصق رابطاً لتجربة اقتراح الـ AI..."
-              className="flex-1 bg-surface-container-high px-3 py-1.5 rounded-lg border border-outline-variant/30 text-xs text-on-surface outline-none"
-            />
-            <button
-              type="button"
-              onClick={handlePlaygroundTest}
-              disabled={playgroundLoading || !testInput.trim()}
-              className="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-bold hover:opacity-90 disabled:opacity-50 flex items-center gap-1"
-            >
-              {playgroundLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : "جرّب"}
-            </button>
-          </div>
-          {testFeedback && (
-            <div
-              className={`p-2.5 rounded-lg border text-xs font-medium ${testFeedback.type === "success"
-                ? "bg-surface-container-high border-primary/20 text-primary"
-                : "bg-error/10 border-error/30 text-error"
-                }`}
-            >
-              {testFeedback.type === "success" ? `💡 النتيجة: ${testFeedback.text}` : testFeedback.text}
-            </div>
-          )}
-        </div>
+        <AiCopilotPlayground
+          onGenerated={() => {
+            setTotalGenerations((prev) => prev + 1);
+            setQuotaInfo((prev) => ({ ...prev, dailyUsed: prev.dailyUsed + 1 }));
+          }}
+        />
 
         <div className="pt-2 border-t border-outline-variant/20 flex justify-end">
           <button

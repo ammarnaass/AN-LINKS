@@ -65,7 +65,7 @@ import {
   invalidateOAuthProviderCache,
 } from "@/features/admin/services/oauth-settings.service";
 import { middleware } from "@/middleware";
-import { getClientIp } from "@/lib/rate-limiter";
+import { getClientIp } from "@/shared/lib/rate-limiter";
 import { validateSettingsProfile } from "@/features/settings/validators/settings.validator";
 import { NotificationToastContainer } from "@/features/notifications/components/NotificationToastContainer";
 import { refreshSessionMetadata } from "@/features/auth/server/session.service";

@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
 import { sanitizeUrl } from "@/shared/utils/url-sanitizer";
 import { CourseModuleDTO, CreateLessonInput } from "../types/courses.types";
@@ -90,7 +91,7 @@ export async function createCourseLesson(
       position: 0,
       isFreePreview: Boolean(input.isFreePreview),
       attachmentUrl: cleanAttachment,
-      quizJson: input.quizJson ? (input.quizJson as any) : undefined,
+      quizJson: input.quizJson ? (input.quizJson as unknown as Prisma.InputJsonValue) : undefined,
     },
   });
 }

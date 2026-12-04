@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { sendTransactionalEmail } from "@/lib/mailer";
+import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { sendWhatsAppMessage } from "@/features/notifications/server/whatsapp-cloud.service";
 
 function escapeHtml(text: string): string {

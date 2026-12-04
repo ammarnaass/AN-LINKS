@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { issueCourseCertificate } from "@/features/courses/server/course-certificate.service";
 
 export async function POST(

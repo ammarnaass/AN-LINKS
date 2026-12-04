@@ -153,7 +153,7 @@ export async function recordAffiliateConversionIfAttributed(params: {
     return {
       ...conversion,
       createdAt: conversion.createdAt.toISOString(),
-      status: conversion.status as any,
+      status: conversion.status as AffiliateConversionDTO["status"],
     };
   } catch {
     return null;

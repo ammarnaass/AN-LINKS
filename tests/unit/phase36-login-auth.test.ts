@@ -100,7 +100,7 @@ import { createDynamicAuthOptions } from "@/features/auth/server/dynamic-auth";
 import * as oauthSettings from "@/features/admin/services/oauth-settings.service";
 import { verifyTwoFactorCodeOrBackup } from "@/features/settings/server/two-factor.service";
 import { encryptSecret } from "@/shared/lib/crypto";
-import { enforceRateLimitAsync, resetRateLimitStore } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync, resetRateLimitStore } from "@/shared/lib/rate-limiter";
 import { registerPushSubscription } from "@/features/notifications/server/web-push.service";
 import { NotificationToast } from "@/features/notifications/components/NotificationToast";
 import { updateProfileData } from "@/features/settings/server/profile.service";

@@ -6,12 +6,13 @@ vi.mock("next-auth", () => ({
   getServerSession: vi.fn(),
 }));
 
-vi.mock("@/lib/rate-limiter", () => ({
+vi.mock("@/shared/lib/rate-limiter", () => ({
   enforceRateLimitAsync: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock("@/lib/tracking-service", () => ({
+vi.mock("@/features/analytics", () => ({
   recordPageView: vi.fn().mockResolvedValue(undefined),
+  shouldCountClick: vi.fn().mockReturnValue(true),
 }));
 
 vi.mock("@/features/social-commerce/server/social-autodm.service", () => ({
@@ -56,7 +57,7 @@ import * as claimRoute from "@/app/api/bio/[username]/checkout/claim/route";
 import * as affLinksRoute from "@/app/api/affiliate/links/route";
 import * as nfcScanRoute from "@/app/nfc/[code]/route";
 import * as unsubRoute from "@/app/api/newsletter/unsubscribe/route";
-import { createUnsubscribeSignature } from "@/lib/html-escape";
+import { createUnsubscribeSignature } from "@/shared/lib/html-escape";
 import { computeBalanceWithDb } from "@/features/settings/server/payout-balance.helper";
 import { getAdminPlans } from "@/features/admin/server/financials/plans.service";
 import { buildVCardPayload } from "@/features/nfc-card/utils/vcard";

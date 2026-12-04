@@ -197,7 +197,11 @@ export function PhoneScreenContent({
               {activeLinks.map((link) => (
                 <BentoLinkCard
                   key={link.id}
-                  link={link as any}
+                  link={{
+                    ...link,
+                    isActive: link.isActive !== false,
+                    position: link.position ?? 0,
+                  }}
                   themeKey={themeKey || undefined}
                   buttonStyle={buttonStyle}
                   borderRadius={borderRadius}

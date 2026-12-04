@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { isLinkWithinSchedule } from "@/features/bio/utils/link-schedule";
 import { createSignedLinkUnlockToken } from "@/features/links/server/link-validation.helper";
 

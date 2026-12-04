@@ -63,8 +63,8 @@ export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps
     try {
       setIsSubmitting(true);
       await onAdd(newLink);
-    } catch (err: any) {
-      setError(err?.message || "فشل إضافة الرابط");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "فشل إضافة الرابط");
     } finally {
       setIsSubmitting(false);
     }

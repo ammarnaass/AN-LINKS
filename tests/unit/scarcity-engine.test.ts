@@ -111,7 +111,7 @@ describe("Dynamic Scarcity and Geo-Pricing Engine", () => {
 
       await expect(
         applyImmediateOrderPaidEffectsTx({
-          tx,
+          tx: tx as unknown as Parameters<typeof applyImmediateOrderPaidEffectsTx>[0]["tx"],
           productId: "prod_limited",
           productTitle: "Limited Kit",
           creatorId: "cr_1",
@@ -143,7 +143,7 @@ describe("Dynamic Scarcity and Geo-Pricing Engine", () => {
 
       await expect(
         createChildBumpOrderTx({
-          tx,
+          tx: tx as unknown as Parameters<typeof createChildBumpOrderTx>[0]["tx"],
           mainProduct: { id: "prod_main", creatorId: "cr_1", currency: "SAR" } as any,
           bumpProduct: {
             id: "prod_bump_lim",

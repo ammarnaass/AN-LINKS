@@ -3,7 +3,7 @@ import { prisma } from "@/shared/db";
 import { hashPassword } from "@/shared/lib/password";
 import { MAX_PASSWORD_LENGTH } from "../validators/auth.validator";
 import { markUserAuthStateInEdge } from "../server/session-revocation.service";
-import { sendPasswordResetEmail } from "@/lib/mailer";
+import { sendPasswordResetEmail } from "@/shared/lib/mailer";
 
 export interface PasswordResetResult {
   ok: boolean;

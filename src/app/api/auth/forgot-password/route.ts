@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createPasswordResetToken } from "@/features/auth/services/password-reset.service";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

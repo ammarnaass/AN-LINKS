@@ -53,7 +53,7 @@ export async function issueCourseCertificate(
   }
 
   const certClient = prisma.courseCertificate as unknown as {
-    findUnique?: (args: unknown) => Promise<any>;
+    findUnique?: (args: unknown) => Promise<Awaited<ReturnType<typeof prisma.courseCertificate.upsert>> | null>;
     upsert: typeof prisma.courseCertificate.upsert;
   };
   if (typeof certClient.findUnique === "function") {

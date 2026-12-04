@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { prisma } from "@/shared/db";
-import { sendTransactionalEmail } from "@/lib/mailer";
+import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { createVerifiedProductReview } from "@/features/products/server/product-reviews.service";
 import { processAbandonedCheckoutsRecovery } from "@/features/products/server/checkout-recovery.service";
 
@@ -17,7 +17,7 @@ vi.mock("@/shared/db", () => ({
   },
 }));
 
-vi.mock("@/lib/mailer", () => ({
+vi.mock("@/shared/lib/mailer", () => ({
   sendTransactionalEmail: vi.fn().mockResolvedValue(undefined),
 }));
 

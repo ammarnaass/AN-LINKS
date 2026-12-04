@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { validateRegistrationInput, hashPassword, verifyPassword } from "@/lib/auth";
+import { validateRegistrationInput } from "@/features/auth/validators/auth.validator";
+import { hashPassword, verifyPassword } from "@/shared/lib/password";
 import { AuthSideBanner } from "@/features/auth";
 
 describe("Authentication & Registration Logic", () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { THEMES } from "@/lib/themes";
+import { THEMES } from "@/features/appearance";
 
 describe("Public Profile & Themes Configuration", () => {
   it("should provide at least 4 predefined themes with required styling tokens", () => {
@@ -23,7 +23,7 @@ describe("Public Profile & Themes Configuration", () => {
   });
 
   it("should have correct SEO metadata generation helper", async () => {
-    const { generateProfileMetadata } = await import("@/lib/profile-service");
+    const { generateProfileMetadata } = await import("@/features/bio");
     const meta = generateProfileMetadata({
       displayName: "متجر الأناقة",
       bio: "أفضل الأزياء والمنتجات الحصرية",
@@ -38,7 +38,7 @@ describe("Public Profile & Themes Configuration", () => {
   });
 
   it("should filter out inactive links from public profile rendering", async () => {
-    const { filterActiveLinks } = await import("@/lib/profile-service");
+    const { filterActiveLinks } = await import("@/features/bio");
     const links = [
       { id: "1", title: "موقعي", url: "https://mysite.com", isActive: true, position: 0 },
       { id: "2", title: "رابط معطل", url: "https://hidden.com", isActive: false, position: 1 },
@@ -51,7 +51,7 @@ describe("Public Profile & Themes Configuration", () => {
   });
 
   it("should export QrShareModal component", async () => {
-    const { QrShareModal } = await import("@/components/public/QrShareModal");
+    const { QrShareModal } = await import("@/features/bio");
     expect(QrShareModal).toBeDefined();
     expect(typeof QrShareModal).toBe("function");
   });

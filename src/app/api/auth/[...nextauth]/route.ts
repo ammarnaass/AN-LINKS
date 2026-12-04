@@ -1,7 +1,7 @@
 import NextAuth from "next-auth";
 import { getToken, type JWT } from "next-auth/jwt";
 import { NextResponse, type NextRequest } from "next/server";
-import { buildDynamicAuthOptions } from "@/lib/auth";
+import { buildDynamicAuthOptions } from "@/features/auth/server/auth.options";
 import { resolveAuthSecret } from "@/features/auth/server/auth-secret";
 import {
   OAUTH_2FA_COOKIE,

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import fs from "node:fs/promises";
-import { uploadPrivateVaultObject, readPrivateVaultObject } from "@/lib/storage";
+import { uploadPrivateVaultObject, readPrivateVaultObject } from "@/shared/lib/storage";
 
 describe("Private Vault Storage Guard", () => {
   const envSnapshot = { ...process.env };

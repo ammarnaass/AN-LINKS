@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { calculateRemainingTime } from "../server/geo-pricing.service";
+import { calculateRemainingTime } from "../utils/geo-pricing.utils";
 import { CountdownTimeRemaining } from "../types/scarcity.types";
 
 interface FlashSaleCountdownProps {

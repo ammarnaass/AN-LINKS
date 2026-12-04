@@ -27,11 +27,14 @@ function verifyHs256Jwt(token: string, secret: string): boolean {
   }
 }
 
+import type { PspWebhookPayload } from "./psp-webhook-parsers.service";
+export type { PspWebhookPayload } from "./psp-webhook-parsers.service";
+
 export function verifyGatewayWebhookAuth(params: {
   gatewayCode: string;
   webhookSecret?: string | null;
   rawBody: string;
-  payload: Record<string, any>;
+  payload: PspWebhookPayload;
   headers: Headers;
   queryToken?: string | null;
 }): boolean {
@@ -113,7 +116,7 @@ export { refundLivePspPayment } from "./psp-refund.service";
 export async function finalizeGatewayCaptureSideEffects(params: {
   gatewayCode: string;
   secretKeyEncrypted?: string | null;
-  payload: Record<string, any>;
+  payload: PspWebhookPayload;
 }): Promise<boolean> {
   const code = params.gatewayCode.toLowerCase();
   const key = resolveLiveSecretKey(code, params.secretKeyEncrypted);

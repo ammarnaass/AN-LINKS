@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { renderBlueprintHtmlGuide } from "@/features/ai/server/pdf-synthesizer";
 import type { ProductBlueprintDTO } from "@/features/ai/types/ai-product-copilot.types";
 import { verifySignedDownloadToken } from "@/features/products/server/digital-vault.service";

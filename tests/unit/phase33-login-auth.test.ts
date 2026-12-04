@@ -54,7 +54,7 @@ vi.mock("@/features/affiliate/server/affiliate.service", () => ({
 
 import { provisionOAuthUser } from "@/features/auth/server/oauth-provision.service";
 import { authOptions } from "@/features/auth/server/auth.options";
-import { getClientIp } from "@/lib/rate-limiter";
+import { getClientIp } from "@/shared/lib/rate-limiter";
 import { markUserAuthStateInEdge } from "@/features/auth/server/session-revocation.service";
 import { middleware } from "@/middleware";
 import DashboardLayout from "@/app/(dashboard)/layout";

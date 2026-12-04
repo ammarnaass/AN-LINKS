@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { STITCH_THEMES, getThemeTokens } from "@/lib/design-system";
+import { STITCH_THEMES, getThemeTokens } from "@/shared/ui/design-system";
 
 describe("Stitch Design System Tokens", () => {
   it("should define Layan Dark Arabic Bento and Rawabet Luxury Light themes", () => {

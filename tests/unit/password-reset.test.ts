@@ -47,7 +47,6 @@ const {
 });
 
 vi.mock("@/shared/db", () => ({ prisma: mockPrisma, db: mockPrisma }));
-vi.mock("@/lib/prisma", () => ({ default: mockPrisma, prisma: mockPrisma }));
 vi.mock("@/features/auth/server/session-revocation.service", () => ({
   markUserAuthStateInEdge: vi.fn().mockResolvedValue(undefined),
 }));
@@ -56,9 +55,9 @@ import {
   createPasswordResetToken,
   verifyAndResetPassword,
 } from "@/features/auth/services/password-reset.service";
-import { sendPasswordResetEmail } from "@/lib/mailer";
+import { sendPasswordResetEmail } from "@/shared/lib/mailer";
 import { POST as forgotPasswordPost } from "@/app/api/auth/forgot-password/route";
-import { resetRateLimitStore } from "@/lib/rate-limiter";
+import { resetRateLimitStore } from "@/shared/lib/rate-limiter";
 
 const sha256 = (val: string) => crypto.createHash("sha256").update(val).digest("hex");
 const mkReq = (email: string, ip: string) =>

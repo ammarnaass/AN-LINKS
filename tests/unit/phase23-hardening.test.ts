@@ -21,8 +21,8 @@ vi.mock("@/features/appointments", async (orig) => {
     getCreatorAppointmentQuota: vi.fn().mockResolvedValue({ allowPaidServices: true }),
   };
 });
-vi.mock("@/lib/rate-limiter", async (orig) => {
-  const actual = await orig<typeof import("@/lib/rate-limiter")>();
+vi.mock("@/shared/lib/rate-limiter", async (orig) => {
+  const actual = await orig<typeof import("@/shared/lib/rate-limiter")>();
   return {
     ...actual,
     enforceRateLimitAsync: vi.fn().mockResolvedValue(null),

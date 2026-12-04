@@ -1,62 +1,26 @@
 import crypto from "crypto";
-import QRCode from "qrcode";
 import { prisma } from "@/shared/db";
 import {
-  NFC_CARD_MATERIALS,
-  NFC_CARD_PATTERNS,
-  NFC_CARD_SHAPES,
   NfcCardConfigDTO,
-  NfcCardMaterial,
-  NfcCardOrientation,
-  NfcCardPattern,
-  NfcCardShape,
   NfcTargetMode,
   UpdateNfcCardInput,
 } from "../types/nfc.types";
-import { getNfcAppOrigin, validateNfcRedirectUrl } from "./nfc-scan.service";
+import { validateNfcRedirectUrl } from "./nfc-scan.service";
+import {
+  assertOptionalString,
+  sanitizeHexColor,
+  toNfcCardDto,
+  VALID_NFC_MATERIALS,
+  VALID_NFC_MODES,
+  VALID_NFC_ORIENTATIONS,
+  VALID_NFC_PATTERNS,
+  VALID_NFC_SHAPES,
+} from "./nfc-card.mapper";
 
 export { resolveNfcScan, validateNfcRedirectUrl } from "./nfc-scan.service";
 export type { NfcScanResolution } from "./nfc-scan.service";
 
-const VALID_MATERIALS = new Set<string>(NFC_CARD_MATERIALS.map((m) => m.key));
-const VALID_ORIENTATIONS = new Set<string>(["horizontal", "vertical"]);
-const VALID_SHAPES = new Set<string>(NFC_CARD_SHAPES.map((s) => s.key));
-const VALID_PATTERNS = new Set<string>(NFC_CARD_PATTERNS.map((p) => p.key));
-const VALID_MODES = new Set<string>(["BIO_PAGE", "DIRECT_URL", "VCARD"]);
 const SIMPLE_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function sanitizeHexColor(value: unknown, fallback: string): string {
-  if (typeof value !== "string") return fallback;
-  const trimmed = value.trim();
-  return /^#[0-9a-fA-F]{6}$/.test(trimmed) ? trimmed : fallback;
-}
-
-function assertOptionalString(value: unknown, fieldName: string): string | undefined {
-  if (value === undefined) return undefined;
-  if (typeof value !== "string") {
-    throw new Error(`نوع الحقل (${fieldName}) غير صالح`);
-  }
-  return value;
-}
-
-async function generateQrAssets(targetUrl: string, fg: string, bg: string) {
-  const [qrSvgMarkup, qrPngDataUrl] = await Promise.all([
-    QRCode.toString(targetUrl, {
-      type: "svg",
-      margin: 1,
-      width: 240,
-      color: { dark: fg, light: bg },
-      errorCorrectionLevel: "Q",
-    }),
-    QRCode.toDataURL(targetUrl, {
-      margin: 2,
-      width: 512,
-      color: { dark: fg, light: bg },
-      errorCorrectionLevel: "Q",
-    }),
-  ]);
-  return { qrSvgMarkup, qrPngDataUrl };
-}
 
 export function buildDefaultCardCode(username: string): string {
   const cleaned = username.toLowerCase().replace(/[^a-z0-9_-]/g, "");
@@ -85,59 +49,6 @@ async function resolveUniqueCardCode(username: string): Promise<string> {
     if (!conflict) return uniqueCandidate;
   }
   return `${candidate}-${Date.now().toString(36)}`;
-}
-
-async function toNfcCardDto(
-  row: Awaited<ReturnType<typeof prisma.nfcCard.upsert>>,
-  username: string,
-  avatarUrl: string | null
-): Promise<NfcCardConfigDTO> {
-  const origin = getNfcAppOrigin();
-  const nfcTapUrl = `${origin}/nfc/${row.cardCode}`;
-  const qrScanUrl = `${origin}/nfc/${row.cardCode}?src=qr`;
-  const { qrSvgMarkup, qrPngDataUrl } = await generateQrAssets(
-    qrScanUrl,
-    row.qrForeground,
-    row.qrBackground
-  );
-
-  return {
-    id: row.id,
-    cardCode: row.cardCode,
-    nfcTapUrl,
-    qrScanUrl,
-    username,
-    avatarUrl,
-    isEnabled: row.isEnabled,
-    cardTitle: row.cardTitle,
-    cardSubtitle: row.cardSubtitle || "",
-    material: (VALID_MATERIALS.has(row.material) ? row.material : "matte_black") as NfcCardMaterial,
-    orientation: (VALID_ORIENTATIONS.has(row.orientation)
-      ? row.orientation
-      : "horizontal") as NfcCardOrientation,
-    accentColor: row.accentColor,
-    customBgColor: row.customBgColor || "#111827",
-    customTextColor: row.customTextColor || "#ffffff",
-    cardShape: (VALID_SHAPES.has(row.cardShape) ? row.cardShape : "rounded") as NfcCardShape,
-    cardPattern: (VALID_PATTERNS.has(row.cardPattern) ? row.cardPattern : "glow") as NfcCardPattern,
-    showAvatar: row.showAvatar,
-    showNfcIcon: row.showNfcIcon,
-    showQrOnBack: row.showQrOnBack,
-    showBarcodeOnBack: row.showBarcodeOnBack,
-    targetMode: (VALID_MODES.has(row.targetMode) ? row.targetMode : "BIO_PAGE") as NfcTargetMode,
-    customTargetUrl: row.customTargetUrl || "",
-    vcardPhone: row.vcardPhone || "",
-    vcardEmail: row.vcardEmail || "",
-    vcardCompany: row.vcardCompany || "",
-    qrForeground: row.qrForeground,
-    qrBackground: row.qrBackground,
-    barcodeValue: row.barcodeValue,
-    tapCount: row.tapCount,
-    qrScanCount: row.qrScanCount,
-    lastTappedAt: row.lastTappedAt ? row.lastTappedAt.toISOString() : null,
-    qrSvgMarkup,
-    qrPngDataUrl,
-  };
 }
 
 export async function getOrCreateUserNfcCard(userId: string): Promise<NfcCardConfigDTO> {
@@ -181,7 +92,7 @@ export async function updateUserNfcCard(
 
   const current = await getOrCreateUserNfcCard(userId);
   const nextMode =
-    typeof input.targetMode === "string" && VALID_MODES.has(input.targetMode)
+    typeof input.targetMode === "string" && VALID_NFC_MODES.has(input.targetMode)
       ? (input.targetMode as NfcTargetMode)
       : current.targetMode;
 
@@ -226,22 +137,22 @@ export async function updateUserNfcCard(
       cardTitle: nextTitle,
       cardSubtitle: nextSubtitle,
       material:
-        typeof input.material === "string" && VALID_MATERIALS.has(input.material)
+        typeof input.material === "string" && VALID_NFC_MATERIALS.has(input.material)
           ? input.material
           : current.material,
       orientation:
-        typeof input.orientation === "string" && VALID_ORIENTATIONS.has(input.orientation)
+        typeof input.orientation === "string" && VALID_NFC_ORIENTATIONS.has(input.orientation)
           ? input.orientation
           : current.orientation,
       accentColor: sanitizeHexColor(input.accentColor, current.accentColor),
       customBgColor: sanitizeHexColor(input.customBgColor, current.customBgColor),
       customTextColor: sanitizeHexColor(input.customTextColor, current.customTextColor),
       cardShape:
-        typeof input.cardShape === "string" && VALID_SHAPES.has(input.cardShape)
+        typeof input.cardShape === "string" && VALID_NFC_SHAPES.has(input.cardShape)
           ? input.cardShape
           : current.cardShape,
       cardPattern:
-        typeof input.cardPattern === "string" && VALID_PATTERNS.has(input.cardPattern)
+        typeof input.cardPattern === "string" && VALID_NFC_PATTERNS.has(input.cardPattern)
           ? input.cardPattern
           : current.cardPattern,
       showAvatar: input.showAvatar !== undefined ? Boolean(input.showAvatar) : current.showAvatar,

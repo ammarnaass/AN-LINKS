@@ -43,6 +43,9 @@ describe("Task 2: Bio Storefront Marketing Fields & Integration", () => {
     vi.mocked(getServerSession).mockResolvedValueOnce({
       user: { id: "creator_1" },
     } as any);
+    vi.mocked(prisma.digitalProduct.findMany).mockResolvedValueOnce([
+      { id: "prod_bump" },
+    ] as any);
     vi.mocked(prisma.digitalProduct.create).mockResolvedValueOnce({
       id: "prod_1",
       title: "دورة الاحتراف",
@@ -96,6 +99,9 @@ describe("Task 2: Bio Storefront Marketing Fields & Integration", () => {
       id: "prod_1",
       creatorId: "creator_1",
     } as any);
+    vi.mocked(prisma.digitalProduct.findMany).mockResolvedValueOnce([
+      { id: "prod_2" },
+    ] as any);
     vi.mocked(prisma.digitalProduct.update).mockResolvedValueOnce({
       id: "prod_1",
       isScarcityActive: true,

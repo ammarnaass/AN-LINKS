@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import prisma from "@/lib/prisma";
-import { validateReportInput } from "@/lib/report-validator";
-import { truncateIp } from "@/lib/bot-detector";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import prisma from "@/shared/db/prisma";
+import { validateReportInput } from "@/features/bio";
+import { truncateIp } from "@/shared/utils/bot-detector";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 
 export async function POST(request: NextRequest) {
   try {

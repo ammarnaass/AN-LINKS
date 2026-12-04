@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
-import { ALLOWED_MIME_TYPES, MAX_FILE_SIZE, validateAndProcessImage } from "@/lib/image-processor";
-import { uploadProcessedImage } from "@/lib/storage";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { ALLOWED_MIME_TYPES, MAX_FILE_SIZE, validateAndProcessImage } from "@/shared/utils/image-processor";
+import { uploadProcessedImage } from "@/shared/lib/storage";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 
 export async function POST(request: NextRequest) {

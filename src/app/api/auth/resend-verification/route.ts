@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAndSendVerificationToken } from "@/features/auth/services/email-verification.service";
 import { getServerAuthStatus } from "@/features/auth/server/session-guard";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

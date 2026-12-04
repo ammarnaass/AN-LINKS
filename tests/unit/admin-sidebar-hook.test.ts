@@ -45,7 +45,7 @@ function createHookHarness<T>(hookFn: () => T) {
     useEffect: (cb: () => (() => void) | void, deps?: unknown[]) => {
       effects.push({ cb, deps });
     },
-    useCallback: <F extends Function>(cb: F) => cb,
+    useCallback: <F extends (...args: never[]) => unknown>(cb: F) => cb,
   };
 
   if (clientInternals) {
@@ -287,19 +287,19 @@ describe("useAdminSidebar LocalStorage Integration & Error Handling", () => {
 
 describe("useAdminSidebar Responsive Window Resize Handling", () => {
   let harness: ReturnType<typeof createHookHarness<UseAdminSidebarReturn>> | null = null;
-  const eventListeners = new Map<string, Function[]>();
+  const eventListeners = new Map<string, Array<() => void>>();
 
   beforeEach(() => {
     eventListeners.clear();
 
     const fakeWindow = {
       innerWidth: 768,
-      addEventListener: vi.fn((event: string, handler: Function) => {
+      addEventListener: vi.fn((event: string, handler: () => void) => {
         const list = eventListeners.get(event) ?? [];
         list.push(handler);
         eventListeners.set(event, list);
       }),
-      removeEventListener: vi.fn((event: string, handler: Function) => {
+      removeEventListener: vi.fn((event: string, handler: () => void) => {
         const list = eventListeners.get(event) ?? [];
         eventListeners.set(
           event,

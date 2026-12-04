@@ -30,7 +30,7 @@ function renderComponentInstance(
         }
         return refs[index];
       },
-      useCallback: <F extends Function>(cb: F) => cb,
+      useCallback: <F extends (...args: never[]) => unknown>(cb: F) => cb,
       useMemo: <T,>(cb: () => T) => cb(),
     };
   }

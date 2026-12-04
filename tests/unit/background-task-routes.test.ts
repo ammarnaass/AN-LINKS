@@ -21,7 +21,7 @@ vi.mock("@/shared/db", () => ({
   },
 }));
 
-vi.mock("@/lib/rate-limiter", () => ({
+vi.mock("@/shared/lib/rate-limiter", () => ({
   enforceRateLimitAsync: vi.fn().mockResolvedValue(null),
 }));
 
@@ -53,7 +53,7 @@ vi.mock("@/features/crm/server/audience-crm.service", () => ({
   upsertAudienceCustomer: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock("@/lib/mailer", () => ({
+vi.mock("@/shared/lib/mailer", () => ({
   sendTransactionalEmail: vi.fn().mockResolvedValue({ sent: true }),
 }));
 
@@ -64,7 +64,7 @@ vi.mock("@/features/webhooks", () => ({
 import { prisma } from "@/shared/db";
 import { notifyNewBooking } from "@/features/notifications/server/web-push.service";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
-import { sendTransactionalEmail } from "@/lib/mailer";
+import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { enqueueWebhookEvent } from "@/features/webhooks";
 import { POST as bookPost } from "@/app/api/bio/[username]/appointments/book/route";
 import { POST as subscribePost } from "@/app/api/bio/[username]/subscribe/route";

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
@@ -13,9 +14,9 @@ export async function GET(req: NextRequest) {
     const search = (url.searchParams.get("search") || "").trim();
     const statusFilter = (url.searchParams.get("status") || "ALL").toUpperCase();
 
-    const whereClause: any = {};
+    const whereClause: Prisma.AppointmentBookingWhereInput = {};
     if (statusFilter !== "ALL") {
-      whereClause.status = statusFilter;
+      whereClause.status = statusFilter as Prisma.AppointmentBookingWhereInput["status"];
     }
     if (search) {
       whereClause.OR = [

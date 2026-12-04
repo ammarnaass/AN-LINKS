@@ -1,4 +1,4 @@
-export const ZAPIER_WEBHOOK_SAMPLES: Record<string, any> = {
+export const ZAPIER_WEBHOOK_SAMPLES: Record<string, Record<string, unknown>> = {
   "order.completed": {
     event: "order.completed",
     timestamp: new Date().toISOString(),

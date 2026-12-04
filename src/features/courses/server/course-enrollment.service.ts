@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { prisma } from "@/shared/db";
-import { CoursePortalDataDTO } from "../types/courses.types";
+import { CoursePortalDataDTO, LessonQuizItem } from "../types/courses.types";
 
 export function hashEnrollmentToken(rawToken: string): string {
   return crypto.createHash("sha256").update(rawToken.trim()).digest("hex");
@@ -120,7 +120,7 @@ export async function verifyAndLoadCoursePortal(
         videoUrl: unlocked ? les.videoUrl : null,
         contentMarkdown: unlocked ? les.contentMarkdown : null,
         attachmentUrl: unlocked ? les.attachmentUrl : null,
-        quizJson: unlocked ? (les.quizJson as any) : null,
+        quizJson: unlocked ? (les.quizJson as unknown as LessonQuizItem | null) : null,
       };
     }),
   }));

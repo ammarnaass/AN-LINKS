@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { resolveEffectiveProductPrice } from "@/features/scarcity/server/geo-pricing.service";
 import { validateCreatorCoupon } from "@/features/products/server/creator-coupon.service";
 

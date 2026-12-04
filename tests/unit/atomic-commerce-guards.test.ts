@@ -16,7 +16,7 @@ const { mockPrisma } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/db", () => ({ prisma: mockPrisma }));
-vi.mock("@/lib/rate-limiter", () => ({
+vi.mock("@/shared/lib/rate-limiter", () => ({
   enforceRateLimitAsync: vi.fn().mockResolvedValue(null),
 }));
 vi.mock("@/features/payments/services/psp-adapters.service", () => ({

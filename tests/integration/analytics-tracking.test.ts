@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getNormalizedDate, shouldCountClick } from "@/lib/tracking-service";
+import { getNormalizedDate, shouldCountClick } from "@/features/analytics";
 
 describe("Analytics Tracking & Click Redirection Helpers", () => {
   it("should normalize dates to UTC midnight for daily aggregation", () => {

@@ -103,8 +103,9 @@ export async function dispatchWebPushNotification(
       } else {
         failed++;
       }
-    } catch (err: any) {
-      if (err?.statusCode === 404 || err?.statusCode === 410) {
+    } catch (err: unknown) {
+      const statusCode = (err as { statusCode?: number })?.statusCode;
+      if (statusCode === 404 || statusCode === 410) {
         await prisma.webPushSubscription.delete({ where: { id: sub.id } }).catch(() => {});
         pruned++;
       } else {

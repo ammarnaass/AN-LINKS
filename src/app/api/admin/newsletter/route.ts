@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { prisma } from "@/shared/db";
-import { sendTransactionalEmail } from "@/lib/mailer";
-import { createUnsubscribeSignature, escapeHtml } from "@/lib/html-escape";
+import { sendTransactionalEmail } from "@/shared/lib/mailer";
+import { createUnsubscribeSignature, escapeHtml } from "@/shared/lib/html-escape";
 
 export async function GET(req: NextRequest) {
   try {

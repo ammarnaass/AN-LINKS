@@ -4,7 +4,7 @@ import {
   validatePasswordChange,
   validateSaudiIban,
   ProfileSettingsInput,
-} from "@/lib/dashboard-actions";
+} from "@/features/settings";
 
 describe("Account & Security Settings Logic", () => {
 

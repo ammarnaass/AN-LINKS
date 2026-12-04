@@ -5,11 +5,11 @@ vi.mock("next-auth", () => ({
   getServerSession: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock("@/lib/rate-limiter", () => ({
+vi.mock("@/shared/lib/rate-limiter", () => ({
   enforceRateLimitAsync: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock("@/lib/mailer", () => ({
+vi.mock("@/shared/lib/mailer", () => ({
   sendTransactionalEmail: vi.fn().mockResolvedValue({ sent: true }),
 }));
 

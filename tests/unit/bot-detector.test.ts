@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isBotOrPrefetch, truncateIp } from "@/lib/bot-detector";
+import { isBotOrPrefetch, truncateIp } from "@/shared/utils/bot-detector";
 
 describe("Bot Detector & Privacy Helpers", () => {
   it("should detect common social media crawlers and scraping bots", () => {

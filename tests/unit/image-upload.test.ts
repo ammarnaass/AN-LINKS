@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateAndProcessImage } from "@/lib/image-processor";
+import { validateAndProcessImage } from "@/shared/utils/image-processor";
 import sharp from "sharp";
 
 describe("Image Upload Security & Sharp Processing", () => {

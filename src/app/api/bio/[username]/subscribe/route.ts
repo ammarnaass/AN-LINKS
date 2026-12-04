@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
-import { sendTransactionalEmail } from "@/lib/mailer";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
+import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { enqueueWebhookEvent } from "@/features/webhooks";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
 import { runInBackground } from "@/shared/lib/background-task";
@@ -9,7 +9,7 @@ import {
   createUnsubscribeSignature,
   escapeHtml,
   sanitizeHttpUrl,
-} from "@/lib/html-escape";
+} from "@/shared/lib/html-escape";
 
 interface RouteParams {
   params: Promise<{ username: string }>;
@@ -104,7 +104,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       const safeGiftUrl = sanitizeHttpUrl(creator.profile.welcomeGiftUrl);
       const safeCreatorName = escapeHtml(creator.profile.displayName || cleanUsername);
       const safeBody = escapeHtml(body).replace(/\n/g, "<br/>");
-      const baseUrl = (process.env.NEXTAUTH_URL || request.nextUrl.origin || "").replace(/\/$/, "");
+      const reqOrigin = request.nextUrl?.origin || new URL(request.url).origin;
+      const baseUrl = (process.env.NEXTAUTH_URL || reqOrigin || "").replace(/\/$/, "");
       const unsubSig = createUnsubscribeSignature(creator.id, email);
       const unsubUrl = `${baseUrl}/api/bio/${encodeURIComponent(cleanUsername)}/unsubscribe?email=${encodeURIComponent(email)}&sig=${encodeURIComponent(unsubSig)}`;
 

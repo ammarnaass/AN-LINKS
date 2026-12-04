@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
 import { assertProductStockAvailable } from "@/features/scarcity/server/geo-pricing.service";
 
@@ -27,7 +28,7 @@ export async function assertProductStockAvailableWithPending(
 /** Shared transactional helpers for atomic stock-limit and coupon-cap enforcement. */
 
 export interface AtomicProductStockParams {
-  tx: any;
+  tx: Prisma.TransactionClient;
   productId: string;
   stockLimit?: number | null;
 }
@@ -74,7 +75,7 @@ export async function incrementProductSalesAtomicTx(
 }
 
 export interface AtomicCreatorCouponParams {
-  tx: any;
+  tx: Prisma.TransactionClient;
   creatorId: string;
   couponCode: string;
   throwOnExhausted: boolean;

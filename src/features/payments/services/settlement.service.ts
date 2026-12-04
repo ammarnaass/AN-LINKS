@@ -42,7 +42,7 @@ export function calculateCommerceSettlement(input: CommerceSettlementInput): Com
 }
 
 export async function resolveCreatorPlanCommissionRate(
-  db: typeof prisma | any,
+  db: Pick<typeof prisma, "userSubscription">,
   creatorId: string
 ): Promise<number> {
   if (typeof db?.userSubscription?.findFirst !== "function") {

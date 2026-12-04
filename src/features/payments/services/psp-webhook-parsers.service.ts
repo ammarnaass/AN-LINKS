@@ -1,4 +1,56 @@
-export function extractWebhookLookupRefs(gatewayCode: string, payload: Record<string, any>): string[] {
+export interface PspWebhookPayload {
+  [key: string]: unknown;
+  gatewayTxId?: string;
+  order_id?: string;
+  transaction_id?: string;
+  id?: string;
+  amount?: number | string;
+  currency?: string;
+  secret_token?: string;
+  status?: string;
+  type?: string;
+  event_type?: string;
+  event?: string;
+  action?: string;
+  subscription?: string;
+  subscription_id?: string;
+  subscriptionId?: string;
+  customer_email?: string;
+  customerEmail?: string;
+  email?: string;
+  customer?: string;
+  data?: {
+    invoice_id?: string;
+    transaction_id?: string;
+    id?: string;
+    amount?: number;
+    currency?: string;
+    status?: string;
+    metadata?: { referenceId?: string };
+    object?: {
+      id?: string;
+      client_reference_id?: string;
+      payment_status?: string;
+      amount_total?: number;
+      amount_received?: number;
+      amount?: number;
+      currency?: string;
+      subscription?: string;
+      customer_email?: string;
+      customer?: string;
+      lines?: { data?: Array<{ period?: { end?: number } }> };
+    };
+  };
+  order?: { reference_id?: string };
+  reference?: { order?: string; gateway?: string; payment?: string };
+  metadata?: { referenceId?: string };
+  transaction?: { created?: string };
+  total_amount?: { amount?: number | string; currency?: string };
+  order_amount?: { amount?: number | string; currency?: string };
+  payment?: { id?: string; amount?: number | string; currency?: string };
+}
+
+export function extractWebhookLookupRefs(gatewayCode: string, payload: PspWebhookPayload): string[] {
   const candidates = [
     payload.gatewayTxId,
     payload.order_id,
@@ -20,7 +72,7 @@ export function extractWebhookLookupRefs(gatewayCode: string, payload: Record<st
 
 export function classifyWebhookEventKind(
   gatewayCode: string,
-  payload: Record<string, any>
+  payload: PspWebhookPayload
 ): "paid" | "failed" | "canceled" | "ignore" {
   const code = gatewayCode.toLowerCase();
   const rawEvent = String(
@@ -66,7 +118,7 @@ export function classifyWebhookEventKind(
 
 export function extractWebhookAmountCurrency(
   gatewayCode: string,
-  payload: Record<string, any>
+  payload: PspWebhookPayload
 ): { amount: number | null; currency: string | null } {
   const code = gatewayCode.toLowerCase();
   if (code === "stripe") {

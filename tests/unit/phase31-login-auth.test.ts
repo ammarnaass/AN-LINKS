@@ -54,7 +54,7 @@ vi.mock("@/features/auth/services/password-reset.service", () => ({
 import { verifyTwoFactorCodeOrBackup } from "@/features/settings/server/two-factor.service";
 import { validateRegistrationInput } from "@/features/auth/validators/auth.validator";
 import { provisionOAuthUser } from "@/features/auth/server/oauth-provision.service";
-import { getClientIp } from "@/lib/rate-limiter";
+import { getClientIp } from "@/shared/lib/rate-limiter";
 import {
   sanitizeCallbackUrl,
   translateAuthErrorCode,

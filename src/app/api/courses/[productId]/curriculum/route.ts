@@ -20,8 +20,9 @@ export async function GET(
     const { productId } = await params;
     const modules = await getCourseCurriculumForCreator(session.user.id, productId);
     return NextResponse.json({ success: true, modules });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err?.message || "فشل جلب المنهج" }, { status: 400 });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "فشل جلب المنهج";
+    return NextResponse.json({ success: false, error: message }, { status: 400 });
   }
 }
 
@@ -47,8 +48,9 @@ export async function POST(
 
     const mod = await createCourseModule(session.user.id, productId, String(body.title || ""));
     return NextResponse.json({ success: true, module: mod }, { status: 201 });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err?.message || "فشل إضافة المحتوى" }, { status: 400 });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "فشل إضافة المحتوى";
+    return NextResponse.json({ success: false, error: message }, { status: 400 });
   }
 }
 
@@ -61,7 +63,8 @@ export async function DELETE(req: NextRequest) {
     const moduleId = req.nextUrl.searchParams.get("moduleId") || "";
     await deleteCourseModule(session.user.id, moduleId);
     return NextResponse.json({ success: true });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err?.message || "فشل الحذف" }, { status: 400 });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "فشل الحذف";
+    return NextResponse.json({ success: false, error: message }, { status: 400 });
   }
 }

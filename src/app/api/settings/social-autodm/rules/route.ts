@@ -27,9 +27,10 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const rule = await createAutoDmRule(session.user.id, body);
     return NextResponse.json({ success: true, rule }, { status: 201 });
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "فشل إنشاء قاعدة الرد التلقائي";
     return NextResponse.json(
-      { success: false, error: err?.message || "فشل إنشاء قاعدة الرد التلقائي" },
+      { success: false, error: message },
       { status: 400 }
     );
   }

@@ -13,7 +13,7 @@ export interface BioGatedMediaCardProps {
     fileUrl?: string | null;
   };
   username: string;
-  onOpenCheckout?: (product: any) => void;
+  onOpenCheckout?: (product: BioGatedMediaCardProps["product"]) => void;
 }
 
 export function BioGatedMediaCard({

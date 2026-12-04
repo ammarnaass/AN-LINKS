@@ -46,6 +46,7 @@ export default function GlobalError({
               <RefreshCw className="w-4 h-4" />
               <span>إعادة التحميل</span>
             </button>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a
               href="/"
               className="w-full px-4 py-2.5 rounded-xl border border-white/15 text-slate-200 font-semibold text-xs flex items-center justify-center gap-2 hover:bg-white/5 transition"

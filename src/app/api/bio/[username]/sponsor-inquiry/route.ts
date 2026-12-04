@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
 import { enqueueWebhookEvent } from "@/features/webhooks";
 

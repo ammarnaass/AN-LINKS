@@ -128,8 +128,9 @@ function PricingTierButton({
   isYearly: boolean;
 }) {
   const { isAuthenticated } = useCurrentUser();
-  let router: any = null;
+  let router: ReturnType<typeof useRouter> | null = null;
   try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
     router = useRouter();
   } catch {
     // SSR / test harness fallback

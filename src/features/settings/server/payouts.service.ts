@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
 import { validateGccIban } from "../validators/settings.validator";
 import { computeBalanceWithDb } from "./payout-balance.helper";
@@ -49,7 +50,7 @@ export async function requestPayout(userId: string, amount: number) {
     throw new Error("الحد الأدنى لطلب السحب هو 50 ريال سعودي");
   }
 
-  const execute = async (db: any) => {
+  const execute = async (db: Prisma.TransactionClient) => {
     if (typeof db?.$executeRawUnsafe === "function") {
       await db.$executeRawUnsafe("SELECT pg_advisory_xact_lock(2002, hashtext($1))", userId);
     }

@@ -87,7 +87,7 @@ export function AdminSubscribersDirectory({
         </div>
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as any)}
+          onChange={(e) => setStatusFilter(e.target.value as "ALL" | "ACTIVE" | "UNSUBSCRIBED")}
           className="bg-surface-container px-3 py-1.5 rounded-xl border border-outline-variant/30 text-xs text-on-surface outline-none"
         >
           <option value="ALL">كافة الحالات</option>

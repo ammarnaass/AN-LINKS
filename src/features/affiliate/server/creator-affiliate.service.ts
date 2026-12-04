@@ -130,7 +130,7 @@ export async function createAffiliateLink(
 
   return {
     ...created,
-    targetType: created.targetType as any,
+    targetType: created.targetType as AffiliateLinkDTO["targetType"],
     createdAt: created.createdAt.toISOString(),
     updatedAt: created.updatedAt.toISOString(),
     referralUrl: `${getAppBaseUrl()}/ref/${cleanCode}`,
@@ -148,7 +148,7 @@ export async function getAffiliateLinksForUser(
   const baseUrl = getAppBaseUrl();
   return links.map((link) => ({
     ...link,
-    targetType: link.targetType as any,
+    targetType: link.targetType as AffiliateLinkDTO["targetType"],
     createdAt: link.createdAt.toISOString(),
     updatedAt: link.updatedAt.toISOString(),
     referralUrl: `${baseUrl}/ref/${link.affiliateCode}`,

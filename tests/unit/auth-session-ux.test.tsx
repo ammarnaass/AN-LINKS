@@ -17,7 +17,7 @@ vi.mock("next-auth/jwt", () => ({ getToken: mockGetToken }));
 vi.mock("next-auth/react", () => ({ signOut: mockSignOut, useSession: mockUseSession, getProviders: vi.fn().mockResolvedValue({}) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mockRouterPush, refresh: mockRouterRefresh }), useSearchParams: () => ({ get: mockSearchParamsGet, toString: () => "" }) }));
 vi.mock("@/features/auth/services/auth.service", () => ({ loginWithCredentials: mockLoginWithCredentials }));
-vi.mock("@/lib/auth", () => ({ buildDynamicAuthOptions: vi.fn().mockResolvedValue({}) }));
+vi.mock("@/features/auth/server/auth.options", () => ({ buildDynamicAuthOptions: vi.fn().mockResolvedValue({}) }));
 vi.mock("@/features/auth/server/session-guard", () => ({ getServerAuthStatus: mockGetServerAuthStatus }));
 vi.mock("@/shared/db", () => ({ prisma: { user: { findUnique: mockUserFindUnique }, userTwoFactorAuth: { findUnique: mockTwoFactorFindUnique }, securityAuditLog: { create: vi.fn().mockResolvedValue({}) } } }));
 
@@ -65,7 +65,9 @@ function createHookRunner<P>(Comp: (props: P) => React.ReactElement | null, prop
         }
       },
       useRef: (init: unknown) => ({ current: init }),
-      useCallback: <F extends Function>(cb: F) => cb,
+      useContext: (ctx: React.Context<unknown>) =>
+        (ctx as unknown as { _currentValue?: unknown })._currentValue ?? null,
+      useCallback: <F extends (...args: never[]) => unknown>(cb: F) => cb,
       useMemo: <T,>(cb: () => T) => cb(),
     };
     try {

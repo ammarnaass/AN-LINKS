@@ -49,7 +49,7 @@ export function BioBookingCard({
     const ref = (sp.get("booking_paid") || "").trim();
     if (!ref) return;
 
-    let cached: any = null;
+    let cached: { email?: string; calendarUrls?: ConfirmedData["calendarUrls"]; manageUrl?: string } | null = null;
     try {
       cached = JSON.parse(window.sessionStorage.getItem(`anlinks_pending_booking_${ref}`) || "null");
     } catch {

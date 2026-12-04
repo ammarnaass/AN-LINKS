@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { recordLinkClick } from "@/features/analytics/services/tracking.service";
 import { appendTrackingParams } from "@/shared/utils/url-sanitizer";
 import { isLinkWithinSchedule } from "@/features/bio/utils/link-schedule";

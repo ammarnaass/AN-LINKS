@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { resolveThemeStyles } from "@/features/appearance/utils/theme-resolver";
-import { generateProfileMetadata, filterActiveLinks } from "@/lib/profile-service";
+import { generateProfileMetadata, filterActiveLinks } from "@/features/bio";
 
 describe("Fathi Elkashti Creator Profile Verification", () => {
   const fathiMockProfile = {

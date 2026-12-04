@@ -18,12 +18,12 @@ describe("Upgraded Realistic Phone Chassis & Dynamic Island", () => {
 
   it("supports obsidian and gold finishes in PhoneChassis", () => {
     const obsidianHtml = renderToStaticMarkup(
-      React.createElement(PhoneChassis, { finish: "obsidian", children: "Screen" })
+      <PhoneChassis finish="obsidian">Screen</PhoneChassis>
     );
     expect(obsidianHtml).toContain("from-[#0d121c]");
 
     const goldHtml = renderToStaticMarkup(
-      React.createElement(PhoneChassis, { finish: "gold", children: "Screen" })
+      <PhoneChassis finish="gold">Screen</PhoneChassis>
     );
     expect(goldHtml).toContain("from-[#2e2619]");
   });

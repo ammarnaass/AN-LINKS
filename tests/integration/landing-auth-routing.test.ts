@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { sanitizeClaimUsername } from "@/lib/claim-validator";
-import { validateRegistrationInput } from "@/lib/auth";
+import { sanitizeClaimUsername } from "@/features/landing";
+import { validateRegistrationInput } from "@/features/auth/validators/auth.validator";
 
 describe("Landing Auth Routing & Direct Navigation (Task 1)", () => {
   it("should generate direct registration URL with username query from handle claim", () => {

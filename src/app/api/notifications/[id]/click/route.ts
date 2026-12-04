@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { incrementNotificationClick } from "@/features/notifications/server/notification.service";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 
 interface RouteParams {
   params: Promise<{ id: string }>;

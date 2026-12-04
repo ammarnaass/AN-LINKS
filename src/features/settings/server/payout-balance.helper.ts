@@ -1,4 +1,27 @@
-export async function computeBalanceWithDb(db: any, userId: string) {
+import type { Prisma, PrismaClient } from "@prisma/client";
+
+interface BalanceBookingRow {
+  amountPaid: number;
+  creatorNetAmount: number;
+  isSandbox?: boolean;
+  service?: { price?: number; currency?: string | null } | null;
+}
+
+interface BalancePayoutRequestRow {
+  id: string;
+  amount: number;
+  status: string;
+}
+
+interface BalanceCurrencyRow {
+  code: string;
+  exchangeRateToUSD: number;
+}
+
+export async function computeBalanceWithDb(
+  db: PrismaClient | Prisma.TransactionClient,
+  userId: string
+) {
   const hasOrderFindMany = typeof db.digitalOrder?.findMany === "function";
   const [ordersList, ordersAgg, bookings, userSub, requests, affiliateAgg, ledgerRows, currencies] =
     await Promise.all([
@@ -53,13 +76,13 @@ export async function computeBalanceWithDb(db: any, userId: string) {
 
   const sarRate =
     Array.isArray(currencies)
-      ? currencies.find((c: any) => c.code === "SAR")?.exchangeRateToUSD || 3.7508
+      ? currencies.find((c: BalanceCurrencyRow) => c.code === "SAR")?.exchangeRateToUSD || 3.7508
       : 3.7508;
   const toSar = (amount: number, currency?: string | null) => {
     const code = (currency || "SAR").toUpperCase();
     if (code === "SAR") return amount;
     const rate = Array.isArray(currencies)
-      ? currencies.find((c: any) => c.code === code)?.exchangeRateToUSD
+      ? currencies.find((c: BalanceCurrencyRow) => c.code === code)?.exchangeRateToUSD
       : undefined;
     if (!rate || rate <= 0) {
       const defaults: Record<string, number> = {
@@ -98,13 +121,13 @@ export async function computeBalanceWithDb(db: any, userId: string) {
         : ordersGross * (1 - commissionRate / 100);
   }
 
-  const liveBookings = bookings.filter((b: any) => b?.isSandbox !== true);
+  const liveBookings = bookings.filter((b: BalanceBookingRow) => b?.isSandbox !== true);
   const bookingsGross = liveBookings.reduce(
-    (sum: number, b: any) =>
+    (sum: number, b: BalanceBookingRow) =>
       sum + toSar(b.amountPaid > 0 ? b.amountPaid : b.service?.price ?? 0, b.service?.currency),
     0
   );
-  const bookingsNet = liveBookings.reduce((sum: number, b: any) => {
+  const bookingsNet = liveBookings.reduce((sum: number, b: BalanceBookingRow) => {
     const cur = b.service?.currency;
     if (b.amountPaid > 0 || b.creatorNetAmount > 0) return sum + toSar(b.creatorNetAmount, cur);
     return sum + toSar((b.service?.price ?? 0) * (1 - commissionRate / 100), cur);
@@ -114,7 +137,7 @@ export async function computeBalanceWithDb(db: any, userId: string) {
   const netStoreEarnings = ordersNet + bookingsNet;
   let creatorAffiliateCredits = 0;
 
-  const activeRequestIds = new Set(requests.map((r: any) => r.id).filter(Boolean));
+  const activeRequestIds = new Set(requests.map((r: BalancePayoutRequestRow) => r.id).filter(Boolean));
   let refundClawbacks = 0;
   let ledgerAdjustments = 0;
   for (const entry of Array.isArray(ledgerRows) ? ledgerRows : []) {
@@ -126,7 +149,7 @@ export async function computeBalanceWithDb(db: any, userId: string) {
     } else if (entry.sourceType === "CREATOR_AFFILIATE_CREDIT" && entry.type === "CREDIT") {
       creatorAffiliateCredits += amtSar;
     } else if (entry.sourceType === "ADJUSTMENT") {
-      if (!activeRequestIds.has(entry.sourceId) && entry.type === "CREDIT") {
+      if ((!entry.sourceId || !activeRequestIds.has(entry.sourceId)) && entry.type === "CREDIT") {
         continue;
       }
       ledgerAdjustments += entry.type === "CREDIT" ? amtSar : -amtSar;
@@ -137,12 +160,12 @@ export async function computeBalanceWithDb(db: any, userId: string) {
   const totalEarnings = netStoreEarnings + settledAffiliateEarnings;
 
   const totalWithdrawn = requests
-    .filter((r: any) => r.status === "TRANSFERRED")
-    .reduce((sum: number, r: any) => sum + r.amount, 0);
+    .filter((r: BalancePayoutRequestRow) => r.status === "TRANSFERRED")
+    .reduce((sum: number, r: BalancePayoutRequestRow) => sum + r.amount, 0);
 
   const pendingWithdrawal = requests
-    .filter((r: any) => r.status === "PENDING" || r.status === "APPROVED" || r.status === "PROCESSING")
-    .reduce((sum: number, r: any) => sum + r.amount, 0);
+    .filter((r: BalancePayoutRequestRow) => r.status === "PENDING" || r.status === "APPROVED" || r.status === "PROCESSING")
+    .reduce((sum: number, r: BalancePayoutRequestRow) => sum + r.amount, 0);
 
   const availableBalance = Math.max(
     0,

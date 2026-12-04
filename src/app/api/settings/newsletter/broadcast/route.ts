@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
-import { sendTransactionalEmail } from "@/lib/mailer";
-import { createUnsubscribeSignature, escapeHtml } from "@/lib/html-escape";
+import { sendTransactionalEmail } from "@/shared/lib/mailer";
+import { createUnsubscribeSignature, escapeHtml } from "@/shared/lib/html-escape";
 
 function buildBroadcastHtml(options: {
   creatorName: string;

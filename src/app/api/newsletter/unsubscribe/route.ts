@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
-import { escapeHtml, verifyUnsubscribeSignature } from "@/lib/html-escape";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
+import { escapeHtml, verifyUnsubscribeSignature } from "@/shared/lib/html-escape";
 
 async function handlePlatformUnsubscribe(request: NextRequest) {
   const limited = await enforceRateLimitAsync(request, "platform_unsubscribe", {

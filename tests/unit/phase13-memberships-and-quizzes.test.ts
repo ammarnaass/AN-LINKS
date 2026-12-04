@@ -15,7 +15,7 @@ vi.mock("@/shared/db", () => ({
   },
 }));
 
-vi.mock("@/lib/mailer", () => ({
+vi.mock("@/shared/lib/mailer", () => ({
   sendTransactionalEmail: vi.fn().mockResolvedValue(undefined),
 }));
 

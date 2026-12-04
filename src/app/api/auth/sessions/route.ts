@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerAuthStatus } from "@/features/auth/server/session-guard";
 import { getUserActiveSessions, refreshSessionMetadata } from "@/features/auth/server/session.service";
-import { getClientIp } from "@/lib/rate-limiter";
+import { getClientIp } from "@/shared/lib/rate-limiter";
 
 export async function GET(request: NextRequest) {
   try {

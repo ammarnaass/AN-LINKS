@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { dispatchAutoDmEvent } from "@/features/social-commerce/server/social-autodm.service";
 import { SocialPlatform } from "@/features/social-commerce/types/social-autodm.types";
 
@@ -86,7 +86,13 @@ export async function POST(
       return NextResponse.json({ success: false, error: "توقيع الويب هوك غير صالح أو مفقود" }, { status: 401 });
     }
 
-    let body: Record<string, any> = {};
+    let body: {
+      userId?: unknown;
+      creatorUserId?: unknown;
+      commentText?: unknown;
+      commenterHandle?: unknown;
+      entry?: Array<{ id?: unknown; changes?: Array<{ value?: { text?: unknown; message?: unknown; from?: { username?: unknown; id?: unknown } } }> }>;
+    } = {};
     try {
       body = JSON.parse(rawBody);
     } catch {

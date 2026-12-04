@@ -37,16 +37,18 @@ export function AdminReportsTab({
         </div>
 
         <div className="flex items-center gap-1.5 p-1 rounded-xl bg-surface-container border border-outline-variant/20 text-xs">
-          {[
-            { key: "all", label: "الجميع" },
-            { key: "PENDING", label: `قيد الانتظار (${pendingCount})` },
-            { key: "RESOLVED", label: "تم المعالجة" },
-            { key: "DISMISSED", label: "مستبعدة" },
-          ].map((f) => (
+          {(
+            [
+              { key: "all", label: "الجميع" },
+              { key: "PENDING", label: `قيد الانتظار (${pendingCount})` },
+              { key: "RESOLVED", label: "تم المعالجة" },
+              { key: "DISMISSED", label: "مستبعدة" },
+            ] as const
+          ).map((f) => (
             <button
               key={f.key}
               type="button"
-              onClick={() => setFilter(f.key as any)}
+              onClick={() => setFilter(f.key)}
               className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
                 filter === f.key
                   ? "bg-primary text-on-primary shadow-xs"

@@ -3,7 +3,7 @@ import { prisma } from "@/shared/db";
 import { resolveMediaEntitlementSecret } from "@/features/bio/services/gated-media.service";
 import { resolveDigitalDeliveryUrl } from "@/features/products/server/digital-vault.service";
 import { PAID_ORDER_STATUSES } from "@/features/orders/server/revenue-aggregation.helper";
-import { sendTransactionalEmail } from "@/lib/mailer";
+import { sendTransactionalEmail } from "@/shared/lib/mailer";
 
 export interface BuyerLibraryOrderItem {
   orderId: string;

@@ -1,75 +1,13 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Package, RefreshCw, Loader2, ChevronDown, ChevronUp, Copy, Check, Download, Printer } from "lucide-react";
-import { NfcDesignSnapshot, NfcOrderDTO } from "@/features/nfc-card/types/nfc-orders.types";
-import { NfcCardConfigDTO } from "@/features/nfc-card/types/nfc.types";
+import { Package, RefreshCw, Loader2 } from "lucide-react";
 import {
   exportNfcCardToHighResPng,
   exportNfcCardToSvg,
 } from "@/features/nfc-card/utils/nfc-canvas-export.utils";
-
-interface AdminNfcOrderRow extends NfcOrderDTO {
-  username: string;
-  userEmail: string;
-}
-
-const ORDER_STATUSES = [
-  "PENDING_PAYMENT",
-  "PAID_PENDING_PRINT",
-  "PRINTED",
-  "IN_TRANSIT",
-  "DELIVERED",
-  "CANCELLED",
-];
-
-const STATUS_LABELS: Record<string, string> = {
-  ALL: "الكل",
-  PENDING_PAYMENT: "بانتظار الدفع",
-  PAID_PENDING_PRINT: "مدفوع — للطباعة",
-  PRINTED: "تمت الطباعة",
-  IN_TRANSIT: "قيد الشحن",
-  DELIVERED: "تم التسليم",
-  CANCELLED: "ملغي",
-};
-
-function snapshotToCardDto(snap: NfcDesignSnapshot): NfcCardConfigDTO {
-  return {
-    id: snap.cardCode,
-    cardCode: snap.cardCode,
-    nfcTapUrl: snap.nfcTapUrl,
-    qrScanUrl: snap.qrScanUrl,
-    username: snap.username,
-    avatarUrl: snap.avatarUrl,
-    isEnabled: true,
-    cardTitle: snap.cardTitle,
-    cardSubtitle: snap.cardSubtitle,
-    material: snap.material,
-    orientation: snap.orientation,
-    accentColor: snap.accentColor,
-    customBgColor: snap.customBgColor,
-    customTextColor: snap.customTextColor,
-    cardShape: snap.cardShape,
-    cardPattern: snap.cardPattern,
-    showAvatar: snap.showAvatar,
-    showNfcIcon: snap.showNfcIcon,
-    showQrOnBack: snap.showQrOnBack,
-    showBarcodeOnBack: snap.showBarcodeOnBack,
-    targetMode: "BIO_PAGE",
-    customTargetUrl: "",
-    vcardPhone: "",
-    vcardEmail: "",
-    vcardCompany: "",
-    qrForeground: snap.qrForeground,
-    qrBackground: snap.qrBackground,
-    barcodeValue: snap.barcodeValue,
-    tapCount: 0,
-    qrScanCount: 0,
-    lastTappedAt: null,
-    qrSvgMarkup: "",
-    qrPngDataUrl: "",
-  };
-}
+import { AdminNfcOrderRow, snapshotToCardDto } from "./AdminNfcOrderExpandedRow";
+import { AdminNfcOrdersTable, ORDER_STATUSES, STATUS_LABELS } from "./AdminNfcOrdersTable";
 
 export function AdminNfcOrdersTab() {
   const [orders, setOrders] = useState<AdminNfcOrderRow[]>([]);
@@ -183,7 +121,6 @@ export function AdminNfcOrdersTab() {
         </button>
       </div>
 
-      {/* Status Filters */}
       <div className="flex flex-wrap gap-1.5">
         {["ALL", ...ORDER_STATUSES].map((st) => (
           <button
@@ -217,214 +154,18 @@ export function AdminNfcOrdersTab() {
           لا توجد طلبات بطاقات NFC مطابقة لهذا التصنيف.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-outline-variant/30 bg-surface-container-low">
-          <table className="w-full text-right text-xs">
-            <thead className="bg-surface-container/80 text-on-surface-variant border-b border-outline-variant/30">
-              <tr>
-                <th className="py-3 px-4 font-bold">المستفيد</th>
-                <th className="py-3 px-4 font-bold">الوجهة والناقل</th>
-                <th className="py-3 px-4 font-bold">رقم التتبع</th>
-                <th className="py-3 px-4 font-bold">الإجمالي</th>
-                <th className="py-3 px-4 font-bold">الحالة</th>
-                <th className="py-3 px-4 font-bold">التفاصيل</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-outline-variant/20">
-              {orders.map((ord) => {
-                const isExpanded = expandedId === ord.id;
-                const draftTrack = trackingDrafts[ord.id] ?? ord.trackingNumber ?? "";
-
-                return (
-                  <React.Fragment key={ord.id}>
-                    <tr className="hover:bg-surface-container/40">
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-1.5">
-                          <p className="font-bold text-on-surface">{ord.recipientName}</p>
-                          {ord.isSandbox && (
-                            <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 text-[10px] font-bold">
-                              تجريبي
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[11px] text-on-surface-variant font-mono" dir="ltr">
-                          @{ord.username || ord.userEmail}
-                        </p>
-                      </td>
-                      <td className="py-3 px-4 text-on-surface-variant">
-                        {ord.country} · {ord.city} · <span className="font-mono">{ord.carrier}</span>
-                      </td>
-                      <td className="py-3 px-4 font-mono text-[11px]" dir="ltr">
-                        {ord.trackingNumber || "—"}
-                      </td>
-                      <td className="py-3 px-4 font-mono font-bold text-emerald-400">
-                        {ord.amountTotal.toFixed(2)} {ord.currency}
-                      </td>
-                      <td className="py-3 px-4">
-                        <select
-                          aria-label={`حالة الطلب ${ord.id}`}
-                          disabled={updatingId === ord.id}
-                          value={ord.status}
-                          onChange={(e) =>
-                            void handlePatchOrder(ord.id, {
-                              status: e.target.value,
-                              trackingNumber: draftTrack.trim() || undefined,
-                            })
-                          }
-                          className="px-2.5 py-1.5 rounded-xl bg-surface-container border border-outline-variant/30 text-xs font-semibold text-on-surface"
-                        >
-                          {ORDER_STATUSES.map((st) => (
-                            <option key={st} value={st}>
-                              {STATUS_LABELS[st] || st}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="py-3 px-4">
-                        <button
-                          type="button"
-                          onClick={() => setExpandedId(isExpanded ? null : ord.id)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container border border-outline-variant/25 text-[11px] font-bold text-on-surface hover:border-primary/40 cursor-pointer"
-                        >
-                          {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                          <span>التنفيذ</span>
-                        </button>
-                      </td>
-                    </tr>
-
-                    {isExpanded && (
-                      <tr className="bg-surface-container/30">
-                        <td colSpan={6} className="p-4 space-y-4">
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {/* Shipping Address & Phone */}
-                            <div className="p-3.5 rounded-xl bg-surface-container border border-outline-variant/20 space-y-1.5 text-xs">
-                              <div className="font-bold text-on-surface">بيانات التوصيل والاتصال</div>
-                              <div className="text-on-surface-variant">
-                                الجوال:{" "}
-                                <span className="font-mono text-on-surface" dir="ltr">
-                                  {ord.phoneNumber}
-                                </span>
-                              </div>
-                              <div className="text-on-surface-variant">
-                                العنوان: {ord.country} — {ord.city}
-                                {ord.district ? ` — حي ${ord.district}` : ""} — {ord.streetAddress}
-                                {ord.postalCode ? ` (ص.ب: ${ord.postalCode})` : ""}
-                              </div>
-
-                              <div className="pt-2 flex flex-wrap items-center gap-2">
-                                <input
-                                  type="text"
-                                  value={draftTrack}
-                                  onChange={(e) =>
-                                    setTrackingDrafts((prev) => ({ ...prev, [ord.id]: e.target.value }))
-                                  }
-                                  placeholder="أدخل بوليصة / رقم التتبع الحقيقي"
-                                  dir="ltr"
-                                  className="flex-1 min-w-[180px] px-2.5 py-1.5 rounded-lg bg-surface-container-low border border-outline-variant/30 text-xs font-mono text-on-surface"
-                                />
-                                <button
-                                  type="button"
-                                  disabled={updatingId === ord.id || !draftTrack.trim()}
-                                  onClick={() =>
-                                    void handlePatchOrder(ord.id, {
-                                      trackingNumber: draftTrack.trim(),
-                                      status: ord.status === "PRINTED" ? "IN_TRANSIT" : ord.status,
-                                    })
-                                  }
-                                  className="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-[11px] font-bold cursor-pointer disabled:opacity-50"
-                                >
-                                  حفظ رقم التتبع
-                                </button>
-                              </div>
-                            </div>
-
-                            {/* Design Snapshot & Print Export */}
-                            <div className="p-3.5 rounded-xl bg-surface-container border border-outline-variant/20 space-y-2 text-xs">
-                              <div className="flex items-center justify-between">
-                                <span className="font-bold text-on-surface flex items-center gap-1.5">
-                                  <Printer className="w-3.5 h-3.5 text-primary" />
-                                  <span>مواصفات التصميم المحفوظة لحظة الطلب</span>
-                                </span>
-                                {ord.designSnapshot && (
-                                  <span className="font-mono text-[10px] text-primary">
-                                    {ord.designSnapshot.material} · {ord.designSnapshot.orientation}
-                                  </span>
-                                )}
-                              </div>
-
-                              {ord.designSnapshot ? (
-                                <>
-                                  <div className="text-on-surface-variant space-y-1">
-                                    <div>
-                                      الاسم: <strong className="text-on-surface">{ord.designSnapshot.cardTitle}</strong>{" "}
-                                      {ord.designSnapshot.cardSubtitle ? `— ${ord.designSnapshot.cardSubtitle}` : ""}
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                      <span>رابط برمجة NFC:</span>
-                                      <code className="px-2 py-0.5 rounded bg-surface-container-low font-mono text-[10px] text-primary truncate max-w-[220px]" dir="ltr">
-                                        {ord.designSnapshot.nfcTapUrl}
-                                      </code>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleCopy(ord.id, ord.designSnapshot!.nfcTapUrl)}
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container-high text-[10px] font-bold cursor-pointer"
-                                      >
-                                        {copiedKey === ord.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                                        <span>نسخ</span>
-                                      </button>
-                                    </div>
-                                  </div>
-
-                                  <div className="flex flex-wrap gap-1.5 pt-1">
-                                    <button
-                                      type="button"
-                                      onClick={() => void handleExportSnapshot(ord, "front", "png")}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/15 text-primary text-[11px] font-bold cursor-pointer"
-                                    >
-                                      <Download className="w-3 h-3" />
-                                      <span>أمامي PNG</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => void handleExportSnapshot(ord, "back", "png")}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/15 text-primary text-[11px] font-bold cursor-pointer"
-                                    >
-                                      <Download className="w-3 h-3" />
-                                      <span>خلفي PNG</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => void handleExportSnapshot(ord, "front", "svg")}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-high text-on-surface text-[11px] font-bold cursor-pointer"
-                                    >
-                                      <Download className="w-3 h-3" />
-                                      <span>أمامي SVG</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => void handleExportSnapshot(ord, "back", "svg")}
-                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container-high text-on-surface text-[11px] font-bold cursor-pointer"
-                                    >
-                                      <Download className="w-3 h-3" />
-                                      <span>خلفي SVG</span>
-                                    </button>
-                                  </div>
-                                </>
-                              ) : (
-                                <p className="text-on-surface-variant text-[11px]">
-                                  لا توجد لقطة تصميم محفوظة لهذا الطلب (طلب قديم قبل الترقية).
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <AdminNfcOrdersTable
+          orders={orders}
+          expandedId={expandedId}
+          updatingId={updatingId}
+          trackingDrafts={trackingDrafts}
+          copiedKey={copiedKey}
+          onToggleExpand={(id) => setExpandedId((prev) => (prev === id ? null : id))}
+          onPatchOrder={(id, payload) => void handlePatchOrder(id, payload)}
+          onDraftChange={(id, val) => setTrackingDrafts((prev) => ({ ...prev, [id]: val }))}
+          onCopy={handleCopy}
+          onExportSnapshot={(o, side, fmt) => void handleExportSnapshot(o, side, fmt)}
+        />
       )}
     </div>
   );

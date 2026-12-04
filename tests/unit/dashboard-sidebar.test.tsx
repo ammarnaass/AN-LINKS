@@ -14,6 +14,16 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
+vi.mock("@/features/auth/server/session-guard", () => ({
+  getServerAuthStatus: vi.fn().mockResolvedValue({
+    isAuthenticated: true,
+    isRegistered: true,
+    isAdmin: true,
+    user: { id: "u_1", username: "faisal_tech", role: "ADMIN" },
+    sessionToken: "tok_sidebar",
+  }),
+}));
+
 vi.mock("next-auth/react", () => ({
   useSession: () => ({
     data: { user: { username: "faisal_tech", role: "ADMIN" } },
@@ -77,12 +87,11 @@ describe("Dashboard Sidebar Suite", () => {
     expect(drawerHtml).toContain("إغلاق القائمة");
   });
 
-  it("mounts DashboardLayout with DashboardShell sidebar and topbar", () => {
-    const layoutHtml = renderToStaticMarkup(
-      <DashboardLayout>
-        <div>workspace-content</div>
-      </DashboardLayout>
-    );
+  it("mounts DashboardLayout with DashboardShell sidebar and topbar", async () => {
+    const layoutElement = await DashboardLayout({
+      children: <div>workspace-content</div>,
+    });
+    const layoutHtml = renderToStaticMarkup(layoutElement);
     expect(layoutHtml).toContain("workspace-content");
     expect(layoutHtml).toContain("المظهر");
     expect(layoutHtml).toContain("لوحة صانع المحتوى");

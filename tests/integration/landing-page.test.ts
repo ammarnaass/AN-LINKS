@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { sanitizeClaimUsername } from "@/lib/claim-validator";
+import { sanitizeClaimUsername } from "@/features/landing";
 
 vi.mock("next-auth/react", () => ({
   useSession: vi.fn().mockReturnValue({ data: null, status: "unauthenticated" }),
@@ -52,7 +52,7 @@ describe("Landing Page Handle Claim Validator", () => {
 
 describe("LandingHeader Component", () => {
   it("should render logo, login link, and register CTA button", async () => {
-    const { LandingHeader } = await import("@/components/landing/LandingHeader");
+    const { LandingHeader } = await import("@/features/landing");
     const html = renderToStaticMarkup(React.createElement(LandingHeader));
     expect(html).toContain("<header");
     expect(html).toContain('href="/login"');
@@ -62,7 +62,7 @@ describe("LandingHeader Component", () => {
 
 describe("LandingFooter Component", () => {
   it("should render copyright, legal links, and platform mission", async () => {
-    const { LandingFooter } = await import("@/components/landing/LandingFooter");
+    const { LandingFooter } = await import("@/features/landing");
     const html = renderToStaticMarkup(React.createElement(LandingFooter));
     expect(html).toContain("<footer");
     expect(html).toContain("AN LINKS");
@@ -71,7 +71,7 @@ describe("LandingFooter Component", () => {
 
 describe("HeroSection Component", () => {
   it("should export HeroSection component properly", async () => {
-    const { HeroSection } = await import("@/components/landing/HeroSection");
+    const { HeroSection } = await import("@/features/landing");
     expect(HeroSection).toBeDefined();
     expect(typeof HeroSection).toBe("function");
   });
@@ -79,7 +79,7 @@ describe("HeroSection Component", () => {
 
 describe("PhoneMockup Component", () => {
   it("should export PhoneMockup component", async () => {
-    const { PhoneMockup } = await import("@/components/landing/PhoneMockup");
+    const { PhoneMockup } = await import("@/features/landing");
     expect(PhoneMockup).toBeDefined();
     expect(typeof PhoneMockup).toBe("function");
   });
@@ -87,7 +87,7 @@ describe("PhoneMockup Component", () => {
 
 describe("FeaturesSection Component", () => {
   it("should export FeaturesSection component", async () => {
-    const { FeaturesSection } = await import("@/components/landing/FeaturesSection");
+    const { FeaturesSection } = await import("@/features/landing");
     expect(FeaturesSection).toBeDefined();
     expect(typeof FeaturesSection).toBe("function");
   });
@@ -95,7 +95,7 @@ describe("FeaturesSection Component", () => {
 
 describe("HowItWorksSection Component", () => {
   it("should export HowItWorksSection component", async () => {
-    const { HowItWorksSection } = await import("@/components/landing/HowItWorksSection");
+    const { HowItWorksSection } = await import("@/features/landing");
     expect(HowItWorksSection).toBeDefined();
     expect(typeof HowItWorksSection).toBe("function");
   });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validateReportInput } from "@/lib/report-validator";
+import { validateReportInput } from "@/features/bio";
 
 describe("Abuse Reporting Validation", () => {
   it("should validate a proper abuse report input", () => {

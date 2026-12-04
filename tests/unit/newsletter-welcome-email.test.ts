@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { NextRequest } from "next/server";
 import { POST } from "@/app/api/bio/[username]/subscribe/route";
 import { prisma } from "@/shared/db";
-import { sendTransactionalEmail } from "@/lib/mailer";
+import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { enqueueWebhookEvent } from "@/features/webhooks";
 
 // Mock dependencies
@@ -13,10 +14,16 @@ vi.mock("@/shared/db", () => ({
     creatorSubscriber: {
       upsert: vi.fn(),
     },
+    audienceCustomer: {
+      findUnique: vi.fn().mockResolvedValue(null),
+      create: vi.fn().mockResolvedValue({}),
+      update: vi.fn().mockResolvedValue({}),
+      upsert: vi.fn().mockResolvedValue({}),
+    },
   },
 }));
 
-vi.mock("@/lib/mailer", () => ({
+vi.mock("@/shared/lib/mailer", () => ({
   sendTransactionalEmail: vi.fn().mockResolvedValue({ sent: true, provider: "console" }),
 }));
 
@@ -24,7 +31,7 @@ vi.mock("@/features/webhooks", () => ({
   enqueueWebhookEvent: vi.fn().mockResolvedValue([]),
 }));
 
-vi.mock("@/lib/rate-limiter", () => ({
+vi.mock("@/shared/lib/rate-limiter", () => ({
   enforceRateLimit: vi.fn().mockReturnValue(null),
   enforceRateLimitAsync: vi.fn().mockResolvedValue(null),
 }));
@@ -57,13 +64,13 @@ describe("Automated Newsletter Welcome Email & Lead Webhook", () => {
       createdAt: new Date(),
     } as any);
 
-    const req = new Request("http://localhost:3000/api/bio/saud/subscribe", {
+    const req = new NextRequest("http://localhost:3000/api/bio/saud/subscribe", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: "subscriber@example.com", name: "فيصل" }),
     });
 
-    const res = await POST(req as any, { params: Promise.resolve({ username: "saud" }) });
+    const res = await POST(req, { params: Promise.resolve({ username: "saud" }) });
     expect(res.status).toBe(200);
 
     const data = await res.json();

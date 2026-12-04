@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isUsernameReserved, RESERVED_USERNAMES } from "@/lib/reserved-usernames";
+import { isUsernameReserved, RESERVED_USERNAMES } from "@/shared/utils/reserved-usernames";
 
 describe("Reserved Usernames Utility", () => {
   it("should block system, auth, and dashboard routes as usernames", () => {

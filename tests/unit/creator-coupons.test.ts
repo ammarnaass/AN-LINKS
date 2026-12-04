@@ -163,7 +163,7 @@ describe("Phase 11 Task 3: Creator Store Coupons", () => {
 
     await expect(
       applyImmediateOrderPaidEffectsTx({
-        tx,
+        tx: tx as unknown as Parameters<typeof applyImmediateOrderPaidEffectsTx>[0]["tx"],
         productId: "prod_1",
         productTitle: "Test",
         creatorId: "cr_1",

@@ -93,7 +93,7 @@ export function getBadgeStyles(
   };
 }
 
-const ICON_COMPONENT_MAP: Record<string, React.ComponentType<any>> = {
+const ICON_COMPONENT_MAP: Record<string, React.ComponentType<{ className?: string; style?: React.CSSProperties }>> = {
   BadgeCheck,
   ShieldCheck,
   Crown,

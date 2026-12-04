@@ -1,3 +1,4 @@
+import type { SocialAutoDmRule } from "@prisma/client";
 import { prisma } from "@/shared/db";
 import { sanitizeUrl } from "@/shared/utils";
 import {
@@ -222,14 +223,14 @@ export async function dispatchAutoDmEvent(
   };
 }
 
-function formatRuleDTO(r: any): AutoDmRuleDTO {
+function formatRuleDTO(r: SocialAutoDmRule): AutoDmRuleDTO {
   return {
     id: r.id,
     userId: r.userId,
-    platform: r.platform,
+    platform: r.platform as AutoDmRuleDTO["platform"],
     triggerKeyword: r.triggerKeyword,
     replyMessage: r.replyMessage,
-    targetType: r.targetType,
+    targetType: r.targetType as AutoDmRuleDTO["targetType"],
     targetId: r.targetId,
     customUrl: r.customUrl,
     isActive: r.isActive,

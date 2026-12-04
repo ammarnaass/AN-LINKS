@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
 import { enqueueWebhookEvent } from "@/features/webhooks";
 import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate.service";
@@ -167,7 +168,7 @@ export async function runPaidOrderSideEffects(
 
 /** Records sales counter, coupon usage, and creator ledger credit inside checkout transaction. */
 export async function applyImmediateOrderPaidEffectsTx(params: {
-  tx: any;
+  tx: Prisma.TransactionClient;
   productId: string;
   productTitle: string;
   creatorId: string;

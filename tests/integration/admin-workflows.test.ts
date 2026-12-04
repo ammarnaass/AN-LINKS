@@ -6,7 +6,7 @@ import {
   getAdminReports,
   updateReportStatus,
 } from "@/features/admin/services/admin.service";
-import { isBotOrPrefetch } from "@/lib/bot-detector";
+import { isBotOrPrefetch } from "@/shared/utils/bot-detector";
 import { prisma } from "@/shared/db";
 import { authOptions } from "@/features/auth/server/auth.options";
 

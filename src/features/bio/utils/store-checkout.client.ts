@@ -1,7 +1,9 @@
+import type { StoreReceiptBannerItem } from "../components/BioStoreReceiptBanner";
+
 export async function claimPendingStoreOrder(
   username: string,
   ref: string
-): Promise<Record<string, any> | null> {
+): Promise<StoreReceiptBannerItem | null> {
   if (typeof window === "undefined") return null;
   const email = window.sessionStorage.getItem(`anlinks_pending_order_${ref}`) || "";
   try {

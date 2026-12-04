@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { processBioAgentQuery } from "@/features/ai/server/ai-bio-agent.service";
 
 export async function POST(
@@ -34,7 +34,7 @@ export async function POST(
       success: true,
       ...response,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("AI Bio Agent error:", error);
     return NextResponse.json(
       { success: false, error: "تعذر معالجة الطلب حالياً" },

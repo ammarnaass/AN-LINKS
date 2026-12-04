@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 const { mockPrisma, mockGetSession, mockRequireAdmin, mockGetToken } = vi.hoisted(() => ({
   mockPrisma: {
     user: { findUnique: vi.fn() },
+    userSession: { findUnique: vi.fn(), update: vi.fn().mockResolvedValue({}) },
     profile: { findUnique: vi.fn(), update: vi.fn() },
     creatorSubscriber: { count: vi.fn(), findMany: vi.fn() },
     newsletterBroadcast: { count: vi.fn(), findMany: vi.fn() },
@@ -18,8 +19,8 @@ vi.mock("@/shared/db", () => ({ prisma: mockPrisma }));
 vi.mock("next-auth", () => ({ getServerSession: mockGetSession }));
 vi.mock("next-auth/jwt", () => ({ getToken: mockGetToken }));
 vi.mock("@/features/admin/server/admin.guard", () => ({ requireAdminSession: mockRequireAdmin }));
-vi.mock("@/lib/rate-limiter", async (orig) => {
-  const actual = await orig<typeof import("@/lib/rate-limiter")>();
+vi.mock("@/shared/lib/rate-limiter", async (orig) => {
+  const actual = await orig<typeof import("@/shared/lib/rate-limiter")>();
   return { ...actual, enforceRateLimitAsync: vi.fn().mockResolvedValue(null) };
 });
 
@@ -100,7 +101,8 @@ describe("Phase 26 Infrastructure & UI Hardening Suite", () => {
   });
 
   it("returns Cache-Control: no-store on GDPR data exports (CSV and JSON)", async () => {
-    mockGetSession.mockResolvedValue({ user: { id: "u_1" } });
+    mockGetSession.mockResolvedValue({ user: { id: "u_1", username: "ammar", role: "USER", sessionToken: "tok_1" } });
+    mockPrisma.userSession.findUnique.mockResolvedValue({ isActive: true, expiresAt: null });
     mockPrisma.user.findUnique.mockResolvedValue({
       id: "u_1",
       email: "a@b.com",

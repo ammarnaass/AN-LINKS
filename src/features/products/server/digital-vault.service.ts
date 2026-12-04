@@ -4,7 +4,7 @@ import { resolveMediaEntitlementSecret } from "@/features/bio/services/gated-med
 import {
   readPrivateVaultObject,
   uploadPrivateVaultObject,
-} from "@/lib/storage";
+} from "@/shared/lib/storage";
 
 const MAX_VAULT_BYTES = 25 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set([

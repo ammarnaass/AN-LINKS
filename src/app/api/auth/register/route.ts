@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
-import prisma from "@/lib/prisma";
-import { validateRegistrationInput, hashPassword } from "@/lib/auth";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import prisma from "@/shared/db/prisma";
+import { validateRegistrationInput } from "@/features/auth/validators/auth.validator";
+import { hashPassword } from "@/shared/lib/password";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { recordReferralAttribution } from "@/features/affiliate/server/affiliate.service";
 import { getPlatformSettingsAsync } from "@/features/admin/services/admin.service";
 import { createAndSendVerificationToken } from "@/features/auth/services/email-verification.service";

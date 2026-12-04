@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { recordPageView } from "@/lib/tracking-service";
-import { enforceRateLimitAsync } from "@/lib/rate-limiter";
+import { recordPageView } from "@/features/analytics";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 
 interface RouteParams {
   params: Promise<{ username: string }>;

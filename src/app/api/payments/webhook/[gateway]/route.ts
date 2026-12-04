@@ -8,6 +8,7 @@ import {
   extractWebhookLookupRefs,
   finalizeGatewayCaptureSideEffects,
   verifyGatewayWebhookAuth,
+  type PspWebhookPayload,
 } from "@/features/payments/services/psp-webhooks.service";
 
 interface RouteParams {
@@ -18,7 +19,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   try {
     const { gateway } = await params;
     const rawBody = await req.text();
-    let payload: Record<string, any> = {};
+    let payload: PspWebhookPayload = {};
     try {
       payload = JSON.parse(rawBody);
     } catch {

@@ -8,7 +8,7 @@ vi.mock("@/features/admin/server/admin.guard", () => ({
   requireAdminSession: vi.fn(),
 }));
 
-vi.mock("@/lib/mailer", () => ({
+vi.mock("@/shared/lib/mailer", () => ({
   sendTransactionalEmail: vi.fn().mockResolvedValue({ sent: true, provider: "console" }),
 }));
 

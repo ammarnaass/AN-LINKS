@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { DigitalProduct, DigitalOrder } from "@prisma/client";
+import { DigitalProduct, DigitalOrder, Prisma } from "@prisma/client";
 import { resolveDigitalDeliveryUrl } from "./digital-vault.service";
 import { incrementProductSalesAtomicTx } from "./atomic-commerce-guards.helper";
 
@@ -56,7 +56,7 @@ export async function resolveOrderBumpForCheckout(
 }
 
 export interface CreateBumpOrderTxInput {
-  tx: any;
+  tx: Prisma.TransactionClient;
   mainProduct: DigitalProduct;
   bumpProduct: DigitalProduct;
   parentOrderId: string;

@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { getS3Config, uploadToS3 } from "@/lib/storage";
+import { getS3Config, uploadToS3 } from "@/shared/lib/storage";
 import {
   GenerateBlueprintInput,
   ProductBlueprintDTO,

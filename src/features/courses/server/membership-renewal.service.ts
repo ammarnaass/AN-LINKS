@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { sendTransactionalEmail } from "@/lib/mailer";
+import { sendTransactionalEmail } from "@/shared/lib/mailer";
 
 /** Sends 3-day expiration reminders for active memberships and suspends expired ones. */
 export async function processMembershipLifecycle() {

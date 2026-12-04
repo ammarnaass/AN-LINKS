@@ -18,7 +18,7 @@ vi.mock("@/shared/db", () => ({
   },
 }));
 
-vi.mock("@/lib/rate-limiter", () => ({
+vi.mock("@/shared/lib/rate-limiter", () => ({
   enforceRateLimit: vi.fn().mockReturnValue(null),
   enforceRateLimitAsync: vi.fn().mockResolvedValue(null),
 }));

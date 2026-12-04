@@ -13,7 +13,7 @@ export interface AiSettingsInput {
   autoSuggestTitle: boolean;
 }
 
-export function validateAiSettings(input: any): {
+export function validateAiSettings(input: unknown): {
   valid: boolean;
   data?: AiSettingsInput;
   error?: string;
@@ -22,17 +22,19 @@ export function validateAiSettings(input: any): {
     return { valid: false, error: "البيانات المدخلة غير صحيحة" };
   }
 
-  const tone: AiTone = ALLOWED_AI_TONES.includes(input.tone)
-    ? input.tone
-    : input.tone === undefined
-    ? "professional"
-    : ("" as any);
+  const record = input as Record<string, unknown>;
+  const tone: AiTone | null =
+    typeof record.tone === "string" && (ALLOWED_AI_TONES as readonly string[]).includes(record.tone)
+      ? (record.tone as AiTone)
+      : record.tone === undefined
+      ? "professional"
+      : null;
 
   if (!tone) {
     return { valid: false, error: "نبرة الذكاء الاصطناعي المحددة غير مدعومة" };
   }
 
-  const rawNiche = typeof input.niche === "string" ? input.niche.trim() : "";
+  const rawNiche = typeof record.niche === "string" ? record.niche.trim() : "";
   const niche = rawNiche || "صانع محتوى محترف";
 
   if (niche.length > 80) {
@@ -40,7 +42,7 @@ export function validateAiSettings(input: any): {
   }
 
   const autoSuggestTitle =
-    typeof input.autoSuggestTitle === "boolean" ? input.autoSuggestTitle : true;
+    typeof record.autoSuggestTitle === "boolean" ? record.autoSuggestTitle : true;
 
   return {
     valid: true,

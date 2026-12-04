@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
-import { sanitizeHttpUrl } from "@/lib/html-escape";
+import { sanitizeHttpUrl } from "@/shared/lib/html-escape";
 
 export async function GET() {
   try {

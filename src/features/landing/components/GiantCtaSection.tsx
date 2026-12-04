@@ -9,14 +9,15 @@ import { getLandingContent } from "../constants/i18n";
 export function GiantCtaSection({ onOpenAuth }: GiantCtaSectionProps = {}) {
   const { locale } = useTranslation();
   const content = getLandingContent(locale).giantCta;
+  const [handle, setHandle] = useState("");
 
   let router: ReturnType<typeof useRouter> | null = null;
   try {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
     router = useRouter();
   } catch {
     router = null;
   }
-  const [handle, setHandle] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

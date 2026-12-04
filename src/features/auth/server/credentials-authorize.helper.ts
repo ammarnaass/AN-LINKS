@@ -2,7 +2,7 @@ import { prisma } from "@/shared/db";
 import { verifyPassword } from "@/shared/lib/password";
 import { verifyTwoFactorCodeOrBackup } from "@/features/settings/server/two-factor.service";
 import { MAX_PASSWORD_LENGTH } from "../validators/auth.validator";
-import { checkRateLimitAsync, getClientIp } from "@/lib/rate-limiter";
+import { checkRateLimitAsync, getClientIp } from "@/shared/lib/rate-limiter";
 import { getPlatformSettingsAsync } from "@/features/admin/services/admin.service";
 import { logSecurityEvent } from "@/features/settings/server/security.service";
 

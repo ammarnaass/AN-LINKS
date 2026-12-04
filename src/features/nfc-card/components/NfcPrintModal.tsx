@@ -6,12 +6,10 @@ import { AppButton } from "@/shared/ui";
 import { NfcCardConfigDTO, NFC_CARD_MATERIALS, NFC_CARD_SHAPES } from "../types/nfc.types";
 import { PrintPaperSize, PrintSide } from "../types/nfc-print.types";
 import { generateCode128Svg } from "../utils/code128";
-import {
-  triggerCardPrint,
-  exportNfcCardToHighResPng,
-  exportNfcCardToSvg,
-} from "../utils/nfc-canvas-export.utils";
+import { triggerCardPrint } from "../utils/nfc-canvas-export.utils";
+import { exportNfcCardFaces } from "../utils/nfc-print-export.helper";
 import { NfcPrintSheet } from "./NfcPrintSheet";
+import { NfcPrintControlsBar } from "./NfcPrintControlsBar";
 
 interface NfcPrintModalProps {
   card: NfcCardConfigDTO;
@@ -70,66 +68,20 @@ export function NfcPrintModal({
       ? "638 × 1011 px"
       : "1011 × 638 px";
 
-  const handleExportPng = async () => {
+  const handleExport = async (format: "png" | "svg") => {
     setIsExporting(true);
     setExportError(null);
     try {
-      const opts = { includeBleed, includeCropMarks };
-      if (side === "front" || side === "both") {
-        const resFront = await exportNfcCardToHighResPng(
-          card,
-          "front",
-          `${card.username}-card-front-300dpi.png`,
-          opts
-        );
-        if (!resFront.ok) {
-          setExportError(resFront.error || "تعذر تصدير الوجه الأمامي بصيغة PNG");
-          return;
-        }
-      }
-      if (side === "both") {
-        await new Promise((r) => setTimeout(r, 250));
-      }
-      if (side === "back" || side === "both") {
-        const resBack = await exportNfcCardToHighResPng(
-          card,
-          "back",
-          `${card.username}-card-back-300dpi.png`,
-          opts
-        );
-        if (!resBack.ok) {
-          setExportError(resBack.error || "تعذر تصدير الوجه الخلفي بصيغة PNG");
-          return;
-        }
-      }
-      setExportSuccess(true);
-      setTimeout(() => setExportSuccess(false), 3000);
-    } finally {
-      setIsExporting(false);
-    }
-  };
-
-  const handleExportSvg = async () => {
-    setIsExporting(true);
-    setExportError(null);
-    try {
-      const opts = { includeBleed, includeCropMarks };
-      if (side === "front" || side === "both") {
-        const resFront = await exportNfcCardToSvg(card, "front", `${card.username}-card-front.svg`, opts);
-        if (!resFront.ok) {
-          setExportError(resFront.error || "تعذر تصدير الوجه الأمامي بصيغة SVG");
-          return;
-        }
-      }
-      if (side === "both") {
-        await new Promise((r) => setTimeout(r, 250));
-      }
-      if (side === "back" || side === "both") {
-        const resBack = await exportNfcCardToSvg(card, "back", `${card.username}-card-back.svg`, opts);
-        if (!resBack.ok) {
-          setExportError(resBack.error || "تعذر تصدير الوجه الخلفي بصيغة SVG");
-          return;
-        }
+      const result = await exportNfcCardFaces({
+        card,
+        side,
+        format,
+        includeBleed,
+        includeCropMarks,
+      });
+      if (!result.ok) {
+        setExportError(result.error || "تعذر تصدير التصميم");
+        return;
       }
       setExportSuccess(true);
       setTimeout(() => setExportSuccess(false), 3000);
@@ -183,59 +135,16 @@ export function NfcPrintModal({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-surface-container-low border border-outline-variant/20 text-xs print:hidden">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold text-on-surface">عرض الوجه:</span>
-            {(["both", "front", "back"] as PrintSide[]).map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setSide(s)}
-                className={`px-3 py-1.5 rounded-xl font-bold transition cursor-pointer ${
-                  side === s
-                    ? "bg-primary text-on-primary shadow-sm"
-                    : "bg-surface-container text-on-surface-variant hover:text-on-surface"
-                }`}
-              >
-                {s === "both" ? "الوجهان معاً" : s === "front" ? "الأمامي" : "الخلفي"}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4">
-            <label className="flex items-center gap-1.5 font-semibold text-on-surface-variant">
-              <span>الورق:</span>
-              <select
-                value={paperSize}
-                onChange={(e) => setPaperSize(e.target.value as PrintPaperSize)}
-                className="px-2 py-1 rounded-lg bg-surface-container border border-outline-variant/30 text-xs text-on-surface"
-              >
-                <option value="A4">A4</option>
-                <option value="Letter">Letter</option>
-                <option value="card-only">مقاس البطاقة فقط</option>
-              </select>
-            </label>
-
-            <label className="flex items-center gap-2 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={includeCropMarks}
-                onChange={(e) => setIncludeCropMarks(e.target.checked)}
-                className="w-4 h-4 rounded text-primary border-outline-variant focus:ring-primary"
-              />
-              <span className="font-semibold text-on-surface-variant">علامات القص</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={includeBleed}
-                onChange={(e) => setIncludeBleed(e.target.checked)}
-                className="w-4 h-4 rounded text-primary border-outline-variant focus:ring-primary"
-              />
-              <span className="font-semibold text-on-surface-variant">تسييل 3mm</span>
-            </label>
-          </div>
-        </div>
+        <NfcPrintControlsBar
+          side={side}
+          onSideChange={setSide}
+          paperSize={paperSize}
+          onPaperSizeChange={setPaperSize}
+          includeCropMarks={includeCropMarks}
+          onIncludeCropMarksChange={setIncludeCropMarks}
+          includeBleed={includeBleed}
+          onIncludeBleedChange={setIncludeBleed}
+        />
 
         <div className="border border-outline-variant/25 rounded-2xl overflow-hidden shadow-inner bg-slate-100 p-4 sm:p-6 flex justify-center print:border-0 print:bg-white print:p-0">
           <NfcPrintSheet
@@ -271,7 +180,7 @@ export function NfcPrintModal({
               leftIcon={
                 exportSuccess ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <Download className="w-4 h-4" />
               }
-              onClick={() => void handleExportPng()}
+              onClick={() => void handleExport("png")}
             >
               {exportSuccess ? "تم التنزيل بنجاح!" : "تنزيل PNG (300 DPI)"}
             </AppButton>
@@ -282,7 +191,7 @@ export function NfcPrintModal({
               size="md"
               disabled={isExporting}
               leftIcon={<FileCode className="w-4 h-4" />}
-              onClick={() => void handleExportSvg()}
+              onClick={() => void handleExport("svg")}
             >
               تصدير SVG متجهي
             </AppButton>

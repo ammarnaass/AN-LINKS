@@ -1,5 +1,5 @@
 import { ProductBlueprintDTO } from "../types/ai-product-copilot.types";
-import { escapeHtml } from "@/lib/html-escape";
+import { escapeHtml } from "@/shared/lib/html-escape";
 
 function escapePdfText(text: string): string {
   return text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { sanitizeUrl } from "@/lib/url-sanitizer";
+import { sanitizeUrl } from "@/shared/utils/url-sanitizer";
 
 describe("URL Sanitizer", () => {
   it("should accept valid https and http URLs", () => {

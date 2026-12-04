@@ -46,7 +46,12 @@ function buildQuotaUpdate(q?: Partial<AdminPlanQuotaConfig>): Prisma.PlanQuotaUp
 
 function buildQuotaCreate(planId: string, q?: Partial<AdminPlanQuotaConfig>): Prisma.PlanQuotaUncheckedCreateInput {
   const quotas: AdminPlanQuotaConfig = { ...DEFAULT_QUOTAS };
-  for (const k of QUOTA_FIELDS) if (q?.[k] !== undefined) (quotas as any)[k] = q[k];
+  for (const k of QUOTA_FIELDS) {
+    const val = q?.[k];
+    if (val !== undefined) {
+      (quotas as unknown as Record<string, unknown>)[k] = val;
+    }
+  }
   return { planId, ...quotas };
 }
 

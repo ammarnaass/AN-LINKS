@@ -13,6 +13,17 @@ import { BioOwnerBar } from "@/features/bio/components/BioOwnerBar";
 import { setAuthCache, clearAuthCache } from "@/features/auth/hooks/useCurrentUser";
 import RootLayout from "@/app/layout";
 
+vi.mock("next/font/google", () => {
+  const font = () => ({ variable: "--font-test", className: "font-test" });
+  return {
+    Cairo: font,
+    Tajawal: font,
+    IBM_Plex_Sans_Arabic: font,
+    Almarai: font,
+    Readex_Pro: font,
+  };
+});
+
 const { mockCookies } = vi.hoisted(() => ({
   mockCookies: vi.fn(),
 }));

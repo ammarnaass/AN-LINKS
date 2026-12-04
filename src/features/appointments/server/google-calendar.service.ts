@@ -46,7 +46,7 @@ export async function fetchGoogleCalendarBusySlots(
     const data = await res.json();
     const busy = data?.calendars?.primary?.busy;
     return Array.isArray(busy)
-      ? busy.map((b: any) => ({ start: new Date(b.start), end: new Date(b.end) }))
+      ? busy.map((b: { start: string; end: string }) => ({ start: new Date(b.start), end: new Date(b.end) }))
       : [];
   } catch {
     return [];
@@ -91,12 +91,13 @@ export async function createGoogleCalendarMeeting(
 
     const meetUrl =
       data.hangoutLink ||
-      data.conferenceData?.entryPoints?.find((ep: any) => ep.entryPointType === "video")?.uri ||
+      data.conferenceData?.entryPoints?.find((ep: { entryPointType?: string; uri?: string }) => ep.entryPointType === "video")?.uri ||
       null;
 
     return { success: true, eventId: data.id, meetingUrl: meetUrl };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "فشل الاتصال بـ Google Calendar" };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "فشل الاتصال بـ Google Calendar";
+    return { success: false, error: message };
   }
 }
 

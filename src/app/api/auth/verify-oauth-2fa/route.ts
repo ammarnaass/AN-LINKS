@@ -5,7 +5,7 @@ import { resolveAuthSecret } from "@/features/auth/server/auth-secret";
 import { verifyTwoFactorCodeOrBackup } from "@/features/settings/server/two-factor.service";
 import { OAUTH_2FA_COOKIE, signOAuth2faProof } from "@/features/auth/server/oauth-2fa.service";
 import { isSecureCookieEnvironment } from "@/features/auth/server/auth-constants";
-import { checkRateLimitAsync, enforceRateLimitAsync, getClientIp } from "@/lib/rate-limiter";
+import { checkRateLimitAsync, enforceRateLimitAsync, getClientIp } from "@/shared/lib/rate-limiter";
 import { logSecurityEvent } from "@/features/settings/server/security.service";
 import { markSessionRevokedInEdge } from "@/features/auth/server/session-revocation.service";
 import { enforceSameOrigin } from "@/shared/lib/request-security";

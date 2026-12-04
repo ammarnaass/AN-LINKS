@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Users, Search, Sparkles, Tag, Mail, Phone, Loader2, DollarSign, Download } from "lucide-react";
+import { Search, Loader2, Download } from "lucide-react";
 import type { AudienceCustomerDTO, CrmSummaryStats } from "../types/crm.types";
 import { escapeCsvCell } from "@/shared/utils/csv";
+import { CrmSummaryGrid } from "./CrmSummaryGrid";
+import { CrmCustomersTable } from "./CrmCustomersTable";
 
 export function AudienceCrmStudio() {
   const [customers, setCustomers] = useState<AudienceCustomerDTO[]>([]);
@@ -131,39 +133,7 @@ export function AudienceCrmStudio() {
 
   return (
     <div className="space-y-6" dir="rtl">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl bg-surface-container-low border border-outline-variant/30 p-5">
-          <div className="flex items-center justify-between text-xs text-on-surface-variant">
-            <span>إجمالي الجمهور الموحد</span>
-            <Users className="w-4 h-4 text-primary" />
-          </div>
-          <p className="text-2xl font-bold text-on-surface mt-2">{summary.totalCustomers.toLocaleString("ar-SA")}</p>
-        </div>
-
-        <div className="rounded-2xl bg-surface-container-low border border-outline-variant/30 p-5">
-          <div className="flex items-center justify-between text-xs text-on-surface-variant">
-            <span>القيمة الدائمة (LTV)</span>
-            <DollarSign className="w-4 h-4 text-emerald-400" />
-          </div>
-          <p className="text-2xl font-bold text-emerald-400 mt-2">{summary.totalLtv.toFixed(2)} ر.س</p>
-        </div>
-
-        <div className="rounded-2xl bg-surface-container-low border border-outline-variant/30 p-5">
-          <div className="flex items-center justify-between text-xs text-on-surface-variant">
-            <span>عملاء VIP</span>
-            <Sparkles className="w-4 h-4 text-amber-400" />
-          </div>
-          <p className="text-2xl font-bold text-on-surface mt-2">{summary.vipCount.toLocaleString("ar-SA")}</p>
-        </div>
-
-        <div className="rounded-2xl bg-surface-container-low border border-outline-variant/30 p-5">
-          <div className="flex items-center justify-between text-xs text-on-surface-variant">
-            <span>عملاء متكررون</span>
-            <Tag className="w-4 h-4 text-primary" />
-          </div>
-          <p className="text-2xl font-bold text-on-surface mt-2">{summary.repeatBuyers.toLocaleString("ar-SA")}</p>
-        </div>
-      </div>
+      <CrmSummaryGrid summary={summary} />
 
       <div className="rounded-2xl bg-surface-container-low border border-outline-variant/30 p-5 space-y-4">
         <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
@@ -221,98 +191,19 @@ export function AudienceCrmStudio() {
             لا توجد سجلات عملاء مطابقة للبحث الحالي. سيمتلئ هذا السجل تلقائياً عند كل عملية شراء أو حجز أو اشتراك بريدي.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-right text-sm">
-              <thead className="border-b border-outline-variant/30 text-xs text-on-surface-variant">
-                <tr>
-                  <th className="py-3 px-3">العميل</th>
-                  <th className="py-3 px-3">الإنفاق (LTV)</th>
-                  <th className="py-3 px-3">الطلبات / الحجوزات</th>
-                  <th className="py-3 px-3">الوسوم (Tags)</th>
-                  <th className="py-3 px-3">آخر تفاعل</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-outline-variant/20">
-                {customers.map((c) => (
-                  <tr key={c.id} className="hover:bg-surface/40">
-                    <td className="py-3 px-3">
-                      <div className="font-semibold text-on-surface">{c.name || "عميل بدون اسم"}</div>
-                      <div className="flex items-center gap-3 text-xs text-on-surface-variant mt-0.5">
-                        <span className="inline-flex items-center gap-1" dir="ltr">
-                          <Mail className="w-3 h-3" /> {c.email}
-                        </span>
-                        {c.phone && (
-                          <span className="inline-flex items-center gap-1" dir="ltr">
-                            <Phone className="w-3 h-3" /> {c.phone}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="py-3 px-3 font-bold text-emerald-400 font-mono">
-                      {c.totalSpent.toFixed(2)} SAR
-                    </td>
-                    <td className="py-3 px-3 text-xs text-on-surface-variant">
-                      {c.ordersCount} طلبات • {c.bookingsCount} حجوزات
-                    </td>
-                    <td className="py-3 px-3">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {c.tags.map((tag) => (
-                          <button
-                            key={tag}
-                            type="button"
-                            onClick={() => void handleRemoveTag(c, tag)}
-                            title="انقر لإزالة الوسم"
-                            className="px-2 py-0.5 rounded-lg bg-primary/15 text-primary text-[11px] font-semibold hover:bg-rose-500/15 hover:text-rose-400 transition"
-                          >
-                            {tag} ×
-                          </button>
-                        ))}
-                        {editingId === c.id ? (
-                          <div className="inline-flex items-center gap-1">
-                            <input
-                              type="text"
-                              value={newTagInput}
-                              onChange={(e) => setNewTagInput(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                  e.preventDefault();
-                                  void handleAddTag(c);
-                                }
-                              }}
-                              placeholder="وسم..."
-                              className="w-20 px-2 py-0.5 text-xs rounded-lg bg-surface border border-primary/50"
-                            />
-                            <button
-                              type="button"
-                              disabled={updatingCustomerId === c.id}
-                              onClick={() => void handleAddTag(c)}
-                              className="px-2 py-0.5 rounded-lg bg-primary text-on-primary text-[11px] disabled:opacity-50"
-                            >
-                              حفظ
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingId(c.id);
-                              setNewTagInput("");
-                            }}
-                            className="px-2 py-0.5 rounded-lg border border-dashed border-outline-variant/60 text-[11px] text-on-surface-variant hover:border-primary"
-                          >
-                            + وسم
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                    <td className="py-3 px-3 text-xs text-on-surface-variant">
-                      {new Date(c.lastInteractionAt).toLocaleDateString("ar-SA")}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <CrmCustomersTable
+            customers={customers}
+            editingId={editingId}
+            updatingCustomerId={updatingCustomerId}
+            newTagInput={newTagInput}
+            onStartEdit={(id) => {
+              setEditingId(id);
+              setNewTagInput("");
+            }}
+            onNewTagChange={setNewTagInput}
+            onAddTag={(c) => void handleAddTag(c)}
+            onRemoveTag={(c, tag) => void handleRemoveTag(c, tag)}
+          />
         )}
       </div>
     </div>

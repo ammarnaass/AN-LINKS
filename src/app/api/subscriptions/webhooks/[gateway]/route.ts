@@ -23,7 +23,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   try {
     const { gateway } = await params;
     const rawBody = await req.text();
-    let payload: Record<string, any> = {};
+    let payload: Record<string, unknown> = {};
     try {
       payload = JSON.parse(rawBody);
     } catch {
@@ -129,7 +129,9 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     }
 
     const now = new Date();
-    const billingCycle = normalizeBillingCycle(invoice.billingCycle || payload.billingCycle);
+    const billingCycle = normalizeBillingCycle(
+      String(invoice.billingCycle || payload.billingCycle || "")
+    );
     const periodEnd = computeSubscriptionPeriodEnd(now, billingCycle);
 
     await processPaymentSuccess({

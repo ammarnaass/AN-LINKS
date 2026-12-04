@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { prisma } from "@/shared/db";
-import { sendVerificationEmail } from "@/lib/mailer";
+import { sendVerificationEmail } from "@/shared/lib/mailer";
 
 const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 

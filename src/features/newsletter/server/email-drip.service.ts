@@ -1,6 +1,6 @@
 import { prisma } from "@/shared/db";
-import { sendTransactionalEmail } from "@/lib/mailer";
-import { createUnsubscribeSignature, escapeHtml } from "@/lib/html-escape";
+import { sendTransactionalEmail } from "@/shared/lib/mailer";
+import { createUnsubscribeSignature, escapeHtml } from "@/shared/lib/html-escape";
 import { processAbandonedCheckoutsRecovery } from "@/features/products/server/checkout-recovery.service";
 
 export async function listCreatorDripSteps(creatorId: string) {

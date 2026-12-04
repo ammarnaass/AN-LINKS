@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { LanguageSwitcher } from "@/shared/ui";
 import { useTranslation } from "@/shared/i18n";
 
@@ -31,9 +32,9 @@ export function BioFooter({
 
       {!isPreview && (
         <div className="flex items-center gap-3 text-[10px] text-outline">
-          <a href="/library" className="hover:text-primary transition">
+          <Link href="/library" className="hover:text-primary transition">
             {t("bio.restorePurchases")}
-          </a>
+          </Link>
           <span>•</span>
           <button
             type="button"
