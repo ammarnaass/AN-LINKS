@@ -1,24 +1,55 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, ArrowLeft, Star } from "lucide-react";
+import { Check, ArrowLeft, ArrowRight, Star } from "lucide-react";
 import { PricingPlan } from "../types/pricing.types";
 import { calculatePrice } from "../constants/pricing-plans";
 import { useCurrentUser } from "@/features/auth";
+import { useTranslation } from "@/shared/i18n";
+import {
+  DEFAULT_CHECKOUT_CURRENCIES,
+  PlanPriceEntry,
+  resolvePlanPriceAmount,
+} from "@/features/subscriptions/utils/pricing-calculator";
 
 export interface PricingCardProps {
   plan: PricingPlan;
   isYearly: boolean;
   onSelectPlan?: (plan: PricingPlan) => void;
+  currencyCode?: string;
+  currencySymbol?: string;
+  livePrices?: PlanPriceEntry[];
 }
 
-export function PricingCard({ plan, isYearly, onSelectPlan }: PricingCardProps) {
+export function PricingCard({
+  plan,
+  isYearly,
+  onSelectPlan,
+  currencyCode,
+  currencySymbol,
+  livePrices,
+}: PricingCardProps) {
   const { isAuthenticated } = useCurrentUser();
+  const { locale, isRtl } = useTranslation();
+  const isAr = locale === "ar";
   const router = useRouter();
-  const price = calculatePrice(plan, isYearly);
+  const effectiveCurrency = currencyCode || (isAr ? "SAR" : "USD");
+  const effectiveSymbol =
+    currencySymbol ||
+    (effectiveCurrency === "SAR" ? (isAr ? "ر.س" : "SAR") : "$");
+  const price = calculatePrice(plan, isYearly, effectiveCurrency, livePrices);
+  const yearlyTotal = isYearly
+    ? resolvePlanPriceAmount({
+        planSlug: plan.id,
+        prices: livePrices?.length ? livePrices : plan.prices,
+        cycle: "YEARLY",
+        targetCurrency: effectiveCurrency,
+        currencies: DEFAULT_CHECKOUT_CURRENCIES,
+      })
+    : 0;
   const isFree = plan.priceMonthly === 0;
+  const CtaArrow = isRtl ? ArrowLeft : ArrowRight;
 
   const handleCtaClick = (e: React.MouseEvent) => {
     if (isFree) {
@@ -61,9 +92,9 @@ export function PricingCard({ plan, isYearly, onSelectPlan }: PricingCardProps) 
       }`}
     >
       {plan.isPopular && (
-        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-primary text-on-primary text-xs font-bold shadow-md flex items-center gap-1.5">
+        <div className="absolute -top-3.5 inset-x-0 mx-auto w-fit px-4 py-1 rounded-full bg-primary text-on-primary text-xs font-bold shadow-md flex items-center gap-1.5">
           <Star className="w-3.5 h-3.5 fill-current" />
-          <span>الأكثر طلباً</span>
+          <span>{isAr ? "الأكثر طلباً" : "Most Popular"}</span>
         </div>
       )}
 
@@ -77,16 +108,24 @@ export function PricingCard({ plan, isYearly, onSelectPlan }: PricingCardProps) 
         </div>
 
         {/* Price Display */}
-        <div className="pt-2 pb-4 border-b border-outline-variant/15 flex items-baseline gap-2">
+        <div className="pt-2 pb-4 border-b border-outline-variant/15 flex items-baseline gap-2 flex-wrap">
           {isFree ? (
-            <span className="text-3xl sm:text-4xl font-black text-on-surface">مجاناً</span>
+            <span className="text-3xl sm:text-4xl font-black text-on-surface">
+              {isAr ? "مجاناً" : "Free"}
+            </span>
           ) : (
             <>
-              <span className="text-3xl sm:text-4xl font-black text-on-surface">${price}</span>
-              <span className="text-xs text-on-surface-variant">/ شهرياً</span>
+              <span className="text-3xl sm:text-4xl font-black text-on-surface font-mono">
+                {effectiveSymbol === "$" ? `$${price}` : `${price} ${effectiveSymbol}`}
+              </span>
+              <span className="text-xs text-on-surface-variant">
+                {isAr ? "/ شهرياً" : "/ month"}
+              </span>
               {isYearly && (
                 <span className="text-[10px] text-primary bg-primary/10 px-2 py-0.5 rounded-md font-bold">
-                  تُدفع سنوياً
+                  {isAr
+                    ? `تُدفع سنوياً (${yearlyTotal} ${effectiveSymbol})`
+                    : `Billed yearly (${effectiveSymbol === "$" ? `$${yearlyTotal}` : `${yearlyTotal} ${effectiveSymbol}`})`}
                 </span>
               )}
             </>
@@ -118,7 +157,7 @@ export function PricingCard({ plan, isYearly, onSelectPlan }: PricingCardProps) 
           }`}
         >
           <span>{ctaButtonText}</span>
-          <ArrowLeft className="w-4 h-4" />
+          <CtaArrow className="w-4 h-4" />
         </button>
       </div>
     </div>

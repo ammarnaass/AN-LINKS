@@ -1,4 +1,9 @@
 import { PricingPlan, PricingComparisonRow, FaqItem } from "../types/pricing.types";
+import {
+  DEFAULT_CHECKOUT_CURRENCIES,
+  PlanPriceEntry,
+  resolvePlanPriceAmount,
+} from "@/features/subscriptions/utils/pricing-calculator";
 
 export const PRICING_PLANS: PricingPlan[] = [
   {
@@ -7,6 +12,13 @@ export const PRICING_PLANS: PricingPlan[] = [
     tag: "للمبتدئين والمستكشفين",
     priceMonthly: 0,
     priceYearly: 0,
+    priceYearlyTotal: 0,
+    prices: [
+      { currency: "SAR", billingCycle: "MONTHLY", amount: 0, isActive: true },
+      { currency: "SAR", billingCycle: "YEARLY", amount: 0, isActive: true },
+      { currency: "USD", billingCycle: "MONTHLY", amount: 0, isActive: true },
+      { currency: "USD", billingCycle: "YEARLY", amount: 0, isActive: true },
+    ],
     description: "للأفراد وصناع المحتوى الناشئين الراغبين في بناء حضور رقمي أنيق وبدء تنظيم روابطهم.",
     features: [
       "5 روابط في الصفحة الرئيسية",
@@ -25,6 +37,17 @@ export const PRICING_PLANS: PricingPlan[] = [
     tag: "الخيار الأكثر شعبية",
     priceMonthly: 14,
     priceYearly: 12,
+    priceYearlyTotal: 140,
+    prices: [
+      { currency: "SAR", billingCycle: "MONTHLY", amount: 49, isActive: true },
+      { currency: "SAR", billingCycle: "YEARLY", amount: 490, isActive: true },
+      { currency: "USD", billingCycle: "MONTHLY", amount: 14, isActive: true },
+      { currency: "USD", billingCycle: "YEARLY", amount: 140, isActive: true },
+      { currency: "AED", billingCycle: "MONTHLY", amount: 49, isActive: true },
+      { currency: "AED", billingCycle: "YEARLY", amount: 490, isActive: true },
+      { currency: "EGP", billingCycle: "MONTHLY", amount: 690, isActive: true },
+      { currency: "EGP", billingCycle: "YEARLY", amount: 6900, isActive: true },
+    ],
     isPopular: true,
     description: "للمؤثرين والخبراء وصناع المحتوى المحترفين الباحثين عن أعلى معدل تحويل وأقوى تخصيص.",
     features: [
@@ -46,6 +69,17 @@ export const PRICING_PLANS: PricingPlan[] = [
     tag: "للعلامات التجارية",
     priceMonthly: 39,
     priceYearly: 33,
+    priceYearlyTotal: 390,
+    prices: [
+      { currency: "SAR", billingCycle: "MONTHLY", amount: 149, isActive: true },
+      { currency: "SAR", billingCycle: "YEARLY", amount: 1490, isActive: true },
+      { currency: "USD", billingCycle: "MONTHLY", amount: 39, isActive: true },
+      { currency: "USD", billingCycle: "YEARLY", amount: 390, isActive: true },
+      { currency: "AED", billingCycle: "MONTHLY", amount: 149, isActive: true },
+      { currency: "AED", billingCycle: "YEARLY", amount: 1490, isActive: true },
+      { currency: "EGP", billingCycle: "MONTHLY", amount: 1990, isActive: true },
+      { currency: "EGP", billingCycle: "YEARLY", amount: 19900, isActive: true },
+    ],
     description: "للشركات الناشئة، الوكالات الرقمية، والمشاريع الإبداعية بإمكانات غير محدودة و 0% عمولة منصة.",
     features: [
       "جميع مزايا صانع المحتوى المحترف بلا حدود",
@@ -61,8 +95,25 @@ export const PRICING_PLANS: PricingPlan[] = [
   },
 ];
 
-export function calculatePrice(plan: PricingPlan, isYearly: boolean): number {
-  return isYearly ? plan.priceYearly : plan.priceMonthly;
+export function calculatePrice(
+  plan: PricingPlan,
+  isYearly: boolean,
+  currencyCode = "USD",
+  livePrices?: PlanPriceEntry[]
+): number {
+  const normalizedCurrency = currencyCode.trim().toUpperCase();
+  const prices = livePrices?.length ? livePrices : plan.prices;
+  if (normalizedCurrency === "USD" && !livePrices?.length) {
+    return isYearly ? plan.priceYearly : plan.priceMonthly;
+  }
+  const amount = resolvePlanPriceAmount({
+    planSlug: plan.id,
+    prices,
+    cycle: isYearly ? "YEARLY" : "MONTHLY",
+    targetCurrency: normalizedCurrency,
+    currencies: DEFAULT_CHECKOUT_CURRENCIES,
+  });
+  return isYearly ? Math.round(amount / 12) : amount;
 }
 
 export const COMPARISON_FEATURES: PricingComparisonRow[] = [

@@ -28,7 +28,7 @@ export function PricingComparisonTable() {
       </div>
 
       <div className="overflow-x-auto rounded-3xl border border-white/5 bg-surface-container/40 shadow-xl">
-        <table className="w-full text-right border-collapse">
+        <table className="w-full text-start border-collapse">
           <thead>
             <tr className="border-b border-white/5 bg-surface-container-high/60 text-xs sm:text-sm text-on-surface">
               <th className="py-4 px-6 font-bold w-2/5">الميزة والخدمة</th>

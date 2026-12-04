@@ -122,7 +122,7 @@ export const landingEn: LandingI18nContent = {
       {
         id: "faq-1",
         question: "Is the Free plan truly free forever or a limited trial?",
-        answer: "Yes, our Free plan is free forever with no credit card required. You get unlimited links, basic analytics, and complete customizability for life.",
+        answer: "Yes, our Free plan is free forever with no credit card required. You get up to 5 essential links, basic analytics, and core theme customization for life.",
       },
       {
         id: "faq-2",

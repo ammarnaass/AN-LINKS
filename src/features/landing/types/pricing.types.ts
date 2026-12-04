@@ -1,9 +1,13 @@
+import { PlanPriceEntry } from "@/features/subscriptions/utils/pricing-calculator";
+
 export interface PricingPlan {
   id: string;
   name: string;
   tag: string;
   priceMonthly: number;
   priceYearly: number;
+  priceYearlyTotal?: number;
+  prices?: PlanPriceEntry[];
   description: string;
   features: string[];
   isPopular?: boolean;

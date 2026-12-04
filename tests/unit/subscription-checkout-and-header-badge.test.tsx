@@ -7,6 +7,8 @@ import { BioOwnerBar } from "@/features/bio/components/BioOwnerBar";
 import { PricingCard } from "@/features/landing/components/PricingCard";
 import { SubscriptionCheckoutModal } from "@/features/landing/components/SubscriptionCheckoutModal";
 import { PRICING_PLANS } from "@/features/landing/constants/pricing-plans";
+import { getLandingContent } from "@/features/landing/constants/i18n";
+import { CheckoutPageClient } from "@/features/subscriptions/components/CheckoutPageClient";
 import { middleware } from "@/middleware";
 import { useSession } from "next-auth/react";
 import { setAuthCache } from "@/features/auth/hooks/useCurrentUser";
@@ -102,6 +104,40 @@ describe("Subscription Checkout Flow & Header Plan Badge Suite", () => {
       const proPlan = PRICING_PLANS.find((p) => p.id === "pro")!;
       const html = renderToStaticMarkup(<PricingCard plan={proPlan} isYearly={false} />);
       expect(html).toContain(proPlan.ctaText);
+      expect(html).toContain("49");
+      expect(html).toContain("ر.س");
+    });
+
+    it("renders live PlanPrice override in PricingCard and SubscriptionCheckoutModal", () => {
+      const proPlan = PRICING_PLANS.find((p) => p.id === "pro")!;
+      const cardHtml = renderToStaticMarkup(
+        <PricingCard
+          plan={proPlan}
+          isYearly={false}
+          currencyCode="SAR"
+          currencySymbol="ر.س"
+          livePrices={[{ currency: "SAR", billingCycle: "MONTHLY", amount: 59, isActive: true }]}
+        />
+      );
+      expect(cardHtml).toContain("59");
+      expect(cardHtml).toContain("ر.س");
+
+      const modalHtml = renderToStaticMarkup(
+        <SubscriptionCheckoutModal
+          isOpen={true}
+          onClose={() => {}}
+          plan={proPlan}
+          livePlans={[
+            {
+              slug: "pro",
+              prices: [{ currency: "SAR", billingCycle: "MONTHLY", amount: 100, isActive: true }],
+            },
+          ]}
+        />
+      );
+      expect(modalHtml).toContain("100");
+      expect(modalHtml).toContain("15");
+      expect(modalHtml).toContain("115");
     });
   });
 
@@ -121,6 +157,12 @@ describe("Subscription Checkout Flow & Header Plan Badge Suite", () => {
       expect(html).toContain("تمارا");
       expect(html).toContain("تابي");
       expect(html).toContain("دفع مشفر وآمن 100%");
+      // 15% VAT breakdown & coupon apply control must match /checkout
+      expect(html).toContain("15% VAT");
+      expect(html).toContain("49");
+      expect(html).toContain("7.35");
+      expect(html).toContain("56.35");
+      expect(html).toContain("تطبيق");
     });
 
     it("returns null when isOpen is false", () => {
@@ -129,6 +171,41 @@ describe("Subscription Checkout Flow & Header Plan Badge Suite", () => {
         <SubscriptionCheckoutModal isOpen={false} onClose={() => {}} plan={proPlan} />
       );
       expect(html).toBe("");
+    });
+  });
+
+  describe("CheckoutPageClient & Modal Parity + Free Plan FAQ Limit", () => {
+    it("renders CheckoutPageClient with canonical SAR price and 15% VAT breakdown", () => {
+      setAuthCache({
+        id: "u_creator",
+        username: "sara_design",
+        role: "USER",
+        name: "سارة",
+      });
+      vi.mocked(useSession).mockReturnValue({
+        data: { user: { username: "sara_design", role: "USER" } },
+        status: "authenticated",
+      } as any);
+
+      const html = renderToStaticMarkup(<CheckoutPageClient />);
+      expect(html).toContain("15% VAT");
+      expect(html).toContain("49");
+      expect(html).toContain("7.35");
+      expect(html).toContain("56.35");
+      expect(html).toContain("تطبيق");
+    });
+
+    it("matches the 5-link Free plan limit in AR, EN, and FR FAQs", () => {
+      const arFaq = getLandingContent("ar").faq.items[0].answer;
+      const enFaq = getLandingContent("en").faq.items[0].answer;
+      const frFaq = getLandingContent("fr").faq.items[0].answer;
+
+      expect(arFaq).toContain("5");
+      expect(arFaq).not.toContain("روابط غير محدودة");
+      expect(enFaq).toContain("5");
+      expect(enFaq.toLowerCase()).not.toContain("unlimited links");
+      expect(frFaq).toContain("5");
+      expect(frFaq.toLowerCase()).not.toContain("liens illimités");
     });
   });
 

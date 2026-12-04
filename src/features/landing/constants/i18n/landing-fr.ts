@@ -122,7 +122,7 @@ export const landingFr: LandingI18nContent = {
       {
         id: "faq-1",
         question: "Le forfait gratuit est-il réellement gratuit à vie ?",
-        answer: "Oui, notre offre gratuite est illimitée dans le temps, sans engagement et sans carte bancaire requise. Vous disposez de liens illimités et des statistiques clés.",
+        answer: "Oui, notre offre gratuite est illimitée dans le temps, sans engagement et sans carte bancaire requise. Vous disposez de jusqu'à 5 liens essentiels et des statistiques clés.",
       },
       {
         id: "faq-2",

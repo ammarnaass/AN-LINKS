@@ -144,7 +144,7 @@ export const pricingTiersFr: LandingPricingTier[] = [
     priceMonthly: 14,
     priceYearlyMonthlyEquiv: 12,
     periodMonthly: "14 € / mois",
-    periodYearly: "12 € / mois (facturé annuellement)",
+    periodYearly: "12 € / mois (140 € / an)",
     isPopular: true,
     popularBadge: "Le Plus Populaire",
     features: [
@@ -164,7 +164,7 @@ export const pricingTiersFr: LandingPricingTier[] = [
     priceMonthly: 39,
     priceYearlyMonthlyEquiv: 33,
     periodMonthly: "39 € / mois",
-    periodYearly: "33 € / mois (facturé annuellement)",
+    periodYearly: "33 € / mois (390 € / an)",
     features: [
       { text: "Toutes les fonctionnalités Pro sans limite", included: true },
       { text: "Liens illimités et CSS personnalisé", included: true },

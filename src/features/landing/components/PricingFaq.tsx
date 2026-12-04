@@ -30,7 +30,7 @@ export function PricingFaq() {
               <button
                 type="button"
                 onClick={() => setOpenIdx(isOpen ? null : idx)}
-                className="w-full py-4 px-6 text-right flex items-center justify-between gap-4 font-bold text-sm text-on-surface hover:text-primary transition-colors"
+                className="w-full py-4 px-6 text-start flex items-center justify-between gap-4 font-bold text-sm text-on-surface hover:text-primary transition-colors"
               >
                 <span>{faq.question}</span>
                 <ChevronDown
