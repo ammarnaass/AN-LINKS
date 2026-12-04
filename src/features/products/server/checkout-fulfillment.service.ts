@@ -6,6 +6,10 @@ import { sendWhatsAppMessage } from "@/features/notifications/server/whatsapp-cl
 import { provisionCourseEnrollment } from "@/features/courses/server/course-enrollment.service";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
 import { fulfillBundleDeliverables, type BundleDeliverableItem } from "./bundle-fulfillment.service";
+import {
+  incrementCreatorCouponAtomicTx,
+  incrementProductSalesAtomicTx,
+} from "./atomic-commerce-guards.helper";
 
 export interface CompletedOrderFulfillmentParams {
   orderId: string;
@@ -158,30 +162,18 @@ export async function applyImmediateOrderPaidEffectsTx(params: {
 }) {
   const { tx } = params;
   if (!params.isSandboxOrder) {
-    if (typeof params.stockLimit === "number" && params.stockLimit > 0 && typeof tx.digitalProduct?.findUnique === "function") {
-      const prod = await tx.digitalProduct.findUnique({
-        where: { id: params.productId },
-        select: { salesCount: true, stockLimit: true },
-      });
-      if (prod && typeof prod.stockLimit === "number" && prod.salesCount >= prod.stockLimit) {
-        throw new Error("STOCK_EXHAUSTED");
-      }
-    }
-    await tx.digitalProduct.update({ where: { id: params.productId }, data: { salesCount: { increment: 1 } } });
+    await incrementProductSalesAtomicTx({
+      tx,
+      productId: params.productId,
+      stockLimit: params.stockLimit,
+    });
   }
-  if (params.appliedCouponCode && tx.creatorCoupon?.updateMany) {
-    if (typeof tx.creatorCoupon?.findFirst === "function") {
-      const coupon = await tx.creatorCoupon.findFirst({
-        where: { creatorId: params.creatorId, code: params.appliedCouponCode },
-        select: { maxUses: true, usedCount: true },
-      });
-      if (coupon && typeof coupon.maxUses === "number" && coupon.usedCount >= coupon.maxUses) {
-        throw new Error("COUPON_LIMIT_REACHED");
-      }
-    }
-    await tx.creatorCoupon.updateMany({
-      where: { creatorId: params.creatorId, code: params.appliedCouponCode },
-      data: { usedCount: { increment: 1 } },
+  if (params.appliedCouponCode) {
+    await incrementCreatorCouponAtomicTx({
+      tx,
+      creatorId: params.creatorId,
+      couponCode: params.appliedCouponCode,
+      throwOnExhausted: true,
     });
   }
   if (typeof tx.creatorLedgerEntry?.upsert === "function" && !params.isSandboxOrder && params.creatorNetAmount > 0) {

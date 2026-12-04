@@ -1,6 +1,7 @@
 import { prisma } from "@/shared/db";
 import { DigitalProduct, DigitalOrder } from "@prisma/client";
 import { resolveDigitalDeliveryUrl } from "./digital-vault.service";
+import { incrementProductSalesAtomicTx } from "./atomic-commerce-guards.helper";
 
 export interface ResolvedBumpResult {
   hasBump: boolean;
@@ -119,9 +120,10 @@ export async function createChildBumpOrderTx(
   });
 
   if (!isPendingLive) {
-    await tx.digitalProduct.update({
-      where: { id: bumpProduct.id },
-      data: { salesCount: { increment: 1 } },
+    await incrementProductSalesAtomicTx({
+      tx,
+      productId: bumpProduct.id,
+      stockLimit: bumpProduct.stockLimit,
     });
 
     if (

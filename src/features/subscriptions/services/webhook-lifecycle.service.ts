@@ -84,8 +84,35 @@ export async function processPaymentSuccess(params: ProcessPaymentSuccessParams)
     }
 
     if (params.couponCode && typeof params.couponCode === "string") {
-      await tx.promotionCoupon.updateMany({
-        where: { code: params.couponCode.trim().toUpperCase() },
+      const cleanCode = params.couponCode.trim().toUpperCase();
+      const txPromo = tx.promotionCoupon as unknown as {
+        findUnique?: (args: {
+          where: { code: string };
+          select: { maxUses: true };
+        }) => Promise<{ maxUses: number | null } | null>;
+        updateMany: (args: {
+          where: Record<string, unknown>;
+          data: { usedCount: { increment: number } };
+        }) => Promise<{ count: number }>;
+      };
+      let maxUses: number | null = null;
+      if (typeof txPromo?.findUnique === "function") {
+        const promo = await txPromo.findUnique({
+          where: { code: cleanCode },
+          select: { maxUses: true },
+        });
+        if (promo && typeof promo.maxUses === "number") {
+          maxUses = promo.maxUses;
+        }
+      }
+      await txPromo.updateMany({
+        where:
+          maxUses !== null
+            ? {
+                code: cleanCode,
+                OR: [{ maxUses: null }, { usedCount: { lt: maxUses } }],
+              }
+            : { code: cleanCode },
         data: { usedCount: { increment: 1 } },
       });
     }

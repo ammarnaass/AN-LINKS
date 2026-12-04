@@ -1,9 +1,24 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   detectCurrencyFromCountry,
   calculateRemainingTime,
   convertAndFormatPrice,
 } from "@/features/scarcity/server/geo-pricing.service";
+import { applyImmediateOrderPaidEffectsTx } from "@/features/products/server/checkout-fulfillment.service";
+import { createChildBumpOrderTx } from "@/features/products/server/order-bump.service";
+import { captureDigitalOrderByGatewayTxId } from "@/features/payments/services/payment-capture.service";
+import { prisma } from "@/shared/db";
+
+vi.mock("@/shared/db", () => ({
+  prisma: {
+    digitalOrder: {
+      findFirst: vi.fn(),
+      findMany: vi.fn().mockResolvedValue([]),
+      update: vi.fn(),
+    },
+    $transaction: vi.fn(),
+  },
+}));
 
 describe("Dynamic Scarcity and Geo-Pricing Engine", () => {
   describe("detectCurrencyFromCountry", () => {
@@ -76,6 +91,139 @@ describe("Dynamic Scarcity and Geo-Pricing Engine", () => {
       const resKwd = convertAndFormatPrice(100, "SAR", "KWD");
       expect(resKwd.convertedPrice).toBe(8.2);
       expect(resKwd.targetCurrency).toBe("KWD");
+    });
+  });
+
+  describe("Atomic Stock Limit Concurrency Guards", () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+    });
+
+    it("uses conditional atomic updateMany in applyImmediateOrderPaidEffectsTx and throws STOCK_EXHAUSTED when count is 0", async () => {
+      const tx = {
+        digitalProduct: {
+          findUnique: vi.fn().mockResolvedValue({ salesCount: 4, stockLimit: 5 }),
+          update: vi.fn(),
+          updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+        },
+        creatorLedgerEntry: { upsert: vi.fn() },
+      };
+
+      await expect(
+        applyImmediateOrderPaidEffectsTx({
+          tx,
+          productId: "prod_limited",
+          productTitle: "Limited Kit",
+          creatorId: "cr_1",
+          orderId: "ord_1",
+          currency: "SAR",
+          appliedCouponCode: null,
+          isSandboxOrder: false,
+          creatorNetAmount: 90,
+          stockLimit: 5,
+        })
+      ).rejects.toThrow("STOCK_EXHAUSTED");
+
+      expect(tx.digitalProduct.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: "prod_limited",
+          OR: [{ stockLimit: null }, { salesCount: { lt: 5 } }],
+        },
+        data: { salesCount: { increment: 1 } },
+      });
+      expect(tx.digitalProduct.update).not.toHaveBeenCalled();
+    });
+
+    it("enforces atomic stockLimit on child bump product in createChildBumpOrderTx", async () => {
+      const tx = {
+        digitalOrder: { create: vi.fn().mockResolvedValue({ id: "ord_bump_1" }) },
+        digitalProduct: { update: vi.fn(), updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+        creatorLedgerEntry: { upsert: vi.fn() },
+      };
+
+      await expect(
+        createChildBumpOrderTx({
+          tx,
+          mainProduct: { id: "prod_main", creatorId: "cr_1", currency: "SAR" } as any,
+          bumpProduct: {
+            id: "prod_bump_lim",
+            creatorId: "cr_1",
+            title: "Limited Bump",
+            price: 30,
+            currency: "SAR",
+            productType: "DIGITAL",
+            fileUrl: "https://cdn.example/b.pdf",
+            stockLimit: 2,
+          } as any,
+          parentOrderId: "ord_parent_1",
+          buyerEmail: "buyer@example.com",
+          bumpPrice: 20,
+          gatewayCode: "free",
+          gatewayTxId: "tx_1",
+          clientReferenceId: "ref_1",
+          isSandbox: false,
+          platformCommissionRate: 5,
+          isPendingLive: false,
+        })
+      ).rejects.toThrow("STOCK_EXHAUSTED");
+
+      expect(tx.digitalProduct.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: "prod_bump_lim",
+          OR: [{ stockLimit: null }, { salesCount: { lt: 2 } }],
+        },
+        data: { salesCount: { increment: 1 } },
+      });
+    });
+
+    it("enforces atomic stockLimit on main product and child bump during live webhook capture", async () => {
+      const parentOrder = {
+        id: "ord_cap_1",
+        productId: "prod_cap_1",
+        creatorId: "cr_1",
+        buyerEmail: "buyer@example.com",
+        amount: 100,
+        currency: "SAR",
+        status: "PENDING",
+        gatewayCode: "moyasar",
+        isSandbox: false,
+        creatorNetAmount: 95,
+        createdAt: new Date(),
+        product: {
+          id: "prod_cap_1",
+          title: "Limited Book",
+          productType: "DIGITAL",
+          fileUrl: "https://cdn.example/book.pdf",
+          stockLimit: 3,
+        },
+      };
+
+      vi.mocked(prisma.digitalOrder.findFirst).mockResolvedValueOnce(parentOrder as any);
+      vi.mocked(prisma.digitalOrder.findMany).mockResolvedValueOnce([]);
+      const txUpdateMany = vi.fn().mockResolvedValue({ count: 0 });
+      vi.mocked(prisma.$transaction).mockImplementationOnce(async (fn: any) =>
+        fn({
+          digitalOrder: {
+            updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+            update: vi.fn().mockResolvedValue({ ...parentOrder, status: "PAID" }),
+            findMany: vi.fn().mockResolvedValue([]),
+          },
+          digitalProduct: {
+            update: vi.fn(),
+            updateMany: txUpdateMany,
+          },
+          creatorLedgerEntry: { upsert: vi.fn() },
+        })
+      );
+
+      await expect(captureDigitalOrderByGatewayTxId("tx_cap_stock")).rejects.toThrow("STOCK_EXHAUSTED");
+      expect(txUpdateMany).toHaveBeenCalledWith({
+        where: {
+          id: "prod_cap_1",
+          OR: [{ stockLimit: null }, { salesCount: { lt: 3 } }],
+        },
+        data: { salesCount: { increment: 1 } },
+      });
     });
   });
 });

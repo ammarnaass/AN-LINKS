@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { PENDING_RESERVATION_WINDOW_MS } from "./atomic-commerce-guards.helper";
 
 export interface CouponValidationResult {
   valid: boolean;
@@ -41,8 +42,23 @@ export async function validateCreatorCoupon(params: {
   if (coupon.expiresAt && coupon.expiresAt.getTime() < Date.now()) {
     return { valid: false, discountAmount: 0, finalAmount: original, error: "انتهت صلاحية كود الخصم" };
   }
-  if (typeof coupon.maxUses === "number" && coupon.usedCount >= coupon.maxUses) {
-    return { valid: false, discountAmount: 0, finalAmount: original, error: "تم استنفاد الحد الأقصى لاستخدام هذا الكود" };
+  if (typeof coupon.maxUses === "number") {
+    const activePending =
+      typeof prisma.digitalOrder?.count === "function"
+        ? Number(
+            await prisma.digitalOrder.count({
+              where: {
+                creatorId: params.creatorId,
+                couponCode: cleanCode,
+                status: "PENDING",
+                createdAt: { gte: new Date(Date.now() - PENDING_RESERVATION_WINDOW_MS) },
+              },
+            })
+          ) || 0
+        : 0;
+    if (coupon.usedCount + activePending >= coupon.maxUses) {
+      return { valid: false, discountAmount: 0, finalAmount: original, error: "تم استنفاد الحد الأقصى لاستخدام هذا الكود" };
+    }
   }
 
   let discountAmount = 0;

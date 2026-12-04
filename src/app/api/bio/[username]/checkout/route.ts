@@ -6,29 +6,26 @@ import {
   createEntitlementToken,
   resolveMediaEntitlementSecret,
 } from "@/features/bio/services/gated-media.service";
-import { createLivePspCheckoutSession } from "@/features/payments/services/psp-adapters.service";
 import {
   calculateCommerceSettlement,
   resolveCreatorPlanCommissionRate,
 } from "@/features/payments/services/settlement.service";
-import {
-  resolveOrderBumpForCheckout,
-  createChildBumpOrderTx,
-} from "@/features/products/server/order-bump.service";
-import { assertProductStockAvailable } from "@/features/scarcity/server/geo-pricing.service";
+import { resolveOrderBumpForCheckout } from "@/features/products/server/order-bump.service";
 import { resolveCheckoutUnitPricing } from "@/features/products/server/checkout-pricing.helper";
 import {
-  applyImmediateOrderPaidEffectsTx,
   buildCheckoutResponseMessage,
   runPaidOrderSideEffects,
 } from "@/features/products/server/checkout-fulfillment.service";
-import { resolveDigitalDeliveryUrl } from "@/features/products/server/digital-vault.service";
+import {
+  parseBioCheckoutInput,
+  persistBioCheckoutOrderTx,
+  resolveBioGatewayAndSession,
+} from "@/features/products/server/bio-checkout.helper";
+import { assertProductStockAvailableWithPending } from "@/features/products/server/atomic-commerce-guards.helper";
 
 interface RouteParams {
   params: Promise<{ username: string }>;
 }
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(request: NextRequest, { params }: RouteParams) {
   try {
@@ -40,15 +37,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     const { username } = await params;
     const body = await request.json().catch(() => ({}));
-    const productId = typeof body.productId === "string" ? body.productId.trim() : "";
-    const buyerEmail = typeof body.buyerEmail === "string" ? body.buyerEmail.trim().toLowerCase() : "";
-    const buyerPhone = typeof body.buyerPhone === "string" && body.buyerPhone.trim() ? body.buyerPhone.trim() : null;
-    const utmSource = typeof body.utmSource === "string" && body.utmSource.trim() ? body.utmSource.trim() : null;
-    const utmMedium = typeof body.utmMedium === "string" && body.utmMedium.trim() ? body.utmMedium.trim() : null;
-    const utmCampaign = typeof body.utmCampaign === "string" && body.utmCampaign.trim() ? body.utmCampaign.trim() : null;
-    const gatewayCodeInput = typeof body.gatewayCode === "string" ? body.gatewayCode.trim() : "";
-
-    if (!productId || !buyerEmail || !EMAIL_REGEX.test(buyerEmail)) {
+    const input = parseBioCheckoutInput(body && typeof body === "object" ? body : {});
+    if (!input) {
       return NextResponse.json({ success: false, error: "يرجى إدخال بريد إلكتروني صحيح لإتمام الطلب" }, { status: 400 });
     }
 
@@ -61,14 +51,14 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     }
 
     const product = await prisma.digitalProduct.findFirst({
-      where: { id: productId, creatorId: creator.id, isActive: true },
+      where: { id: input.productId, creatorId: creator.id, isActive: true },
     });
     if (!product) {
       return NextResponse.json({ success: false, error: "المنتج غير متاح حالياً" }, { status: 404 });
     }
 
     try {
-      assertProductStockAvailable(product);
+      await assertProductStockAvailableWithPending(product);
     } catch {
       return NextResponse.json({ success: false, error: "نفدت الكمية المتاحة لهذا المنتج" }, { status: 409 });
     }
@@ -78,79 +68,50 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       creatorId: creator.id,
       product,
       countryHeader,
-      couponCodeInput: typeof body.couponCode === "string" ? body.couponCode : "",
+      couponCodeInput: input.couponCode,
     });
     if (!pricing.ok) {
       return NextResponse.json({ success: false, error: pricing.error || "كود الخصم غير صالح" }, { status: 400 });
     }
     const { finalUnitAmount, discountAmount, appliedCouponCode } = pricing;
     const pricedProduct = { ...product, price: finalUnitAmount };
-    const bumpRes = await resolveOrderBumpForCheckout(pricedProduct, Boolean(body.includeOrderBump));
+    const bumpRes = await resolveOrderBumpForCheckout(pricedProduct, input.includeOrderBump);
+    if (bumpRes.hasBump && bumpRes.bumpProduct) {
+      try {
+        await assertProductStockAvailableWithPending(bumpRes.bumpProduct);
+      } catch {
+        return NextResponse.json({ success: false, error: "نفدت الكمية المتاحة للمنتج الإضافي" }, { status: 409 });
+      }
+    }
+
     const totalPayableAmount = bumpRes.totalAmount;
     const rawRefCode = request.cookies.get("anlinks_ref")?.value?.trim() || null;
 
-    let resolvedGatewayCode = "free";
-    let isSandboxOrder = false;
-    let gatewayFeePercentage = 0;
-    let gatewayFeeFixed = 0;
-    let liveCheckoutUrl: string | undefined;
-    const clientReferenceId = `ord_${crypto.randomUUID()}`;
-    let gatewayTxId = clientReferenceId;
-
-    if (totalPayableAmount > 0) {
-      const gateway = await prisma.paymentGateway.findFirst({
-        where: {
-          ...(gatewayCodeInput ? { code: gatewayCodeInput } : {}),
-          isEnabled: true,
-          supportedCurrencies: { has: product.currency },
-        },
-        orderBy: { sortOrder: "asc" },
-      });
-
-      if (!gateway) {
-        return NextResponse.json(
-          { success: false, error: "لا توجد بوابة دفع مفعلة لهذه العملة حالياً" },
-          { status: 400 }
-        );
-      }
-
-      resolvedGatewayCode = gateway.code;
-      gatewayFeePercentage = gateway.feePercentage || 0;
-      gatewayFeeFixed = gateway.feeFixed || 0;
-
-      if (!gateway.isTestMode) {
-        const baseUrl = (process.env.NEXTAUTH_URL || request.nextUrl.origin || "").replace(/\/$/, "");
-        const psp = await createLivePspCheckoutSession({
-          gatewayCode: gateway.code,
-          referenceId: clientReferenceId,
-          amount: totalPayableAmount,
-          currency: product.currency,
-          title: bumpRes.hasBump ? `${product.title} + ${bumpRes.bumpProduct!.title}` : product.title,
-          buyerEmail,
-          successUrl: `${baseUrl}/${encodeURIComponent(username)}?payment=success&ref=${encodeURIComponent(clientReferenceId)}`,
-          cancelUrl: `${baseUrl}/${encodeURIComponent(username)}?payment=cancelled`,
-          callbackUrl: `${baseUrl}/api/payments/webhook/${encodeURIComponent(gateway.code)}`,
-          metadata: { productId: product.id, bumpProductId: bumpRes.bumpProduct?.id || "", creatorId: creator.id, referenceId: clientReferenceId },
-          publishableKey: gateway.publishableKey,
-          secretKeyEncrypted: gateway.secretKeyEncrypted,
-        });
-        if (!psp.ok || !psp.checkoutUrl) {
-          return NextResponse.json(
-            { success: false, error: psp.error || "تتطلب بوابات الدفع الحية إتمام المصادقة عبر مزود الدفع الخارجي" },
-            { status: 402 }
-          );
-        }
-        liveCheckoutUrl = psp.checkoutUrl;
-        gatewayTxId = psp.providerTxId || clientReferenceId;
-      } else if (process.env.NODE_ENV === "production" && process.env.ALLOW_SANDBOX_CHECKOUT !== "true") {
-        return NextResponse.json(
-          { success: false, error: "بوابات الدفع الاختبارية غير مسموح بها في بيئة الإنتاج" },
-          { status: 402 }
-        );
-      } else {
-        isSandboxOrder = true;
-      }
+    const gatewayRes = await resolveBioGatewayAndSession({
+      totalPayableAmount,
+      gatewayCodeInput: input.gatewayCodeInput,
+      currency: product.currency,
+      username,
+      origin: request.nextUrl.origin || "",
+      productId: product.id,
+      productTitle: product.title,
+      creatorId: creator.id,
+      buyerEmail: input.buyerEmail,
+      bumpProduct: bumpRes.bumpProduct,
+    });
+    if (!gatewayRes.ok) {
+      return NextResponse.json({ success: false, error: gatewayRes.error }, { status: gatewayRes.status });
     }
+
+    const {
+      resolvedGatewayCode,
+      isSandboxOrder,
+      gatewayFeePercentage,
+      gatewayFeeFixed,
+      liveCheckoutUrl,
+      clientReferenceId,
+      gatewayTxId,
+    } = gatewayRes;
 
     const platformCommissionRate = await resolveCreatorPlanCommissionRate(prisma, creator.id);
     const { gatewayFeeAmount, creatorNetAmount } = calculateCommerceSettlement({
@@ -164,58 +125,27 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const isPendingLive = Boolean(liveCheckoutUrl);
     const isGatedMedia = product.productType === "LOCKED_MEDIA";
     const entitlementToken = !isPendingLive && isGatedMedia
-      ? createEntitlementToken(product.id, buyerEmail, resolveMediaEntitlementSecret())
+      ? createEntitlementToken(product.id, input.buyerEmail, resolveMediaEntitlementSecret())
       : null;
 
-    const order = await prisma.$transaction(async (tx) => {
-      const created = await tx.digitalOrder.create({
-        data: {
-          productId: product.id,
-          creatorId: creator.id,
-          buyerEmail,
-          buyerPhone,
-          couponCode: appliedCouponCode,
-          discountAmount,
-          utmSource,
-          utmMedium,
-          utmCampaign,
-          amount: finalUnitAmount,
-          currency: product.currency,
-          status: isPendingLive ? "PENDING" : "PAID",
-          gatewayCode: resolvedGatewayCode,
-          gatewayTxId,
-          clientReferenceId,
-          isSandbox: isSandboxOrder,
-          platformCommissionRate,
-          gatewayFeeAmount,
-          creatorNetAmount,
-          deliveryUrl: isPendingLive
-            ? null
-            : resolveDigitalDeliveryUrl({
-                productId: product.id,
-                buyerEmail,
-                productType: product.productType,
-                vaultAssetKey: product.vaultAssetKey,
-                fileUrl: product.fileUrl,
-              }),
-          affiliateCode: rawRefCode,
-        },
-      });
-      if (!isPendingLive) {
-        await applyImmediateOrderPaidEffectsTx({
-          tx, productId: product.id, productTitle: product.title, creatorId: creator.id,
-          orderId: created.id, currency: product.currency, appliedCouponCode, isSandboxOrder, creatorNetAmount,
-          stockLimit: product.stockLimit,
-        });
-      }
-      if (bumpRes.hasBump && bumpRes.bumpProduct) {
-        await createChildBumpOrderTx({
-          tx, mainProduct: pricedProduct, bumpProduct: bumpRes.bumpProduct, parentOrderId: created.id,
-          buyerEmail, bumpPrice: bumpRes.bumpPrice, gatewayCode: resolvedGatewayCode, gatewayTxId,
-          clientReferenceId, isSandbox: isSandboxOrder, platformCommissionRate, isPendingLive,
-        });
-      }
-      return created;
+    const order = await persistBioCheckoutOrderTx({
+      product,
+      pricedProduct,
+      creatorId: creator.id,
+      input,
+      appliedCouponCode,
+      discountAmount,
+      finalUnitAmount,
+      isPendingLive,
+      resolvedGatewayCode,
+      gatewayTxId,
+      clientReferenceId,
+      isSandboxOrder,
+      platformCommissionRate,
+      gatewayFeeAmount,
+      creatorNetAmount,
+      affiliateCode: rawRefCode,
+      bumpRes,
     });
 
     let coursePortalUrl: string | null = null;
@@ -226,7 +156,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         whatsappEnabled: Boolean(creator.profile?.whatsappAlertsEnabled),
         productId: product.id, productTitle: product.title, productType: product.productType,
         bundleProductIds: product.bundleProductIds,
-        buyerEmail, buyerPhone, amount: totalPayableAmount, currency: product.currency,
+        buyerEmail: input.buyerEmail, buyerPhone: input.buyerPhone, amount: totalPayableAmount, currency: product.currency,
         gatewayCode: resolvedGatewayCode, isSandbox: isSandboxOrder, hasOrderBump: bumpRes.hasBump,
         affiliateCode: rawRefCode, deliveryUrl: order.deliveryUrl,
       });

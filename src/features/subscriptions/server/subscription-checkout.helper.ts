@@ -123,17 +123,42 @@ export async function resolveSubscriptionCouponDiscount(opts: {
   const fiClient = prisma.financialInvoice as unknown as {
     count?: (args: unknown) => Promise<number>;
   };
+  const pendingCutoff = new Date(opts.now.getTime() - 15 * 60 * 1000);
   const userUses =
     typeof fiClient?.count === "function"
-      ? await fiClient.count({ where: { userId: opts.userId, couponCode: code, status: "PAID" } })
+      ? Number(
+          await fiClient.count({
+            where: {
+              userId: opts.userId,
+              couponCode: code,
+              OR: [
+                { status: "PAID" },
+                { status: "PENDING", createdAt: { gte: pendingCutoff } },
+              ],
+            },
+          })
+        ) || 0
       : typeof prisma.userSubscription?.count === "function"
-        ? await prisma.userSubscription.count({ where: { userId: opts.userId, couponCode: code } })
+        ? Number(await prisma.userSubscription.count({ where: { userId: opts.userId, couponCode: code } })) || 0
         : 0;
+
+  const pendingGlobalUses =
+    typeof coupon.maxUses === "number" && typeof fiClient?.count === "function"
+      ? Number(
+          await fiClient.count({
+            where: {
+              couponCode: code,
+              status: "PENDING",
+              createdAt: { gte: pendingCutoff },
+            },
+          })
+        ) || 0
+      : 0;
 
   if (
     (coupon.validFrom && new Date(coupon.validFrom) > opts.now) ||
     (coupon.validUntil && new Date(coupon.validUntil) < opts.now) ||
-    (coupon.maxUses !== null && coupon.maxUses !== undefined && coupon.usedCount >= coupon.maxUses) ||
+    (coupon.maxUses !== null && coupon.maxUses !== undefined && coupon.usedCount + pendingGlobalUses >= coupon.maxUses) ||
     userUses >= (coupon.maxUsesPerUser || 1)
   ) {
     return { discountAmount: 0 };

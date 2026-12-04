@@ -7,6 +7,10 @@ import {
 import { runPaidOrderSideEffects } from "@/features/products/server/checkout-fulfillment.service";
 import { resolveDigitalDeliveryUrl } from "@/features/products/server/digital-vault.service";
 import {
+  incrementCreatorCouponAtomicTx,
+  incrementProductSalesAtomicTx,
+} from "@/features/products/server/atomic-commerce-guards.helper";
+import {
   assertExpectedPayment,
   captureNfcCardOrder,
   type CaptureExpectedAmounts,
@@ -80,14 +84,17 @@ export async function captureDigitalOrderByGatewayTxId(
       where: { id: existing.id },
       data: { status: "PAID", deliveryUrl },
     });
-    await tx.digitalProduct.update({
-      where: { id: existing.productId },
-      data: { salesCount: { increment: 1 } },
+    await incrementProductSalesAtomicTx({
+      tx,
+      productId: existing.productId,
+      stockLimit: existing.product?.stockLimit,
     });
-    if (order.couponCode && tx.creatorCoupon?.updateMany) {
-      await tx.creatorCoupon.updateMany({
-        where: { creatorId: order.creatorId, code: order.couponCode },
-        data: { usedCount: { increment: 1 } },
+    if (order.couponCode) {
+      await incrementCreatorCouponAtomicTx({
+        tx,
+        creatorId: order.creatorId,
+        couponCode: order.couponCode,
+        throwOnExhausted: false,
       });
     }
     if (tx.creatorLedgerEntry?.upsert && !order.isSandbox && netAmount > 0) {
@@ -134,9 +141,10 @@ export async function captureDigitalOrderByGatewayTxId(
                 : null,
             },
           });
-          await tx.digitalProduct.update({
-            where: { id: bump.productId },
-            data: { salesCount: { increment: 1 } },
+          await incrementProductSalesAtomicTx({
+            tx,
+            productId: bump.productId,
+            stockLimit: bump.product?.stockLimit,
           });
           if (tx.creatorLedgerEntry?.upsert && !bump.isSandbox && bumpNet > 0) {
             await tx.creatorLedgerEntry.upsert({
