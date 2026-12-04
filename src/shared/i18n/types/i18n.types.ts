@@ -18,7 +18,8 @@ export type Namespace =
   | "links"
   | "appearance"
   | "settings"
-  | "bio";
+  | "bio"
+  | "plan";
 
 export type TranslationKey = string;
 

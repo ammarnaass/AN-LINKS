@@ -4,7 +4,8 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Shield } from "lucide-react";
-import { ThemeToggle, BrandLogo } from "@/shared/ui";
+import { ThemeToggle, BrandLogo, LanguageSwitcher } from "@/shared/ui";
+import { useTranslation, getFontClass } from "@/shared/i18n";
 import { UserNavDropdown, useCurrentUser } from "@/features/auth";
 import { PreviewProvider } from "../context/PreviewContext";
 import { DashboardSidebar } from "./DashboardSidebar";
@@ -15,13 +16,15 @@ import { WebPushOptInBanner } from "@/features/notifications/components/WebPushO
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/dashboard";
   const { isAdmin, user } = useCurrentUser();
+  const { t, direction, locale } = useTranslation();
+  const fontClass = getFontClass(locale);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
-  const pageTitle = resolveDashboardPageTitle(pathname);
+  const pageTitle = resolveDashboardPageTitle(pathname, t);
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface flex font-cairo" dir="rtl">
+    <div className={`min-h-screen bg-surface text-on-surface flex ${fontClass}`} dir={direction}>
       <DashboardSidebar
         currentPath={pathname}
         isOpenMobile={isMobileSidebarOpen}
@@ -38,7 +41,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => setIsMobileSidebarOpen(true)}
-              aria-label="فتح القائمة الجانبية"
+              aria-label={t("nav.openMenu")}
               className="lg:hidden p-2 rounded-xl bg-surface-container-high hover:bg-surface-container text-on-surface cursor-pointer shrink-0"
             >
               <Menu className="w-5 h-5" />
@@ -50,7 +53,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 
             <div className="hidden lg:flex items-center gap-2 min-w-0">
               <h1 className="font-black text-base text-on-surface truncate">{pageTitle}</h1>
-              <span className="text-xs text-on-surface-variant">• لوحة صانع المحتوى</span>
+              <span className="text-xs text-on-surface-variant">• {t("dashboard.creatorStudio")}</span>
             </div>
           </div>
 
@@ -59,14 +62,17 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               <Link
                 href="/admin"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full sm:rounded-2xl bg-error-container/25 hover:bg-error-container/40 border border-error/30 text-error text-xs font-bold transition-all shadow-xs"
-                title="الانتقال إلى لوحة تحكم مدير النظام"
+                title={t("nav.goToAdmin")}
               >
                 <Shield className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden sm:inline">لوحة الإدارة</span>
+                <span className="hidden sm:inline">{t("nav.adminPanel")}</span>
                 <span className="text-[10px] px-1 py-0.2 rounded bg-error/20 font-mono">ADMIN</span>
               </Link>
             )}
             <DashboardPlanBadge />
+            <div className="hidden sm:block">
+              <LanguageSwitcher />
+            </div>
             <ThemeToggle />
             <UserNavDropdown />
           </div>

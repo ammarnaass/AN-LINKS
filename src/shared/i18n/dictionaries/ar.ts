@@ -1,3 +1,5 @@
+import { arAuthExtra, arDashboardExtra, arPlan } from "./ar.extra";
+
 export const ar = {
   common: {
     brand: "AN LINKS",
@@ -17,6 +19,7 @@ export const ar = {
     close: "إغلاق",
     or: "أو",
     learnMore: "اكتشف المزيد",
+    toggleTheme: "تبديل وضع العرض",
   },
   nav: {
     features: "المميزات",
@@ -30,6 +33,7 @@ export const ar = {
     adminPanel: "لوحة الإدارة",
     adminPanelFull: "لوحة المشغّل (الإدارة المركزية)",
     adminTooltip: "لوحة تحكم مدير النظام",
+    goToAdmin: "الانتقال إلى لوحة تحكم مدير النظام",
     openMenu: "فتح القائمة الجانبية",
     closeMenu: "إغلاق القائمة",
     drawerLabel: "قائمة التنقل الجانبية",
@@ -59,6 +63,7 @@ export const ar = {
     alreadyHaveAccount: "لديك حساب بالفعل؟",
     dontHaveAccount: "ليس لديك حساب؟",
     loginSuccess: "تم تسجيل الدخول بنجاح",
+    ...arAuthExtra,
   },
   dashboard: {
     title: "لوحة التحكم",
@@ -76,6 +81,7 @@ export const ar = {
     preview: "معاينة الصفحة",
     copyPageLink: "نسخ رابط الصفحة",
     liveSimulator: "محاكي الهاتف المباشر",
+    ...arDashboardExtra,
   },
   links: {
     addNew: "إضافة عنصر جديد",
@@ -112,7 +118,12 @@ export const ar = {
     shareCopied: "تم نسخ رابط الصفحة",
     noLinksYet: "لا توجد روابط منشورة حالياً",
     verifiedBadge: "حساب موثق",
+    restorePurchases: "استعادة مشترياتك",
+    availableForCollab: "متاح للتعاون",
+    activeLinksCount: "رابط نشط",
+    socialPlatformsCount: "منصة تواصل",
   },
+  plan: arPlan,
   notFound: {
     title: "الصفحة غير موجودة",
     description: "الصفحة أو اسم المستخدم الذي تبحث عنه غير مسجل، أو تم إيقاف الصفحة من قِبل الإدارة.",

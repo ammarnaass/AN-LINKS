@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import { LanguageSwitcher } from "@/shared/ui";
 
 interface DashboardHeaderProps {
   displayName: string;
@@ -24,7 +25,7 @@ export function DashboardHeader({
 }: DashboardHeaderProps) {
   const [copied, setCopied] = useState(false);
   const [hostLabel, setHostLabel] = useState("");
-  const { t } = useTranslation();
+  const { t, direction } = useTranslation();
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -45,7 +46,10 @@ export function DashboardHeader({
   };
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-surface-container-low p-5 shadow-md border border-outline-variant/30">
+    <div
+      dir={direction}
+      className="relative rounded-2xl bg-surface-container-low p-5 shadow-md border border-outline-variant/30"
+    >
       <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div className="relative shrink-0">
@@ -64,7 +68,7 @@ export function DashboardHeader({
             {badgeEnabled && (
               <span
                 title={t("dashboard.verified")}
-                className="absolute bottom-0 right-0 w-4 h-4 bg-primary rounded-full flex items-center justify-center text-on-primary"
+                className="absolute bottom-0 end-0 w-4 h-4 bg-primary rounded-full flex items-center justify-center text-on-primary"
               >
                 <span className="material-symbols-outlined text-[10px]" style={{ fontVariationSettings: "'FILL' 1" }}>
                   check
@@ -96,12 +100,12 @@ export function DashboardHeader({
                 {copied ? (
                   <>
                     <Check className="w-3.5 h-3.5 text-primary" />
-                    <span>تم النسخ!</span>
+                    <span>{t("common.copied")}</span>
                   </>
                 ) : (
                   <>
                     <Copy className="w-3.5 h-3.5" />
-                    <span>نسخ</span>
+                    <span>{t("common.copy")}</span>
                   </>
                 )}
               </button>
@@ -113,7 +117,7 @@ export function DashboardHeader({
                   className="inline-flex items-center gap-1 text-[11px] text-on-surface-variant hover:text-primary transition"
                 >
                   <ExternalLink className="w-3 h-3" />
-                  <span>فتح</span>
+                  <span>{t("dashboard.openPage")}</span>
                 </Link>
               )}
             </div>
@@ -121,22 +125,25 @@ export function DashboardHeader({
         </div>
 
         <div className="flex items-center justify-between md:justify-end gap-3 pt-2 md:pt-0 border-t md:border-0 border-outline-variant/30">
-          <div className="flex flex-col text-right">
-            <span className="text-xs font-semibold text-on-surface">حالة الصفحة</span>
-            <span className={`text-[11px] font-medium ${isPageActive ? "text-primary" : "text-on-surface-variant"}`}>
-              {isPageActive ? "نشطة ومتاحة للجمهور" : "مغلقة مؤقتاً"}
-            </span>
+          <LanguageSwitcher variant="dropdown" />
+          <div className="flex items-center gap-3">
+            <div className="flex flex-col text-start">
+              <span className="text-xs font-semibold text-on-surface">{t("dashboard.pageStatus")}</span>
+              <span className={`text-[11px] font-medium ${isPageActive ? "text-primary" : "text-on-surface-variant"}`}>
+                {isPageActive ? t("dashboard.pageActive") : t("dashboard.pagePaused")}
+              </span>
+            </div>
+            <label className="relative inline-flex items-center cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isPageActive}
+                onChange={onTogglePageActive}
+                aria-label={t("dashboard.togglePageStatus")}
+                className="sr-only peer"
+              />
+              <div className="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer rtl:peer-checked:after:-translate-x-full ltr:peer-checked:after:translate-x-full peer-checked:after:border-surface-container-lowest after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-on-primary after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container shadow-inner" />
+            </label>
           </div>
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              checked={isPageActive}
-              onChange={onTogglePageActive}
-              aria-label="تبديل حالة نشر الصفحة"
-              className="sr-only peer"
-            />
-            <div className="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer rtl:peer-checked:after:-translate-x-full ltr:peer-checked:after:translate-x-full peer-checked:after:border-surface-container-lowest after:content-[''] after:absolute after:top-[2px] rtl:after:right-[2px] ltr:after:left-[2px] after:bg-on-primary after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container shadow-inner" />
-          </label>
         </div>
       </div>
     </div>

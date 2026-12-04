@@ -1,3 +1,5 @@
+import { enAuthExtra, enDashboardExtra, enPlan } from "./en.extra";
+
 export const en = {
   common: {
     brand: "AN LINKS",
@@ -17,6 +19,7 @@ export const en = {
     close: "Close",
     or: "or",
     learnMore: "Learn more",
+    toggleTheme: "Toggle theme",
   },
   nav: {
     features: "Features",
@@ -30,6 +33,7 @@ export const en = {
     adminPanel: "Admin Panel",
     adminPanelFull: "Operator Console (Central Admin)",
     adminTooltip: "System Admin Dashboard",
+    goToAdmin: "Go to System Admin Dashboard",
     openMenu: "Open navigation menu",
     closeMenu: "Close menu",
     drawerLabel: "Mobile navigation drawer",
@@ -59,6 +63,7 @@ export const en = {
     alreadyHaveAccount: "Already have an account?",
     dontHaveAccount: "Don't have an account?",
     loginSuccess: "Signed in successfully",
+    ...enAuthExtra,
   },
   dashboard: {
     title: "Dashboard",
@@ -76,6 +81,7 @@ export const en = {
     preview: "Preview Page",
     copyPageLink: "Copy Link",
     liveSimulator: "Live Phone Simulator",
+    ...enDashboardExtra,
   },
   links: {
     addNew: "Add New Item",
@@ -112,7 +118,12 @@ export const en = {
     shareCopied: "Page link copied",
     noLinksYet: "No links published yet",
     verifiedBadge: "Verified Creator",
+    restorePurchases: "Restore purchases",
+    availableForCollab: "Available for collaboration",
+    activeLinksCount: "Active links",
+    socialPlatformsCount: "Social links",
   },
+  plan: enPlan,
   notFound: {
     title: "Page Not Found",
     description: "The page or username you are looking for does not exist or has been disabled.",

@@ -1,14 +1,23 @@
+"use client";
+
 import React from "react";
 import { AuthSideBanner } from "@/features/auth";
-import { ThemeToggle, BrandLogo } from "@/shared/ui";
+import { ThemeToggle, BrandLogo, LanguageSwitcher } from "@/shared/ui";
+import { useTranslation, getFontClass } from "@/shared/i18n";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
+  const { direction, locale } = useTranslation();
+  const fontClass = getFontClass(locale);
+
   return (
-    <div className="min-h-screen flex flex-col bg-surface text-on-surface font-cairo" dir="rtl">
+    <div className={`min-h-screen flex flex-col bg-surface text-on-surface ${fontClass}`} dir={direction}>
       {/* Top Bar */}
       <header className="max-w-7xl w-full mx-auto p-4 sm:px-8 flex items-center justify-between">
         <BrandLogo href="/" variant="minimal" size="sm" />
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <LanguageSwitcher />
+          <ThemeToggle />
+        </div>
       </header>
 
       {/* Main Split Content */}

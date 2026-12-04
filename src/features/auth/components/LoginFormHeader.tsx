@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { AlertCircle, KeyRound } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 interface LoginFormHeaderProps {
   oauth2faMode: boolean;
@@ -19,6 +20,8 @@ export function LoginFormHeader({
   twoFactorNotice,
   error,
 }: LoginFormHeaderProps) {
+  const { t } = useTranslation();
+
   return (
     <>
       {!oauth2faMode && (
@@ -27,25 +30,23 @@ export function LoginFormHeader({
             href={loginHref}
             className="flex-1 py-2 text-center text-xs font-bold rounded-xl bg-primary-container text-on-primary-container shadow-md transition-all"
           >
-            تسجيل الدخول
+            {t("auth.login")}
           </Link>
           <Link
             href={registerHref}
             className="flex-1 py-2 text-center text-xs font-semibold rounded-xl text-on-surface-variant hover:text-on-surface transition-all"
           >
-            إنشاء حساب جديد
+            {t("auth.register")}
           </Link>
         </div>
       )}
 
       <div className="space-y-1">
         <h2 className="text-2xl font-black text-on-surface">
-          {oauth2faMode ? "التحقق بخطوتين (2FA)" : "مرحباً بعودتك"}
+          {oauth2faMode ? t("auth.twoFactorTitle") : t("auth.welcomeBack")}
         </h2>
         <p className="text-xs text-on-surface-variant">
-          {oauth2faMode
-            ? "أدخل رمز التحقق من تطبيق المصادقة أو رمزاً احتياطياً لإكمال تسجيل الدخول"
-            : "أدخل بيانات حسابك للمتابعة إلى لوحة التحكم"}
+          {oauth2faMode ? t("auth.twoFactorSubtitle") : t("auth.loginSubtitle")}
         </p>
       </div>
 

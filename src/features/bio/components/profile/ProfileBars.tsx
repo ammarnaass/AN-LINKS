@@ -95,7 +95,7 @@ export function ProfileActionBar({
           <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
         </span>
         <span className="text-[11px] font-semibold text-primary tracking-wide">
-          متاح للتعاون
+          {t("bio.availableForCollab")}
         </span>
       </div>
 
@@ -122,20 +122,23 @@ export interface ProfileStatsBarProps {
 }
 
 export function ProfileStatsBar({ linksCount, socialsCount }: ProfileStatsBarProps) {
+  const { t, locale } = useTranslation();
   if (linksCount === undefined && socialsCount === 0) return null;
+
+  const numLocale = locale === "ar" ? "ar-SA" : locale === "fr" ? "fr-FR" : "en-US";
 
   return (
     <div className="flex items-center justify-center gap-6 w-full bg-surface-container/60 rounded-xl p-2.5 mb-6 border border-outline-variant/25 text-center shadow-xs">
       {linksCount !== undefined && (
         <div className="flex flex-col items-center">
-          <span className="text-sm font-bold text-primary">{linksCount.toLocaleString("ar-SA")}</span>
-          <span className="text-[10px] text-on-surface-variant">رابط نشط</span>
+          <span className="text-sm font-bold text-primary">{linksCount.toLocaleString(numLocale)}</span>
+          <span className="text-[10px] text-on-surface-variant">{t("bio.activeLinksCount")}</span>
         </div>
       )}
       {socialsCount > 0 && (
         <div className="flex flex-col items-center">
-          <span className="text-sm font-bold text-tertiary">{socialsCount.toLocaleString("ar-SA")}</span>
-          <span className="text-[10px] text-on-surface-variant">منصة تواصل</span>
+          <span className="text-sm font-bold text-tertiary">{socialsCount.toLocaleString(numLocale)}</span>
+          <span className="text-[10px] text-on-surface-variant">{t("bio.socialPlatformsCount")}</span>
         </div>
       )}
     </div>

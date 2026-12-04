@@ -13,16 +13,40 @@ const NEXTAUTH_ERROR_MESSAGES: Record<string, string> = {
 };
 
 /**
- * Maps NextAuth / query ?error= codes to localized Arabic messages without reflecting arbitrary text.
+ * Maps NextAuth / query ?error= codes to localized messages without reflecting arbitrary text.
  */
-export function translateAuthErrorCode(code?: string | null): string | null {
+export function translateAuthErrorCode(
+  code?: string | null,
+  t?: (key: string) => string
+): string | null {
   if (!code || typeof code !== "string") return null;
   const trimmed = code.trim();
   if (!trimmed) return null;
+  const isKnown = Object.prototype.hasOwnProperty.call(NEXTAUTH_ERROR_MESSAGES, trimmed);
+  if (t) {
+    return isKnown ? t(`auth.errors.${trimmed}`) : t("auth.errors.generic");
+  }
   return (
     NEXTAUTH_ERROR_MESSAGES[trimmed] ??
     "تعذر إتمام تسجيل الدخول. يرجى المحاولة مرة أخرى."
   );
+}
+
+/**
+ * Reads and URI-decodes a client cookie value safely.
+ */
+export function readDecodedCookie(name: string): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  const raw = document.cookie
+    .split("; ")
+    .find((c) => c.startsWith(`${name}=`))
+    ?.slice(name.length + 1);
+  if (!raw) return undefined;
+  try {
+    return decodeURIComponent(raw).trim() || undefined;
+  } catch {
+    return raw.trim() || undefined;
+  }
 }
 
 /**

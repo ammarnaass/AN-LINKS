@@ -4,25 +4,12 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Sparkles, AlertCircle, User, Mail, Lock, AtSign, Eye, EyeOff } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { validateRegistrationInput, validateUsernameFormat } from "../validators/auth.validator";
 import { registerAccount, loginWithCredentials } from "../services/auth.service";
-import { buildPreservedAuthHref, resolvePostAuthDestination } from "../utils/auth-ui.utils";
+import { buildPreservedAuthHref, readDecodedCookie, resolvePostAuthDestination } from "../utils/auth-ui.utils";
 import { AppButton, AppInput } from "@/shared/ui";
 import { GoogleAuthButton, type OAuthStatusItem } from "./GoogleAuthButton";
-
-function readDecodedCookie(name: string): string | undefined {
-  if (typeof document === "undefined") return undefined;
-  const raw = document.cookie
-    .split("; ")
-    .find((c) => c.startsWith(`${name}=`))
-    ?.slice(name.length + 1);
-  if (!raw) return undefined;
-  try {
-    return decodeURIComponent(raw).trim() || undefined;
-  } catch {
-    return raw.trim() || undefined;
-  }
-}
 
 export function RegisterForm({
   initialOAuthStatuses,
@@ -31,6 +18,7 @@ export function RegisterForm({
 } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t, direction } = useTranslation();
   const initialUsername = searchParams?.get("username") || "";
 
   const [formData, setFormData] = useState({
@@ -78,15 +66,13 @@ export function RegisterForm({
       const regRes = await registerAccount({ ...formData, referralCode });
 
       if (!regRes.ok) {
-        setErrors(regRes.errors || ["فشل إنشاء الحساب"]);
+        setErrors(regRes.errors || [t("auth.registerFailed")]);
         return;
       }
 
       const loginRes = await loginWithCredentials(formData.email, formData.password);
       if (loginRes?.error) {
-        setErrors([
-          "تم إنشاء حسابك بنجاح، لكن تعذر تسجيل الدخول تلقائياً. يرجى تسجيل الدخول يدوياً.",
-        ]);
+        setErrors([t("auth.registerAutoLoginFailed")]);
         return;
       }
 
@@ -98,35 +84,36 @@ export function RegisterForm({
       router.push(destination);
       router.refresh();
     } catch {
-      setErrors(["حدث خطأ غير متوقع أثناء إنشاء الحساب"]);
+      setErrors([t("auth.registerUnexpectedError")]);
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="w-full max-w-md p-8 rounded-3xl bg-surface-container-high/60 border border-white/5 shadow-2xl space-y-6 text-on-surface">
+    <div
+      dir={direction}
+      className="w-full max-w-md p-8 rounded-3xl bg-surface-container-high/60 border border-white/5 shadow-2xl space-y-6 text-on-surface"
+    >
       {/* Tab Switcher */}
       <div className="p-1 rounded-2xl bg-surface-container-lowest border border-white/5 flex items-center gap-1">
         <Link
           href={buildPreservedAuthHref("/login", searchParams)}
           className="flex-1 py-2 text-center text-xs font-semibold rounded-xl text-on-surface-variant hover:text-on-surface transition-all"
         >
-          تسجيل الدخول
+          {t("auth.login")}
         </Link>
         <Link
           href={buildPreservedAuthHref("/register", searchParams)}
           className="flex-1 py-2 text-center text-xs font-bold rounded-xl bg-primary-container text-on-primary-container shadow-md transition-all"
         >
-          إنشاء حساب جديد
+          {t("auth.register")}
         </Link>
       </div>
 
       <div className="space-y-1">
-        <h2 className="text-2xl font-black text-on-surface">أنشئ صفحتك الآن</h2>
-        <p className="text-xs text-on-surface-variant">
-          ابدأ مجاناً في دقيقتين وامتلك صفحة بايو باحترافية استثنائية
-        </p>
+        <h2 className="text-2xl font-black text-on-surface">{t("auth.registerTitle")}</h2>
+        <p className="text-xs text-on-surface-variant">{t("auth.registerSubtitle")}</p>
       </div>
 
       {errors.length > 0 && (
@@ -147,20 +134,20 @@ export function RegisterForm({
       <form className="space-y-4" onSubmit={handleSubmit}>
         <AppInput
           id="register-display-name"
-          label="الاسم الظاهر"
+          label={t("auth.displayNameLabel")}
           type="text"
           name="displayName"
           required
           autoComplete="name"
           value={formData.displayName}
           onChange={handleChange}
-          placeholder="مثال: سارة العتيبي"
+          placeholder={t("auth.displayNamePlaceholder")}
           startAdornment={<User className="w-4 h-4" />}
         />
 
         <AppInput
           id="register-username"
-          label="اسم المستخدم الفريد (الرابط)"
+          label={t("auth.usernameSlugLabel")}
           type="text"
           name="username"
           required
@@ -172,7 +159,7 @@ export function RegisterForm({
           error={formData.username ? usernameError || undefined : undefined}
           helperText={
             formData.username && !usernameError
-              ? `رابطك سيكون: /${formData.username}`
+              ? t("auth.usernameHelper", { username: formData.username })
               : undefined
           }
           startAdornment={<AtSign className="w-4 h-4" />}
@@ -180,7 +167,7 @@ export function RegisterForm({
 
         <AppInput
           id="register-email"
-          label="البريد الإلكتروني"
+          label={t("auth.email")}
           type="email"
           name="email"
           required
@@ -194,7 +181,7 @@ export function RegisterForm({
 
         <AppInput
           id="register-password"
-          label="كلمة المرور"
+          label={t("auth.password")}
           type={showPassword ? "text" : "password"}
           name="password"
           required
@@ -202,13 +189,13 @@ export function RegisterForm({
           value={formData.password}
           onChange={handleChange}
           dir="ltr"
-          placeholder="8 أحرف على الأقل"
+          placeholder={t("auth.passwordMinPlaceholder")}
           startAdornment={<Lock className="w-4 h-4" />}
           endAdornment={
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+              aria-label={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
               className="p-1 text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -226,7 +213,7 @@ export function RegisterForm({
           rightIcon={<Sparkles className="w-4 h-4" />}
           className="mt-2"
         >
-          {isLoading ? "جاري إنشاء الحساب..." : "إنشاء الحساب مجاناً"}
+          {isLoading ? t("auth.creatingAccount") : t("auth.createFreeAccount")}
         </AppButton>
       </form>
 

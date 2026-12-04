@@ -15,10 +15,10 @@ export function BioFooter({
   onOpenReport,
   allowRemoveBranding = false,
 }: BioFooterProps) {
-  const { t } = useTranslation();
+  const { t, direction } = useTranslation();
 
   return (
-    <div className="pt-6 w-full flex flex-col items-center gap-3 border-t border-outline-variant/25">
+    <div dir={direction} className="pt-6 w-full flex flex-col items-center gap-3 border-t border-outline-variant/25">
       <div className="flex items-center gap-3">
         {!allowRemoveBranding && (
           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-on-surface-variant hover:text-primary transition-colors">
@@ -32,7 +32,7 @@ export function BioFooter({
       {!isPreview && (
         <div className="flex items-center gap-3 text-[10px] text-outline">
           <a href="/library" className="hover:text-primary transition">
-            استعادة مشترياتك
+            {t("bio.restorePurchases")}
           </a>
           <span>•</span>
           <button

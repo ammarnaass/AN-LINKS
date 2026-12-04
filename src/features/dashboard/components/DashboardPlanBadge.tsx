@@ -2,11 +2,14 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { Sparkles, Crown, Zap, ChevronDown } from "lucide-react";
+import { useTranslation, getFontClass } from "@/shared/i18n";
 import { useDashboardPlan } from "../hooks/useDashboardPlan";
 import { DashboardPlanPopover } from "./DashboardPlanPopover";
 
 export function DashboardPlanBadge() {
   const { planData } = useDashboardPlan();
+  const { t, direction, locale } = useTranslation();
+  const fontClass = getFontClass(locale);
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -33,6 +36,10 @@ export function DashboardPlanBadge() {
 
   const isVip = planData.planSlug === "vip";
   const isPro = planData.planSlug === "pro" || (planData.isSubscribed && !isVip);
+  const displayPlanName =
+    planData.planSlug === "free" && planData.planName === "الباقة المجانية"
+      ? t("plan.freePlanName")
+      : planData.planName;
 
   const containerClasses = isVip
     ? "border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/15 hover:border-amber-500/60"
@@ -41,14 +48,14 @@ export function DashboardPlanBadge() {
       : "border-outline-variant/30 bg-surface-container-low hover:bg-surface-container hover:border-primary/40";
 
   return (
-    <div className="relative inline-block text-right font-cairo" dir="rtl" ref={containerRef}>
+    <div className={`relative inline-block text-start ${fontClass}`} dir={direction} ref={containerRef}>
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
-        title={`الاشتراك الشهري والخطة: ${planData.planName} — اضغط للتفاصيل وإدارة الحساب`}
-        aria-label="الخطة الحالية والاشتراكات الشهرية"
+        title={t("plan.badgeTitle", { planName: displayPlanName })}
+        aria-label={t("plan.badgeAriaLabel")}
         className={`group flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full sm:rounded-2xl border text-xs font-bold transition-all duration-200 select-none cursor-pointer shadow-xs hover:shadow-sm ${containerClasses}`}
       >
         {isVip ? (
@@ -57,7 +64,7 @@ export function DashboardPlanBadge() {
               <Crown className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-500" />
             </div>
             <span className="hidden sm:inline font-black text-on-surface text-xs">
-              {planData.planName}
+              {displayPlanName}
             </span>
             <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-500/25 text-amber-700 dark:text-amber-300 font-extrabold tracking-wide">
               VIP
@@ -69,7 +76,7 @@ export function DashboardPlanBadge() {
               <Zap className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-primary" />
             </div>
             <span className="hidden sm:inline font-bold text-on-surface text-xs">
-              {planData.planName}
+              {displayPlanName}
             </span>
             <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-primary/25 text-primary font-bold">
               PRO
@@ -81,10 +88,10 @@ export function DashboardPlanBadge() {
               <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             </div>
             <span className="hidden md:inline font-medium text-xs text-on-surface">
-              {planData.planName}
+              {displayPlanName}
             </span>
             <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-primary/15 text-primary font-bold group-hover:bg-primary group-hover:text-on-primary transition-all shadow-xs">
-              ترقية
+              {t("plan.upgrade")}
             </span>
           </span>
         )}

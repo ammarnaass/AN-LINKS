@@ -1,4 +1,7 @@
+"use client";
+
 import React, { forwardRef, useId } from "react";
+import { useTranslation, getFontClass } from "@/shared/i18n";
 
 export interface AppInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -22,23 +25,25 @@ export const AppInput = forwardRef<HTMLInputElement, AppInputProps>(function App
   },
   ref
 ) {
+  const { direction, locale } = useTranslation();
+  const fontClass = getFontClass(locale);
   const reactId = useId();
   const inputId = id || (label ? `input-${label.replace(/\s+/g, "-")}-${reactId}` : reactId);
   const messageId = error || helperText ? `${inputId}-message` : undefined;
-  const paddingRight = startAdornment ? "pr-10" : "pr-4";
-  const paddingLeft = endAdornment ? "pl-10" : "pl-4";
+  const paddingStart = startAdornment ? "ps-10" : "ps-4";
+  const paddingEnd = endAdornment ? "pe-10" : "pe-4";
 
   return (
-    <div className="w-full flex flex-col gap-1.5 font-cairo" dir="rtl">
+    <div className={`w-full flex flex-col gap-1.5 ${fontClass}`} dir={direction}>
       {label && (
         <label htmlFor={inputId} className="text-xs font-semibold text-on-surface-variant px-0.5">
           {label}
         </label>
       )}
 
-      <div className="relative w-full flex items-center" dir="rtl">
+      <div className="relative w-full flex items-center" dir={props.dir ?? direction}>
         {startAdornment && (
-          <div className="absolute right-3.5 flex items-center pointer-events-none text-outline">
+          <div className="absolute start-3.5 flex items-center pointer-events-none text-outline">
             {startAdornment}
           </div>
         )}
@@ -53,12 +58,12 @@ export const AppInput = forwardRef<HTMLInputElement, AppInputProps>(function App
             error
               ? "border-error focus:ring-error/30"
               : "border-outline-variant/40 focus:border-primary focus:ring-primary/20"
-          } ${paddingRight} ${paddingLeft} ${className}`}
+          } ${paddingStart} ${paddingEnd} ${className}`}
           {...props}
         />
 
         {endAdornment && (
-          <div className="absolute left-3.5 flex items-center text-outline">
+          <div className="absolute end-3.5 flex items-center text-outline">
             {endAdornment}
           </div>
         )}
@@ -76,4 +81,3 @@ export const AppInput = forwardRef<HTMLInputElement, AppInputProps>(function App
     </div>
   );
 });
-

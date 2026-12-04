@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { LogIn, KeyRound, LogOut } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { loginWithCredentials } from "../services/auth.service";
 import { clearAuthCache } from "../hooks/useCurrentUser";
 import {
@@ -24,6 +25,7 @@ export function LoginForm({
 } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t, direction } = useTranslation();
   const { update: updateSession, status: sessionStatus } = useSession();
   const isVerify2faQuery = searchParams?.get("verify2fa") === "1";
   const queryErrorCode = searchParams?.get("error");
@@ -36,7 +38,7 @@ export function LoginForm({
   const [needsTwoFactor, setNeedsTwoFactor] = useState(isOAuth2faReady);
   const [oauth2faMode, setOauth2faMode] = useState(isOAuth2faReady);
   const [rememberMe, setRememberMe] = useState(true);
-  const [error, setError] = useState<string | null>(() => translateAuthErrorCode(queryErrorCode));
+  const [error, setError] = useState<string | null>(() => translateAuthErrorCode(queryErrorCode, t));
   const [twoFactorNotice, setTwoFactorNotice] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -51,8 +53,8 @@ export function LoginForm({
   }, [isVerify2faQuery, sessionStatus, oauth2faMode]);
 
   useEffect(() => {
-    setError(translateAuthErrorCode(queryErrorCode));
-  }, [queryErrorCode]);
+    setError(translateAuthErrorCode(queryErrorCode, t));
+  }, [queryErrorCode, t]);
 
   const handleCancelOAuth2fa = async () => {
     setIsLoading(true);
@@ -86,7 +88,7 @@ export function LoginForm({
             setOauth2faMode(false);
             setNeedsTwoFactor(false);
           }
-          setError(data.error || "رمز التحقق الثنائي غير صحيح");
+          setError(data.error || t("auth.invalid2faCode"));
           return;
         }
         await updateSession?.().catch(() => {});
@@ -106,7 +108,7 @@ export function LoginForm({
       if (result?.error) {
         if (result.error === "2FA_REQUIRED" || result.error.includes("2FA")) {
           setNeedsTwoFactor(true);
-          setTwoFactorNotice("هذا الحساب محمي بالمصادقة الثنائية. أدخل رمز التحقق للمتابعة.");
+          setTwoFactorNotice(t("auth.twoFactorRequiredNotice"));
         } else {
           setError(result.error);
         }
@@ -117,14 +119,17 @@ export function LoginForm({
         router.refresh();
       }
     } catch {
-      setError("حدث خطأ غير متوقع. يرجى إعادة المحاولة.");
+      setError(t("auth.unexpectedError"));
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="w-full max-w-md p-8 rounded-3xl bg-surface-container-high/60 border border-white/5 shadow-2xl space-y-6 text-on-surface">
+    <div
+      dir={direction}
+      className="w-full max-w-md p-8 rounded-3xl bg-surface-container-high/60 border border-white/5 shadow-2xl space-y-6 text-on-surface"
+    >
       <LoginFormHeader
         oauth2faMode={oauth2faMode}
         loginHref={buildPreservedAuthHref("/login", searchParams)}
@@ -158,12 +163,12 @@ export function LoginForm({
         {needsTwoFactor && (
           <AppInput
             id="login-totp"
-            label="رمز التحقق الثنائي (2FA)"
+            label={t("auth.twoFactorCodeLabel")}
             type="text"
             required
             value={totpCode}
             onChange={(e) => setTotpCode(e.target.value)}
-            placeholder="000000 أو XXXX-XXXX"
+            placeholder={t("auth.twoFactorCodePlaceholder")}
             dir="ltr"
             autoComplete="one-time-code"
             startAdornment={<KeyRound className="w-4 h-4" />}
@@ -176,9 +181,13 @@ export function LoginForm({
           size="lg"
           fullWidth
           isLoading={isLoading}
-          rightIcon={<LogIn className="w-4 h-4" />}
+          rightIcon={<LogIn className="w-4 h-4 rtl:rotate-180" />}
         >
-          {isLoading ? "جاري التحقق..." : oauth2faMode ? "تأكيد الرمز والمتابعة" : "تسجيل الدخول"}
+          {isLoading
+            ? t("auth.verifying")
+            : oauth2faMode
+              ? t("auth.confirmCodeAndContinue")
+              : t("auth.login")}
         </AppButton>
 
         {oauth2faMode && (
@@ -189,16 +198,16 @@ export function LoginForm({
             fullWidth
             disabled={isLoading}
             onClick={handleCancelOAuth2fa}
-            rightIcon={<LogOut className="w-4 h-4" />}
+            rightIcon={<LogOut className="w-4 h-4 rtl:rotate-180" />}
           >
-            إلغاء وتسجيل الخروج
+            {t("auth.cancelAndLogout")}
           </AppButton>
         )}
       </form>
 
       {!oauth2faMode && (
         <GoogleAuthButton
-          label="أو المتابعة السريعة عبر"
+          label={t("auth.orQuickContinueWith")}
           mode="login"
           callbackUrl={resolvePostAuthDestination(searchParams, "/dashboard")}
           initialStatuses={initialOAuthStatuses}

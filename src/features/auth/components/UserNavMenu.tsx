@@ -16,6 +16,7 @@ import {
   Globe,
   Nfc,
 } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { clearAuthCache } from "../hooks/useCurrentUser";
 
 export interface UserNavMenuProps {
@@ -30,12 +31,16 @@ export interface UserNavMenuProps {
 }
 
 export function UserNavMenu({ user, isAdmin, onClose }: UserNavMenuProps) {
+  const { t, direction } = useTranslation();
   const [imgError, setImgError] = React.useState(false);
-  const displayName = user.name || user.username || "المستخدم";
+  const displayName = user.name || user.username || t("auth.defaultUser");
   const userInitial = displayName.charAt(0).toUpperCase();
 
   return (
-    <div className="absolute left-0 rtl:left-0 rtl:right-auto ltr:right-0 ltr:left-auto mt-2 w-72 rounded-2xl bg-surface-container-lowest/95 backdrop-blur-2xl border border-outline-variant/40 shadow-2xl p-2.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+    <div
+      dir={direction}
+      className="absolute end-0 mt-2 w-72 rounded-2xl bg-surface-container-lowest/95 backdrop-blur-2xl border border-outline-variant/40 shadow-2xl p-2.5 z-50 animate-in fade-in zoom-in-95 duration-150 text-start"
+    >
       {/* User Profile Header */}
       <div className="p-3 rounded-xl bg-surface-container-low border border-white/5 space-y-2">
         <div className="flex items-center gap-3">
@@ -65,12 +70,12 @@ export function UserNavMenu({ user, isAdmin, onClose }: UserNavMenuProps) {
           {isAdmin ? (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-error-container/40 text-error border border-error/30 text-[11px] font-bold">
               <Shield className="w-3 h-3 shrink-0" />
-              <span>مدير النظام (Admin)</span>
+              <span>{t("auth.adminRoleBadge")}</span>
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary-container/40 text-primary border border-primary/20 text-[11px] font-semibold">
               <Sparkles className="w-3 h-3 shrink-0" />
-              <span>حساب عميل (Client)</span>
+              <span>{t("auth.clientRoleBadge")}</span>
             </span>
           )}
           {user.username && (
@@ -91,7 +96,7 @@ export function UserNavMenu({ user, isAdmin, onClose }: UserNavMenuProps) {
           >
             <div className="flex items-center gap-2.5">
               <Shield className="w-4 h-4 shrink-0" />
-              <span>لوحة المشغّل (الإدارة المركزية)</span>
+              <span>{t("nav.adminPanelFull")}</span>
             </div>
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-error/20 text-error font-mono">
               ADMIN
@@ -105,7 +110,7 @@ export function UserNavMenu({ user, isAdmin, onClose }: UserNavMenuProps) {
           className="flex items-center gap-2.5 p-2 rounded-xl text-on-surface hover:bg-surface-container hover:text-primary text-xs font-semibold transition-all"
         >
           <LayoutDashboard className="w-4 h-4 text-on-surface-variant group-hover:text-primary shrink-0" />
-          <span>لوحة التحكم (الروابط)</span>
+          <span>{t("auth.menuDashboard")}</span>
         </Link>
 
         <Link
@@ -114,7 +119,7 @@ export function UserNavMenu({ user, isAdmin, onClose }: UserNavMenuProps) {
           className="flex items-center gap-2.5 p-2 rounded-xl text-on-surface hover:bg-surface-container hover:text-primary text-xs font-semibold transition-all"
         >
           <Palette className="w-4 h-4 text-on-surface-variant group-hover:text-primary shrink-0" />
-          <span>تخصيص المظهر والهوية</span>
+          <span>{t("auth.menuAppearance")}</span>
         </Link>
 
         <Link
@@ -123,7 +128,7 @@ export function UserNavMenu({ user, isAdmin, onClose }: UserNavMenuProps) {
           className="flex items-center gap-2.5 p-2 rounded-xl text-on-surface hover:bg-surface-container hover:text-primary text-xs font-semibold transition-all"
         >
           <Nfc className="w-4 h-4 text-on-surface-variant group-hover:text-primary shrink-0" />
-          <span>بطاقة NFC والباركود</span>
+          <span>{t("auth.menuNfcCard")}</span>
         </Link>
 
         <Link
@@ -132,7 +137,7 @@ export function UserNavMenu({ user, isAdmin, onClose }: UserNavMenuProps) {
           className="flex items-center gap-2.5 p-2 rounded-xl text-on-surface hover:bg-surface-container hover:text-primary text-xs font-semibold transition-all"
         >
           <BarChart3 className="w-4 h-4 text-on-surface-variant group-hover:text-primary shrink-0" />
-          <span>التحليلات والإحصائيات</span>
+          <span>{t("auth.menuAnalytics")}</span>
         </Link>
 
         <Link
@@ -141,7 +146,7 @@ export function UserNavMenu({ user, isAdmin, onClose }: UserNavMenuProps) {
           className="flex items-center gap-2.5 p-2 rounded-xl text-on-surface hover:bg-surface-container hover:text-primary text-xs font-semibold transition-all"
         >
           <Settings className="w-4 h-4 text-on-surface-variant group-hover:text-primary shrink-0" />
-          <span>إعدادات الحساب</span>
+          <span>{t("dashboard.settings")}</span>
         </Link>
 
         <Link
@@ -150,7 +155,7 @@ export function UserNavMenu({ user, isAdmin, onClose }: UserNavMenuProps) {
           className="flex items-center gap-2.5 p-2 rounded-xl text-on-surface hover:bg-surface-container hover:text-primary text-xs font-semibold transition-all"
         >
           <Globe className="w-4 h-4 text-on-surface-variant group-hover:text-primary shrink-0" />
-          <span>الصفحة الرئيسية للموقع</span>
+          <span>{t("auth.menuHome")}</span>
         </Link>
 
         {user.username && (
@@ -162,7 +167,7 @@ export function UserNavMenu({ user, isAdmin, onClose }: UserNavMenuProps) {
           >
             <div className="flex items-center gap-2.5">
               <User className="w-4 h-4 shrink-0" />
-              <span>معاينة صفحتي العامة</span>
+              <span>{t("auth.menuPreviewProfile")}</span>
             </div>
             <ExternalLink className="w-3.5 h-3.5 opacity-60" />
           </Link>
@@ -184,7 +189,7 @@ export function UserNavMenu({ user, isAdmin, onClose }: UserNavMenuProps) {
         className="w-full flex items-center gap-2.5 p-2 rounded-xl text-error hover:bg-error-container/20 text-xs font-bold transition-all cursor-pointer"
       >
         <LogOut className="w-4 h-4 shrink-0" />
-        <span>تسجيل الخروج</span>
+        <span>{t("auth.logout")}</span>
       </button>
     </div>
   );

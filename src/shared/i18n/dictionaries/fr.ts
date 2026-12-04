@@ -1,3 +1,5 @@
+import { frAuthExtra, frDashboardExtra, frPlan } from "./fr.extra";
+
 export const fr = {
   common: {
     brand: "AN LINKS",
@@ -17,6 +19,7 @@ export const fr = {
     close: "Fermer",
     or: "ou",
     learnMore: "En savoir plus",
+    toggleTheme: "Changer de thème",
   },
   nav: {
     features: "Fonctionnalités",
@@ -30,6 +33,7 @@ export const fr = {
     adminPanel: "Administration",
     adminPanelFull: "Console Opérateur (Administration)",
     adminTooltip: "Tableau de bord administrateur",
+    goToAdmin: "Accéder au panneau d'administration",
     openMenu: "Ouvrir le menu",
     closeMenu: "Fermer le menu",
     drawerLabel: "Menu de navigation mobile",
@@ -59,6 +63,7 @@ export const fr = {
     alreadyHaveAccount: "Vous avez déjà un compte ?",
     dontHaveAccount: "Vous n'avez pas de compte ?",
     loginSuccess: "Connexion réussie",
+    ...frAuthExtra,
   },
   dashboard: {
     title: "Tableau de bord",
@@ -76,6 +81,7 @@ export const fr = {
     preview: "Aperçu de la page",
     copyPageLink: "Copier le lien",
     liveSimulator: "Simulateur Mobile",
+    ...frDashboardExtra,
   },
   links: {
     addNew: "Ajouter un élément",
@@ -112,7 +118,12 @@ export const fr = {
     shareCopied: "Lien de la page copié",
     noLinksYet: "Aucun lien publié pour le moment",
     verifiedBadge: "Compte Vérifié",
+    restorePurchases: "Restaurer vos achats",
+    availableForCollab: "Disponible pour collaborer",
+    activeLinksCount: "Liens actifs",
+    socialPlatformsCount: "Réseaux sociaux",
   },
+  plan: frPlan,
   notFound: {
     title: "Page introuvable",
     description: "La page ou le nom d'utilisateur que vous recherchez n'existe pas ou a été désactivé.",

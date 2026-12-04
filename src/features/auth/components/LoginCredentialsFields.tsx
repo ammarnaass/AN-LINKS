@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { AppInput } from "@/shared/ui";
+import { useTranslation } from "@/shared/i18n";
 
 interface LoginCredentialsFieldsProps {
   email: string;
@@ -28,11 +29,13 @@ export function LoginCredentialsFields({
   onRememberMeChange,
   forgotPasswordHref,
 }: LoginCredentialsFieldsProps) {
+  const { t } = useTranslation();
+
   return (
     <>
       <AppInput
         id="login-email"
-        label="البريد الإلكتروني"
+        label={t("auth.email")}
         type="email"
         required
         autoComplete="email"
@@ -49,13 +52,13 @@ export function LoginCredentialsFields({
             htmlFor="login-password"
             className="text-xs font-semibold text-on-surface-variant"
           >
-            كلمة المرور
+            {t("auth.password")}
           </label>
           <Link
             href={forgotPasswordHref}
             className="text-[11px] text-primary hover:underline cursor-pointer"
           >
-            نسيت كلمة المرور؟
+            {t("auth.forgotPassword")}
           </Link>
         </div>
         <AppInput
@@ -72,7 +75,7 @@ export function LoginCredentialsFields({
             <button
               type="button"
               onClick={onToggleShowPassword}
-              aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+              aria-label={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
               className="p-1 text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -90,7 +93,7 @@ export function LoginCredentialsFields({
           className="w-4 h-4 rounded bg-surface-container border-white/10 text-primary focus:ring-primary/20 accent-primary"
         />
         <label htmlFor="remember" className="text-xs text-on-surface-variant cursor-pointer">
-          الإبقاء على تسجيل الدخول لمدة 30 يوماً على هذا الجهاز
+          {t("auth.rememberMeLabel")}
         </label>
       </div>
     </>

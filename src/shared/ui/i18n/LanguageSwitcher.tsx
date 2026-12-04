@@ -13,7 +13,7 @@ export function LanguageSwitcher({
   variant = "dropdown",
   className = "",
 }: LanguageSwitcherProps) {
-  const { locale, setLocale, locales } = useTranslation();
+  const { locale, setLocale, locales, t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -59,7 +59,8 @@ export function LanguageSwitcher({
           type="button"
           onClick={() => setIsOpen(!isOpen)}
           className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high/60 hover:bg-surface-container-high text-on-surface text-[11px] font-semibold border border-white/10 transition backdrop-blur-md"
-          title="تغيير اللغة / Change language"
+          title={t("common.language")}
+          aria-label={t("common.language")}
         >
           <Globe className="w-3.5 h-3.5 text-primary" />
           <span>{currentLocale.flag}</span>

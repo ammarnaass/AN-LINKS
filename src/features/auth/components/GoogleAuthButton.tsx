@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { getProviders, signIn } from "next-auth/react";
+import { useTranslation } from "@/shared/i18n";
 import { sanitizeCallbackUrl } from "../utils/auth-ui.utils";
 
 type SupportedOAuthId = "google" | "facebook" | "apple";
@@ -53,8 +54,6 @@ function OAuthSvg({ id }: { id: SupportedOAuthId }) {
 
 /**
  * Renders Google, Facebook, and Apple sign-in options dynamically.
- * Active providers launch OAuth immediately; when none are activated yet,
- * renders disabled status buttons so admins/users know social login is supported.
  */
 export function GoogleAuthButton({
   label,
@@ -67,6 +66,7 @@ export function GoogleAuthButton({
   callbackUrl?: string;
   initialStatuses?: OAuthStatusItem[];
 }) {
+  const { t } = useTranslation();
   const [statuses, setStatuses] = useState<OAuthStatusItem[]>(
     () => (initialStatuses && initialStatuses.length > 0 ? initialStatuses : DEFAULT_STATUSES)
   );
@@ -112,12 +112,12 @@ export function GoogleAuthButton({
 
   const hasAnyEnabled = itemsToRender.some((s) => s.isEnabled);
   const isSetupPending = loaded && !hasAnyEnabled;
-  const prefix = mode === "register" ? "التسجيل عبر" : "المتابعة عبر";
+  const prefix = mode === "register" ? t("auth.registerVia") : t("auth.continueVia");
   const targetCallbackUrl = sanitizeCallbackUrl(callbackUrl, "/dashboard");
 
   const handleClick = async (item: OAuthStatusItem) => {
     if (!item.isEnabled) {
-      setNotice(`تسجيل الدخول عبر ${item.label} غير متاح حالياً.`);
+      setNotice(t("auth.oauthUnavailable", { provider: item.label }));
       return;
     }
     setNotice(null);
@@ -131,11 +131,11 @@ export function GoogleAuthButton({
       <div className="space-y-3 pt-2" aria-label={label || prefix}>
         <div className="relative flex items-center justify-center">
           <div className="h-px flex-1 bg-outline-variant/25" />
-          <span className="px-3 text-[11px] font-medium text-on-surface-variant">أو</span>
+          <span className="px-3 text-[11px] font-medium text-on-surface-variant">{t("common.or")}</span>
           <div className="h-px flex-1 bg-outline-variant/25" />
         </div>
         <p role="status" className="text-[11px] text-center text-on-surface-variant/80">
-          تسجيل الدخول عبر الشبكات الاجتماعية قيد التفعيل حالياً
+          {t("auth.oauthSocialPending")}
         </p>
       </div>
     );
@@ -145,7 +145,7 @@ export function GoogleAuthButton({
     <div className="space-y-3 pt-2" aria-label={label || prefix}>
       <div className="relative flex items-center justify-center">
         <div className="h-px flex-1 bg-outline-variant/25" />
-        <span className="px-3 text-[11px] font-medium text-on-surface-variant">أو</span>
+        <span className="px-3 text-[11px] font-medium text-on-surface-variant">{t("common.or")}</span>
         <div className="h-px flex-1 bg-outline-variant/25" />
       </div>
 
@@ -164,12 +164,12 @@ export function GoogleAuthButton({
             <span className="flex items-center justify-center gap-2.5 flex-1">
               <OAuthSvg id={item.provider} />
               <span>
-                {activeRedirect === item.provider ? "جاري التحويل..." : `${prefix} ${item.label}`}
+                {activeRedirect === item.provider ? t("auth.redirecting") : `${prefix} ${item.label}`}
               </span>
             </span>
             {!item.isEnabled && (
               <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant shrink-0">
-                بانتظار التفعيل
+                {t("auth.oauthPending")}
               </span>
             )}
           </button>

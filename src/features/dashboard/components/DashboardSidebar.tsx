@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { X, ChevronLeft, ChevronRight, Link2 } from "lucide-react";
 import { BrandLogo } from "@/shared/ui";
+import { useTranslation, getFontClass } from "@/shared/i18n";
 import { DashboardSidebarNav } from "./DashboardSidebarNav";
 
 export interface DashboardSidebarProps {
@@ -25,10 +26,13 @@ export function DashboardSidebar({
   isAdmin = false,
   username,
 }: DashboardSidebarProps) {
+  const { t, direction, locale } = useTranslation();
+  const fontClass = getFontClass(locale);
+
   const renderSidebarContent = (isCollapsedView: boolean) => (
     <div
-      className="flex flex-col h-full bg-surface-container-lowest border-l border-outline-variant/20 font-cairo"
-      dir="rtl"
+      className={`flex flex-col h-full bg-surface-container-lowest border-e border-outline-variant/20 ${fontClass}`}
+      dir={direction}
     >
       <div
         className={`border-b border-outline-variant/15 flex ${
@@ -40,8 +44,8 @@ export function DashboardSidebar({
         {isCollapsedView ? (
           <Link
             href="/dashboard"
-            title="AN LINKS"
-            aria-label="AN LINKS"
+            title={t("common.brand")}
+            aria-label={t("common.brand")}
             className="w-10 h-10 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center shadow-sm hover:scale-105 transition-transform"
           >
             <Link2 className="w-5 h-5 text-primary" />
@@ -54,7 +58,7 @@ export function DashboardSidebar({
           <button
             type="button"
             onClick={onCloseMobile}
-            aria-label="إغلاق القائمة"
+            aria-label={t("nav.closeMenu")}
             className="lg:hidden p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -66,13 +70,13 @@ export function DashboardSidebar({
             type="button"
             onClick={onToggleCollapse}
             className="hidden lg:flex p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors items-center justify-center cursor-pointer"
-            title={isCollapsedView ? "توسيع القائمة الجانبية" : "طي القائمة الجانبية"}
-            aria-label={isCollapsedView ? "توسيع القائمة الجانبية" : "طي القائمة الجانبية"}
+            title={isCollapsedView ? t("dashboard.expandSidebar") : t("dashboard.collapseSidebar")}
+            aria-label={isCollapsedView ? t("dashboard.expandSidebar") : t("dashboard.collapseSidebar")}
           >
             {isCollapsedView ? (
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronLeft className="w-5 h-5 ltr:rotate-180" />
             ) : (
-              <ChevronRight className="w-5 h-5" />
+              <ChevronRight className="w-5 h-5 ltr:rotate-180" />
             )}
           </button>
         )}
@@ -99,12 +103,12 @@ export function DashboardSidebar({
       </aside>
 
       {isOpenMobile && (
-        <div className="fixed inset-0 z-50 lg:hidden font-cairo" dir="rtl">
+        <div className={`fixed inset-0 z-50 lg:hidden ${fontClass}`} dir={direction}>
           <div
             className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
             onClick={onCloseMobile}
           />
-          <div className="fixed inset-y-0 right-0 w-72 bg-surface-container-lowest shadow-2xl z-10 animate-in slide-in-from-right duration-200">
+          <div className="fixed inset-y-0 start-0 w-72 bg-surface-container-lowest shadow-2xl z-10 animate-in rtl:slide-in-from-right ltr:slide-in-from-left duration-200">
             {renderSidebarContent(false)}
           </div>
         </div>

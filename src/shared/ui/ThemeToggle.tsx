@@ -2,9 +2,11 @@
 
 import React, { useEffect, useState } from "react";
 import { Sun, Moon } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { ThemeMode, resolveThemeClasses } from "./design-system";
 
 export function ThemeToggle({ className = "" }: { className?: string }) {
+  const { t } = useTranslation();
   const [mode, setMode] = useState<ThemeMode>("dark");
   const [mounted, setMounted] = useState(false);
 
@@ -29,7 +31,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
   if (!mounted) {
     return (
       <button
-        aria-label="تبديل وضع العرض"
+        aria-label={t("common.toggleTheme")}
         className={`w-9 h-9 rounded-xl bg-surface-container flex items-center justify-center text-on-surface-variant ${className}`}
       >
         <Moon className="w-4 h-4" />
@@ -41,7 +43,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
     <button
       onClick={toggleMode}
       type="button"
-      aria-label="تبديل وضع العرض"
+      aria-label={t("common.toggleTheme")}
       className={`w-9 h-9 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant/30 flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-all active:scale-95 cursor-pointer ${className}`}
     >
       {mode === "dark" ? (
