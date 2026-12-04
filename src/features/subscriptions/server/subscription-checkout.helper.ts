@@ -2,6 +2,14 @@ import { prisma } from "@/shared/db";
 
 export type NormalizedBillingCycle = "MONTHLY" | "YEARLY" | "LIFETIME";
 
+/** Error raised when a requested billing cycle is not configured for a subscription plan. */
+export class UnavailableBillingCycleError extends Error {
+  constructor(message = "خطة الدفع مدى الحياة غير متاحة لهذه الباقة") {
+    super(message);
+    this.name = "UnavailableBillingCycleError";
+  }
+}
+
 const FALLBACK_USD_MAP: Record<string, number> = {
   free: 0,
   creator: 8,
@@ -83,6 +91,9 @@ export async function resolveSubscriptionSubtotal(opts: {
     );
 
   if (!matchedPrice) {
+    if (opts.cycle === "LIFETIME") {
+      throw new UnavailableBillingCycleError("خطة الدفع مدى الحياة غير متاحة لهذه الباقة");
+    }
     const baseUsd = FALLBACK_USD_MAP[opts.planSlug.toLowerCase()] ?? 14;
     const mult = opts.cycle === "YEARLY" ? 10 : 1;
     return Math.round(baseUsd * mult * opts.usdToTarget * 100) / 100;

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 import { getServerSession } from "next-auth";
 import * as checkoutRoute from "@/app/api/subscriptions/checkout/route";
+import { resolveSubscriptionSubtotal } from "@/features/subscriptions/server/subscription-checkout.helper";
 import { prisma } from "@/shared/db";
 
 vi.mock("next-auth", () => ({
@@ -121,6 +122,46 @@ describe("Subscription Checkout Sandbox & LIFETIME Handling", () => {
     const res = await checkoutRoute.POST(req);
 
     expect(res.status).toBe(402);
+    expect(prisma.financialInvoice.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects unconfigured LIFETIME cycle in resolveSubscriptionSubtotal (both missing and inactive rows)", async () => {
+    await expect(
+      resolveSubscriptionSubtotal({
+        planSlug: "pro",
+        prices: [{ currency: "SAR", billingCycle: "MONTHLY", amount: 50, isActive: true }],
+        cycle: "LIFETIME",
+        currency: "SAR",
+        usdToTarget: 3.75,
+      })
+    ).rejects.toThrow("خطة الدفع مدى الحياة غير متاحة لهذه الباقة");
+
+    await expect(
+      resolveSubscriptionSubtotal({
+        planSlug: "pro",
+        prices: [{ currency: "SAR", billingCycle: "LIFETIME", amount: 500, isActive: false }],
+        cycle: "LIFETIME",
+        currency: "SAR",
+        usdToTarget: 3.75,
+      })
+    ).rejects.toThrow("خطة الدفع مدى الحياة غير متاحة لهذه الباقة");
+  });
+
+  it("returns HTTP 400 when POST /api/subscriptions/checkout requests LIFETIME without an active LIFETIME price", async () => {
+    mockSandboxDeps("MONTHLY");
+
+    const req = new NextRequest("http://localhost:3000/api/subscriptions/checkout", {
+      method: "POST",
+      body: JSON.stringify({ planId: "plan_pro", billingCycle: "LIFETIME", gatewayCode: "mada", currency: "SAR" }),
+    });
+    const res = await checkoutRoute.POST(req);
+    const json = await res.json();
+
+    expect(res.status).toBe(400);
+    expect(json).toEqual({
+      success: false,
+      error: "خطة الدفع مدى الحياة غير متاحة لهذه الباقة",
+    });
     expect(prisma.financialInvoice.create).not.toHaveBeenCalled();
   });
 });

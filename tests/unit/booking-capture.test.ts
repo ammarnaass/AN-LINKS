@@ -1,6 +1,21 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+
+const { afterMock } = vi.hoisted(() => ({
+  afterMock: vi.fn(),
+}));
+
+vi.mock("next/server", async () => {
+  const actual = await vi.importActual<typeof import("next/server")>("next/server");
+  return {
+    ...actual,
+    after: afterMock,
+  };
+});
+
 import { confirmPendingBookingAtomic } from "@/features/appointments/server/booking-capture.service";
 import { captureStoreOrBookingPayment } from "@/features/payments/services/payment-capture.service";
+import { notifyNewBooking } from "@/features/notifications/server/web-push.service";
+import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
 import { prisma } from "@/shared/db";
 
 vi.mock("@/shared/db", () => ({
@@ -119,5 +134,34 @@ describe("Booking Capture Amount & Currency Verification", () => {
       where: { id: "book_1" },
       data: { status: "CONFIRMED", lockedUntil: null },
     });
+  });
+
+  it("schedules notifyNewBooking and upsertAudienceCustomer via runInBackground / after()", async () => {
+    const scheduled: Array<() => Promise<unknown>> = [];
+    afterMock.mockImplementation((fn: () => Promise<unknown>) => {
+      scheduled.push(fn);
+    });
+
+    const existing = makePendingBooking();
+    const mockTx = {
+      appointmentBooking: {
+        findFirst: vi.fn().mockResolvedValue(existing),
+        update: vi.fn().mockResolvedValue({ ...existing, status: "CONFIRMED", lockedUntil: null }),
+      },
+      creatorLedgerEntry: { upsert: vi.fn().mockResolvedValue({}) },
+    };
+    vi.mocked(prisma.$transaction).mockImplementation((cb: any) => cb(mockTx));
+
+    await confirmPendingBookingAtomic("pay_book_1", { paidAmount: 200, paidCurrency: "SAR" });
+
+    expect(afterMock).toHaveBeenCalledTimes(2);
+    expect(notifyNewBooking).not.toHaveBeenCalled();
+    expect(upsertAudienceCustomer).not.toHaveBeenCalled();
+
+    for (const fn of scheduled) {
+      await fn();
+    }
+    expect(notifyNewBooking).toHaveBeenCalledTimes(1);
+    expect(upsertAudienceCustomer).toHaveBeenCalledTimes(1);
   });
 });

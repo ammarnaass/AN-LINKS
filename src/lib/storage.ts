@@ -195,6 +195,8 @@ export async function readPrivateVaultObject(objectKey: string): Promise<Buffer 
     return Buffer.from(await res.arrayBuffer());
   }
 
+  assertS3ConfiguredInProduction();
+
   const vaultDir = path.resolve(process.cwd(), "storage", "vault");
   const fullPath = path.resolve(vaultDir, objectKey);
   if (!fullPath.startsWith(vaultDir)) return null;

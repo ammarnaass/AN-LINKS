@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { prisma } from "@/shared/db";
 import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate.service";
+import { notifyNewAffiliateCommission } from "@/features/notifications/server/web-push.service";
 
 vi.mock("@/shared/db", () => ({
   prisma: {
@@ -86,6 +87,10 @@ describe("Affiliate Multi-Currency SAR Normalization", () => {
         conversionsCount: { increment: 1 },
         totalEarnedSar: { increment: 75 },
       },
+    });
+    expect(notifyNewAffiliateCommission).toHaveBeenCalledWith("aff_fx_1", {
+      amount: 75,
+      linkCode: "FX20",
     });
   });
 
@@ -196,5 +201,29 @@ describe("Affiliate Multi-Currency SAR Normalization", () => {
         totalEarnedSar: { increment: 30 },
       },
     });
+  });
+
+  it("awaits notifyNewAffiliateCommission with SAR-converted amount before returning", async () => {
+    mockActiveLink();
+    vi.mocked(prisma.currencyConfig.findMany).mockResolvedValueOnce([
+      { code: "USD", exchangeRateToUSD: 1.0 },
+      { code: "SAR", exchangeRateToUSD: 3.75 },
+    ] as any);
+    vi.mocked(prisma.$transaction).mockResolvedValueOnce([
+      { id: "conv_await_1", linkId: "link_fx_1", orderId: "ord_await_1", bookingId: null, grossAmount: 100, commissionRate: 20, commissionAmount: 20, currency: "USD", status: "APPROVED", createdAt: new Date() },
+      {}, {}, {},
+    ] as any);
+
+    let pushSettled = false;
+    vi.mocked(notifyNewAffiliateCommission).mockImplementationOnce(
+      () => new Promise((resolve) => setTimeout(() => { pushSettled = true; resolve({ configured: true, sent: 1, pruned: 0, failed: 0 }); }, 15))
+    );
+
+    await recordAffiliateConversionIfAttributed({
+      orderId: "ord_await_1", creatorId: "creator_fx_1", grossAmount: 100, currency: "USD", refCode: "FX20",
+    });
+
+    expect(pushSettled).toBe(true);
+    expect(notifyNewAffiliateCommission).toHaveBeenCalledWith("aff_fx_1", { amount: 75, linkCode: "FX20" });
   });
 });

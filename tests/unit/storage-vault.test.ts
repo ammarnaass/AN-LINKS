@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import fs from "node:fs/promises";
-import { uploadPrivateVaultObject } from "@/lib/storage";
+import { uploadPrivateVaultObject, readPrivateVaultObject } from "@/lib/storage";
 
 describe("Private Vault Storage Guard", () => {
   const envSnapshot = { ...process.env };
@@ -67,5 +67,24 @@ describe("Private Vault Storage Guard", () => {
       "https://r2.example.com/anlinks-vault/vault/c1/file.pdf",
       expect.objectContaining({ method: "PUT" })
     );
+  });
+
+  it("readPrivateVaultObject throws in NODE_ENV=production and VERCEL=1 when S3/R2 is unconfigured", async () => {
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    await expect(readPrivateVaultObject("vault/c1/file.pdf")).rejects.toThrow(/S3\/R2/);
+
+    (process.env as Record<string, string | undefined>).NODE_ENV = "test";
+    process.env.VERCEL = "1";
+    await expect(readPrivateVaultObject("vault/c1/file.pdf")).rejects.toThrow(/S3\/R2/);
+  });
+
+  it("readPrivateVaultObject falls back to local vault storage in non-production when S3 is unconfigured", async () => {
+    (process.env as Record<string, string | undefined>).NODE_ENV = "development";
+    const readFileSpy = vi.spyOn(fs, "readFile").mockResolvedValueOnce(Buffer.from("local-secret"));
+
+    const buf = await readPrivateVaultObject("vault/c1/file.pdf");
+
+    expect(buf?.toString("utf8")).toBe("local-secret");
+    expect(readFileSpy).toHaveBeenCalledWith(expect.stringContaining("storage/vault/vault/c1/file.pdf"));
   });
 });

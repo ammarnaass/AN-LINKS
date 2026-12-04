@@ -1,9 +1,10 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { prisma } from "@/shared/db";
 import {
   resolveOrderBumpForCheckout,
   createChildBumpOrderTx,
 } from "@/features/products/server/order-bump.service";
+import { captureDigitalOrderByGatewayTxId } from "@/features/payments/services/payment-capture.service";
 
 describe("Order Bumps & AOV Maximization Engine", () => {
   const testEmail = `bump_test_${Date.now()}@anlinks.dev`;
@@ -128,5 +129,66 @@ describe("Order Bumps & AOV Maximization Engine", () => {
     });
     expect(childOrders).toHaveLength(1);
     expect(childOrders[0].id).toBe(childBumpOrder.id);
+  });
+
+  it("filters parentOrderId: null in captureDigitalOrderByGatewayTxId so child bump rows never shadow parent capture", async () => {
+    const parentRow = {
+      id: "ord_parent_guard",
+      productId: "prod_main",
+      creatorId: "creator_1",
+      buyerEmail: "buyer@example.com",
+      amount: 100,
+      currency: "SAR",
+      status: "PENDING",
+      parentOrderId: null,
+      gatewayTxId: "tx_shared_bump",
+      product: { id: "prod_main", title: "Main", productType: "DIGITAL", fileUrl: "https://example.com/main.pdf", vaultAssetKey: null },
+    };
+    const childRow = {
+      id: "ord_child_guard",
+      productId: "prod_bump",
+      creatorId: "creator_1",
+      buyerEmail: "buyer@example.com",
+      amount: 15,
+      currency: "SAR",
+      status: "PENDING",
+      parentOrderId: "ord_parent_guard",
+      gatewayTxId: "tx_shared_bump",
+      product: { id: "prod_bump", title: "Bump", productType: "DIGITAL", fileUrl: "https://example.com/bump.pdf", vaultAssetKey: null },
+    };
+
+    const findFirstSpy = vi.spyOn(prisma.digitalOrder, "findFirst").mockImplementationOnce((async (args: any) => {
+      const rows = [childRow, parentRow];
+      const filtered = args?.where && "parentOrderId" in args.where
+        ? rows.filter((r) => r.parentOrderId === args.where.parentOrderId)
+        : rows;
+      return filtered[0] ?? null;
+    }) as any);
+    const findManySpy = vi.spyOn(prisma.digitalOrder, "findMany").mockImplementationOnce((async (args: any) => {
+      return args?.where?.parentOrderId === parentRow.id ? [childRow] : [];
+    }) as any);
+    const txSpy = vi.spyOn(prisma, "$transaction").mockResolvedValueOnce({
+      updated: childRow,
+      totalGrossAmount: 15,
+      capturedBumpsCount: 0,
+      skippedDuplicate: true,
+    } as any);
+
+    try {
+      await expect(
+        captureDigitalOrderByGatewayTxId("tx_shared_bump", { paidAmount: 15, paidCurrency: "SAR" })
+      ).rejects.toThrow("WEBHOOK_AMOUNT_UNDERPAID");
+
+      expect(findFirstSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ parentOrderId: null }),
+        })
+      );
+      expect(txSpy).not.toHaveBeenCalled();
+    } finally {
+      findFirstSpy.mockRestore();
+      findManySpy.mockRestore();
+      txSpy.mockRestore();
+    }
   });
 });

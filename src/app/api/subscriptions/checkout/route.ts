@@ -6,6 +6,7 @@ import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { prisma } from "@/shared/db";
 import { processPaymentSuccess } from "@/features/subscriptions/services/webhook-lifecycle.service";
 import {
+  UnavailableBillingCycleError,
   computeSubscriptionPeriodEnd,
   normalizeBillingCycle,
   resolveSubscriptionCouponDiscount,
@@ -208,6 +209,9 @@ export async function POST(request: NextRequest) {
       gatewayTxId,
     });
   } catch (error) {
+    if (error instanceof UnavailableBillingCycleError) {
+      return NextResponse.json({ success: false, error: error.message }, { status: 400 });
+    }
     console.error("Error creating checkout session:", error);
     return NextResponse.json({ success: false, error: "فشل في إنشاء جلسة الدفع" }, { status: 500 });
   }

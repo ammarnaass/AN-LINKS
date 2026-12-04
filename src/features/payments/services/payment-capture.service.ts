@@ -24,7 +24,10 @@ export async function captureDigitalOrderByGatewayTxId(
   expected?: CaptureExpectedAmounts
 ) {
   const existing = await prisma.digitalOrder.findFirst({
-    where: { OR: [{ gatewayTxId }, { clientReferenceId: gatewayTxId }] },
+    where: {
+      parentOrderId: null,
+      OR: [{ gatewayTxId }, { clientReferenceId: gatewayTxId }],
+    },
     include: { product: true },
   });
   if (!existing) return null;

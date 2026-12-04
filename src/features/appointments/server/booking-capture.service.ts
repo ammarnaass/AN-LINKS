@@ -2,6 +2,7 @@ import { prisma } from "@/shared/db";
 import { dispatchBookingSideEffects, enqueueBookingWebhookTx } from "./booking-notifications.service";
 import { notifyNewBooking } from "@/features/notifications/server/web-push.service";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
+import { runInBackground } from "@/shared/lib/background-task";
 import {
   assertExpectedPayment,
   type CaptureExpectedAmounts,
@@ -84,20 +85,24 @@ export async function confirmPendingBookingAtomic(
 
   if (result && !result.alreadyConfirmed && !result.alreadyClosed && result.existing) {
     const ex = result.existing;
-    void notifyNewBooking(ex.creatorId, {
-      clientName: result.booking.clientName,
-      serviceTitle: ex.service?.title || "استشارة",
-      bookingId: result.booking.id,
-    }).catch(() => {});
-    void upsertAudienceCustomer({
-      creatorId: ex.creatorId,
-      email: result.booking.clientEmail,
-      name: result.booking.clientName,
-      phone: result.booking.clientPhone,
-      tag: "حجز-موعد",
-      orderAmount: result.booking.isSandbox ? 0 : result.booking.amountPaid,
-      isBooking: true,
-    }).catch(() => {});
+    await runInBackground(() =>
+      notifyNewBooking(ex.creatorId, {
+        clientName: result.booking.clientName,
+        serviceTitle: ex.service?.title || "استشارة",
+        bookingId: result.booking.id,
+      })
+    );
+    await runInBackground(() =>
+      upsertAudienceCustomer({
+        creatorId: ex.creatorId,
+        email: result.booking.clientEmail,
+        name: result.booking.clientName,
+        phone: result.booking.clientPhone,
+        tag: "حجز-موعد",
+        orderAmount: result.booking.isSandbox ? 0 : result.booking.amountPaid,
+        isBooking: true,
+      })
+    );
     await dispatchBookingSideEffects({
       kind: "confirmed",
       bookingId: result.booking.id,
