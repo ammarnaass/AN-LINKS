@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 import * as webhookRoute from "@/app/api/subscriptions/webhooks/[gateway]/route";
 import {
-  processPaymentSuccess,
   processPaymentFailure,
   processSubscriptionCancellation,
 } from "@/features/subscriptions";
@@ -14,6 +13,7 @@ vi.mock("@/shared/db", () => {
     financialInvoice: {
       findFirst: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
     },
     userSubscription: {
       upsert: vi.fn(),
@@ -152,6 +152,48 @@ describe("Webhook Subscription Lifecycle Hardening", () => {
         where: { id: "user_creator_sa" },
         data: { role: "USER" },
       });
+    });
+
+    it("preserves LIFETIME billingCycle and sets far-future periodEnd on payment success", async () => {
+      vi.mocked(prisma.paymentGateway.findUnique).mockResolvedValue({ code: "stripe", webhookSecret: null } as any);
+      vi.mocked(prisma.financialInvoice.findFirst)
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({
+          id: "inv_lifetime_1",
+          userId: "user_life_1",
+          planId: "plan_pro",
+          billingCycle: "LIFETIME",
+          currency: "SAR",
+          amountSubtotal: 999,
+          discountAmount: 0,
+          amountTotal: 1148.85,
+          status: "PENDING",
+        } as any);
+      vi.mocked(prisma.financialInvoice.updateMany).mockResolvedValue({ count: 1 } as any);
+      vi.mocked(prisma.subscriptionPlan.findUnique).mockResolvedValue({ id: "plan_pro", slug: "pro" } as any);
+      vi.mocked(prisma.userSubscription.upsert).mockResolvedValue({ id: "sub_life_1" } as any);
+
+      const req = new NextRequest("http://localhost:3000/api/subscriptions/webhooks/stripe", {
+        method: "POST",
+        body: JSON.stringify({
+          type: "checkout.session.completed",
+          gatewayTxId: "cs_life_1",
+          data: { object: { amount_total: 114885, currency: "sar", payment_status: "paid" } },
+        }),
+      });
+      const res = await webhookRoute.POST(req, { params: Promise.resolve({ gateway: "stripe" }) });
+      const json = await res.json();
+
+      expect(res.status).toBe(200);
+      expect(json.success).toBe(true);
+      expect(prisma.userSubscription.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          update: expect.objectContaining({ billingCycle: "LIFETIME" }),
+          create: expect.objectContaining({ billingCycle: "LIFETIME" }),
+        })
+      );
+      const periodEnd = new Date(json.periodEnd);
+      expect(periodEnd.getUTCFullYear()).toBeGreaterThanOrEqual(new Date().getUTCFullYear() + 99);
     });
   });
 });

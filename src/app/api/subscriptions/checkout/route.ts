@@ -5,6 +5,13 @@ import { authOptions } from "@/features/auth/server/auth.options";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { prisma } from "@/shared/db";
 import { processPaymentSuccess } from "@/features/subscriptions/services/webhook-lifecycle.service";
+import {
+  computeSubscriptionPeriodEnd,
+  normalizeBillingCycle,
+  resolveSubscriptionCouponDiscount,
+  resolveSubscriptionSandboxDecision,
+  resolveSubscriptionSubtotal,
+} from "@/features/subscriptions/server/subscription-checkout.helper";
 import { computeVatBreakdown } from "@/features/payments/services/zatca-tlv.service";
 import { createLivePspCheckoutSession } from "@/features/payments/services/psp-adapters.service";
 
@@ -18,13 +25,6 @@ interface CheckoutRequestBody {
   gatewayCode?: string;
   gatewayId?: string;
 }
-
-const FALLBACK_USD_MAP: Record<string, number> = {
-  free: 0,
-  creator: 8,
-  pro: 14,
-  agency: 39,
-};
 
 export async function POST(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "صيغة الطلب غير صحيحة" }, { status: 400 });
     }
 
-    const cycle = String(body.billingCycle || body.interval || "MONTHLY").toUpperCase();
+    const cycle = normalizeBillingCycle(body.billingCycle || body.interval);
     const rawGateway = (body.gatewayCode || body.gatewayId || "mada").trim();
     const currency = (body.currency || "SAR").trim().toUpperCase();
 
@@ -53,9 +53,9 @@ export async function POST(request: NextRequest) {
       ? await prisma.subscriptionPlan.findUnique({ where: { id: body.planId }, include: { prices: true } })
       : body.planSlug
         ? await prisma.subscriptionPlan.findFirst({
-          where: { slug: body.planSlug.toLowerCase().trim(), isActive: true },
-          include: { prices: true },
-        })
+            where: { slug: body.planSlug.toLowerCase().trim(), isActive: true },
+            include: { prices: true },
+          })
         : null;
 
     if (!plan || !plan.isActive) {
@@ -65,15 +65,11 @@ export async function POST(request: NextRequest) {
     const gateway = await prisma.paymentGateway.findFirst({
       where: { code: rawGateway, isEnabled: true },
     });
-
     if (!gateway) {
       return NextResponse.json({ success: false, error: "بوابة الدفع المطلوبة غير مفعلة" }, { status: 400 });
     }
 
-    if (
-      gateway.supportedCurrencies?.length > 0 &&
-      !gateway.supportedCurrencies.includes(currency)
-    ) {
+    if (gateway.supportedCurrencies?.length > 0 && !gateway.supportedCurrencies.includes(currency)) {
       return NextResponse.json(
         { success: false, error: `بوابة ${gateway.nameAr} لا تدعم عملة ${currency}` },
         { status: 400 }
@@ -94,72 +90,22 @@ export async function POST(request: NextRequest) {
           ? 1.0
           : 3.75;
 
-    const matchedPrice =
-      plan.prices?.find(
-        (p) => p.currency.toUpperCase() === currency && p.billingCycle.toUpperCase() === cycle && p.isActive !== false
-      ) || plan.prices?.find((p) => p.billingCycle.toUpperCase() === cycle && p.isActive !== false);
-
-    let amountSubtotal: number;
-    if (matchedPrice) {
-      if (matchedPrice.currency.toUpperCase() === currency) {
-        amountSubtotal = matchedPrice.amount;
-      } else {
-        const srcCfg = await prisma.currencyConfig.findUnique({ where: { code: matchedPrice.currency.toUpperCase() } });
-        const srcRate = srcCfg?.exchangeRateToUSD && srcCfg.exchangeRateToUSD > 0 ? srcCfg.exchangeRateToUSD : 3.75;
-        const usdVal = matchedPrice.currency.toUpperCase() === "USD"
-          ? matchedPrice.amount
-          : matchedPrice.amount / srcRate;
-        amountSubtotal = Math.round(usdVal * usdToTarget * 100) / 100;
-      }
-    } else {
-      const baseUsd = FALLBACK_USD_MAP[plan.slug.toLowerCase()] ?? 14;
-      const mult = cycle === "YEARLY" ? 10 : 1;
-      amountSubtotal = Math.round(baseUsd * mult * usdToTarget * 100) / 100;
-    }
-
-    let discountAmount = 0;
-    let validCouponCode: string | undefined;
-    if (body.couponCode && typeof body.couponCode === "string" && body.couponCode.trim()) {
-      const code = body.couponCode.trim().toUpperCase();
-      const coupon = await prisma.promotionCoupon.findUnique({ where: { code } });
-      const now = new Date();
-      const fiClient = prisma.financialInvoice as unknown as {
-        count?: (args: unknown) => Promise<number>;
-      };
-      const userUses = !coupon
-        ? 0
-        : typeof fiClient?.count === "function"
-          ? await fiClient.count({ where: { userId, couponCode: code, status: "PAID" } })
-          : typeof prisma.userSubscription?.count === "function"
-            ? await prisma.userSubscription.count({ where: { userId, couponCode: code } })
-            : 0;
-
-      if (
-        coupon &&
-        coupon.isActive &&
-        (!coupon.validFrom || new Date(coupon.validFrom) <= now) &&
-        (!coupon.validUntil || new Date(coupon.validUntil) >= now) &&
-        (coupon.maxUses === null || coupon.maxUses === undefined || coupon.usedCount < coupon.maxUses) &&
-        userUses < (coupon.maxUsesPerUser || 1)
-      ) {
-        const allowedPlans = coupon.applicablePlanSlugs;
-        const isPlanAllowed =
-          !allowedPlans ||
-          allowedPlans.length === 0 ||
-          allowedPlans.some((s) => s.trim().toLowerCase() === plan.slug.trim().toLowerCase());
-
-        if (isPlanAllowed) {
-          discountAmount =
-            coupon.discountType === "PERCENTAGE"
-              ? (amountSubtotal * coupon.discountValue) / 100
-              : Math.min(coupon.discountValue, amountSubtotal);
-          discountAmount = Math.round(discountAmount * 100) / 100;
-          validCouponCode = code;
-        }
-      }
-    }
-
     const now = new Date();
+    const amountSubtotal = await resolveSubscriptionSubtotal({
+      planSlug: plan.slug,
+      prices: plan.prices,
+      cycle,
+      currency,
+      usdToTarget,
+    });
+    const { discountAmount, validCouponCode } = await resolveSubscriptionCouponDiscount({
+      couponCode: body.couponCode,
+      userId,
+      planSlug: plan.slug,
+      amountSubtotal,
+      now,
+    });
+
     const netSubtotal = Math.max(0, Math.round((amountSubtotal - discountAmount) * 100) / 100);
     const vat = computeVatBreakdown({ netSubtotal, currency, timestamp: now });
     const amountTotal = vat.amountTotal;
@@ -194,19 +140,18 @@ export async function POST(request: NextRequest) {
       gatewayTxId = psp.providerTxId || gatewayTxId;
     }
 
-    const periodEnd = new Date(now);
-    periodEnd.setDate(periodEnd.getDate() + (cycle === "YEARLY" ? 365 : 30));
-
-    if (!liveCheckoutUrl && gateway.isTestMode === true && process.env.NODE_ENV === "production" && process.env.ALLOW_SANDBOX_CHECKOUT !== "true") {
+    const periodEnd = computeSubscriptionPeriodEnd(now, cycle);
+    const { blocked, shouldInstantActivate } = resolveSubscriptionSandboxDecision({
+      liveCheckoutUrl,
+      isTestMode: gateway.isTestMode,
+      amountTotal,
+    });
+    if (blocked) {
       return NextResponse.json(
         { success: false, error: "بوابات الدفع الاختبارية غير مسموح بها للاشتراكات في بيئة الإنتاج" },
         { status: 402 }
       );
     }
-
-    const shouldInstantActivate =
-      !liveCheckoutUrl &&
-      (amountTotal === 0 || (gateway.isTestMode === true && process.env.NODE_ENV !== "production"));
 
     const invoice = await prisma.financialInvoice.create({
       data: {

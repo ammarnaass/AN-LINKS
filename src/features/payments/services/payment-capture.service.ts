@@ -220,7 +220,7 @@ export async function captureStoreOrBookingPayment(
   const orderCapture = await captureDigitalOrderByGatewayTxId(gatewayTxId, expected);
   if (orderCapture) return { kind: "DIGITAL_ORDER" as const, ...orderCapture };
 
-  const bookingCapture = await confirmPendingBookingAtomic(gatewayTxId);
+  const bookingCapture = await confirmPendingBookingAtomic(gatewayTxId, expected);
   if (bookingCapture) return { kind: "APPOINTMENT" as const, ...bookingCapture };
 
   return captureNfcCardOrder(gatewayTxId, expected);

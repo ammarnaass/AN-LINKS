@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import {
+  computeSubscriptionPeriodEnd,
+  normalizeBillingCycle,
   processPaymentSuccess,
   processPaymentFailure,
   processSubscriptionCancellation,
@@ -127,15 +129,14 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     }
 
     const now = new Date();
-    const billingCycle = (invoice.billingCycle || payload.billingCycle || "MONTHLY").toUpperCase();
-    const periodEnd = new Date(now);
-    periodEnd.setDate(periodEnd.getDate() + (billingCycle === "YEARLY" ? 365 : 30));
+    const billingCycle = normalizeBillingCycle(invoice.billingCycle || payload.billingCycle);
+    const periodEnd = computeSubscriptionPeriodEnd(now, billingCycle);
 
     await processPaymentSuccess({
       invoiceId: invoice.id,
       userId: invoice.userId,
       planId: invoice.planId || "pro",
-      billingCycle: billingCycle === "YEARLY" ? "YEARLY" : "MONTHLY",
+      billingCycle,
       currency: invoice.currency,
       amountTotal: invoice.amountTotal,
       commissionableAmount: Math.max(0, invoice.amountSubtotal - invoice.discountAmount),

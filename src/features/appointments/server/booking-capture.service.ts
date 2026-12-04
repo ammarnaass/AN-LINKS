@@ -2,12 +2,19 @@ import { prisma } from "@/shared/db";
 import { dispatchBookingSideEffects, enqueueBookingWebhookTx } from "./booking-notifications.service";
 import { notifyNewBooking } from "@/features/notifications/server/web-push.service";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
+import {
+  assertExpectedPayment,
+  type CaptureExpectedAmounts,
+} from "@/features/payments/services/nfc-capture.helper";
 
 /**
  * Transitions a PENDING_PAYMENT appointment booking to CONFIRMED idempotently
  * upon verified payment capture, then dispatches emails & webhooks.
  */
-export async function confirmPendingBookingAtomic(paymentId: string) {
+export async function confirmPendingBookingAtomic(
+  paymentId: string,
+  expected?: CaptureExpectedAmounts
+) {
   const result = await prisma.$transaction(async (tx) => {
     const existing = await tx.appointmentBooking.findFirst({
       where: { OR: [{ paymentId }, { clientReferenceId: paymentId }] },
@@ -27,6 +34,12 @@ export async function confirmPendingBookingAtomic(paymentId: string) {
     if (existing.status === "CANCELLED" || existing.status === "EXPIRED") {
       return { alreadyClosed: true, booking: existing };
     }
+
+    assertExpectedPayment(
+      existing.amountPaid,
+      existing.service?.currency || "SAR",
+      expected
+    );
 
     const updated = await tx.appointmentBooking.update({
       where: { id: existing.id },
