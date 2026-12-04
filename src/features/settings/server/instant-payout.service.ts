@@ -21,6 +21,17 @@ export function generateSarieAckCode(): string {
 export async function executeSarieB2BWire(
   req: SarieTransferRequest
 ): Promise<SarieTransferResponse> {
+  if (process.env.NODE_ENV === "production" && process.env.ENABLE_SANDBOX_SARIE_WIRE !== "true") {
+    return {
+      success: false,
+      status: "FAILED",
+      ackCode: "ERR-SARIE-DISABLED",
+      txRef: "",
+      executionTime: new Date().toISOString(),
+      error: "التحويل الفوري عبر سريع (SARIE) معطّل مؤقتاً في الإنتاج حتى تفعيل الربط البنكي المباشر.",
+    };
+  }
+
   const ibanValidation = validateGccIban(req.beneficiaryIban);
   if (!ibanValidation.valid || !ibanValidation.cleanIban) {
     return {

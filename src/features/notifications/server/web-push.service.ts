@@ -62,48 +62,58 @@ export async function removePushSubscription(endpoint: string, userId?: string) 
 export async function dispatchWebPushNotification(
   userId: string,
   payload: WebPushPayload
-): Promise<{ sent: number; pruned: number }> {
+): Promise<{ configured: boolean; sent: number; pruned: number; failed: number }> {
+  const vapidPublicKey =
+    process.env.VAPID_PUBLIC_KEY?.trim() || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
+  const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY?.trim();
+  const vapidSubject = process.env.VAPID_SUBJECT?.trim() || "mailto:support@anlinks.dev";
+
+  if (!vapidPublicKey || !vapidPrivateKey) {
+    return { configured: false, sent: 0, pruned: 0, failed: 0 };
+  }
+
   const subscriptions = await prisma.webPushSubscription.findMany({
     where: { userId },
   });
 
   if (subscriptions.length === 0) {
-    return { sent: 0, pruned: 0 };
+    return { configured: true, sent: 0, pruned: 0, failed: 0 };
   }
 
   let sent = 0;
   let pruned = 0;
-  const vapidPublicKey = process.env.VAPID_PUBLIC_KEY?.trim() || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
-  const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY?.trim();
-  const vapidSubject = process.env.VAPID_SUBJECT?.trim() || "mailto:support@anlinks.dev";
+  let failed = 0;
 
   for (const sub of subscriptions) {
+    if (!sub.p256dhKey || !sub.authKey) {
+      failed++;
+      continue;
+    }
     try {
-      if (vapidPublicKey && vapidPrivateKey && sub.p256dhKey && sub.authKey) {
-        const res = await sendSignedWebPush(
-          { endpoint: sub.endpoint, p256dhKey: sub.p256dhKey, authKey: sub.authKey },
-          JSON.stringify(payload),
-          { publicKey: vapidPublicKey, privateKey: vapidPrivateKey, subject: vapidSubject }
-        );
-        if (res.status === 404 || res.status === 410) {
-          await prisma.webPushSubscription.delete({ where: { id: sub.id } }).catch(() => {});
-          pruned++;
-        } else if (res.ok) {
-          sent++;
-        }
-      } else {
-        // Safe simulation mode when VAPID keys are not provisioned
+      const res = await sendSignedWebPush(
+        { endpoint: sub.endpoint, p256dhKey: sub.p256dhKey, authKey: sub.authKey },
+        JSON.stringify(payload),
+        { publicKey: vapidPublicKey, privateKey: vapidPrivateKey, subject: vapidSubject }
+      );
+      if (res.status === 404 || res.status === 410) {
+        await prisma.webPushSubscription.delete({ where: { id: sub.id } }).catch(() => {});
+        pruned++;
+      } else if (res.ok) {
         sent++;
+      } else {
+        failed++;
       }
     } catch (err: any) {
       if (err?.statusCode === 404 || err?.statusCode === 410) {
         await prisma.webPushSubscription.delete({ where: { id: sub.id } }).catch(() => {});
         pruned++;
+      } else {
+        failed++;
       }
     }
   }
 
-  return { sent, pruned };
+  return { configured: true, sent, pruned, failed };
 }
 
 export async function notifyNewSale(

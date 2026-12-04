@@ -132,31 +132,22 @@ describe("Social Commerce Auto-DM Engine (Instagram / TikTok)", () => {
     expect(deleted).toBe(true);
   });
 
-  describe("Meta Graph API Live Dispatch", () => {
+  describe("Meta Graph API Live Dispatch & Platform Guards", () => {
     const origToken = process.env.META_ACCESS_TOKEN;
+    const origEnv = process.env.NODE_ENV;
+
     afterEach(() => {
       process.env.META_ACCESS_TOKEN = origToken;
+      (process.env as Record<string, string | undefined>).NODE_ENV = origEnv;
       vi.restoreAllMocks();
     });
 
     it("executes real Graph API POST when META_ACCESS_TOKEN is present and records FAILED on HTTP error", async () => {
       process.env.META_ACCESS_TOKEN = "meta_live_token_123";
-      vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
-        username: "ammar",
-        isSuspended: false,
-      } as any);
+      vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({ username: "ammar", isSuspended: false } as any);
       vi.mocked(prisma.socialAutoDmRule.findMany).mockResolvedValueOnce([
-        {
-          id: "rule_live",
-          userId: testUserId,
-          platform: "INSTAGRAM",
-          triggerKeyword: "رابط",
-          replyMessage: "تفضل {url}",
-          targetType: "BIO",
-          isActive: true,
-        } as any,
+        { id: "rule_live", userId: testUserId, platform: "INSTAGRAM", triggerKeyword: "رابط", replyMessage: "تفضل {url}", targetType: "BIO", isActive: true } as any,
       ]);
-      vi.mocked(prisma.$transaction).mockResolvedValueOnce([{}, {}] as any);
 
       const fetchSpy = vi
         .spyOn(globalThis, "fetch")
@@ -175,6 +166,55 @@ describe("Social Commerce Auto-DM Engine (Instagram / TikTok)", () => {
       );
       expect(res.matched).toBe(true);
       expect(res.status).toBe("FAILED");
+    });
+
+    it.each(["TIKTOK", "X"] as const)(
+      "never calls graph.facebook.com for %s and fails without incrementing triggerCount",
+      async (platform) => {
+        process.env.META_ACCESS_TOKEN = "meta_live_token_123";
+        vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({ username: "ammar", isSuspended: false } as any);
+        vi.mocked(prisma.socialAutoDmRule.findMany).mockResolvedValueOnce([
+          { id: `rule_${platform}`, userId: testUserId, platform, triggerKeyword: "رابط", replyMessage: "تفضل {url}", targetType: "BIO", isActive: true } as any,
+        ]);
+
+        const fetchSpy = vi.spyOn(globalThis, "fetch");
+        const res = await dispatchAutoDmEvent({
+          userId: testUserId,
+          platform,
+          commentText: "ارسل الرابط",
+          commenterHandle: "@user_handle",
+        });
+
+        expect(fetchSpy).not.toHaveBeenCalled();
+        expect(res.matched).toBe(true);
+        expect(res.status).toBe("FAILED");
+        expect(res.error).toBe("UNSUPPORTED_PLATFORM");
+        expect(prisma.socialAutoDmRule.update).not.toHaveBeenCalled();
+      }
+    );
+
+    it("fails explicitly in production when INSTAGRAM META_ACCESS_TOKEN is missing", async () => {
+      (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+      delete process.env.META_ACCESS_TOKEN;
+
+      vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({ username: "ammar", isSuspended: false } as any);
+      vi.mocked(prisma.socialAutoDmRule.findMany).mockResolvedValueOnce([
+        { id: "rule_ig_prod", userId: testUserId, platform: "INSTAGRAM", triggerKeyword: "رابط", replyMessage: "تفضل {url}", targetType: "BIO", isActive: true } as any,
+      ]);
+
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+      const res = await dispatchAutoDmEvent({
+        userId: testUserId,
+        platform: "INSTAGRAM",
+        commentText: "ارسل الرابط",
+        commenterHandle: "17841400001",
+      });
+
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(res.matched).toBe(true);
+      expect(res.status).toBe("FAILED");
+      expect(res.error).toBe("META_ACCESS_TOKEN_NOT_CONFIGURED");
+      expect(prisma.socialAutoDmRule.update).not.toHaveBeenCalled();
     });
   });
 });

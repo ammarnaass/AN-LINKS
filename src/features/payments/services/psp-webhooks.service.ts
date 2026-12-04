@@ -103,115 +103,12 @@ export function verifyGatewayWebhookAuth(params: {
   return safeTimingEqual(sig, expectedRaw) || safeTimingEqual(sig, `sha256=${expectedRaw}`);
 }
 
-export function extractWebhookLookupRefs(gatewayCode: string, payload: Record<string, any>): string[] {
-  const candidates = [
-    payload.gatewayTxId,
-    payload.order_id,
-    payload.data?.invoice_id,
-    payload.data?.metadata?.referenceId,
-    payload.data?.object?.id,
-    payload.data?.object?.client_reference_id,
-    payload.order?.reference_id,
-    payload.reference?.order,
-    payload.metadata?.referenceId,
-    payload.transaction_id,
-    payload.data?.transaction_id,
-    payload.data?.id,
-    payload.id,
-  ];
-  const clean = candidates.filter((v): v is string => typeof v === "string" && v.trim().length > 0);
-  return Array.from(new Set(clean));
-}
-
-export function classifyWebhookEventKind(
-  gatewayCode: string,
-  payload: Record<string, any>
-): "paid" | "failed" | "canceled" | "ignore" {
-  const code = gatewayCode.toLowerCase();
-  const rawEvent = String(
-    payload.type || payload.event_type || payload.event || payload.action || payload.status || ""
-  ).toLowerCase();
-
-  if (rawEvent.includes("fail") || rawEvent === "declined" || rawEvent === "expired") return "failed";
-  if (rawEvent.includes("cancel") || rawEvent.includes("deleted")) return "canceled";
-
-  // Prevent fulfilling async unpaid Stripe checkout sessions prematurely
-  if (
-    code === "stripe" &&
-    rawEvent === "checkout.session.completed" &&
-    payload.data?.object?.payment_status &&
-    payload.data.object.payment_status !== "paid"
-  ) {
-    return "ignore";
-  }
-
-  const paidEvents = new Set([
-    "payment.succeeded",
-    "payment.paid",
-    "payment_paid",
-    "charge.succeeded",
-    "invoice.paid",
-    "invoice.payment_succeeded",
-    "checkout.session.completed",
-    "payment_intent.succeeded",
-    "order.captured",
-    "order_approved",
-    "authorized",
-    "paid",
-    "approved",
-    "captured",
-    "succeeded",
-  ]);
-  if (!rawEvent) {
-    const explicitStatus = String(payload.status || payload.data?.status || "").toLowerCase();
-    return !explicitStatus || paidEvents.has(explicitStatus) ? "paid" : "ignore";
-  }
-  return paidEvents.has(rawEvent) ? "paid" : "ignore";
-}
-
-export function extractWebhookAmountCurrency(
-  gatewayCode: string,
-  payload: Record<string, any>
-): { amount: number | null; currency: string | null } {
-  const code = gatewayCode.toLowerCase();
-  if (code === "stripe") {
-    const obj = payload.data?.object || payload;
-    const rawMinor = obj.amount_total ?? obj.amount_received ?? obj.amount;
-    const curr = typeof obj.currency === "string" ? obj.currency.toUpperCase() : null;
-    return {
-      amount: typeof rawMinor === "number" && Number.isFinite(rawMinor) ? rawMinor / 100 : null,
-      currency: curr,
-    };
-  }
-  if (code === "moyasar") {
-    const rawMinor = payload.amount ?? payload.data?.amount;
-    const curr = typeof (payload.currency || payload.data?.currency) === "string"
-      ? String(payload.currency || payload.data?.currency).toUpperCase()
-      : null;
-    return {
-      amount: typeof rawMinor === "number" && Number.isFinite(rawMinor) ? rawMinor / 100 : null,
-      currency: curr,
-    };
-  }
-  if (code === "tamara") {
-    const amt = Number(payload.total_amount?.amount ?? payload.order_amount?.amount);
-    const curr = typeof (payload.total_amount?.currency || payload.currency) === "string"
-      ? String(payload.total_amount?.currency || payload.currency).toUpperCase()
-      : null;
-    return {
-      amount: Number.isFinite(amt) && amt > 0 ? amt : null,
-      currency: curr,
-    };
-  }
-  const rawAmt = Number(payload.amount ?? payload.data?.amount ?? payload.payment?.amount);
-  const curr = typeof (payload.currency || payload.data?.currency || payload.payment?.currency) === "string"
-    ? String(payload.currency || payload.data?.currency || payload.payment?.currency).toUpperCase()
-    : null;
-  return {
-    amount: Number.isFinite(rawAmt) && rawAmt > 0 ? rawAmt : null,
-    currency: curr,
-  };
-}
+export {
+  extractWebhookLookupRefs,
+  classifyWebhookEventKind,
+  extractWebhookAmountCurrency,
+} from "./psp-webhook-parsers.service";
+export { refundLivePspPayment } from "./psp-refund.service";
 
 export async function finalizeGatewayCaptureSideEffects(params: {
   gatewayCode: string;
@@ -256,44 +153,4 @@ export async function finalizeGatewayCaptureSideEffects(params: {
     return false;
   }
   return true;
-}
-
-export async function refundLivePspPayment(params: {
-  gatewayCode: string;
-  secretKeyEncrypted?: string | null;
-  providerTxId: string;
-  amount: number;
-}): Promise<{ ok: boolean; error?: string }> {
-  const key = resolveLiveSecretKey(params.gatewayCode, params.secretKeyEncrypted);
-  if (!key || process.env.NODE_ENV === "test") return { ok: true };
-  const code = params.gatewayCode.toLowerCase();
-  const minor = Math.round(params.amount * 100);
-  try {
-    if (code === "stripe") {
-      const body = new URLSearchParams({
-        payment_intent: params.providerTxId,
-        amount: String(minor),
-      });
-      const res = await fetch("https://api.stripe.com/v1/refunds", {
-        method: "POST",
-        signal: AbortSignal.timeout(6000),
-        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded" },
-        body: body.toString(),
-      });
-      return { ok: res.ok };
-    }
-    if (code === "moyasar" || code === "mada" || code === "apple_pay" || code === "stc_pay") {
-      const auth = `Basic ${Buffer.from(`${key}:`).toString("base64")}`;
-      const res = await fetch(`https://api.moyasar.com/v1/payments/${encodeURIComponent(params.providerTxId)}/refund`, {
-        method: "POST",
-        signal: AbortSignal.timeout(6000),
-        headers: { Authorization: auth, "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: minor }),
-      });
-      return { ok: res.ok };
-    }
-  } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Refund failed" };
-  }
-  return { ok: true };
 }

@@ -109,4 +109,29 @@ describe("Instant SARIE IPS Automated Payout Engine", () => {
     expect(dbPayout.sarieAckCode).toBe(result.sarieAckCode);
     expect(dbPayout.sarieExecutionTime).toBeInstanceOf(Date);
   });
+
+  it("blocks executeSarieB2BWire in production unless ENABLE_SANDBOX_SARIE_WIRE=true", async () => {
+    const origEnv = process.env.NODE_ENV;
+    const origWire = process.env.ENABLE_SANDBOX_SARIE_WIRE;
+    try {
+      (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+      delete process.env.ENABLE_SANDBOX_SARIE_WIRE;
+
+      const blocked = await executeSarieB2BWire({
+        payoutId: "p_prod",
+        beneficiaryIban: validSaudiIban,
+        beneficiaryName: "عبدالله",
+        bankCode: "RJHI",
+        bankName: "مصرف الراجحي",
+        amount: 500,
+        currency: "SAR",
+      });
+      expect(blocked.success).toBe(false);
+      expect(blocked.status).toBe("FAILED");
+      expect(blocked.ackCode).toBe("ERR-SARIE-DISABLED");
+    } finally {
+      (process.env as Record<string, string | undefined>).NODE_ENV = origEnv;
+      process.env.ENABLE_SANDBOX_SARIE_WIRE = origWire;
+    }
+  });
 });

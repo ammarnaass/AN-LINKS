@@ -24,7 +24,10 @@ export async function GET() {
     take: 100,
   });
 
-  return NextResponse.json({ success: true, requests });
+  const sarieEnabled =
+    process.env.NODE_ENV !== "production" || process.env.ENABLE_SANDBOX_SARIE_WIRE === "true";
+
+  return NextResponse.json({ success: true, requests, sarieEnabled });
 }
 
 export async function PATCH(req: NextRequest) {

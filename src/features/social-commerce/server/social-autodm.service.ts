@@ -133,11 +133,40 @@ export async function dispatchAutoDmEvent(
     ? matchedRule.replyMessage.replace(/{url}/g, destinationUrl)
     : `${matchedRule.replyMessage}\n${destinationUrl}`;
 
+  if (input.platform !== "INSTAGRAM") {
+    await prisma.socialAutoDmLog.create({
+      data: {
+        ruleId: matchedRule.id,
+        recipientHandle: input.commenterHandle.trim(),
+        platform: input.platform,
+        triggerKeyword: matchedRule.triggerKeyword,
+        messageSent: finalMessage,
+        status: "FAILED",
+        errorReason: "UNSUPPORTED_PLATFORM",
+      },
+    });
+    return {
+      matched: true,
+      ruleId: matchedRule.id,
+      triggerKeyword: matchedRule.triggerKeyword,
+      messageSent: finalMessage,
+      status: "FAILED",
+      error: "UNSUPPORTED_PLATFORM",
+    };
+  }
+
   const metaToken = process.env.META_ACCESS_TOKEN?.trim();
-  let status: "SENT" | "SIMULATED" | "FAILED" = metaToken ? "SENT" : "SIMULATED";
+  let status: "SENT" | "SIMULATED" | "FAILED" = "SENT";
   let errorReason: string | null = null;
 
-  if (metaToken) {
+  if (!metaToken) {
+    if (process.env.NODE_ENV === "test") {
+      status = "SIMULATED";
+    } else {
+      status = "FAILED";
+      errorReason = "META_ACCESS_TOKEN_NOT_CONFIGURED";
+    }
+  } else {
     try {
       const apiRes = await fetch(
         `https://graph.facebook.com/v21.0/me/messages?access_token=${encodeURIComponent(metaToken)}`,
@@ -161,23 +190,27 @@ export async function dispatchAutoDmEvent(
     }
   }
 
-  await prisma.$transaction([
-    prisma.socialAutoDmLog.create({
-      data: {
-        ruleId: matchedRule.id,
-        recipientHandle: input.commenterHandle.trim(),
-        platform: input.platform,
-        triggerKeyword: matchedRule.triggerKeyword,
-        messageSent: finalMessage,
-        status,
-        ...(errorReason ? { errorReason } : {}),
-      },
-    }),
-    prisma.socialAutoDmRule.update({
-      where: { id: matchedRule.id },
-      data: { triggerCount: { increment: 1 } },
-    }),
-  ]);
+  const logData = {
+    ruleId: matchedRule.id,
+    recipientHandle: input.commenterHandle.trim(),
+    platform: input.platform,
+    triggerKeyword: matchedRule.triggerKeyword,
+    messageSent: finalMessage,
+    status,
+    ...(errorReason ? { errorReason } : {}),
+  };
+
+  if (status === "FAILED") {
+    await prisma.socialAutoDmLog.create({ data: logData });
+  } else {
+    await prisma.$transaction([
+      prisma.socialAutoDmLog.create({ data: logData }),
+      prisma.socialAutoDmRule.update({
+        where: { id: matchedRule.id },
+        data: { triggerCount: { increment: 1 } },
+      }),
+    ]);
+  }
 
   return {
     matched: true,

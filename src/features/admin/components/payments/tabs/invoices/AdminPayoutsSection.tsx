@@ -23,6 +23,7 @@ interface AdminPayoutRow {
 
 export function AdminPayoutsSection() {
   const [requests, setRequests] = useState<AdminPayoutRow[]>([]);
+  const [sarieEnabled, setSarieEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -35,6 +36,7 @@ export function AdminPayoutsSection() {
       const json = await res.json().catch(() => ({}));
       if (res.ok && json.success) {
         setRequests(json.requests || []);
+        setSarieEnabled(Boolean(json.sarieEnabled));
       } else {
         setActionError(json.error || "تعذر تحميل طلبات الصرف");
       }
@@ -55,7 +57,11 @@ export function AdminPayoutsSection() {
     let rejectionReason: string | undefined;
 
     if (action === "SARIE_DISPATCH") {
-      if (!confirm("تأكيد تنفيذ الصرف الفوري عبر SARIE؟ هذا الإجراء يُقفل الطلب والعمولات المرتبطة به.")) return;
+      if (!sarieEnabled) {
+        setActionError("التحويل الفوري عبر سريع (SARIE) معطّل في بيئة الإنتاج (Sandbox فقط)؛ استخدم الاعتماد اليدوي.");
+        return;
+      }
+      if (!confirm("تأكيد تنفيذ الصرف الفوري التجريبي (Sandbox SARIE)؟ هذا الإجراء يُقفل الطلب والعمولات المرتبطة به.")) return;
     } else if (action === "TRANSFERRED") {
       const enteredRef = window.prompt("أدخل مرجع الحوالة البنكية اليدوية (اختياري):", `MANUAL-${Date.now().toString().slice(-6)}`);
       if (enteredRef === null) return;
@@ -93,10 +99,13 @@ export function AdminPayoutsSection() {
 
   return (
     <AppCard className="p-5 bg-surface-container-low border-outline-variant/30 space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
           <Banknote className="w-5 h-5 text-primary" />
           <h3 className="text-sm font-black text-on-surface">تسوية وطلبات صرف أرباح المبدعين (Payouts)</h3>
+          <AppBadge variant={sarieEnabled ? "warning" : "neutral"} className="text-[10px]">
+            {sarieEnabled ? "SARIE: Sandbox / تجريبي" : "SARIE: معطّل بالإنتاج"}
+          </AppBadge>
         </div>
         <button
           type="button"
@@ -139,12 +148,12 @@ export function AdminPayoutsSection() {
                   <div className="flex items-center gap-2 self-end sm:self-center flex-wrap">
                     <button
                       type="button"
-                      disabled={busyId === r.id}
+                      disabled={busyId === r.id || !sarieEnabled}
                       onClick={() => handleAction(r.id, "SARIE_DISPATCH")}
-                      className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold inline-flex items-center gap-1 cursor-pointer shadow-sm text-[11px]"
-                      title="صرف فوري آلي عبر شبكة سريع"
+                      className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold inline-flex items-center gap-1 cursor-pointer shadow-sm text-[11px]"
+                      title={sarieEnabled ? "صرف فوري تجريبي عبر شبكة سريع (Sandbox)" : "صرف سريع (SARIE) معطّل في الإنتاج حتى تفعيل الربط البنكي المباشر"}
                     >
-                      <Zap className="w-3.5 h-3.5" /> صرف فوري (SARIE)
+                      <Zap className="w-3.5 h-3.5" /> {sarieEnabled ? "صرف فوري (SARIE تجريبي)" : "SARIE (تجريبي معطّل)"}
                     </button>
                     <button
                       type="button"
