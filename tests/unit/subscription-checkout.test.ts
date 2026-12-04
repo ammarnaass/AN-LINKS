@@ -39,6 +39,7 @@ describe("Subscription Checkout Sandbox & LIFETIME Handling", () => {
   });
 
   const mockSandboxDeps = (billingCycle: "MONTHLY" | "LIFETIME" = "MONTHLY") => {
+    const invoiceStore = new Map<string, { id: string; status: string }>();
     vi.mocked(getServerSession).mockResolvedValue({ user: { id: "u_sb_1", email: "sb@example.com" } } as any);
     vi.mocked(prisma.subscriptionPlan.findUnique).mockResolvedValue({
       id: "plan_pro",
@@ -56,14 +57,26 @@ describe("Subscription Checkout Sandbox & LIFETIME Handling", () => {
       supportedCurrencies: ["SAR"],
     } as any);
     vi.mocked(prisma.currencyConfig.findUnique).mockResolvedValue({ code: "SAR", exchangeRateToUSD: 3.75 } as any);
-    vi.mocked(prisma.financialInvoice.create).mockResolvedValue({
-      id: "inv_sb_1",
-      invoiceNumber: "INV-SB-1",
-      amountTotal: 115,
-      taxAmount: 15,
-      currency: "SAR",
-    } as any);
-    vi.mocked(prisma.financialInvoice.updateMany).mockResolvedValue({ count: 1 } as any);
+    vi.mocked(prisma.financialInvoice.create as any).mockImplementation(async ({ data }: any) => {
+      const created = {
+        id: "inv_sb_1",
+        invoiceNumber: "INV-SB-1",
+        amountTotal: 115,
+        taxAmount: 15,
+        currency: "SAR",
+        status: data.status,
+      };
+      invoiceStore.set(created.id, created);
+      return created;
+    });
+    vi.mocked(prisma.financialInvoice.updateMany as any).mockImplementation(async ({ where, data }: any) => {
+      const row = invoiceStore.get(where.id);
+      if (!row || (where.status?.not && row.status === where.status.not)) {
+        return { count: 0 };
+      }
+      row.status = data.status;
+      return { count: 1 };
+    });
     vi.mocked(prisma.userSubscription.upsert).mockResolvedValue({ id: "sub_sb_1" } as any);
   };
 
@@ -82,8 +95,12 @@ describe("Subscription Checkout Sandbox & LIFETIME Handling", () => {
     expect(res.status).toBe(200);
     expect(json.activated).toBe(true);
     expect(prisma.financialInvoice.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ status: "PAID", billingCycle: "LIFETIME" }) })
+      expect.objectContaining({ data: expect.objectContaining({ status: "PENDING", billingCycle: "LIFETIME" }) })
     );
+    expect(prisma.financialInvoice.updateMany).toHaveBeenCalledWith({
+      where: { id: "inv_sb_1", status: { not: "PAID" } },
+      data: expect.objectContaining({ status: "PAID", paidAt: expect.any(Date) }),
+    });
     expect(prisma.userSubscription.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         update: expect.objectContaining({ billingCycle: "LIFETIME" }),
