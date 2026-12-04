@@ -1,7 +1,15 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { POST } from "@/app/api/bio/[username]/subscribe/route";
 import { NextRequest } from "next/server";
 import { prisma } from "@/shared/db";
+import { CookieConsentBanner } from "@/shared/ui/CookieConsentBanner";
+import { PwaInstallPrompt } from "@/shared/ui/PwaInstallPrompt";
+import {
+  hasCookieConsentDecision,
+  shouldShowPwaPrompt,
+} from "@/shared/ui/banner-coordination";
 
 describe("Cookie Consent & Bio Newsletter Subscription Suite", () => {
   let testCreatorId: string;
@@ -119,5 +127,97 @@ describe("Cookie Consent & Bio Newsletter Subscription Suite", () => {
       },
     });
     expect(record?.name).toBe("اسم محدث");
+  });
+});
+
+describe("CookieConsentBanner & PwaInstallPrompt Collision Prevention", () => {
+  const createMockStorage = (initial: Record<string, string> = {}) => {
+    const store = new Map<string, string>(Object.entries(initial));
+    return {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, val: string) => store.set(key, val),
+      removeItem: (key: string) => store.delete(key),
+      clear: () => store.clear(),
+    };
+  };
+
+  it("suppresses PwaInstallPrompt while cookie consent is unresolved and uses logical RTL/LTR classes", () => {
+    const originalWindow = globalThis.window;
+    const mockStorage = createMockStorage();
+    (globalThis as unknown as { window: unknown }).window = { localStorage: mockStorage };
+
+    try {
+      const cookieHtml = renderToStaticMarkup(
+        React.createElement(CookieConsentBanner as React.ComponentType<{ initialVisible?: boolean }>, {
+          initialVisible: true,
+        })
+      );
+      const pwaHtml = renderToStaticMarkup(
+        React.createElement(PwaInstallPrompt as React.ComponentType<{ initialVisible?: boolean }>, {
+          initialVisible: true,
+        })
+      );
+
+      // Cookie banner should be visible with logical directional styling (no physical left-/right-/text-right)
+      expect(cookieHtml).toContain('role="region"');
+      expect(cookieHtml).toContain("sm:end-6");
+      expect(cookieHtml).toContain("text-start");
+      expect(cookieHtml).not.toMatch(/\b(left-|right-|text-right|text-left)\b/);
+
+      // PwaInstallPrompt must NOT render simultaneously while cookie consent is pending
+      expect(pwaHtml).toBe("");
+    } finally {
+      (globalThis as unknown as { window: unknown }).window = originalWindow;
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("allows PwaInstallPrompt to render with logical CSS once cookie consent is stored", () => {
+    const originalWindow = globalThis.window;
+    const mockStorage = createMockStorage({ anlinks_cookie_consent: "all" });
+    (globalThis as unknown as { window: unknown }).window = { localStorage: mockStorage };
+
+    try {
+      const pwaHtml = renderToStaticMarkup(
+        React.createElement(PwaInstallPrompt as React.ComponentType<{ initialVisible?: boolean }>, {
+          initialVisible: true,
+        })
+      );
+
+      expect(pwaHtml).toContain('role="banner"');
+      expect(pwaHtml).toContain("sm:end-6");
+      expect(pwaHtml).not.toMatch(/\b(left-|right-|text-right|text-left)\b/);
+    } finally {
+      (globalThis as unknown as { window: unknown }).window = originalWindow;
+    }
+  });
+
+  it("enforces banner coordination rules via shouldShowPwaPrompt and hasCookieConsentDecision", () => {
+    expect(
+      shouldShowPwaPrompt({
+        isPromptReady: true,
+        isBannerVisible: true,
+        hasConsentDecision: true,
+      })
+    ).toBe(false);
+    expect(
+      shouldShowPwaPrompt({
+        isPromptReady: true,
+        isBannerVisible: false,
+        hasConsentDecision: false,
+      })
+    ).toBe(false);
+    expect(
+      shouldShowPwaPrompt({
+        isPromptReady: true,
+        isBannerVisible: false,
+        hasConsentDecision: true,
+      })
+    ).toBe(true);
+
+    const emptyStorage = createMockStorage();
+    expect(hasCookieConsentDecision(emptyStorage)).toBe(false);
+    const decidedStorage = createMockStorage({ anlinks_cookie_consent: "essential" });
+    expect(hasCookieConsentDecision(decidedStorage)).toBe(true);
   });
 });

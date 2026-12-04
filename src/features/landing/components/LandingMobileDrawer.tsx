@@ -17,6 +17,21 @@ import {
 import { BrandLogo, LanguageSwitcher, ThemeToggle } from "@/shared/ui";
 import { useTranslation } from "@/shared/i18n";
 import { useCurrentUser } from "@/features/auth";
+import {
+  LANDING_SECTION_LINKS,
+  LandingSectionId,
+} from "../constants/landing-navigation";
+
+const SECTION_ICONS: Record<
+  LandingSectionId,
+  { icon: React.ComponentType<{ className?: string }>; color: string }
+> = {
+  features: { icon: Sparkles, color: "text-primary" },
+  "live-demos": { icon: LayoutTemplate, color: "text-secondary" },
+  pricing: { icon: CreditCard, color: "text-tertiary" },
+  testimonials: { icon: MessageSquare, color: "text-amber-400" },
+  faq: { icon: HelpCircle, color: "text-sky-400" },
+};
 
 export interface LandingMobileDrawerProps {
   isOpen: boolean;
@@ -45,16 +60,13 @@ export function LandingMobileDrawer({ isOpen, onClose }: LandingMobileDrawerProp
 
   if (!isOpen) return null;
 
-  const navLinks = [
-    { href: "#features", label: t("nav.features"), icon: Sparkles, color: "text-primary" },
-    { href: "#live-demos", label: t("nav.liveDemos"), icon: LayoutTemplate, color: "text-secondary" },
-    { href: "#pricing", label: t("nav.pricing"), icon: CreditCard, color: "text-tertiary" },
-    { href: "#testimonials", label: t("nav.testimonials"), icon: MessageSquare, color: "text-amber-400" },
-    { href: "#faq", label: t("nav.faq"), icon: HelpCircle, color: "text-sky-400" },
-  ];
-
   return (
-    <div className="fixed inset-0 z-50 lg:hidden flex justify-end" role="dialog" aria-modal="true" aria-label="قائمة التنقل الجانبية">
+    <div
+      className="fixed inset-0 z-50 lg:hidden flex justify-end"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("nav.drawerLabel")}
+    >
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity animate-in fade-in duration-200"
@@ -72,7 +84,7 @@ export function LandingMobileDrawer({ isOpen, onClose }: LandingMobileDrawerProp
           <button
             type="button"
             onClick={onClose}
-            aria-label="إغلاق القائمة"
+            aria-label={t("nav.closeMenu")}
             className="p-2 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -82,20 +94,20 @@ export function LandingMobileDrawer({ isOpen, onClose }: LandingMobileDrawerProp
         {/* Navigation Sections */}
         <nav className="flex-1 overflow-y-auto py-6 space-y-2">
           <div className="px-3 text-[10px] font-bold text-outline uppercase tracking-wider mb-2">
-            أقسام المنصة
+            {t("nav.sectionsTitle")}
           </div>
-          {navLinks.map((item) => {
-            const Icon = item.icon;
+          {LANDING_SECTION_LINKS.map((item) => {
+            const { icon: Icon, color } = SECTION_ICONS[item.id];
             return (
-              <a
+              <Link
                 key={item.href}
                 href={item.href}
                 onClick={onClose}
                 className="flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
               >
-                <Icon className={`w-4 h-4 shrink-0 ${item.color}`} />
-                <span>{item.label}</span>
-              </a>
+                <Icon className={`w-4 h-4 shrink-0 ${color}`} />
+                <span>{t(item.labelKey)}</span>
+              </Link>
             );
           })}
         </nav>
@@ -103,7 +115,9 @@ export function LandingMobileDrawer({ isOpen, onClose }: LandingMobileDrawerProp
         {/* Language & Theme Controls */}
         <div className="py-4 border-t border-outline-variant/15 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-on-surface-variant">المظهر واللغة:</span>
+            <span className="text-xs text-on-surface-variant">
+              {t("nav.appearanceAndLanguage")}
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <LanguageSwitcher variant="minimal" />
@@ -122,7 +136,7 @@ export function LandingMobileDrawer({ isOpen, onClose }: LandingMobileDrawerProp
                   className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold text-error bg-error-container/25 hover:bg-error-container/40 border border-error/30 transition-all shadow-sm"
                 >
                   <Shield className="w-4 h-4" />
-                  <span>لوحة المشغّل (الإدارة المركزية)</span>
+                  <span>{t("nav.adminPanelFull")}</span>
                 </Link>
               )}
               <Link

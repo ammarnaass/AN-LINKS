@@ -53,11 +53,11 @@ describe("Stitch _9 Landing Page Exact Parity Test Suite", () => {
 
   it("should render LandingHeader with all 5 anchor links matching _9", () => {
     const html = renderToStaticMarkup(React.createElement(LandingHeader));
-    expect(html).toContain('href="#features"');
-    expect(html).toContain('href="#live-demos"');
-    expect(html).toContain('href="#pricing"');
-    expect(html).toContain('href="#testimonials"');
-    expect(html).toContain('href="#faq"');
+    expect(html).toContain('href="/#features"');
+    expect(html).toContain('href="/#live-demos"');
+    expect(html).toContain('href="/#pricing"');
+    expect(html).toContain('href="/#testimonials"');
+    expect(html).toContain('href="/#faq"');
     expect(html).toContain("AN");
     expect(html).toContain("LINKS");
   });

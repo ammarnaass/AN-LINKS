@@ -8,7 +8,7 @@ import { getLandingContent } from "../constants/i18n";
 import { Check, Loader2 } from "lucide-react";
 
 export function LandingFooter() {
-  const { locale } = useTranslation();
+  const { locale, t } = useTranslation();
   const footer = getLandingContent(locale).footer;
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -18,7 +18,7 @@ export function LandingFooter() {
     e.preventDefault();
     if (!email || !email.includes("@")) {
       setStatus("error");
-      setFeedback("يرجى إدخال بريد إلكتروني صالح");
+      setFeedback(t("footerNewsletter.invalidEmail"));
       return;
     }
 
@@ -33,15 +33,15 @@ export function LandingFooter() {
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok || !data.success) {
-        throw new Error(data.error || "تعذر الاشتراك، يرجى المحاولة لاحقاً");
+        throw new Error(data.error || t("footerNewsletter.subscribeError"));
       }
 
       setStatus("success");
-      setFeedback(data.message || "تم انضمامك للنشرة بنجاح! تفقد بريدك قريباً 🎉");
+      setFeedback(data.message || t("footerNewsletter.subscribeSuccess"));
       setEmail("");
     } catch (err) {
       setStatus("error");
-      setFeedback(err instanceof Error ? err.message : "حدث خطأ أثناء الاشتراك");
+      setFeedback(err instanceof Error ? err.message : t("footerNewsletter.genericError"));
     }
   };
 
@@ -93,9 +93,9 @@ export function LandingFooter() {
           <div className="flex flex-col gap-3">
             <span className="text-sm font-semibold text-on-surface">{footer.productTitle}</span>
             <nav className="flex flex-col gap-2 text-xs text-on-surface-variant">
-              <a className="hover:text-on-surface transition-colors" href="#features">{footer.features}</a>
-              <a className="hover:text-on-surface transition-colors" href="#live-demos">{footer.templates}</a>
-              <a className="hover:text-on-surface transition-colors" href="#pricing">{footer.pricing}</a>
+              <Link className="hover:text-on-surface transition-colors" href="/#features">{footer.features}</Link>
+              <Link className="hover:text-on-surface transition-colors" href="/#live-demos">{footer.templates}</Link>
+              <Link className="hover:text-on-surface transition-colors" href="/#pricing">{footer.pricing}</Link>
               <Link className="hover:text-on-surface transition-colors" href="/pricing">{footer.customDomains}</Link>
               <Link className="hover:text-on-surface transition-colors" href="/features">{footer.analytics}</Link>
             </nav>
@@ -104,7 +104,7 @@ export function LandingFooter() {
           <div className="flex flex-col gap-3">
             <span className="text-sm font-semibold text-on-surface">{footer.resourcesTitle}</span>
             <nav className="flex flex-col gap-2 text-xs text-on-surface-variant">
-              <a className="hover:text-on-surface transition-colors" href="#faq">{footer.faq}</a>
+              <Link className="hover:text-on-surface transition-colors" href="/#faq">{footer.faq}</Link>
               <Link className="hover:text-on-surface transition-colors" href="/features">{footer.blog}</Link>
               <Link className="hover:text-on-surface transition-colors" href="/features">{footer.guides}</Link>
               <Link className="hover:text-on-surface transition-colors" href="/features">{footer.api}</Link>
@@ -120,15 +120,27 @@ export function LandingFooter() {
               <Link className="hover:text-on-surface transition-colors" href="/security">{footer.security}</Link>
             </nav>
             <div className="flex items-center gap-3 mt-4">
-              <a aria-label="Community" className="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors" href="#">
+              <Link
+                aria-label={t("footerNewsletter.communityLabel")}
+                className="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors"
+                href="/#testimonials"
+              >
                 <span className="material-symbols-outlined text-[18px]">forum</span>
-              </a>
-              <a aria-label="Global Web" className="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors" href="#">
+              </Link>
+              <Link
+                aria-label={t("footerNewsletter.globalLabel")}
+                className="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors"
+                href="/features"
+              >
                 <span className="material-symbols-outlined text-[18px]">public</span>
-              </a>
-              <a aria-label="Feed" className="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors" href="#">
+              </Link>
+              <Link
+                aria-label={t("footerNewsletter.feedLabel")}
+                className="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors"
+                href="/library"
+              >
                 <span className="material-symbols-outlined text-[18px]">rss_feed</span>
-              </a>
+              </Link>
             </div>
           </div>
         </div>

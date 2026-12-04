@@ -40,7 +40,6 @@ export function BentoTile({
       className={`group relative flex flex-col justify-between p-6 sm:p-7 rounded-2xl bg-surface-container-low border border-outline-variant/30 text-on-surface transition-all duration-300 ${
         COL_SPAN_CLASSES[colSpan]
       } ${rowSpan === 2 ? "row-span-2" : ""} ${GLOW_CLASSES[glowColor]} ${className}`}
-      dir="rtl"
       {...props}
     >
       <div>

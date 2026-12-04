@@ -9,6 +9,7 @@ import { DashboardPlanBadge } from "@/features/dashboard";
 import { useTranslation } from "@/shared/i18n";
 import { LayoutDashboard, Shield, Menu } from "lucide-react";
 import { LandingMobileDrawer } from "./LandingMobileDrawer";
+import { LANDING_SECTION_LINKS } from "../constants/landing-navigation";
 
 export function LandingHeader({ onOpenAuth }: LandingHeaderProps = {}) {
   const { isAuthenticated, isLoading, isAdmin } = useCurrentUser();
@@ -23,21 +24,15 @@ export function LandingHeader({ onOpenAuth }: LandingHeaderProps = {}) {
             <BrandLogo href="/" variant="full" size="md" />
 
             <nav className="hidden lg:flex items-center gap-1">
-              <a className="text-sm px-3 py-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors font-medium" href="#features">
-                {t("nav.features")}
-              </a>
-              <a className="text-sm px-3 py-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors font-medium" href="#live-demos">
-                {t("nav.liveDemos")}
-              </a>
-              <a className="text-sm px-3 py-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors font-medium" href="#pricing">
-                {t("nav.pricing")}
-              </a>
-              <a className="text-sm px-3 py-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors font-medium" href="#testimonials">
-                {t("nav.testimonials")}
-              </a>
-              <a className="text-sm px-3 py-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors font-medium" href="#faq">
-                {t("nav.faq")}
-              </a>
+              {LANDING_SECTION_LINKS.map((item) => (
+                <Link
+                  key={item.id}
+                  className="text-sm px-3 py-2 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors font-medium"
+                  href={item.href}
+                >
+                  {t(item.labelKey)}
+                </Link>
+              ))}
             </nav>
           </div>
 
@@ -53,10 +48,10 @@ export function LandingHeader({ onOpenAuth }: LandingHeaderProps = {}) {
                   <Link
                     href="/admin"
                     className="hidden md:inline-flex items-center gap-1.5 text-xs font-bold text-error bg-error-container/25 hover:bg-error-container/40 border border-error/30 px-3 py-2 rounded-xl transition-all"
-                    title="لوحة تحكم مدير النظام"
+                    title={t("nav.adminTooltip")}
                   >
                     <Shield className="w-3.5 h-3.5" />
-                    <span>لوحة الإدارة</span>
+                    <span>{t("nav.adminPanel")}</span>
                   </Link>
                 )}
                 <DashboardPlanBadge />
@@ -95,7 +90,7 @@ export function LandingHeader({ onOpenAuth }: LandingHeaderProps = {}) {
             <button
               type="button"
               onClick={() => setIsMobileDrawerOpen(true)}
-              aria-label="فتح القائمة الجانبية"
+              aria-label={t("nav.openMenu")}
               className="lg:hidden p-2 rounded-xl bg-surface-container-high hover:bg-surface-container text-on-surface cursor-pointer"
             >
               <Menu className="w-5 h-5" />
