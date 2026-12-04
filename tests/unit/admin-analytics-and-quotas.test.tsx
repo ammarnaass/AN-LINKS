@@ -87,14 +87,12 @@ describe("Admin Live Analytics, User Pagination, Defaults Purge & Plan Quotas", 
     mockDailyLinkStatAggregate.mockResolvedValue({ _sum: { clicks: 9200 } });
     mockDailyProfileStatAggregate.mockResolvedValue({ _sum: { views: 25000 } });
     mockUserSubscriptionCount.mockResolvedValue(18);
-    mockFinancialInvoiceAggregate
-      .mockResolvedValueOnce({ _sum: { amountTotal: 2450 } })
-      .mockResolvedValueOnce({ _sum: { amountTotal: 1000 } });
     mockDailyProfileStatFindMany.mockResolvedValue([{ date: today, views: 320 }]);
     mockDailyLinkStatFindMany.mockResolvedValue([{ date: today, clicks: 85 }]);
-    mockFinancialInvoiceGroupBy.mockResolvedValue([
-      { createdAt: today, _sum: { amountTotal: 590 } },
-    ]);
+    mockFinancialInvoiceGroupBy
+      .mockResolvedValueOnce([{ currency: "SAR", _sum: { amountTotal: 2450 } }])
+      .mockResolvedValueOnce([{ currency: "SAR", _sum: { amountTotal: 1000 } }])
+      .mockResolvedValueOnce([{ createdAt: today, currency: "SAR", _sum: { amountTotal: 590 } }]);
     mockUserGroupBy.mockResolvedValue([{ createdAt: today, _count: { _all: 4 } }]);
     mockUserFindMany.mockResolvedValue([
       {
@@ -108,7 +106,7 @@ describe("Admin Live Analytics, User Pagination, Defaults Purge & Plan Quotas", 
       { username: "creator_pro", _sum: { views: 940 } },
     ]);
     mockDigitalOrderGroupBy.mockResolvedValue([
-      { creatorId: "u-1", _sum: { amount: 750 } },
+      { creatorId: "u-1", currency: "SAR", _sum: { amount: 750 } },
     ]);
     mockFinancialInvoiceFindMany.mockResolvedValue([
       {
