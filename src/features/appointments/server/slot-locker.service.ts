@@ -7,6 +7,7 @@ import {
 } from "./appointments.scheduler";
 import { enqueueBookingWebhookTx } from "./booking-notifications.service";
 import { triggerCalendarSyncAsync } from "./calendar-trigger.service";
+import { runInBackground } from "@/shared/lib/background-task";
 import { isValidSafeHttpsUrl } from "../validators/appointments.validator";
 import {
   getUtcBoundsForCreatorDate,
@@ -240,7 +241,7 @@ export async function reserveSlotAtomic(input: ReserveSlotInput) {
   });
 
   if (result.booking?.status === "CONFIRMED") {
-    triggerCalendarSyncAsync(input, result.booking).catch(() => {});
+    await runInBackground(() => triggerCalendarSyncAsync(input, result.booking));
   }
 
   return result;

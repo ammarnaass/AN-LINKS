@@ -12,6 +12,7 @@ import { createLivePspCheckoutSession } from "@/features/payments/services/psp-a
 import { resolveMediaEntitlementSecret } from "@/features/bio/services/gated-media.service";
 import { notifyNewBooking } from "@/features/notifications/server/web-push.service";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
+import { runInBackground } from "@/shared/lib/background-task";
 
 export async function POST(
   req: NextRequest,
@@ -139,20 +140,24 @@ export async function POST(
     });
 
     if (!isPendingLive) {
-      void notifyNewBooking(user.id, {
-        clientName: booking.clientName,
-        serviceTitle: service.title,
-        bookingId: booking.id,
-      }).catch(() => {});
-      void upsertAudienceCustomer({
-        creatorId: user.id,
-        email: booking.clientEmail,
-        name: booking.clientName,
-        phone: booking.clientPhone,
-        tag: "حجز-موعد",
-        orderAmount: isSandbox ? 0 : booking.amountPaid,
-        isBooking: true,
-      }).catch(() => {});
+      await runInBackground(() =>
+        notifyNewBooking(user.id, {
+          clientName: booking.clientName,
+          serviceTitle: service.title,
+          bookingId: booking.id,
+        })
+      );
+      await runInBackground(() =>
+        upsertAudienceCustomer({
+          creatorId: user.id,
+          email: booking.clientEmail,
+          name: booking.clientName,
+          phone: booking.clientPhone,
+          tag: "حجز-موعد",
+          orderAmount: isSandbox ? 0 : booking.amountPaid,
+          isBooking: true,
+        })
+      );
       await dispatchBookingSideEffects({
         kind: "confirmed",
         bookingId: booking.id,

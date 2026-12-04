@@ -7,6 +7,7 @@ import { appendTrackingParams } from "@/shared/utils/url-sanitizer";
 import { isLinkWithinSchedule } from "@/features/bio/utils/link-schedule";
 import { resolveLinkVariant, recordVariantClickTx } from "@/features/links/server/link-ab.service";
 import { verifySignedLinkUnlockToken } from "@/features/links/server/link-validation.helper";
+import { runInBackground } from "@/shared/lib/background-task";
 
 function constantTimeEquals(a: string, b: string): boolean {
   const bufA = Buffer.from(a);
@@ -75,17 +76,19 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     // Resolve A/B variant if A/B testing is enabled for this link
     const resolved = resolveLinkVariant(link);
 
-    // Record click asynchronously without blocking redirect execution
-    recordLinkClick(link.id, userAgent, request.headers, {
-      country,
-      city,
-      platformId: link.platformId,
-      referer,
-      utmSource,
-    }).catch(() => { });
+    // Schedule click and A/B analytics via Next.js after() so serverless doesn't drop them
+    await runInBackground(() =>
+      recordLinkClick(link.id, userAgent, request.headers, {
+        country,
+        city,
+        platformId: link.platformId,
+        referer,
+        utmSource,
+      })
+    );
 
     if (link.abTestEnabled && link.abVariantUrl) {
-      recordVariantClickTx(prisma, link.id, resolved.variant).catch(() => { });
+      await runInBackground(() => recordVariantClickTx(prisma, link.id, resolved.variant));
     }
 
     // 302 Temporary Redirect to target destination while preserving UTM tracking params

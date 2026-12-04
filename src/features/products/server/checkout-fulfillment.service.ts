@@ -6,6 +6,7 @@ import { sendWhatsAppMessage } from "@/features/notifications/server/whatsapp-cl
 import { provisionCourseEnrollment } from "@/features/courses/server/course-enrollment.service";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
 import { fulfillBundleDeliverables, type BundleDeliverableItem } from "./bundle-fulfillment.service";
+import { runInBackground } from "@/shared/lib/background-task";
 import {
   incrementCreatorCouponAtomicTx,
   incrementProductSalesAtomicTx,
@@ -37,6 +38,7 @@ export async function runPaidOrderSideEffects(
 ): Promise<{ coursePortalUrl: string | null; bundleDeliverables: BundleDeliverableItem[] }> {
   let coursePortalUrl: string | null = null;
   let bundleDeliverables: BundleDeliverableItem[] = [];
+  const outboxTasks: Promise<unknown>[] = [];
 
   if (params.productType === "BUNDLE" && params.bundleProductIds?.length) {
     bundleDeliverables = await fulfillBundleDeliverables({
@@ -56,17 +58,19 @@ export async function runPaidOrderSideEffects(
       })
       .catch(() => { });
 
-    void enqueueWebhookEvent({
-      creatorId: params.creatorId,
-      event: "lead.collected",
-      payload: {
-        email: params.buyerEmail,
-        phone: params.buyerPhone || null,
-        source: "lead_magnet",
-        productId: params.productId,
-        productTitle: params.productTitle,
-      },
-    }).catch(() => { });
+    outboxTasks.push(
+      enqueueWebhookEvent({
+        creatorId: params.creatorId,
+        event: "lead.collected",
+        payload: {
+          email: params.buyerEmail,
+          phone: params.buyerPhone || null,
+          source: "lead_magnet",
+          productId: params.productId,
+          productTitle: params.productTitle,
+        },
+      }).catch((err) => console.error("Webhook lead.collected failed:", err))
+    );
   }
 
   if (params.productType === "COURSE" || params.productType === "MEMBERSHIP") {
@@ -78,71 +82,85 @@ export async function runPaidOrderSideEffects(
     }).catch(() => null);
     if (enrolled) {
       coursePortalUrl = enrolled.portalUrl;
-      void enqueueWebhookEvent({
-        creatorId: params.creatorId,
-        event: "course.enrolled",
-        payload: {
-          orderId: params.orderId,
-          productId: params.productId,
-          productTitle: params.productTitle,
-          productType: params.productType,
-          buyerEmail: params.buyerEmail,
-          portalUrl: enrolled.portalUrl,
-        },
-      }).catch(() => { });
+      outboxTasks.push(
+        enqueueWebhookEvent({
+          creatorId: params.creatorId,
+          event: "course.enrolled",
+          payload: {
+            orderId: params.orderId,
+            productId: params.productId,
+            productTitle: params.productTitle,
+            productType: params.productType,
+            buyerEmail: params.buyerEmail,
+            portalUrl: enrolled.portalUrl,
+          },
+        }).catch((err) => console.error("Webhook course.enrolled failed:", err))
+      );
     }
   }
 
-  void upsertAudienceCustomer({
-    creatorId: params.creatorId,
-    email: params.buyerEmail,
-    phone: params.buyerPhone,
-    tag: params.productType === "COURSE" || params.productType === "MEMBERSHIP" ? "طالب-دورة" : "مشتري-منتج",
-    orderAmount: params.isSandbox ? 0 : params.amount,
-  }).catch((err) => console.error("CRM customer upsert failed:", err));
+  await runInBackground(() =>
+    upsertAudienceCustomer({
+      creatorId: params.creatorId,
+      email: params.buyerEmail,
+      phone: params.buyerPhone,
+      tag: params.productType === "COURSE" || params.productType === "MEMBERSHIP" ? "طالب-دورة" : "مشتري-منتج",
+      orderAmount: params.isSandbox ? 0 : params.amount,
+    })
+  );
 
-  void notifyNewSale(params.creatorId, {
-    productTitle: params.productTitle,
-    amount: params.amount,
-    orderId: params.orderId,
-  }).catch(() => { });
+  await runInBackground(() =>
+    notifyNewSale(params.creatorId, {
+      productTitle: params.productTitle,
+      amount: params.amount,
+      orderId: params.orderId,
+    })
+  );
 
   if (params.whatsappEnabled && params.buyerPhone) {
     const finalLink = coursePortalUrl || params.deliveryUrl || "";
     const msg = finalLink
       ? `تم تأكيد طلبك لـ "${params.productTitle}" بنجاح! رابط الوصول: ${finalLink}`
       : `شكراً لشرائك "${params.productTitle}" (${params.amount} ${params.currency}). تم تأكيد طلبك بنجاح.`;
-    void sendWhatsAppMessage({ to: params.buyerPhone, text: msg }).catch(() => { });
+    const buyerPhone = params.buyerPhone;
+    await runInBackground(() => sendWhatsAppMessage({ to: buyerPhone, text: msg }));
   }
 
-  void enqueueWebhookEvent({
-    creatorId: params.creatorId,
-    event: "order.completed",
-    payload: {
-      orderId: params.orderId,
-      productId: params.productId,
-      productTitle: params.productTitle,
-      productType: params.productType,
-      buyerEmail: params.buyerEmail,
-      amount: params.amount,
-      currency: params.currency,
-      gatewayCode: params.gatewayCode,
-      isSandbox: params.isSandbox,
-      createdAt: params.createdAt,
-      hasOrderBump: params.hasOrderBump,
-    },
-  }).catch((err) => console.error("Webhook order.completed failed:", err));
+  outboxTasks.push(
+    enqueueWebhookEvent({
+      creatorId: params.creatorId,
+      event: "order.completed",
+      payload: {
+        orderId: params.orderId,
+        productId: params.productId,
+        productTitle: params.productTitle,
+        productType: params.productType,
+        buyerEmail: params.buyerEmail,
+        amount: params.amount,
+        currency: params.currency,
+        gatewayCode: params.gatewayCode,
+        isSandbox: params.isSandbox,
+        createdAt: params.createdAt,
+        hasOrderBump: params.hasOrderBump,
+      },
+    }).catch((err) => console.error("Webhook order.completed failed:", err))
+  );
 
   if (params.affiliateCode) {
-    void recordAffiliateConversionIfAttributed({
-      orderId: params.orderId,
-      creatorId: params.creatorId,
-      grossAmount: params.amount,
-      currency: params.currency,
-      refCode: params.affiliateCode,
-      buyerEmail: params.buyerEmail,
-    }).catch(() => { });
+    const refCode = params.affiliateCode;
+    await runInBackground(() =>
+      recordAffiliateConversionIfAttributed({
+        orderId: params.orderId,
+        creatorId: params.creatorId,
+        grossAmount: params.amount,
+        currency: params.currency,
+        refCode,
+        buyerEmail: params.buyerEmail,
+      })
+    );
   }
+
+  await Promise.allSettled(outboxTasks);
 
   return { coursePortalUrl, bundleDeliverables };
 }

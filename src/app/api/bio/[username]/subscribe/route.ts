@@ -4,6 +4,7 @@ import { enforceRateLimitAsync } from "@/lib/rate-limiter";
 import { sendTransactionalEmail } from "@/lib/mailer";
 import { enqueueWebhookEvent } from "@/features/webhooks";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
+import { runInBackground } from "@/shared/lib/background-task";
 import {
   createUnsubscribeSignature,
   escapeHtml,
@@ -116,32 +117,38 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       html += `<p style="margin-top: 24px; font-size: 14px; color: #64748b;">تحياتنا،<br/>${safeCreatorName} عبر منصة AN LINKS</p>`;
       html += `<p style="margin-top: 16px; font-size: 11px; color: #94a3b8;"><a href="${escapeHtml(unsubUrl)}" style="color: #94a3b8;">إلغاء الاشتراك في هذه النشرة</a></p></div>`;
 
-      void sendTransactionalEmail({
-        to: email,
-        subject,
-        html,
-      }).catch((err) => console.error("Welcome email dispatch failed:", err));
+      await runInBackground(() =>
+        sendTransactionalEmail({
+          to: email,
+          subject,
+          html,
+        })
+      );
     }
 
-    void upsertAudienceCustomer({
-      creatorId: creator.id,
-      email,
-      name,
-      tag: "مشترك-نشرة",
-    }).catch((err) => console.error("CRM customer upsert failed:", err));
+    await runInBackground(() =>
+      upsertAudienceCustomer({
+        creatorId: creator.id,
+        email,
+        name,
+        tag: "مشترك-نشرة",
+      })
+    );
 
-    // Enqueue outgoing webhook event for creators with integrations
-    void enqueueWebhookEvent({
-      creatorId: creator.id,
-      event: "lead.collected",
-      payload: {
-        subscriberId: subscriber.id,
-        email: subscriber.email,
-        name: subscriber.name,
-        source: "bio_page",
-        createdAt: subscriber.createdAt,
-      },
-    }).catch((err) => console.error("Webhook lead dispatch failed:", err));
+    // Enqueue outgoing webhook event in transactional outbox before returning
+    await Promise.allSettled([
+      enqueueWebhookEvent({
+        creatorId: creator.id,
+        event: "lead.collected",
+        payload: {
+          subscriberId: subscriber.id,
+          email: subscriber.email,
+          name: subscriber.name,
+          source: "bio_page",
+          createdAt: subscriber.createdAt,
+        },
+      }).catch((err) => console.error("Webhook lead dispatch failed:", err)),
+    ]);
 
     return NextResponse.json({
       success: true,
