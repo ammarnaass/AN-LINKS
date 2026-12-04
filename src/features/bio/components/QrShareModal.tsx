@@ -4,6 +4,10 @@ import React, { useState, useEffect } from "react";
 import QRCode from "qrcode";
 import { X, Check, Copy, Share2 } from "lucide-react";
 import { TwitterXIcon, WhatsappIcon, TelegramIcon } from "@/shared/ui";
+import { useTranslation } from "@/shared/i18n";
+import { createEscapeKeyListener, useEscapeKey } from "../utils/modal-a11y";
+
+export { createEscapeKeyListener };
 
 interface QrShareModalProps {
   isOpen: boolean;
@@ -18,8 +22,11 @@ export function QrShareModal({
   username,
   displayName,
 }: QrShareModalProps) {
+  const { direction, t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
+
+  useEscapeKey(isOpen, onClose);
 
   const pageUrl =
     typeof window !== "undefined"
@@ -44,7 +51,7 @@ export function QrShareModal({
   if (!isOpen) return null;
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(pageUrl);
+    navigator.clipboard?.writeText?.(pageUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -52,27 +59,32 @@ export function QrShareModal({
   const shareText = encodeURIComponent(`تصفح روابط ${displayName} عبر منصة AN LINKS:\n${pageUrl}`);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-fade-in" dir="rtl">
-      <div
-        className="fixed inset-0"
-        onClick={onClose}
-        aria-hidden="true"
-      />
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-fade-in"
+      dir={direction}
+    >
+      <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
 
-      <div className="relative w-full max-w-sm bg-surface-container-high border border-outline-variant/40 rounded-2xl shadow-2xl p-6 text-on-surface z-10 space-y-6">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="qr-share-modal-title"
+        className="relative w-full max-w-sm bg-surface-container-high border border-outline-variant/40 rounded-2xl shadow-2xl p-6 text-on-surface z-10 space-y-6"
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-primary/20 text-primary flex items-center justify-center">
               <Share2 className="w-4 h-4" />
             </div>
-            <h2 className="text-base font-bold text-on-surface">
+            <h2 id="qr-share-modal-title" className="text-base font-bold text-on-surface">
               رمز QR والمشاركة
             </h2>
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface transition"
-            aria-label="إغلاق"
+            aria-label={t("common.close")}
           >
             <X className="w-4 h-4" />
           </button>
@@ -99,29 +111,31 @@ export function QrShareModal({
             type="text"
             readOnly
             value={pageUrl}
-            className="flex-1 bg-transparent px-3 text-xs font-mono text-on-surface-variant focus:outline-none truncate dir-ltr text-left"
+            aria-label={t("bio.sharePage")}
+            className="flex-1 bg-transparent px-3 text-xs font-mono text-on-surface-variant focus:outline-none truncate dir-ltr text-start"
             dir="ltr"
           />
           <button
+            type="button"
             onClick={handleCopy}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-on-primary font-bold text-xs shadow-sm hover:bg-primary-container transition active:scale-95 shrink-0"
           >
             {copied ? (
               <>
                 <Check className="w-3.5 h-3.5" />
-                <span>تم النسخ!</span>
+                <span>{t("common.copied")}</span>
               </>
             ) : (
               <>
                 <Copy className="w-3.5 h-3.5" />
-                <span>نسخ</span>
+                <span>{t("common.copy")}</span>
               </>
             )}
           </button>
         </div>
 
         <div className="space-y-2">
-          <span className="text-xs text-on-surface-variant font-medium block text-right">
+          <span className="text-xs text-on-surface-variant font-medium block text-start">
             مشاركة سريعة عبر:
           </span>
           <div className="grid grid-cols-3 gap-2">
@@ -158,4 +172,3 @@ export function QrShareModal({
     </div>
   );
 }
-

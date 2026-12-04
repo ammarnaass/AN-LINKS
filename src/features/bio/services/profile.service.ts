@@ -75,7 +75,7 @@ export async function getPublicProfileData(username: string) {
       isSensitive: Boolean(l.isSensitive),
     }));
 
-  const [rawProducts, services, rawGateways] = await Promise.all([
+  const [rawProducts, services, rawGateways, subscription] = await Promise.all([
     prisma.digitalProduct.findMany({
       where: { creatorId: user.id, isActive: true },
       orderBy: { createdAt: "desc" },
@@ -133,7 +133,26 @@ export async function getPublicProfileData(username: string) {
           },
         })
       : Promise.resolve([]),
+    typeof prisma.userSubscription?.findUnique === "function"
+      ? prisma.userSubscription.findUnique({
+          where: { userId: user.id },
+          include: { plan: { include: { quotas: true } } },
+        })
+      : Promise.resolve(null),
   ]);
+
+  const isPeriodValid = Boolean(
+    subscription &&
+      (subscription.billingCycle === "LIFETIME" ||
+        !subscription.currentPeriodEnd ||
+        new Date(subscription.currentPeriodEnd).getTime() > Date.now())
+  );
+  const allowRemoveBranding = Boolean(
+    subscription &&
+      (subscription.status === "ACTIVE" || subscription.status === "TRIAL") &&
+      isPeriodValid &&
+      subscription.plan?.quotas?.allowRemoveBranding
+  );
 
   const productTitleById = new Map(rawProducts.map((p) => [p.id, p.title]));
   const products = rawProducts.map((p) => ({
@@ -153,6 +172,7 @@ export async function getPublicProfileData(username: string) {
     products,
     services,
     storeGateways: rawGateways || [],
+    allowRemoveBranding,
   };
 }
 

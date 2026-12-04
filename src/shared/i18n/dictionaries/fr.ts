@@ -108,8 +108,14 @@ export const fr = {
     designedWith: "Créé avec",
     reportContent: "Signaler un contenu inapproprié",
     sharePage: "Partager la page",
+    showQr: "Afficher le code QR",
+    shareCopied: "Lien de la page copié",
     noLinksYet: "Aucun lien publié pour le moment",
     verifiedBadge: "Compte Vérifié",
+  },
+  notFound: {
+    title: "Page introuvable",
+    description: "La page ou le nom d'utilisateur que vous recherchez n'existe pas ou a été désactivé.",
   },
   settings: {
     profile: "Profil utilisateur",

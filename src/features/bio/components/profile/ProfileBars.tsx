@@ -1,22 +1,90 @@
 "use client";
 
-import React from "react";
-import { QrCode, Share2 } from "lucide-react";
+import React, { useState } from "react";
+import { Check, QrCode, Share2 } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
+
+export interface ShareNavigatorLike {
+  share?: (data: { title?: string; url?: string }) => Promise<void>;
+  clipboard?: { writeText?: (text: string) => Promise<void> };
+}
+
+export async function shareBioProfile(params: {
+  url: string;
+  title: string;
+  navigatorObj?: ShareNavigatorLike;
+}): Promise<"shared" | "copied" | "cancelled" | "fallback"> {
+  const nav = params.navigatorObj ?? (typeof navigator !== "undefined" ? navigator : undefined);
+  if (typeof nav?.share === "function") {
+    try {
+      await nav.share({ title: params.title, url: params.url });
+      return "shared";
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
+        return "cancelled";
+      }
+    }
+  }
+  if (typeof nav?.clipboard?.writeText === "function") {
+    try {
+      await nav.clipboard.writeText(params.url);
+      return "copied";
+    } catch {
+      return "fallback";
+    }
+  }
+  return "fallback";
+}
 
 export interface ProfileActionBarProps {
+  username?: string;
+  displayName?: string;
   onOpenQr?: () => void;
   onOpenShare?: () => void;
 }
 
-export function ProfileActionBar({ onOpenQr, onOpenShare }: ProfileActionBarProps) {
+export function ProfileActionBar({
+  username,
+  displayName,
+  onOpenQr,
+  onOpenShare,
+}: ProfileActionBarProps) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+
+  const handleShare = async () => {
+    if (onOpenShare) {
+      onOpenShare();
+      return;
+    }
+    const shareUrl =
+      typeof window !== "undefined"
+        ? username
+          ? `${window.location.origin}/${username}`
+          : window.location.href
+        : username
+          ? `/${username}`
+          : "/";
+    const outcome = await shareBioProfile({
+      url: shareUrl,
+      title: displayName || username || t("common.brand"),
+    });
+    if (outcome === "copied") {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } else if (outcome === "fallback") {
+      onOpenQr?.();
+    }
+  };
+
   return (
     <div className="w-full flex items-center justify-between mb-6 px-1">
       <button
         type="button"
         onClick={onOpenQr}
         className="w-9 h-9 rounded-full bg-surface-container-high/80 text-on-surface flex items-center justify-center hover:bg-surface-bright hover:text-primary transition-all shadow-sm active:scale-95 group cursor-pointer"
-        title="عرض رمز QR"
-        aria-label="عرض رمز QR"
+        title={t("bio.showQr")}
+        aria-label={t("bio.showQr")}
       >
         <QrCode className="w-4 h-4 group-hover:rotate-6 transition-transform" />
       </button>
@@ -33,12 +101,16 @@ export function ProfileActionBar({ onOpenQr, onOpenShare }: ProfileActionBarProp
 
       <button
         type="button"
-        onClick={onOpenShare}
+        onClick={handleShare}
         className="w-9 h-9 rounded-full bg-surface-container-high/80 text-on-surface flex items-center justify-center hover:bg-surface-bright hover:text-primary transition-all shadow-sm active:scale-95 group cursor-pointer"
-        title="مشاركة الصفحة"
-        aria-label="مشاركة الصفحة"
+        title={copied ? t("bio.shareCopied") : t("bio.sharePage")}
+        aria-label={copied ? t("bio.shareCopied") : t("bio.sharePage")}
       >
-        <Share2 className="w-4 h-4 group-hover:-translate-y-0.5 transition-transform" />
+        {copied ? (
+          <Check className="w-4 h-4 text-emerald-400" />
+        ) : (
+          <Share2 className="w-4 h-4 group-hover:-translate-y-0.5 transition-transform" />
+        )}
       </button>
     </div>
   );

@@ -198,7 +198,12 @@ export function ProfileCard({
 
   return (
     <div className="flex flex-col items-center text-center w-full">
-      <ProfileActionBar onOpenQr={onOpenQr} onOpenShare={onOpenShare} />
+      <ProfileActionBar
+        username={username}
+        displayName={displayName}
+        onOpenQr={onOpenQr}
+        onOpenShare={onOpenShare}
+      />
       <ProfileAvatar
         avatarUrl={avatarUrl}
         displayName={displayName}

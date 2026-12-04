@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { prisma } from "@/shared/db";
 import {
   createCourseModule,
@@ -161,5 +163,47 @@ describe("Task 2: Mini-Courses LMS & Creator Memberships", () => {
 
     const updated = await toggleLessonCompletion("course_1", "raw_tok", "les_2", true);
     expect(updated.completedLessonIds).toEqual(["les_1", "les_2"]);
+  });
+
+  it("renders text/article lesson content and completion controls when hasAccess is true even without videoUrl", async () => {
+    const mod = (await import("@/features/courses/components/CoursePlayerPortal")) as any;
+    const textLesson = {
+      id: "les_text", moduleId: "mod_1", title: "مقالة إرشادية", videoUrl: null,
+      contentMarkdown: "هذا محتوى نصي تفصيلي متاح للمشتركين",
+      attachmentUrl: "https://cdn.anlinks.dev/guide.pdf", durationMinutes: 10, position: 0, isFreePreview: false,
+    };
+    const html = renderToStaticMarkup(
+      React.createElement(mod.CoursePortalView, {
+        productId: "course_1", token: "valid_tok", loading: false, error: null,
+        onRetry: () => {}, onSelectLesson: () => {}, onToggleComplete: () => {},
+        showCert: false, onOpenCert: () => {}, onCloseCert: () => {}, activeLesson: textLesson,
+        portal: {
+          productId: "course_1", title: "دورة الإنتاجية", productType: "COURSE", price: 100, currency: "SAR",
+          hasAccess: true, completedLessonIds: [],
+          modules: [{ id: "mod_1", productId: "course_1", title: "الوحدة 1", position: 0, lessons: [textLesson] }],
+        },
+      })
+    );
+    expect(html).toContain("هذا محتوى نصي تفصيلي متاح للمشتركين");
+    expect(html).toContain("تحديد كمكتمل");
+    expect(html).toContain("https://cdn.anlinks.dev/guide.pdf");
+    expect(html).not.toContain("هذا الدرس مخصص للمشتركين فقط");
+  });
+
+  it("displays retry error state when course portal fetch fails", async () => {
+    const mod = (await import("@/features/courses/components/CoursePlayerPortal")) as any;
+    const result = await mod.fetchCoursePortal("course_1", "tok", vi.fn().mockRejectedValueOnce(new Error("Network")));
+    expect(result.portal).toBeNull();
+    expect(result.error).toBeTruthy();
+
+    const errorHtml = renderToStaticMarkup(
+      React.createElement(mod.CoursePortalView, {
+        productId: "course_1", loading: false, error: result.error, portal: null, activeLesson: null,
+        onRetry: () => {}, onSelectLesson: () => {}, onToggleComplete: () => {},
+        showCert: false, onOpenCert: () => {}, onCloseCert: () => {},
+      })
+    );
+    expect(errorHtml).toContain("إعادة المحاولة");
+    expect(errorHtml).toContain(result.error);
   });
 });

@@ -74,6 +74,7 @@ export default async function PublicProfilePage({ params }: PageProps) {
         products={data.products}
         storeGateways={data.storeGateways}
         services={data.services}
+        allowRemoveBranding={data.allowRemoveBranding}
         isPreview={false}
       />
     </main>

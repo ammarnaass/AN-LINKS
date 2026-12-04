@@ -1,7 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import { Flag, X, AlertTriangle, CheckCircle } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
+import { createEscapeKeyListener, useEscapeKey } from "../utils/modal-a11y";
+
+export { createEscapeKeyListener };
 
 interface ReportModalProps {
   username: string;
@@ -10,6 +14,7 @@ interface ReportModalProps {
 }
 
 export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: ReportModalProps) {
+  const { direction, t } = useTranslation();
   const [internalIsOpen, setInternalIsOpen] = useState(false);
   const [reason, setReason] = useState("phishing");
   const [details, setDetails] = useState("");
@@ -19,13 +24,15 @@ export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: Rep
   const isControlled = controlledIsOpen !== undefined;
   const isOpen = isControlled ? controlledIsOpen : internalIsOpen;
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     if (isControlled && onClose) {
       onClose();
     } else {
       setInternalIsOpen(false);
     }
-  };
+  }, [isControlled, onClose]);
+
+  useEscapeKey(isOpen, handleClose);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,11 +43,7 @@ export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: Rep
       const res = await fetch("/api/reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          username,
-          reason,
-          details,
-        }),
+        body: JSON.stringify({ username, reason, details }),
       });
 
       const data = await res.json();
@@ -67,7 +70,7 @@ export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: Rep
         <button
           type="button"
           onClick={() => setInternalIsOpen(true)}
-          className="inline-flex items-center gap-1.5 text-xs opacity-60 hover:opacity-100 transition text-gray-500 hover:text-red-500"
+          className="inline-flex items-center gap-1.5 text-xs opacity-60 hover:opacity-100 transition text-on-surface-variant hover:text-error"
           title="الإبلاغ عن هذه الصفحة"
         >
           <Flag className="w-3.5 h-3.5" />
@@ -76,16 +79,30 @@ export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: Rep
       )}
 
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" dir="rtl">
-          <div className="bg-surface-container-low rounded-2xl max-w-md w-full p-6 shadow-2xl border border-outline-variant/30 space-y-4 animate-in fade-in zoom-in duration-150">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+          dir={direction}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) handleClose();
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="report-modal-title"
+            className="bg-surface-container-low rounded-2xl max-w-md w-full p-6 shadow-2xl border border-outline-variant/30 space-y-4 animate-in fade-in zoom-in duration-150"
+          >
             <div className="flex items-center justify-between pb-3 border-b border-outline-variant/20">
               <div className="flex items-center gap-2 text-error">
                 <AlertTriangle className="w-5 h-5" />
-                <h3 className="font-bold text-on-surface text-base">إبلاغ عن صفحة مخالفة</h3>
+                <h3 id="report-modal-title" className="font-bold text-on-surface text-base">
+                  إبلاغ عن صفحة مخالفة
+                </h3>
               </div>
               <button
                 type="button"
                 onClick={handleClose}
+                aria-label={t("common.close")}
                 className="text-on-surface-variant hover:text-on-surface p-1 rounded-lg"
               >
                 <X className="w-5 h-5" />
@@ -146,7 +163,7 @@ export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: Rep
                   onClick={handleClose}
                   className="px-4 py-2 rounded-xl text-sm font-medium text-on-surface-variant hover:bg-surface-container transition"
                 >
-                  إلغاء
+                  {t("common.cancel")}
                 </button>
                 <button
                   type="submit"
@@ -163,4 +180,3 @@ export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: Rep
     </>
   );
 }
-

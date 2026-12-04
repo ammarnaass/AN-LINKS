@@ -28,6 +28,7 @@ export interface BioPageContentProps {
   products?: DigitalProductItem[];
   storeGateways?: StoreGatewayOption[];
   services?: ConsultationServiceItem[];
+  allowRemoveBranding?: boolean;
   isPreview?: boolean;
 }
 
@@ -51,6 +52,7 @@ interface BioMainFrameProps {
   services?: ConsultationServiceItem[];
   styles: ResolvedThemeStyles;
   socialPosition: string;
+  allowRemoveBranding: boolean;
   isPreview: boolean;
   onOpenQr: () => void;
   onOpenReport: () => void;
@@ -66,6 +68,7 @@ function BioMainFrame({
   services = [],
   styles,
   socialPosition,
+  allowRemoveBranding,
   isPreview,
   onOpenQr,
   onOpenReport,
@@ -115,7 +118,7 @@ function BioMainFrame({
         isPreview={isPreview}
         socialPosition={socialPosition}
         textPrimaryClass={styles.textPrimaryClass} textSecondaryClass={styles.textSecondaryClass}
-        socialIconClass={styles.socialIconClass} onOpenQr={onOpenQr} onOpenShare={onOpenQr}
+        socialIconClass={styles.socialIconClass} onOpenQr={onOpenQr}
       />
 
       <BioLinksDeck links={links} profile={profile} buttonClass={styles.buttonClass} isPreview={isPreview} />
@@ -158,7 +161,11 @@ function BioMainFrame({
         />
       )}
 
-      <BioFooter isPreview={isPreview} onOpenReport={onOpenReport} />
+      <BioFooter
+        isPreview={isPreview}
+        onOpenReport={onOpenReport}
+        allowRemoveBranding={allowRemoveBranding}
+      />
     </div>
   );
 }
@@ -183,6 +190,7 @@ export function BioPageContent({
   products = [],
   storeGateways = [],
   services = [],
+  allowRemoveBranding = false,
   isPreview = false,
 }: BioPageContentProps) {
   const [isQrOpen, setIsQrOpen] = useState(false);
@@ -216,6 +224,7 @@ export function BioPageContent({
           services={services}
           styles={styles}
           socialPosition={socialPosition}
+          allowRemoveBranding={allowRemoveBranding}
           isPreview={isPreview}
           onOpenQr={() => setIsQrOpen(true)}
           onOpenReport={() => setIsReportOpen(true)}

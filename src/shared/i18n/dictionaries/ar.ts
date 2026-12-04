@@ -108,8 +108,14 @@ export const ar = {
     designedWith: "صُمم بواسطة",
     reportContent: "إبلاغ عن محتوى غير لائق",
     sharePage: "مشاركة الصفحة",
+    showQr: "عرض رمز QR",
+    shareCopied: "تم نسخ رابط الصفحة",
     noLinksYet: "لا توجد روابط منشورة حالياً",
     verifiedBadge: "حساب موثق",
+  },
+  notFound: {
+    title: "الصفحة غير موجودة",
+    description: "الصفحة أو اسم المستخدم الذي تبحث عنه غير مسجل، أو تم إيقاف الصفحة من قِبل الإدارة.",
   },
   settings: {
     profile: "الملف الشخصي",

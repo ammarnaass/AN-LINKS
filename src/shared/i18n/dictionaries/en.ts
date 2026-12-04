@@ -108,8 +108,14 @@ export const en = {
     designedWith: "Designed with",
     reportContent: "Report inappropriate content",
     sharePage: "Share Page",
+    showQr: "Show QR Code",
+    shareCopied: "Page link copied",
     noLinksYet: "No links published yet",
     verifiedBadge: "Verified Creator",
+  },
+  notFound: {
+    title: "Page Not Found",
+    description: "The page or username you are looking for does not exist or has been disabled.",
   },
   settings: {
     profile: "Profile Details",
