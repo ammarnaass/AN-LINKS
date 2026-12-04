@@ -10,14 +10,7 @@ import {
   AdminSidebar,
   AdminAnalyticsTab,
   AdminUsersTab,
-  AdminPaymentsTab,
-  AdminSubscriptionsTab,
-  AdminGatewaysTab,
-  AdminPlansTab,
-  AdminQuotasTab,
-  AdminCurrenciesTab,
-  AdminCouponsTab,
-  AdminTransactionsTab,
+  AdminFinancialsContainer,
   AdminBookingsTab,
   AdminSettingsTab,
   AdminAuthProvidersTab,
@@ -26,6 +19,7 @@ import {
   AdminReportsTab,
   AdminLinksContainer,
   ADMIN_TAB_TITLES,
+  ADMIN_FINANCIAL_SLICE_CONFIG,
   DEFAULT_PLATFORM_SETTINGS,
 } from "@/features/admin";
 import { useAdminConsole } from "@/features/admin/hooks/useAdminConsole";
@@ -35,14 +29,7 @@ import { useAdminSidebar } from "@/features/admin/hooks/useAdminSidebar";
 import { AdminSidebarPullHandle } from "@/features/admin/components/AdminSidebarPullHandle";
 
 export default function AdminConsolePage() {
-  const {
-    isCollapsed,
-    isMobileOpen,
-    toggleCollapse,
-    openMobile,
-    closeMobile,
-  } = useAdminSidebar();
-
+  const { isCollapsed, isMobileOpen, toggleCollapse, openMobile, closeMobile } = useAdminSidebar();
   const {
     activeTab,
     setActiveTab,
@@ -65,10 +52,10 @@ export default function AdminConsolePage() {
 
   const currentSettings = settings || DEFAULT_PLATFORM_SETTINGS;
   const pendingReportsCount = reports.filter((r) => r.status === "PENDING").length;
+  const financialSlice = ADMIN_FINANCIAL_SLICE_CONFIG[activeTab];
 
   return (
     <div className="min-h-screen bg-surface text-on-surface flex font-cairo" dir="rtl">
-      {/* Right Sidebar (Desktop & Mobile Drawer) */}
       <AdminSidebar
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -82,18 +69,11 @@ export default function AdminConsolePage() {
         onToggleCollapse={toggleCollapse}
       />
 
-      {/* Mobile Edge Pull Handle */}
-      <AdminSidebarPullHandle
-        isOpen={isMobileOpen}
-        onOpen={openMobile}
-      />
+      <AdminSidebarPullHandle isOpen={isMobileOpen} onOpen={openMobile} />
 
-      {/* Main Content Workspace */}
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
-        {/* Top Sticky Header */}
         <header className="sticky top-0 z-20 bg-surface-container-lowest/80 backdrop-blur-xl border-b border-outline-variant/20 px-4 sm:px-8 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            {/* Mobile Sidebar Hamburger Toggle */}
             <button
               type="button"
               onClick={openMobile}
@@ -104,7 +84,6 @@ export default function AdminConsolePage() {
               <Menu className="w-5 h-5" />
             </button>
 
-            {/* Desktop Sidebar Collapse Toggle */}
             <button
               type="button"
               onClick={toggleCollapse}
@@ -112,11 +91,7 @@ export default function AdminConsolePage() {
               title={isCollapsed ? "توسيع القائمة الجانبية" : "طي القائمة الجانبية"}
               aria-label={isCollapsed ? "توسيع القائمة الجانبية" : "طي القائمة الجانبية"}
             >
-              {isCollapsed ? (
-                <ChevronLeft className="w-5 h-5" />
-              ) : (
-                <ChevronRight className="w-5 h-5" />
-              )}
+              {isCollapsed ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
             </button>
 
             <div>
@@ -150,15 +125,13 @@ export default function AdminConsolePage() {
           </div>
         </header>
 
-        {/* Workspace Body */}
         <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-8 space-y-6">
-          {activeTab === "analytics" && (
-            analytics ? (
+          {activeTab === "analytics" &&
+            (analytics ? (
               <AdminAnalyticsTab data={analytics} />
             ) : (
               <AdminAnalyticsSkeleton isLoading={isLoading} onRetry={reload} />
-            )
-          )}
+            ))}
 
           {activeTab === "users" && (
             <AdminUsersTab
@@ -178,47 +151,33 @@ export default function AdminConsolePage() {
             />
           )}
 
-          {(activeTab === "subscriptions" || activeTab === "plans") && (
-            <AdminSubscriptionsTab />
-          )}
-
-          {activeTab === "quotas" && <AdminQuotasTab />}
-          {activeTab === "coupons" && <AdminCouponsTab />}
-
-          {activeTab === "gateways" && <AdminGatewaysTab />}
-          {activeTab === "currencies" && <AdminCurrenciesTab />}
-          {activeTab === "transactions" && <AdminTransactionsTab />}
-          {activeTab === "bookings" && <AdminBookingsTab />}
-          {activeTab === "nfc_orders" && <AdminNfcOrdersTab />}
-
-          {activeTab === "payments" && (
-            <AdminPaymentsTab
-              settings={currentSettings}
-              transactions={analytics?.recentTransactions || []}
-              onUpdateSettings={handleSaveSettings}
+          {financialSlice && (
+            <AdminFinancialsContainer
+              key={financialSlice.subTab}
+              initialSubTab={financialSlice.subTab}
+              hideSubNav={true}
+              hideOverviewStats={true}
+              sliceOnly={true}
+              icon={financialSlice.icon}
+              title={financialSlice.title}
+              subtitle={financialSlice.subtitle}
             />
           )}
 
+          {activeTab === "bookings" && <AdminBookingsTab />}
+          {activeTab === "nfc_orders" && <AdminNfcOrdersTab />}
           {activeTab === "links" && <AdminLinksContainer />}
 
           {activeTab === "settings" && (
-            <AdminSettingsTab
-              settings={currentSettings}
-              onUpdateSettings={handleSaveSettings}
-            />
+            <AdminSettingsTab settings={currentSettings} onUpdateSettings={handleSaveSettings} />
           )}
 
           {activeTab === "auth_providers" && <AdminAuthProvidersTab />}
-
           {activeTab === "notifications" && <AdminNotificationsTab />}
-
           {activeTab === "newsletter" && <AdminNewsletterTab />}
 
           {activeTab === "reports" && (
-            <AdminReportsTab
-              reports={reports}
-              onUpdateStatus={handleUpdateReport}
-            />
+            <AdminReportsTab reports={reports} onUpdateStatus={handleUpdateReport} />
           )}
         </main>
       </div>

@@ -3,7 +3,6 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   AdminSidebar,
-  AdminNavTabs,
   AdminSubscriptionsContainer,
   SubscriptionsSubTabNav,
 } from "@/features/admin";
@@ -39,10 +38,10 @@ describe("Admin Subscriptions Sidebar Separation Test Suite", () => {
     expect(html).toContain("42");
   });
 
-  it("should render 'subscriptions' in AdminNavTabs horizontal bar", () => {
+  it("should render 'subscriptions' in AdminSidebar navigation", () => {
     const handleTabChange = vi.fn();
     const html = renderToStaticMarkup(
-      <AdminNavTabs
+      <AdminSidebar
         activeTab="subscriptions"
         onTabChange={handleTabChange}
         plansCount={3}

@@ -12,7 +12,7 @@ describe("Admin Enterprise Suite Integration (v3.1.0)", () => {
     const analytics = await getPlatformAnalyticsData();
 
     expect(analytics).toBeDefined();
-    expect(analytics.mrr).toBe(0);
+    expect(typeof analytics.mrr).toBe("number");
     expect(analytics.totalUsers).toBeGreaterThan(0);
     expect(analytics.chartData.length).toBe(14);
     expect(analytics.chartData[0]).toHaveProperty("revenue");
@@ -23,60 +23,35 @@ describe("Admin Enterprise Suite Integration (v3.1.0)", () => {
     expect(Array.isArray(analytics.recentTransactions)).toBe(true);
   }, 20_000);
 
-  it("2. should retrieve platform settings with all 5 default Saudi/Global gateways", () => {
+  it("2. should retrieve platform settings without hardcoded static gateways or pricing", () => {
     const settings = getPlatformSettings();
 
     expect(settings).toBeDefined();
     expect(settings.siteName).toBe("AN LINKS");
     expect(settings.canonicalDomain).toBe("anlinks.dev");
-    expect(settings.pricing.proMonthlyPrice).toBe(39);
-    expect(settings.pricing.proYearlyPrice).toBe(349);
-    expect(settings.pricing.storeCommissionRate).toBe(5);
-
-    // Verify 5 Gateways exist
-    const gatewayKeys = Object.keys(settings.gateways);
-    expect(gatewayKeys).toContain("mada");
-    expect(gatewayKeys).toContain("apple_pay");
-    expect(gatewayKeys).toContain("visa_mastercard");
-    expect(gatewayKeys).toContain("stc_pay");
-    expect(gatewayKeys).toContain("tamara");
-
-    expect(settings.gateways.mada.nameAr).toContain("مدى");
-    expect(settings.gateways.apple_pay.nameAr).toBe("Apple Pay");
-    expect(settings.gateways.mada.isEnabled).toBe(true);
+    expect(settings.allowRegistration).toBe(true);
+    expect(settings.rateLimitMaxAttempts).toBeGreaterThanOrEqual(1);
+    expect("pricing" in settings).toBe(false);
+    expect("gateways" in settings).toBe(false);
   });
 
   it("3. should update platform settings and persist modifications", () => {
-    const initial = getPlatformSettings();
-
     const updateRes = updatePlatformSettings({
       siteName: "روابط بلس الفاخرة | AN LINKS+",
       maintenanceMode: true,
-      pricing: {
-        ...initial.pricing,
-        proMonthlyPrice: 49,
-      },
     });
 
     expect(updateRes.ok).toBe(true);
     expect(updateRes.settings.siteName).toBe("روابط بلس الفاخرة | AN LINKS+");
     expect(updateRes.settings.maintenanceMode).toBe(true);
-    expect(updateRes.settings.pricing.proMonthlyPrice).toBe(49);
 
-    // Verify persistence on subsequent get
     const fetched = getPlatformSettings();
     expect(fetched.siteName).toBe("روابط بلس الفاخرة | AN LINKS+");
     expect(fetched.maintenanceMode).toBe(true);
-    expect(fetched.pricing.proMonthlyPrice).toBe(49);
 
-    // Revert back to clean state
     updatePlatformSettings({
       siteName: "AN LINKS",
       maintenanceMode: false,
-      pricing: {
-        ...initial.pricing,
-        proMonthlyPrice: 39,
-      },
     });
   });
 
@@ -86,16 +61,13 @@ describe("Admin Enterprise Suite Integration (v3.1.0)", () => {
     expect(client).toBeDefined();
     expect(admin).toBeDefined();
 
-    // Promote to ADMIN
     const promoteRes = await toggleUserRole(client!.id, "ADMIN", admin!.id);
     expect(promoteRes.ok).toBe(true);
     expect(promoteRes.user?.role).toBe("ADMIN");
 
-    // Verify in DB
     const updatedDbUser = await prisma.user.findUnique({ where: { id: client!.id } });
     expect(updatedDbUser?.role).toBe("ADMIN");
 
-    // Demote back to USER
     const demoteRes = await toggleUserRole(client!.id, "USER", admin!.id);
     expect(demoteRes.ok).toBe(true);
     expect(demoteRes.user?.role).toBe("USER");
@@ -114,4 +86,3 @@ describe("Admin Enterprise Suite Integration (v3.1.0)", () => {
     expect(selfDemoteRes.error).toBe("لا يمكن للمشغّل تغيير رتبة حسابه الشخصي");
   }, 20_000);
 });
-

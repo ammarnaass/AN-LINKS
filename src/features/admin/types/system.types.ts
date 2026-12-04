@@ -35,12 +35,6 @@ export interface AdminGatewayConfig {
   webhookSecret: string;
 }
 
-export interface AdminPlatformPricing {
-  proMonthlyPrice: number;
-  proYearlyPrice: number;
-  storeCommissionRate: number;
-}
-
 export interface AdminPlatformSettings {
   siteName: string;
   supportEmail: string;
@@ -50,15 +44,18 @@ export interface AdminPlatformSettings {
   allowRegistration: boolean;
   rateLimitMaxAttempts: number;
   linkSentinelActive: boolean;
-  pricing: AdminPlatformPricing;
-  gateways: Record<GatewayId, AdminGatewayConfig>;
 }
 
 export interface RoleUpdateInput { role: "ADMIN" | "USER"; }
 export interface SuspendUserInput { isSuspended: boolean; }
 export interface UserLocationUpdateInput { location: string | null; }
 export interface ReportUpdateInput { status: "RESOLVED" | "DISMISSED"; }
-export interface AdminUsersQuery { search?: string; status?: "all" | "active" | "suspended" | "admin" | "pro" | "deletion_requested"; }
+export interface AdminUsersQuery {
+  search?: string;
+  status?: "all" | "active" | "suspended" | "admin" | "pro" | "deletion_requested";
+  page?: number;
+  pageSize?: number;
+}
 
 export interface AdminUserItem {
   id: string;
@@ -73,6 +70,14 @@ export interface AdminUserItem {
   reportsCount: number;
   deletionRequestedAt?: string | null;
 }
+
+export type AdminUsersListResult = AdminUserItem[] & {
+  items: AdminUserItem[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+};
 
 export interface AdminReportItem {
   id: string;

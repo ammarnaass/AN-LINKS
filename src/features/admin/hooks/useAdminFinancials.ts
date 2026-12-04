@@ -29,10 +29,20 @@ export type FinancialSubTab =
 
 export type { FinancialFeedback, FinancialActionCallbacks };
 
-export function useAdminFinancials(initialSubTab: FinancialSubTab = "gateways") {
+export interface UseAdminFinancialsOptions {
+  sliceOnly?: boolean;
+  skipOverview?: boolean;
+  skipInitialFetch?: boolean;
+}
+
+export function useAdminFinancials(
+  initialSubTab: FinancialSubTab = "gateways",
+  options: UseAdminFinancialsOptions = {}
+) {
+  const { sliceOnly = false, skipOverview = false, skipInitialFetch = false } = options;
   const [activeSubTab, setActiveSubTab] = useState<FinancialSubTab>(initialSubTab);
   const [overview, setOverview] = useState<FinancialOverviewStats | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(!skipInitialFetch);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<FinancialFeedback | null>(null);
@@ -54,32 +64,45 @@ export function useAdminFinancials(initialSubTab: FinancialSubTab = "gateways") 
     setIsLoading(true);
     setError(null);
 
-    try {
-      const [ovRes, gwRes, plRes, crRes, cpRes, txRes] = await Promise.allSettled([
-        fetchFinancialOverview(),
-        fetchAdminGateways(),
-        fetchAdminPlans(),
-        fetchAdminCurrencies(),
-        fetchAdminCoupons(),
-        fetchAdminTransactions(),
-      ]);
+    const loadOverview = !skipOverview;
+    const loadGateways = !sliceOnly || activeSubTab === "gateways";
+    const loadPlans =
+      !sliceOnly || activeSubTab === "plans" || activeSubTab === "quotas" || activeSubTab === "coupons";
+    const loadCurrencies = !sliceOnly || activeSubTab === "currencies";
+    const loadCoupons = !sliceOnly || activeSubTab === "coupons";
+    const loadTransactions = !sliceOnly || activeSubTab === "transactions";
 
+    try {
+      const tasks: Array<{ key: string; promise: Promise<unknown> }> = [];
+      if (loadOverview) tasks.push({ key: "overview", promise: fetchFinancialOverview() });
+      if (loadGateways) tasks.push({ key: "gateways", promise: fetchAdminGateways() });
+      if (loadPlans) tasks.push({ key: "plans", promise: fetchAdminPlans() });
+      if (loadCurrencies) tasks.push({ key: "currencies", promise: fetchAdminCurrencies() });
+      if (loadCoupons) tasks.push({ key: "coupons", promise: fetchAdminCoupons() });
+      if (loadTransactions) tasks.push({ key: "transactions", promise: fetchAdminTransactions() });
+
+      const settled = await Promise.allSettled(tasks.map((t) => t.promise));
       if (!isMountedRef.current) return;
 
-      if (ovRes.status === "fulfilled") setOverview(ovRes.value);
-      if (gwRes.status === "fulfilled") setGateways(gwRes.value);
-      if (plRes.status === "fulfilled") setPlans(plRes.value);
-      if (crRes.status === "fulfilled") setCurrencies(crRes.value);
-      if (cpRes.status === "fulfilled") setCoupons(cpRes.value);
-      if (txRes.status === "fulfilled") setTransactions(txRes.value);
-
-      const rejected = [ovRes, gwRes, plRes, crRes, cpRes, txRes].filter(
-        (r) => r.status === "rejected"
-      ) as PromiseRejectedResult[];
+      const rejected: PromiseRejectedResult[] = [];
+      settled.forEach((res, idx) => {
+        if (res.status === "rejected") {
+          rejected.push(res);
+          return;
+        }
+        const key = tasks[idx].key;
+        if (key === "overview") setOverview(res.value as FinancialOverviewStats);
+        if (key === "gateways") setGateways(res.value as typeof gateways);
+        if (key === "plans") setPlans(res.value as typeof plans);
+        if (key === "currencies") setCurrencies(res.value as typeof currencies);
+        if (key === "coupons") setCoupons(res.value as typeof coupons);
+        if (key === "transactions") setTransactions(res.value as typeof transactions);
+      });
 
       if (rejected.length > 0) {
         const firstError = rejected[0].reason;
-        const msg = firstError instanceof Error ? firstError.message : "حدث خطأ أثناء تحميل بعض البيانات المالية";
+        const msg =
+          firstError instanceof Error ? firstError.message : "حدث خطأ أثناء تحميل بعض البيانات المالية";
         setError(msg);
       }
     } catch (err) {
@@ -90,15 +113,26 @@ export function useAdminFinancials(initialSubTab: FinancialSubTab = "gateways") 
     } finally {
       if (isMountedRef.current) setIsLoading(false);
     }
-  }, [setGateways, setPlans, setCurrencies, setCoupons, setTransactions]);
+  }, [
+    sliceOnly,
+    skipOverview,
+    activeSubTab,
+    setGateways,
+    setPlans,
+    setCurrencies,
+    setCoupons,
+    setTransactions,
+  ]);
 
   useEffect(() => {
     isMountedRef.current = true;
-    refreshData();
+    if (!skipInitialFetch) {
+      void refreshData();
+    }
     return () => {
       isMountedRef.current = false;
     };
-  }, [refreshData]);
+  }, [refreshData, skipInitialFetch]);
 
   return {
     activeSubTab,

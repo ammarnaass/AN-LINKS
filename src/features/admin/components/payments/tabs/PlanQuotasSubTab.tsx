@@ -22,19 +22,24 @@ const DEFAULT_QUOTAS: AdminPlanQuotaConfig = {
   allowPrioritySupport: false,
   customCssAllowed: false,
   allowAppointments: false,
+  allowOutgoingWebhooks: false,
+  allowAiCopilot: false,
   storeCommissionRate: 10,
 };
 
 export function PlanQuotasSubTab({ plans, onSaveQuotas, isSaving = false }: PlanQuotasSubTabProps) {
   const [selectedPlanId, setSelectedPlanId] = useState<string>(plans[0]?.id || "");
   const currentPlan = plans.find((p) => p.id === selectedPlanId) || plans[0] || null;
-  const [quotas, setQuotas] = useState<AdminPlanQuotaConfig>(currentPlan?.quotas || DEFAULT_QUOTAS);
+  const [quotas, setQuotas] = useState<AdminPlanQuotaConfig>({
+    ...DEFAULT_QUOTAS,
+    ...(currentPlan?.quotas || {}),
+  });
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (currentPlan) {
-      setQuotas(currentPlan.quotas || DEFAULT_QUOTAS);
+      setQuotas({ ...DEFAULT_QUOTAS, ...(currentPlan.quotas || {}) });
       setSavedSuccess(false);
       setErrorMessage(null);
     }

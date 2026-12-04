@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import { FinancialSubTab, useAdminFinancials } from "../../hooks/useAdminFinancials";
 import { AdminGatewayDetails, AdminSubscriptionPlanItem, AdminCurrencyItem } from "../../types/admin.types";
 import { AppButton } from "@/shared/ui";
@@ -23,6 +23,7 @@ export interface AdminFinancialsContainerProps {
   className?: string;
   hideSubNav?: boolean;
   hideOverviewStats?: boolean;
+  sliceOnly?: boolean;
   title?: string;
   subtitle?: string;
   icon?: React.ReactNode;
@@ -36,13 +37,24 @@ export function AdminFinancialsContainer({
   className = "",
   hideSubNav = false,
   hideOverviewStats = false,
+  sliceOnly,
   title,
   subtitle,
   icon,
 }: AdminFinancialsContainerProps) {
-  const defaultHook = useAdminFinancials(initialSubTab);
+  const defaultHook = useAdminFinancials(initialSubTab, {
+    sliceOnly: sliceOnly ?? hideSubNav,
+    skipOverview: hideOverviewStats,
+    skipInitialFetch: Boolean(customHook),
+  });
   const financials = customHook || defaultHook;
   const { activeSubTab, setActiveSubTab, overview, gateways, plans, currencies, coupons, transactions, isSaving, updateGatewayConfig, savePlan, createCoupon, saveCurrency } = financials;
+
+  useEffect(() => {
+    if (!customHook) {
+      setActiveSubTab(initialSubTab);
+    }
+  }, [initialSubTab, customHook, setActiveSubTab]);
 
   const [gatewayModalState, setGatewayModalState] = useState<{ isOpen: boolean; gateway: AdminGatewayDetails | null }>({
     isOpen: initialModal === "gateway",

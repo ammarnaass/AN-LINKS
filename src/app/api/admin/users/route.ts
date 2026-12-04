@@ -17,7 +17,23 @@ export async function GET(request: NextRequest) {
     statusParam === "deletion_requested"
       ? statusParam
       : "all";
+  const pageParam = searchParams.get("page");
+  const pageSizeParam = searchParams.get("pageSize");
+  const page = pageParam ? Number(pageParam) : undefined;
+  const pageSize = pageSizeParam ? Number(pageSizeParam) : undefined;
 
-  const users = await getAdminUsersList({ search, status });
-  return NextResponse.json({ success: true, users }, { status: 200 });
+  const users = await getAdminUsersList({ search, status, page, pageSize });
+  return NextResponse.json(
+    {
+      success: true,
+      users,
+      pagination: {
+        page: users.page,
+        pageSize: users.pageSize,
+        totalCount: users.totalCount,
+        totalPages: users.totalPages,
+      },
+    },
+    { status: 200 }
+  );
 }

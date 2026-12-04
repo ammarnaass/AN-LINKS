@@ -3,12 +3,8 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   AdminSidebar,
-  AdminGatewaysTab,
-  AdminPlansTab,
-  AdminQuotasTab,
-  AdminCurrenciesTab,
-  AdminCouponsTab,
-  AdminTransactionsTab,
+  AdminFinancialsContainer,
+  ADMIN_FINANCIAL_SLICE_CONFIG,
 } from "@/features/admin";
 
 vi.mock("next-auth/react", () => ({
@@ -31,41 +27,29 @@ describe("Admin Financial & Subscriptions Sidebar Partition Test Suite", () => {
         },
       },
       status: "authenticated",
-    } as any);
+    } as never);
   });
 
   it("should render all 6 financial and subscriptions subsystems in AdminSidebar", () => {
     const handleTabChange = vi.fn();
     const html = renderToStaticMarkup(
-      <AdminSidebar
-        activeTab="gateways"
-        onTabChange={handleTabChange}
-        plansCount={4}
-      />
+      <AdminSidebar activeTab="gateways" onTabChange={handleTabChange} plansCount={4} />
     );
 
-    // Section Headers
     expect(html).toContain("إدارة النظام");
     expect(html).toContain("المنظومة المالية والاشتراكات");
-
-    // All 6 financial partition items
     expect(html).toContain("بوابات الدفع");
     expect(html).toContain("خطط وباقات الاشتراكات");
     expect(html).toContain("الصلاحيات والمحددات");
     expect(html).toContain("العملات وأسعار الصرف");
     expect(html).toContain("أكواد وقسائم الخصم");
     expect(html).toContain("العمليات المالية والفواتير");
-
-    // Badges
     expect(html).toContain("4");
   });
 
   it("should highlight active financial tab properly", () => {
     const html = renderToStaticMarkup(
-      <AdminSidebar
-        activeTab="currencies"
-        onTabChange={() => {}}
-      />
+      <AdminSidebar activeTab="currencies" onTabChange={() => {}} />
     );
 
     expect(html).toContain("bg-primary-container text-on-primary-container");
@@ -74,11 +58,7 @@ describe("Admin Financial & Subscriptions Sidebar Partition Test Suite", () => {
 
   it("should render tooltips and aria-labels for all financial items in collapsed mode", () => {
     const html = renderToStaticMarkup(
-      <AdminSidebar
-        activeTab="quotas"
-        onTabChange={() => {}}
-        isCollapsed={true}
-      />
+      <AdminSidebar activeTab="quotas" onTabChange={() => {}} isCollapsed={true} />
     );
 
     expect(html).toContain('title="بوابات الدفع"');
@@ -89,25 +69,27 @@ describe("Admin Financial & Subscriptions Sidebar Partition Test Suite", () => {
     expect(html).toContain('title="العمليات المالية والفواتير"');
   });
 
-  it("should mount all 6 dedicated tab wrapper components without crashing", () => {
-    const gatewaysHtml = renderToStaticMarkup(<AdminGatewaysTab />);
-    expect(gatewaysHtml).toContain("بوابات الدفع والتحصيل الإلكتروني");
-    expect(gatewaysHtml).not.toContain("العملات والصرف");
+  it("should mount all 6 dedicated slice partitions cleanly without subnav or overview duplication", () => {
+    const sliceKeys = ["gateways", "plans", "quotas", "currencies", "coupons", "transactions"] as const;
 
-    const plansHtml = renderToStaticMarkup(<AdminPlansTab />);
-    expect(plansHtml).toContain("خطط وباقات اشتراكات المنصة");
-
-    const quotasHtml = renderToStaticMarkup(<AdminQuotasTab />);
-    expect(quotasHtml).toContain("محددات وصلاحيات الباقات (Quotas)");
-
-    const currenciesHtml = renderToStaticMarkup(<AdminCurrenciesTab />);
-    expect(currenciesHtml).toContain("العملات الرسمية وأسعار الصرف");
-
-    const couponsHtml = renderToStaticMarkup(<AdminCouponsTab />);
-    expect(couponsHtml).toContain("أكواد وقسائم الخصم الترويجية");
-
-    const transactionsHtml = renderToStaticMarkup(<AdminTransactionsTab />);
-    expect(transactionsHtml).toContain("سجل العمليات المالية والفواتير");
-    expect(transactionsHtml).not.toContain("إدارة بوابات الدفع والاشتراكات والعمليات المالية");
+    for (const key of sliceKeys) {
+      const cfg = ADMIN_FINANCIAL_SLICE_CONFIG[key]!;
+      expect(cfg).toBeDefined();
+      const html = renderToStaticMarkup(
+        <AdminFinancialsContainer
+          initialSubTab={cfg.subTab}
+          hideSubNav={true}
+          hideOverviewStats={true}
+          sliceOnly={true}
+          icon={cfg.icon}
+          title={cfg.title}
+          subtitle={cfg.subtitle}
+        />
+      );
+      expect(html).toContain(cfg.title);
+      expect(html).toContain(`data-testid="subtab-${cfg.subTab}"`);
+      expect(html).not.toContain('role="tablist"');
+      expect(html).not.toContain('data-testid="financial-overview-stats"');
+    }
   });
 });

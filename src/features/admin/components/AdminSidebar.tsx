@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { AdminTabKey } from "./AdminNavTabs";
+import { AdminTabKey } from "../types/admin.types";
 import {
   AdminSidebarHeader,
   AdminSidebarNavList,

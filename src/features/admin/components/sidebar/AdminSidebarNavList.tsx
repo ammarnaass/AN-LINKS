@@ -20,7 +20,7 @@ import {
   Mail,
   Calendar,
 } from "lucide-react";
-import { AdminTabKey } from "../AdminNavTabs";
+import { AdminTabKey } from "../../types/admin.types";
 
 export interface AdminSidebarNavListProps {
   activeTab: AdminTabKey;

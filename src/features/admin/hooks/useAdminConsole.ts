@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { AdminTabKey } from "../components/AdminNavTabs";
 import {
+  AdminTabKey,
   AdminAnalyticsData,
   AdminPlatformSettings,
   AdminReportItem,

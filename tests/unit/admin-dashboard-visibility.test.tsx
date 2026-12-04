@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { AdminNavTabs } from "@/features/admin/components/AdminNavTabs";
+import { AdminSidebar } from "@/features/admin/components/AdminSidebar";
 import { AdminSidebarNavList } from "@/features/admin/components/sidebar/AdminSidebarNavList";
 import { AdminAnalyticsSkeleton } from "@/features/admin/components/AdminAnalyticsSkeleton";
 
@@ -33,9 +33,9 @@ describe("Admin Dashboard Visibility & Navigation Suite", () => {
     expect(html).toContain('aria-label="لوحة التحكم الرئيسية (الإحصائيات والنمو)"');
   });
 
-  it("renders 'لوحة التحكم الرئيسية' tab in AdminNavTabs", () => {
+  it("renders 'لوحة التحكم الرئيسية' tab in AdminSidebar", () => {
     const html = renderToStaticMarkup(
-      <AdminNavTabs
+      <AdminSidebar
         activeTab="analytics"
         onTabChange={vi.fn()}
       />

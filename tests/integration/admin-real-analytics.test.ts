@@ -1,9 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { getPlatformAnalyticsData, INITIAL_TRANSACTIONS } from "@/features/admin";
+import { getPlatformAnalyticsData } from "@/features/admin";
+import * as adminDefaults from "@/features/admin/services/admin.defaults";
 
 describe("Admin Real Analytics & Mock Purge (Task 5)", () => {
-  it("1. should ensure INITIAL_TRANSACTIONS is completely empty (no mock Saudi names)", () => {
-    expect(INITIAL_TRANSACTIONS).toHaveLength(0);
+  it("1. should ensure fake statefulTransactions and DEFAULT_GATEWAYS are purged from admin.defaults", () => {
+    expect("INITIAL_TRANSACTIONS" in adminDefaults).toBe(false);
+    expect("statefulTransactions" in adminDefaults).toBe(false);
+    expect("DEFAULT_GATEWAYS" in adminDefaults).toBe(false);
   });
 
   it("2. should calculate platform analytics from real database aggregations without trigonometric curves", async () => {
@@ -14,7 +17,6 @@ describe("Admin Real Analytics & Mock Purge (Task 5)", () => {
     expect(data.totalPlatformClicks).toBeGreaterThanOrEqual(0);
     expect(data.totalPlatformViews).toBeGreaterThanOrEqual(0);
 
-    // Verify chartData has 14 date buckets with zero mock sine waves
     expect(data.chartData).toHaveLength(14);
     for (const point of data.chartData) {
       expect(point).toHaveProperty("date");
@@ -23,4 +25,3 @@ describe("Admin Real Analytics & Mock Purge (Task 5)", () => {
     }
   });
 });
-

@@ -33,7 +33,11 @@ export function AdminSubscriptionsContainer({
   subtitle,
   icon,
 }: AdminSubscriptionsContainerProps) {
-  const defaultHook = useAdminFinancials("plans");
+  const defaultHook = useAdminFinancials(initialSubTab, {
+    sliceOnly: hideSubNav,
+    skipOverview: hideOverviewStats,
+    skipInitialFetch: Boolean(customHook),
+  });
   const financials = customHook || defaultHook;
   const { overview, plans, coupons, isSaving, savePlan, deletePlan, saveQuotas, createCoupon, toggleCoupon, deleteCoupon } = financials;
 

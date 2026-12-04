@@ -47,6 +47,8 @@ export function PlanQuotasFeatureSwitches({
               </div>
               <button
                 type="button"
+                aria-pressed={isEnabled}
+                data-quota-key={item.key}
                 onClick={() => onToggle(item.key)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   isEnabled

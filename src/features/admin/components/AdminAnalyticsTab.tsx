@@ -38,7 +38,7 @@ export function AdminAnalyticsTab({ data }: { data: AdminAnalyticsData }) {
           <div className="mt-2 flex items-center gap-1 text-[11px] text-primary font-bold">
             <TrendingUp className="w-3 h-3" />
             <span dir="ltr">+{data.mrrGrowthRate}%</span>
-            <span className="text-on-surface-variant mr-1">مقارنة بالشهر الماضي</span>
+            <span className="text-on-surface-variant ms-1">مقارنة بالشهر الماضي</span>
           </div>
         </AppCard>
 
