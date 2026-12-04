@@ -1,0 +1,161 @@
+import { prisma } from "@/shared/db";
+import { notifyNewAffiliateCommission } from "@/features/notifications/server/web-push.service";
+import { FALLBACK_RATES_TO_USD } from "@/features/subscriptions/services/live-exchange-rates.service";
+import { AffiliateConversionDTO } from "../types/creator-affiliate.types";
+
+export function normalizeAffiliateCode(code: string): string {
+  return code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+}
+
+/**
+ * Converts a commission amount from its order/booking currency to SAR
+ * using DB `CurrencyConfig.exchangeRateToUSD` with deterministic fallback rates.
+ */
+export async function normalizeCommissionToSar(
+  commissionAmount: number,
+  currency: string
+): Promise<number> {
+  const code = (currency || "SAR").toUpperCase();
+  const rounded = Math.round(commissionAmount * 100) / 100;
+  if (code === "SAR" || rounded === 0) {
+    return rounded;
+  }
+
+  let sourceRateToUsd: number | undefined;
+  let sarRateToUsd: number | undefined;
+
+  try {
+    if (typeof prisma.currencyConfig?.findMany === "function") {
+      const rows = await prisma.currencyConfig.findMany({
+        where: { code: { in: [code, "SAR"] } },
+        select: { code: true, exchangeRateToUSD: true },
+      });
+      if (Array.isArray(rows)) {
+        sourceRateToUsd = rows.find((r) => r.code.toUpperCase() === code)?.exchangeRateToUSD;
+        sarRateToUsd = rows.find((r) => r.code.toUpperCase() === "SAR")?.exchangeRateToUSD;
+      }
+    } else if (typeof prisma.currencyConfig?.findUnique === "function") {
+      const [srcRow, sarRow] = await Promise.all([
+        prisma.currencyConfig.findUnique({ where: { code }, select: { exchangeRateToUSD: true } }),
+        prisma.currencyConfig.findUnique({ where: { code: "SAR" }, select: { exchangeRateToUSD: true } }),
+      ]);
+      sourceRateToUsd = srcRow?.exchangeRateToUSD;
+      sarRateToUsd = sarRow?.exchangeRateToUSD;
+    }
+  } catch {
+    // Graceful fallback to baseline exchange rates
+  }
+
+  const resolvedSarRate =
+    sarRateToUsd && sarRateToUsd > 0 ? sarRateToUsd : FALLBACK_RATES_TO_USD.SAR;
+  const resolvedSourceRate =
+    sourceRateToUsd && sourceRateToUsd > 0 ? sourceRateToUsd : FALLBACK_RATES_TO_USD[code];
+
+  if (!resolvedSourceRate || resolvedSourceRate <= 0) {
+    return rounded;
+  }
+
+  return Math.round(((commissionAmount / resolvedSourceRate) * resolvedSarRate) * 100) / 100;
+}
+
+export async function recordAffiliateConversionIfAttributed(params: {
+  orderId?: string;
+  bookingId?: string;
+  creatorId: string;
+  grossAmount: number;
+  currency?: string;
+  refCode?: string | null;
+  buyerEmail?: string;
+}): Promise<AffiliateConversionDTO | null> {
+  if (!params.refCode) return null;
+  const cleanCode = normalizeAffiliateCode(params.refCode);
+
+  const link = await prisma.affiliateLink.findUnique({
+    where: { affiliateCode: cleanCode },
+    include: { program: true },
+  });
+
+  if (!link || !link.isActive || !link.program.isEnabled) return null;
+  if (link.program.userId !== params.creatorId) return null;
+
+  if (!link.program.allowSelfReferrals && link.affiliateUserId === params.creatorId) {
+    return null;
+  }
+  if (!link.program.allowSelfReferrals && params.buyerEmail && typeof prisma.user?.findUnique === "function") {
+    const affUser = await prisma.user.findUnique({
+      where: { id: link.affiliateUserId },
+      select: { email: true },
+    });
+    if (affUser?.email && affUser.email.trim().toLowerCase() === params.buyerEmail.trim().toLowerCase()) {
+      return null;
+    }
+  }
+
+  const sourceRef = params.orderId || params.bookingId || link.id;
+  const rawRate = link.customRate ?? link.program.defaultCommissionRate;
+  const commissionRate = Math.max(0, Math.min(90, Number(rawRate) || 0));
+  const commissionAmount = Math.round((params.grossAmount * (commissionRate / 100)) * 100) / 100;
+  const currency = (params.currency || "SAR").toUpperCase();
+  const commissionAmountSar = await normalizeCommissionToSar(commissionAmount, currency);
+
+  try {
+    const [conversion] = await prisma.$transaction([
+      prisma.affiliateConversion.create({
+        data: {
+          linkId: link.id,
+          orderId: params.orderId || null,
+          bookingId: params.bookingId || null,
+          grossAmount: params.grossAmount,
+          commissionRate,
+          commissionAmount,
+          currency,
+          status: "APPROVED",
+        },
+      }),
+      prisma.affiliateLink.update({
+        where: { id: link.id },
+        data: {
+          conversionsCount: { increment: 1 },
+          totalEarnedSar: { increment: commissionAmountSar },
+        },
+      }),
+      prisma.creatorLedgerEntry.create({
+        data: {
+          userId: link.affiliateUserId,
+          type: "CREDIT",
+          sourceType: "CREATOR_AFFILIATE_CREDIT",
+          sourceId: sourceRef,
+          amount: commissionAmount,
+          currency,
+          description: `عمولة تسويق بالعمولة (كود ${link.affiliateCode})`,
+          idempotencyKey: `aff_comm_${link.id}_${sourceRef}`,
+        },
+      }),
+      prisma.creatorLedgerEntry.create({
+        data: {
+          userId: params.creatorId,
+          type: "DEBIT",
+          sourceType: "AFFILIATE_COMMISSION_DEDUCTION",
+          sourceId: sourceRef,
+          amount: commissionAmount,
+          currency,
+          description: `استقطاع عمولة مسوق بالعمولة (كود ${link.affiliateCode})`,
+          idempotencyKey: `aff_debit_${link.id}_${sourceRef}`,
+        },
+      }),
+    ]);
+
+    void notifyNewAffiliateCommission(link.affiliateUserId, {
+      amount: commissionAmount,
+      linkCode: link.affiliateCode,
+    }).catch(() => { });
+
+    return {
+      ...conversion,
+      createdAt: conversion.createdAt.toISOString(),
+      status: conversion.status as any,
+    };
+  } catch {
+    return null;
+  }
+}

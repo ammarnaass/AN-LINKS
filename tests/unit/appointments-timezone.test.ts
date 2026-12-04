@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   zonedWallClockToUtc,
   getUtcBoundsForCreatorDate,
@@ -10,6 +10,8 @@ import {
   createManageTokenPair,
   verifyManageToken,
 } from "@/features/appointments/server/slot-locker.service";
+import { fetchGoogleCalendarBusySlots } from "@/features/appointments/server/google-calendar.service";
+import { prisma } from "@/shared/db";
 
 describe("Appointments Timezone, DST, Buffer & Security Unit Tests", () => {
   it("converts Asia/Riyadh wall-clock 09:00 accurately to 06:00Z without 3-hour drift", () => {
@@ -65,5 +67,55 @@ describe("Appointments Timezone, DST, Buffer & Security Unit Tests", () => {
     expect(verifyManageToken(rawToken, tokenHash)).toBe(true);
     expect(verifyManageToken("invalid-token", tokenHash)).toBe(false);
     expect(verifyManageToken(tokenHash, tokenHash)).toBe(false);
+  });
+
+  describe("fetchGoogleCalendarBusySlots creator timezone bounds", () => {
+    let findUniqueSpy: { mockRestore: () => void };
+    let fetchSpy: { mock: { calls: unknown[][] }; mockRestore: () => void };
+
+    beforeEach(() => {
+      findUniqueSpy = vi.spyOn(prisma.creatorCalendarIntegration, "findUnique").mockResolvedValue({
+        id: "int_1",
+        userId: "user_tz_1",
+        provider: "GOOGLE",
+        email: "tz@example.com",
+        accessToken: "ya29.valid_plain",
+        refreshToken: null,
+        expiresAt: new Date(Date.now() + 3600_000),
+        syncEnabled: true,
+        autoCreateEvent: true,
+        lastSyncedAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      } as any);
+      fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(JSON.stringify({ calendars: { primary: { busy: [] } } }), { status: 200 })
+      );
+    });
+
+    afterEach(() => {
+      findUniqueSpy.mockRestore();
+      fetchSpy.mockRestore();
+    });
+
+    it("queries Google freeBusy with creator timezone UTC bounds instead of raw UTC midnight", async () => {
+      await fetchGoogleCalendarBusySlots("user_tz_1", "2028-06-15", "Asia/Riyadh");
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      const init = fetchSpy.mock.calls[0]?.[1] as RequestInit | undefined;
+      const body = JSON.parse(String(init?.body));
+      expect(body.timeMin).toBe("2028-06-14T21:00:00.000Z");
+      expect(body.timeMax).toBe("2028-06-15T21:00:00.000Z");
+    });
+
+    it("supports DST timezones accurately in fetchGoogleCalendarBusySlots", async () => {
+      await fetchGoogleCalendarBusySlots("user_tz_1", "2028-06-15", "Europe/London");
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      const init = fetchSpy.mock.calls[0]?.[1] as RequestInit | undefined;
+      const body = JSON.parse(String(init?.body));
+      expect(body.timeMin).toBe("2028-06-14T23:00:00.000Z");
+      expect(body.timeMax).toBe("2028-06-15T23:00:00.000Z");
+    });
   });
 });

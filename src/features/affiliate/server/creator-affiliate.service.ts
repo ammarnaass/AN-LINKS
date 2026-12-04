@@ -1,18 +1,23 @@
 import { prisma } from "@/shared/db";
-import { notifyNewAffiliateCommission } from "@/features/notifications/server/web-push.service";
 import {
   CreatorAffiliateProgramDTO,
   AffiliateLinkDTO,
   CreateAffiliateLinkInput,
-  AffiliateConversionDTO,
 } from "../types/creator-affiliate.types";
+import {
+  normalizeAffiliateCode,
+  normalizeCommissionToSar,
+  recordAffiliateConversionIfAttributed,
+} from "./creator-affiliate-conversion.helper";
+
+export {
+  normalizeAffiliateCode,
+  normalizeCommissionToSar,
+  recordAffiliateConversionIfAttributed,
+};
 
 export function getAppBaseUrl(): string {
   return (process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "https://anlinks.dev").replace(/\/$/, "");
-}
-
-export function normalizeAffiliateCode(code: string): string {
-  return code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
 }
 
 export async function getOrCreateAffiliateProgram(
@@ -186,107 +191,4 @@ export async function recordAffiliateClick(code: string): Promise<string | null>
   });
 
   return resolveAffiliateDestinationUrl(link, link.program.user.username);
-}
-
-export async function recordAffiliateConversionIfAttributed(params: {
-  orderId?: string;
-  bookingId?: string;
-  creatorId: string;
-  grossAmount: number;
-  currency?: string;
-  refCode?: string | null;
-  buyerEmail?: string;
-}): Promise<AffiliateConversionDTO | null> {
-  if (!params.refCode) return null;
-  const cleanCode = normalizeAffiliateCode(params.refCode);
-
-  const link = await prisma.affiliateLink.findUnique({
-    where: { affiliateCode: cleanCode },
-    include: { program: true },
-  });
-
-  if (!link || !link.isActive || !link.program.isEnabled) return null;
-  if (link.program.userId !== params.creatorId) return null; // Different creator
-
-  // Self-referral guard (creator ID and matching affiliate buyer email)
-  if (!link.program.allowSelfReferrals && link.affiliateUserId === params.creatorId) {
-    return null;
-  }
-  if (!link.program.allowSelfReferrals && params.buyerEmail && typeof prisma.user?.findUnique === "function") {
-    const affUser = await prisma.user.findUnique({
-      where: { id: link.affiliateUserId },
-      select: { email: true },
-    });
-    if (affUser?.email && affUser.email.trim().toLowerCase() === params.buyerEmail.trim().toLowerCase()) {
-      return null;
-    }
-  }
-
-  const sourceRef = params.orderId || params.bookingId || link.id;
-  const rawRate = link.customRate ?? link.program.defaultCommissionRate;
-  const commissionRate = Math.max(0, Math.min(90, Number(rawRate) || 0));
-  const commissionAmount = Math.round((params.grossAmount * (commissionRate / 100)) * 100) / 100;
-  const currency = (params.currency || "SAR").toUpperCase();
-
-  try {
-    const [conversion] = await prisma.$transaction([
-      prisma.affiliateConversion.create({
-        data: {
-          linkId: link.id,
-          orderId: params.orderId || null,
-          bookingId: params.bookingId || null,
-          grossAmount: params.grossAmount,
-          commissionRate,
-          commissionAmount,
-          currency,
-          status: "APPROVED",
-        },
-      }),
-      prisma.affiliateLink.update({
-        where: { id: link.id },
-        data: {
-          conversionsCount: { increment: 1 },
-          totalEarnedSar: { increment: commissionAmount },
-        },
-      }),
-      prisma.creatorLedgerEntry.create({
-        data: {
-          userId: link.affiliateUserId,
-          type: "CREDIT",
-          sourceType: "CREATOR_AFFILIATE_CREDIT",
-          sourceId: sourceRef,
-          amount: commissionAmount,
-          currency,
-          description: `عمولة تسويق بالعمولة (كود ${link.affiliateCode})`,
-          idempotencyKey: `aff_comm_${link.id}_${sourceRef}`,
-        },
-      }),
-      prisma.creatorLedgerEntry.create({
-        data: {
-          userId: params.creatorId,
-          type: "DEBIT",
-          sourceType: "AFFILIATE_COMMISSION_DEDUCTION",
-          sourceId: sourceRef,
-          amount: commissionAmount,
-          currency,
-          description: `استقطاع عمولة مسوق بالعمولة (كود ${link.affiliateCode})`,
-          idempotencyKey: `aff_debit_${link.id}_${sourceRef}`,
-        },
-      }),
-    ]);
-
-    void notifyNewAffiliateCommission(link.affiliateUserId, {
-      amount: commissionAmount,
-      linkCode: link.affiliateCode,
-    }).catch(() => { });
-
-    return {
-      ...conversion,
-      createdAt: conversion.createdAt.toISOString(),
-      status: conversion.status as any,
-    };
-  } catch {
-    // Unique constraint on [linkId, orderId] avoids duplicate attribution on retries
-    return null;
-  }
 }

@@ -1,18 +1,25 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { prisma } from "@/shared/db";
+import { resolveStoredSecret, encryptSecret } from "@/shared/lib/crypto";
 import {
   buildGoogleCalendarAuthUrl,
+  exchangeGoogleOAuthCode,
+  getValidAccessToken,
   getCalendarIntegrationStatus,
   disconnectCalendarIntegration,
 } from "@/features/appointments/server/google-calendar.service";
 import { triggerCalendarSyncAsync } from "@/features/appointments/server/calendar-trigger.service";
 import { calculateAvailableSlots } from "@/features/appointments";
 
+const TEST_ENC_KEY = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
 describe("Google Calendar Two-Way Sync Engine", () => {
   const testEmail = `gcal_${Date.now()}@anlinks.dev`;
   let testUserId = "";
+  const origEncKey = process.env.PAYMENT_ENCRYPTION_KEY;
 
   beforeAll(async () => {
+    process.env.PAYMENT_ENCRYPTION_KEY = process.env.PAYMENT_ENCRYPTION_KEY || TEST_ENC_KEY;
     const user = await prisma.user.create({
       data: {
         email: testEmail,
@@ -33,6 +40,8 @@ describe("Google Calendar Two-Way Sync Engine", () => {
       await prisma.creatorCalendarIntegration.deleteMany({ where: { userId: testUserId } }).catch(() => {});
       await prisma.user.delete({ where: { id: testUserId } }).catch(() => {});
     }
+    if (origEncKey === undefined) delete process.env.PAYMENT_ENCRYPTION_KEY;
+    else process.env.PAYMENT_ENCRYPTION_KEY = origEncKey;
     await prisma.$disconnect();
   });
 
@@ -154,5 +163,79 @@ describe("Google Calendar Two-Way Sync Engine", () => {
         }
       )
     ).resolves.not.toThrow();
+  });
+
+  it("encrypts accessToken & refreshToken on OAuth exchange and decrypts on read/refresh", async () => {
+    const origId = process.env.GOOGLE_CLIENT_ID;
+    const origSecret = process.env.GOOGLE_CLIENT_SECRET;
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    try {
+      process.env.GOOGLE_CLIENT_ID = "mock-client-id";
+      process.env.GOOGLE_CLIENT_SECRET = "mock-client-secret";
+      fetchSpy
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              access_token: "ya29.plain_access_token",
+              refresh_token: "1//plain_refresh_token",
+              expires_in: 3600,
+            }),
+            { status: 200 }
+          )
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ email: "creator@gmail.com" }), { status: 200 })
+        );
+
+      await exchangeGoogleOAuthCode("auth_code_1", "https://anlinks.com/cb", testUserId);
+
+      const stored = await prisma.creatorCalendarIntegration.findUnique({
+        where: { userId: testUserId },
+      });
+      expect(stored?.accessToken).toBeTruthy();
+      expect(stored?.accessToken).not.toBe("ya29.plain_access_token");
+      expect(stored?.accessToken?.split(":")).toHaveLength(3);
+      expect(resolveStoredSecret(stored?.accessToken)).toBe("ya29.plain_access_token");
+
+      expect(stored?.refreshToken).toBeTruthy();
+      expect(stored?.refreshToken).not.toBe("1//plain_refresh_token");
+      expect(stored?.refreshToken?.split(":")).toHaveLength(3);
+      expect(resolveStoredSecret(stored?.refreshToken)).toBe("1//plain_refresh_token");
+
+      // Valid unexpired token returns decrypted plaintext
+      expect(await getValidAccessToken(testUserId)).toBe("ya29.plain_access_token");
+
+      // Expired token sends decrypted refresh_token and encrypts new accessToken in DB
+      await prisma.creatorCalendarIntegration.update({
+        where: { userId: testUserId },
+        data: { expiresAt: new Date(Date.now() - 60_000) },
+      });
+      fetchSpy.mockResolvedValueOnce(
+        new Response(JSON.stringify({ access_token: "ya29.refreshed_access", expires_in: 3600 }), { status: 200 })
+      );
+      expect(await getValidAccessToken(testUserId)).toBe("ya29.refreshed_access");
+
+      const refreshCallBody = fetchSpy.mock.calls[2]?.[1]?.body as URLSearchParams;
+      expect(refreshCallBody.get("refresh_token")).toBe("1//plain_refresh_token");
+
+      const afterRefresh = await prisma.creatorCalendarIntegration.findUnique({ where: { userId: testUserId } });
+      expect(afterRefresh?.accessToken).not.toBe("ya29.refreshed_access");
+      expect(resolveStoredSecret(afterRefresh?.accessToken)).toBe("ya29.refreshed_access");
+
+      // Backward compatibility: legacy plaintext tokens still resolve cleanly
+      await prisma.creatorCalendarIntegration.update({
+        where: { userId: testUserId },
+        data: {
+          accessToken: "ya29.legacy_plain",
+          refreshToken: encryptSecret("1//encrypted_refresh"),
+          expiresAt: new Date(Date.now() + 3600_000),
+        },
+      });
+      expect(await getValidAccessToken(testUserId)).toBe("ya29.legacy_plain");
+    } finally {
+      fetchSpy.mockRestore();
+      process.env.GOOGLE_CLIENT_ID = origId;
+      process.env.GOOGLE_CLIENT_SECRET = origSecret;
+    }
   });
 });

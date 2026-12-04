@@ -80,7 +80,7 @@ export async function GET(
           bufferMinutes: true,
         },
       }),
-      fetchGoogleCalendarBusySlots(user.id, dateStr).catch(() => []),
+      fetchGoogleCalendarBusySlots(user.id, dateStr, creatorTimezone).catch(() => []),
       service.price > 0
         ? prisma.paymentGateway.findMany({
             where: {
