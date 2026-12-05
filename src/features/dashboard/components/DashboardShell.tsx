@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Shield } from "lucide-react";
@@ -11,6 +11,7 @@ import { PreviewProvider } from "../context/PreviewContext";
 import { DashboardSidebar } from "./DashboardSidebar";
 import { resolveDashboardPageTitle } from "./DashboardSidebarNav";
 import { DashboardPlanBadge } from "./DashboardPlanBadge";
+import { EmailVerificationBanner } from "./EmailVerificationBanner";
 import { WebPushOptInBanner } from "@/features/notifications/components/WebPushOptInBanner";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -79,6 +80,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-8 py-6">
+          <Suspense fallback={null}>
+            <EmailVerificationBanner />
+          </Suspense>
           <WebPushOptInBanner />
           <PreviewProvider>{children}</PreviewProvider>
         </main>

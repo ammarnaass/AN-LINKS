@@ -37,6 +37,7 @@ export function hasBufferedBookingConflict(
 
     const isActiveBooking =
       b.status === "CONFIRMED" ||
+      b.status === "COMPLETED" ||
       (b.status === "PENDING_PAYMENT" &&
         b.lockedUntil &&
         b.lockedUntil.getTime() > now.getTime());

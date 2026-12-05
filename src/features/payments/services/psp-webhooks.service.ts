@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { prisma } from "@/shared/db";
 import { resolveLiveSecretKey } from "./psp-adapters.service";
 import { resolveStoredSecret } from "@/shared/lib/crypto";
 
@@ -27,7 +28,7 @@ function verifyHs256Jwt(token: string, secret: string): boolean {
   }
 }
 
-import type { PspWebhookPayload } from "./psp-webhook-parsers.service";
+import { MOYASAR_GATEWAYS, type PspWebhookPayload } from "./psp-webhook-parsers.service";
 export type { PspWebhookPayload } from "./psp-webhook-parsers.service";
 
 export function verifyGatewayWebhookAuth(params: {
@@ -64,7 +65,7 @@ export function verifyGatewayWebhookAuth(params: {
   }
 
   // Moyasar production webhooks embed secret_token inside JSON payload
-  if ((code === "moyasar" || code === "mada" || code === "apple_pay" || code === "stc_pay") && typeof params.payload?.secret_token === "string") {
+  if (MOYASAR_GATEWAYS.has(code) && typeof params.payload?.secret_token === "string") {
     return safeTimingEqual(params.payload.secret_token, secret);
   }
 
@@ -107,11 +108,14 @@ export function verifyGatewayWebhookAuth(params: {
 }
 
 export {
+  MOYASAR_GATEWAYS,
   extractWebhookLookupRefs,
+  extractWebhookResolvedPaymentId,
+  resolveCapturedGatewayTxId,
   classifyWebhookEventKind,
   extractWebhookAmountCurrency,
 } from "./psp-webhook-parsers.service";
-export { refundLivePspPayment } from "./psp-refund.service";
+export { refundLivePspPayment, resolveRefundTargetId } from "./psp-refund.service";
 
 export async function finalizeGatewayCaptureSideEffects(params: {
   gatewayCode: string;
@@ -156,4 +160,55 @@ export async function finalizeGatewayCaptureSideEffects(params: {
     return false;
   }
   return true;
+}
+
+/** Releases PENDING_PAYMENT appointment locks and PENDING digital order holds on failed/canceled/expired/voided webhooks. */
+export async function releasePendingCheckoutOnFailure(
+  refs: string[],
+  kind: "failed" | "canceled"
+): Promise<void> {
+  if (!refs.length || typeof prisma.$transaction !== "function") return;
+  const targetBookingStatus = kind === "canceled" ? "CANCELLED" : "EXPIRED";
+  const cancelReason =
+    kind === "canceled" ? "تم إلغاء عملية الدفع لدى المزود" : "فشل أو انتهت مهلة الدفع لدى المزود";
+
+  await prisma.$transaction(async (tx) => {
+    if (typeof tx.appointmentBooking?.updateMany === "function") {
+      await tx.appointmentBooking.updateMany({
+        where: {
+          OR: [{ paymentId: { in: refs } }, { clientReferenceId: { in: refs } }],
+          status: "PENDING_PAYMENT",
+        },
+        data: { status: targetBookingStatus, lockedUntil: null, cancelReason },
+      });
+    }
+
+    if (typeof tx.digitalOrder?.findMany === "function" && typeof tx.digitalOrder?.updateMany === "function") {
+      const pendingOrders = await tx.digitalOrder.findMany({
+        where: {
+          OR: [{ gatewayTxId: { in: refs } }, { clientReferenceId: { in: refs } }],
+          status: "PENDING",
+        },
+        select: { id: true },
+      });
+      const pendingIds = Array.isArray(pendingOrders) ? pendingOrders.map((o) => o.id) : [];
+      if (pendingIds.length > 0) {
+        await tx.digitalOrder.updateMany({
+          where: {
+            OR: [{ id: { in: pendingIds } }, { parentOrderId: { in: pendingIds } }],
+            status: "PENDING",
+          },
+          data: { status: "FAILED" },
+        });
+      }
+    } else if (typeof tx.digitalOrder?.updateMany === "function") {
+      await tx.digitalOrder.updateMany({
+        where: {
+          OR: [{ gatewayTxId: { in: refs } }, { clientReferenceId: { in: refs } }],
+          status: "PENDING",
+        },
+        data: { status: "FAILED" },
+      });
+    }
+  });
 }

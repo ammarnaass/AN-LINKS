@@ -69,28 +69,43 @@ export function extractProductMarketingData(
 }
 
 /**
- * Verifies all referenced bundle and order-bump product IDs belong to the active creator.
+ * Verifies all referenced bundle and order-bump product IDs belong to the active creator
+ * and (when provided) that the order-bump currency matches the main product currency.
  */
 export async function validateOwnedProductReferences(
   db: Pick<PrismaClient, "digitalProduct">,
   creatorId: string,
   bundleProductIds: string[],
-  orderBumpProductId?: string | null
+  orderBumpProductId?: string | null,
+  expectedCurrency?: string | null
 ): Promise<{ valid: boolean; error?: string }> {
+  const cleanBumpId = orderBumpProductId ? orderBumpProductId.trim() : "";
   const refs = Array.from(
     new Set([
       ...bundleProductIds.map((id) => id.trim()).filter(Boolean),
-      ...(orderBumpProductId ? [orderBumpProductId.trim()] : []),
+      ...(cleanBumpId ? [cleanBumpId] : []),
     ])
   );
   if (refs.length === 0) return { valid: true };
 
   const owned = await db.digitalProduct.findMany({
     where: { id: { in: refs }, creatorId },
-    select: { id: true },
+    select: { id: true, currency: true },
   });
   if (!Array.isArray(owned) || owned.length !== refs.length) {
     return { valid: false, error: "أحد المنتجات المرتبطة غير موجود أو لا تملك صلاحية ربطه" };
+  }
+  if (cleanBumpId && expectedCurrency) {
+    const bumpRow = owned.find((p) => p.id === cleanBumpId) as { id: string; currency?: string | null } | undefined;
+    if (
+      typeof bumpRow?.currency === "string" &&
+      bumpRow.currency.trim().toUpperCase() !== expectedCurrency.trim().toUpperCase()
+    ) {
+      return {
+        valid: false,
+        error: "CURRENCY_MISMATCH: عملة العرض الإضافي يجب أن تطابق عملة المنتج الرئيسي",
+      };
+    }
   }
   return { valid: true };
 }

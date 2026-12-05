@@ -39,6 +39,10 @@ vi.mock("@/features/crm/server/audience-crm.service", () => ({
   upsertAudienceCustomer: vi.fn().mockResolvedValue(undefined),
 }));
 
+vi.mock("@/features/appointments/server/calendar-trigger.service", () => ({
+  triggerCalendarSyncAsync: vi.fn().mockResolvedValue(undefined),
+}));
+
 describe("Booking Capture Amount & Currency Verification", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -154,7 +158,7 @@ describe("Booking Capture Amount & Currency Verification", () => {
 
     await confirmPendingBookingAtomic("pay_book_1", { paidAmount: 200, paidCurrency: "SAR" });
 
-    expect(afterMock).toHaveBeenCalledTimes(2);
+    expect(afterMock).toHaveBeenCalledTimes(3);
     expect(notifyNewBooking).not.toHaveBeenCalled();
     expect(upsertAudienceCustomer).not.toHaveBeenCalled();
 

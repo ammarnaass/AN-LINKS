@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 
 function getExpectedOrigin(request: NextRequest): string {
-  const host = request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const host = (request.headers.get("x-forwarded-host") || request.headers.get("host"))
+    ?.split(",")[0]
+    ?.trim();
   const proto =
     request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ||
     request.nextUrl.protocol.replace(":", "") ||
@@ -13,7 +15,7 @@ function getExpectedOrigin(request: NextRequest): string {
 }
 
 /**
- * Validates Origin and Sec-Fetch-Site headers on mutating endpoints to block cross-site CSRF.
+ * Validates Origin, Referer, and Sec-Fetch-Site headers on mutating endpoints to block cross-site CSRF.
  * Returns a 403 NextResponse if cross-site origin mismatch is detected, or null when allowed.
  */
 export function enforceSameOrigin(request: NextRequest): NextResponse | null {
@@ -41,6 +43,25 @@ export function enforceSameOrigin(request: NextRequest): NextResponse | null {
         { success: false, error: "رأس المصدر غير صالح" },
         { status: 403 }
       );
+    }
+  } else {
+    const refererHeader = request.headers.get("referer");
+    if (refererHeader) {
+      try {
+        const refOrigin = new URL(refererHeader).origin;
+        const expected = getExpectedOrigin(request);
+        if (refOrigin !== expected && refOrigin !== request.nextUrl.origin) {
+          return NextResponse.json(
+            { success: false, error: "طلب غير مصرح به (Referer mismatch)" },
+            { status: 403 }
+          );
+        }
+      } catch {
+        return NextResponse.json(
+          { success: false, error: "رأس المرجع غير صالح" },
+          { status: 403 }
+        );
+      }
     }
   }
 

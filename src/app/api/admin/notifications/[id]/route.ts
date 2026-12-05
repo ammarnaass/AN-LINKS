@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 import {
   updateNotification,
   deleteNotification,
@@ -11,6 +12,9 @@ interface RouteParams {
 }
 
 export async function PUT(req: NextRequest, { params }: RouteParams) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
   const guard = await requireAdminSession();
   if (!guard.authorized) return guard.response;
 
@@ -29,7 +33,10 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
   }
 }
 
-export async function DELETE(_req: NextRequest, { params }: RouteParams) {
+export async function DELETE(req: NextRequest, { params }: RouteParams) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
   const guard = await requireAdminSession();
   if (!guard.authorized) return guard.response;
 

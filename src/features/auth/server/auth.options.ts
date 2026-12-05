@@ -129,6 +129,10 @@ export const authOptions: NextAuthOptions = {
         if (token.email) {
           session.user.email = token.email as string;
         }
+        if (token.emailVerified !== undefined) {
+          (session.user as unknown as { emailVerified?: string | null }).emailVerified =
+            (token.emailVerified as string | null) ?? null;
+        }
         if (token.picture) {
           session.user.image = token.picture as string;
         } else {

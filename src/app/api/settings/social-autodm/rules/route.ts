@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 import {
   getUserAutoDmRules,
   createAutoDmRule,
@@ -18,6 +19,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ success: false, error: "غير مصرح لك بالوصول" }, { status: 401 });
@@ -25,6 +29,15 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json().catch(() => ({}));
+    if (body?.platform && body.platform !== "INSTAGRAM") {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "الرد التلقائي متاح حالياً لمنصة Instagram فقط (TikTok و X غير مدعومتين حالياً)",
+        },
+        { status: 400 }
+      );
+    }
     const rule = await createAutoDmRule(session.user.id, body);
     return NextResponse.json({ success: true, rule }, { status: 201 });
   } catch (err: unknown) {
@@ -37,6 +50,9 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ success: false, error: "غير مصرح لك بالوصول" }, { status: 401 });

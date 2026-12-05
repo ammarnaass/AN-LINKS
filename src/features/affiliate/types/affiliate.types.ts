@@ -12,6 +12,7 @@ export interface SubscriptionCommissionInput {
   buyerUserId: string;
   invoiceAmount: number;
   planSlug: string;
+  currency?: string;
 }
 
 export interface CreatorAffiliateSummary {

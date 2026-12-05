@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
   assertSafeWebhookUrl,
   validateWebhookEndpointInput,
@@ -70,11 +72,22 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
+
+    const limited = await enforceRateLimitAsync(
+      req,
+      "settings_webhooks",
+      { maxAttempts: 20, windowMs: 60 * 1000 },
+      session.user.id
+    );
+    if (limited) return limited;
 
     const body = await req.json().catch(() => ({}));
     const { action, url, events } = body;
@@ -120,6 +133,12 @@ export async function POST(req: NextRequest) {
       });
 
       const signingSecret = resolveWebhookSigningSecret(endpoint.secretEncrypted);
+      if (!signingSecret) {
+        return NextResponse.json(
+          { success: false, error: "تعذر فك تشفير سر التوقيع الخاص بخطاف الويب" },
+          { status: 500 }
+        );
+      }
       const signature = createWebhookSignature(pingPayload, signingSecret);
 
       const startTime = Date.now();
@@ -189,6 +208,12 @@ export async function POST(req: NextRequest) {
     const rawSecret = existing
       ? resolveWebhookSigningSecret(existing.secretEncrypted)
       : `whsec_${crypto.randomBytes(24).toString("hex")}`;
+    if (!rawSecret) {
+      return NextResponse.json(
+        { success: false, error: "تعذر فك تشفير سر التوقيع الحالي لخطاف الويب" },
+        { status: 500 }
+      );
+    }
     const storedSecretEncrypted = encryptSecret(rawSecret);
 
     const saved = await prisma.creatorWebhookEndpoint.upsert({

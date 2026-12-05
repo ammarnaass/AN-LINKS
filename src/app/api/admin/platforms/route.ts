@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 import {
   getAdminPlatforms,
   createPlatform,
@@ -23,6 +24,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(request);
+  if (csrfBlocked) return csrfBlocked;
+
   const guard = await requireAdminSession();
   if (!guard.authorized) return guard.response;
 

@@ -159,6 +159,7 @@ export async function exchangeGoogleOAuthCode(
 }
 
 export async function getValidAccessToken(userId: string): Promise<string | null> {
+  if (typeof prisma.creatorCalendarIntegration?.findUnique !== "function") return null;
   const integration = await prisma.creatorCalendarIntegration.findUnique({ where: { userId } });
   if (!integration || !integration.syncEnabled || !integration.accessToken) return null;
 

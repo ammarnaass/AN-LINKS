@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { captureStoreOrBookingPayment } from "@/features/payments/services/payment-capture.service";
 import { handleRecurringSubscriptionWebhook } from "@/features/courses/server/recurring-webhook.service";
 import {
   classifyWebhookEventKind,
   extractWebhookAmountCurrency,
   extractWebhookLookupRefs,
+  extractWebhookResolvedPaymentId,
   finalizeGatewayCaptureSideEffects,
+  releasePendingCheckoutOnFailure,
   verifyGatewayWebhookAuth,
   type PspWebhookPayload,
 } from "@/features/payments/services/psp-webhooks.service";
@@ -18,6 +21,11 @@ interface RouteParams {
 export async function POST(req: NextRequest, { params }: RouteParams) {
   try {
     const { gateway } = await params;
+    const limited = await enforceRateLimitAsync(req, `psp_payment_webhook:${gateway}`, {
+      maxAttempts: 60,
+      windowMs: 60 * 1000,
+    });
+    if (limited) return limited;
     const rawBody = await req.text();
     let payload: PspWebhookPayload = {};
     try {
@@ -45,16 +53,35 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       }
     }
 
-    // Process recurring membership subscription webhooks (invoice.paid, subscription.deleted, etc.)
+    const refs = extractWebhookLookupRefs(gateway, payload);
+
+    // Process recurring course membership subscription webhooks (skip platform FinancialInvoice targets)
     const rawEventType = String(payload.type || payload.event_type || payload.event || "");
     if (rawEventType.startsWith("invoice.") || rawEventType.includes("subscription")) {
       const subId = payload.data?.object?.subscription || payload.subscription || payload.subscription_id || payload.subscriptionId;
       const customerEmail = payload.data?.object?.customer_email || payload.customer_email || payload.customerEmail || payload.email;
-      if (subId || customerEmail) {
+      const productId =
+        payload.data?.object?.metadata?.productId ||
+        payload.data?.metadata?.productId ||
+        payload.metadata?.productId;
+
+      const matchedPlatformInvoice =
+        refs.length > 0 && typeof prisma.financialInvoice?.findFirst === "function"
+          ? await prisma.financialInvoice.findFirst({
+              where: {
+                OR: [{ gatewayTxId: { in: refs } }, { clientReferenceId: { in: refs } }],
+                status: { in: ["PENDING", "PAID"] },
+              },
+              select: { id: true },
+            })
+          : null;
+
+      if (!matchedPlatformInvoice && (subId || (customerEmail && productId))) {
         const subRes = await handleRecurringSubscriptionWebhook({
           type: rawEventType,
           subscriptionId: subId,
           customerEmail,
+          productId,
           customerId: payload.data?.object?.customer || payload.customer,
           nextBillingDate: payload.data?.object?.lines?.data?.[0]?.period?.end
             ? new Date(payload.data.object.lines.data[0].period.end * 1000)
@@ -66,12 +93,15 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       }
     }
 
-    const refs = extractWebhookLookupRefs(gateway, payload);
     if (refs.length === 0) {
       return NextResponse.json({ success: false, error: "Missing transaction identifier" }, { status: 400 });
     }
 
     const kind = classifyWebhookEventKind(gateway, payload);
+    if (kind === "failed" || kind === "canceled") {
+      await releasePendingCheckoutOnFailure(refs, kind);
+      return NextResponse.json({ received: true, released: true, kind }, { status: 200 });
+    }
     if (kind !== "paid") {
       return NextResponse.json({ received: true, ignored: true, kind }, { status: 200 });
     }
@@ -86,18 +116,22 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     }
 
     const { amount: paidAmount, currency: paidCurrency } = extractWebhookAmountCurrency(gateway, payload);
+    const resolvedPaymentId = extractWebhookResolvedPaymentId(gateway, payload);
 
     let captured = null;
     try {
       for (const ref of refs) {
-        captured = await captureStoreOrBookingPayment(ref, { paidAmount, paidCurrency });
+        captured = await captureStoreOrBookingPayment(ref, { paidAmount, paidCurrency, resolvedPaymentId });
         if (captured) break;
       }
     } catch (capErr) {
       if (capErr instanceof Error && (capErr.message === "WEBHOOK_CURRENCY_MISMATCH" || capErr.message === "WEBHOOK_AMOUNT_UNDERPAID")) {
         return NextResponse.json({ success: false, error: capErr.message }, { status: 400 });
       }
-      if (capErr instanceof Error && capErr.message === "STOCK_EXHAUSTED") {
+      if (
+        capErr instanceof Error &&
+        (capErr.message === "STOCK_EXHAUSTED" || capErr.message === "SLOT_NO_LONGER_AVAILABLE")
+      ) {
         return NextResponse.json({ success: false, error: capErr.message }, { status: 409 });
       }
       throw capErr;
@@ -105,6 +139,15 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
 
     if (!captured) {
       return NextResponse.json({ success: false, error: "Order or booking not found" }, { status: 404 });
+    }
+    if (
+      ("alreadyPaid" in captured && captured.alreadyPaid) ||
+      ("alreadyConfirmed" in captured && captured.alreadyConfirmed)
+    ) {
+      return NextResponse.json({ received: true, idempotent: true, kind: captured.kind }, { status: 200 });
+    }
+    if ("alreadyClosed" in captured && captured.alreadyClosed) {
+      return NextResponse.json({ received: true, ignored: true, kind: captured.kind }, { status: 200 });
     }
 
     return NextResponse.json({ success: true, processed: true, kind: captured.kind });

@@ -131,13 +131,17 @@ describe("Custom Domains Verification & Routing Engine", () => {
       expect(getJson.data.instructions.cname.target).toBe("cname.anlinks.dev");
 
       // 3. PUT verification
-      const putRes = await PUT();
+      const putRes = await PUT(
+        new NextRequest("http://localhost:3000/api/profile/custom-domain", { method: "PUT" })
+      );
       const putJson = await putRes.json();
       expect(putRes.status).toBe(200);
       expect(putJson.verified).toBe(true);
 
       // 4. DELETE domain
-      const deleteRes = await DELETE();
+      const deleteRes = await DELETE(
+        new NextRequest("http://localhost:3000/api/profile/custom-domain", { method: "DELETE" })
+      );
       const deleteJson = await deleteRes.json();
       expect(deleteRes.status).toBe(200);
       expect(deleteJson.success).toBe(true);

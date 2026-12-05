@@ -9,9 +9,11 @@ import {
   reserveSlotAtomic,
 } from "@/features/appointments";
 import { createLivePspCheckoutSession } from "@/features/payments/services/psp-adapters.service";
+import { assertNoGoogleCalendarConflict } from "@/features/appointments/server/calendar-busy.helper";
 import { resolveMediaEntitlementSecret } from "@/features/bio/services/gated-media.service";
 import { notifyNewBooking } from "@/features/notifications/server/web-push.service";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
+import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate-conversion.helper";
 import { runInBackground } from "@/shared/lib/background-task";
 
 export async function POST(
@@ -62,6 +64,14 @@ export async function POST(
     if (!service) {
       return NextResponse.json({ success: false, error: "باقة الخدمة غير متوفرة" }, { status: 404 });
     }
+
+    await assertNoGoogleCalendarConflict({
+      creatorId: user.id,
+      startTime: start,
+      endTime: new Date(start.getTime() + service.durationMinutes * 60_000),
+      bufferMinutes: service.bufferMinutes,
+      creatorTimezone: user.profile.timezone,
+    });
 
     let isSandbox = false;
     let liveCheckoutUrl: string | undefined;
@@ -119,6 +129,8 @@ export async function POST(
       }
     }
 
+    const rawRefCode = req.cookies.get("anlinks_ref")?.value?.trim() || null;
+    const eligibleRefCode = !isSandbox && service.price > 0 ? rawRefCode : null;
     const isPendingLive = Boolean(liveCheckoutUrl);
     const { booking, manageToken, creatorTimezone } = await reserveSlotAtomic({
       serviceId,
@@ -135,46 +147,20 @@ export async function POST(
       isSandbox,
       paymentId,
       clientReferenceId,
+      affiliateCode: eligibleRefCode,
       gatewayFeePercentage,
       gatewayFeeFixed,
     });
 
     if (!isPendingLive) {
-      await runInBackground(() =>
-        notifyNewBooking(user.id, {
-          clientName: booking.clientName,
-          serviceTitle: service.title,
-          bookingId: booking.id,
-        })
-      );
-      await runInBackground(() =>
-        upsertAudienceCustomer({
-          creatorId: user.id,
-          email: booking.clientEmail,
-          name: booking.clientName,
-          phone: booking.clientPhone,
-          tag: "حجز-موعد",
-          orderAmount: isSandbox ? 0 : booking.amountPaid,
-          isBooking: true,
-        })
-      );
+      await runInBackground(() => notifyNewBooking(user.id, { clientName: booking.clientName, serviceTitle: service.title, bookingId: booking.id }));
+      await runInBackground(() => upsertAudienceCustomer({ creatorId: user.id, email: booking.clientEmail, name: booking.clientName, phone: booking.clientPhone, tag: "حجز-موعد", orderAmount: isSandbox ? 0 : booking.amountPaid, isBooking: true }));
+      if (eligibleRefCode && (booking.amountPaid ?? service.price) > 0) {
+        await runInBackground(() => recordAffiliateConversionIfAttributed({ bookingId: booking.id, creatorId: user.id, grossAmount: booking.amountPaid ?? service.price, currency: service.currency || "SAR", refCode: eligibleRefCode, buyerEmail: booking.clientEmail }));
+      }
       await dispatchBookingSideEffects({
-        kind: "confirmed",
-        bookingId: booking.id,
-        manageToken,
-        clientName: booking.clientName,
-        clientEmail: booking.clientEmail,
-        clientPhone: booking.clientPhone,
-        whatsappEnabled: Boolean(user.profile?.whatsappAlertsEnabled),
-        creatorEmail: user.email,
-        creatorName: user.profile.displayName || user.username,
-        serviceTitle: service.title,
-        meetingType: service.meetingType,
-        meetingUrl: booking.meetingUrl,
-        meetingLocation: service.meetingLocation,
-        startTime: booking.startTime,
-        endTime: booking.endTime,
-        creatorTimezone,
+        kind: "confirmed", bookingId: booking.id, manageToken, clientName: booking.clientName, clientEmail: booking.clientEmail, clientPhone: booking.clientPhone, whatsappEnabled: Boolean(user.profile?.whatsappAlertsEnabled),
+        creatorEmail: user.email, creatorName: user.profile.displayName || user.username, serviceTitle: service.title, meetingType: service.meetingType, meetingUrl: booking.meetingUrl, meetingLocation: service.meetingLocation, startTime: booking.startTime, endTime: booking.endTime, creatorTimezone,
       });
     }
 
@@ -222,6 +208,9 @@ export async function POST(
     return res;
   } catch (error) {
     const msg = error instanceof Error ? error.message : "فشل حجز الموعد";
+    if (msg === "SLOT_BUSY_CALENDAR") {
+      return NextResponse.json({ success: false, code: "SLOT_BUSY_CALENDAR", error: "هذا الموعد مشغول في تقويم مقدم الخدمة، يرجى اختيار موعد آخر" }, { status: 409 });
+    }
     if (msg === "SLOT_ALREADY_RESERVED") {
       return NextResponse.json({ success: false, error: "هذا الموعد محجوز مسبقاً، يرجى اختيار موعد آخر" }, { status: 409 });
     }

@@ -7,6 +7,7 @@ import { sendWhatsAppMessage } from "@/features/notifications/server/whatsapp-cl
 import { provisionCourseEnrollment } from "@/features/courses/server/course-enrollment.service";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
 import { fulfillBundleDeliverables, type BundleDeliverableItem } from "./bundle-fulfillment.service";
+import { sendCourseOrBundleAccessEmail } from "./order-access-email.helper";
 import { runInBackground } from "@/shared/lib/background-task";
 import {
   incrementCreatorCouponAtomicTx,
@@ -98,6 +99,20 @@ export async function runPaidOrderSideEffects(
         }).catch((err) => console.error("Webhook course.enrolled failed:", err))
       );
     }
+  }
+
+  if (
+    coursePortalUrl ||
+    bundleDeliverables.some((d) => (d.productType === "COURSE" || d.productType === "MEMBERSHIP") && d.accessUrl)
+  ) {
+    await runInBackground(() =>
+      sendCourseOrBundleAccessEmail({
+        buyerEmail: params.buyerEmail,
+        productTitle: params.productTitle,
+        coursePortalUrl,
+        bundleDeliverables,
+      }).catch(() => {})
+    );
   }
 
   await runInBackground(() =>

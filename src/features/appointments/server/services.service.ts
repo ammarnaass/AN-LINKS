@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { getActiveSubscriptionWhere } from "@/features/subscriptions/server/active-subscription.helper";
 import { ConsultationServiceItem, ServiceInput } from "../types/appointments.types";
 import { validateServiceInput } from "../validators/appointments.validator";
 
@@ -6,7 +7,7 @@ export async function getCreatorAppointmentQuota(creatorId: string) {
   const [user, sub] = await Promise.all([
     prisma.user.findUnique({ where: { id: creatorId }, select: { role: true } }),
     prisma.userSubscription.findFirst({
-      where: { userId: creatorId, status: { in: ["ACTIVE", "TRIAL"] } },
+      where: { userId: creatorId, ...getActiveSubscriptionWhere() },
       include: { plan: { include: { quotas: true } } },
     }),
   ]);

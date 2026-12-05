@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAndSendVerificationToken } from "@/features/auth/services/email-verification.service";
 import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -10,6 +11,9 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * without leaking whether the email address exists in the system.
  */
 export async function POST(request: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(request);
+  if (csrfBlocked) return csrfBlocked;
+
   try {
     const limited = await enforceRateLimitAsync(request, "resend_verification", {
       maxAttempts: 5,

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { updateNfcOrderStatusByAdmin } from "@/features/nfc-card/server/nfc-fulfillment.service";
 import { logFinancialAudit } from "@/features/admin/server/financials/audit.service";
 import { NfcOrderStatus } from "@/features/nfc-card/types/nfc-orders.types";
@@ -9,6 +10,9 @@ interface RouteParams {
 }
 
 export async function PATCH(req: NextRequest, { params }: RouteParams) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
   const guard = await requireAdminSession();
   if (!guard.authorized) return guard.response;
 

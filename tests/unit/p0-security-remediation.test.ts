@@ -102,17 +102,30 @@ describe("P0 Security & Integration Remediation Suite", () => {
   });
 
   it("rejects live digital product checkout when active gateway is not in test mode (HTTP 402)", async () => {
-    const prod = await prisma.digitalProduct.findFirst({
-      where: { isActive: true },
-      select: { id: true, currency: true, creatorId: true },
-    });
-    if (!prod) return;
-    const creator = await prisma.user.findUnique({
-      where: { id: prod.creatorId },
-      select: { username: true },
-    });
-    if (!creator) return;
+    delete process.env.STRIPE_SECRET_KEY;
 
+    const userSpy = vi.spyOn(prisma.user, "findUnique").mockResolvedValueOnce({
+      id: "creator_offline_1",
+      isSuspended: false,
+      profile: { whatsappAlertsEnabled: false },
+    } as never);
+    const productSpy = vi.spyOn(prisma.digitalProduct, "findFirst").mockResolvedValueOnce({
+      id: "prod_offline_1",
+      creatorId: "creator_offline_1",
+      title: "Offline Test Guide",
+      price: 50,
+      currency: "SAR",
+      isActive: true,
+      stockLimit: null,
+      salesCount: 0,
+      isScarcityActive: false,
+      flashSalePrice: null,
+      flashSaleEndsAt: null,
+      pppEnabled: false,
+      isOrderBumpActive: false,
+      orderBumpProductId: null,
+      bumpPrice: null,
+    } as never);
     const findFirstSpy = vi.spyOn(prisma.paymentGateway, "findFirst").mockResolvedValueOnce({
       id: "gw_live",
       code: "stripe",
@@ -132,19 +145,24 @@ describe("P0 Security & Integration Remediation Suite", () => {
       updatedAt: new Date(),
     } as never);
 
-    const res = await storeCheckoutPost(
-      new NextRequest(`http://localhost/api/bio/${creator.username}/checkout`, {
-        method: "POST",
-        body: JSON.stringify({
-          productId: prod.id,
-          buyerEmail: "buyer@example.com",
-          gatewayCode: "stripe",
+    try {
+      const res = await storeCheckoutPost(
+        new NextRequest("http://localhost/api/bio/offlinecreator/checkout", {
+          method: "POST",
+          body: JSON.stringify({
+            productId: "prod_offline_1",
+            buyerEmail: "buyer@example.com",
+            gatewayCode: "stripe",
+          }),
         }),
-      }),
-      { params: Promise.resolve({ username: creator.username }) }
-    );
-    findFirstSpy.mockRestore();
-    expect(res.status).toBe(402);
+        { params: Promise.resolve({ username: "offlinecreator" }) }
+      );
+      expect(res.status).toBe(402);
+    } finally {
+      findFirstSpy.mockRestore();
+      productSpy.mockRestore();
+      userSpy.mockRestore();
+    }
   }, 15_000);
 
   it("creates and verifies HMAC unsubscribe tokens and escapes HTML cleanly", () => {

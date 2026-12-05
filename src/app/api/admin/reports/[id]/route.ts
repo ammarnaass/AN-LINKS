@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { updateReportStatus } from "@/features/admin/services/admin.service";
 
 interface RouteParams {
@@ -7,6 +8,9 @@ interface RouteParams {
 }
 
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
+  const csrfBlocked = enforceSameOrigin(request);
+  if (csrfBlocked) return csrfBlocked;
+
   const guard = await requireAdminSession();
   if (!guard.authorized) return guard.response;
 

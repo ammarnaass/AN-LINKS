@@ -3,7 +3,28 @@ import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { escapeHtml, verifyUnsubscribeSignature } from "@/shared/lib/html-escape";
 
-async function handlePlatformUnsubscribe(request: NextRequest) {
+async function resolveCreatorIdScope(request: NextRequest): Promise<{ scoped: boolean; creatorId: string | null }> {
+  const explicitCreatorId = request.nextUrl.searchParams.get("creatorId")?.trim() || "";
+  if (explicitCreatorId) {
+    return { scoped: true, creatorId: explicitCreatorId };
+  }
+
+  const creatorSlug = request.nextUrl.searchParams.get("creator")?.trim().toLowerCase() || "";
+  if (creatorSlug) {
+    if (typeof prisma.user?.findUnique !== "function") {
+      return { scoped: true, creatorId: null };
+    }
+    const creator = await prisma.user.findUnique({
+      where: { username: creatorSlug },
+      select: { id: true },
+    });
+    return { scoped: true, creatorId: creator?.id || null };
+  }
+
+  return { scoped: false, creatorId: null };
+}
+
+async function handleNewsletterUnsubscribe(request: NextRequest) {
   const limited = await enforceRateLimitAsync(request, "platform_unsubscribe", {
     maxAttempts: 20,
     windowMs: 15 * 60 * 1000,
@@ -12,12 +33,19 @@ async function handlePlatformUnsubscribe(request: NextRequest) {
 
   const email = request.nextUrl.searchParams.get("email")?.trim().toLowerCase() || "";
   const sig = request.nextUrl.searchParams.get("sig")?.trim() || "";
+  const scope = await resolveCreatorIdScope(request);
 
-  if (!email || !sig || !verifyUnsubscribeSignature("platform", email, sig)) {
+  const scopeKey = scope.scoped ? scope.creatorId || "" : "platform";
+  if (!email || !sig || !scopeKey || !verifyUnsubscribeSignature(scopeKey, email, sig)) {
     return new NextResponse("رابط إلغاء الاشتراك غير صالح أو منتهي الصلاحية", { status: 400 });
   }
 
-  if (typeof prisma.$transaction === "function") {
+  if (scope.scoped && scope.creatorId) {
+    await prisma.creatorSubscriber.updateMany({
+      where: { creatorId: scope.creatorId, email },
+      data: { status: "UNSUBSCRIBED" },
+    });
+  } else if (typeof prisma.$transaction === "function") {
     await prisma.$transaction([
       ...(prisma.user?.updateMany
         ? [
@@ -47,8 +75,12 @@ async function handlePlatformUnsubscribe(request: NextRequest) {
   }
 
   const safeEmail = escapeHtml(email);
+  const scopeMsg = scope.scoped
+    ? `لن تتلقى رسائل بريدية مستقبلية من هذه القائمة على البريد ${safeEmail}.`
+    : `لن تتلقى رسائل إعلانية من النشرة العامة لمنصة AN LINKS على البريد ${safeEmail}.`;
+
   return new NextResponse(
-    `<html dir="rtl" lang="ar"><body style="font-family:Arial,sans-serif;text-align:center;padding:48px;background:#0f172a;color:#f8fafc;"><h2>تم إلغاء اشتراكك بنجاح</h2><p>لن تتلقى رسائل إعلانية من النشرة العامة لمنصة AN LINKS على البريد ${safeEmail}.</p></body></html>`,
+    `<html dir="rtl" lang="ar"><body style="font-family:Arial,sans-serif;text-align:center;padding:48px;background:#0f172a;color:#f8fafc;"><h2>تم إلغاء اشتراكك بنجاح</h2><p>${scopeMsg}</p></body></html>`,
     {
       status: 200,
       headers: {
@@ -60,9 +92,9 @@ async function handlePlatformUnsubscribe(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
-  return handlePlatformUnsubscribe(request);
+  return handleNewsletterUnsubscribe(request);
 }
 
 export async function POST(request: NextRequest) {
-  return handlePlatformUnsubscribe(request);
+  return handleNewsletterUnsubscribe(request);
 }

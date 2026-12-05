@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
   getUserCustomDomain,
   setCustomDomain,
@@ -47,11 +49,22 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
+
+    const limited = await enforceRateLimitAsync(
+      req,
+      "custom_domain_mutate",
+      { maxAttempts: 15, windowMs: 60 * 1000 },
+      session.user.id
+    );
+    if (limited) return limited;
 
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {
@@ -76,12 +89,23 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function PUT() {
+export async function PUT(req: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
+
+    const limited = await enforceRateLimitAsync(
+      req,
+      "custom_domain_mutate",
+      { maxAttempts: 15, windowMs: 60 * 1000 },
+      session.user.id
+    );
+    if (limited) return limited;
 
     const result = await verifyCustomDomain(session.user.id);
 
@@ -108,12 +132,23 @@ export async function PUT() {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(req: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
+
+    const limited = await enforceRateLimitAsync(
+      req,
+      "custom_domain_mutate",
+      { maxAttempts: 15, windowMs: 60 * 1000 },
+      session.user.id
+    );
+    if (limited) return limited;
 
     await removeCustomDomain(session.user.id);
 

@@ -1,3 +1,4 @@
+import React from "react";
 import { ClientBookingPortal } from "@/features/appointments/components/ClientBookingPortal";
 
 interface BookingPortalPageProps {

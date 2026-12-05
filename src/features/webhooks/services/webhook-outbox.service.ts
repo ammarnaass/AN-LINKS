@@ -3,6 +3,7 @@ import { prisma } from "@/shared/db";
 import { EnqueueWebhookInput, WebhookDispatchResult } from "../types/webhooks.types";
 import { createWebhookSignature, resolveWebhookSigningSecret } from "./webhook-signer.service";
 import { safePinnedWebhookPost } from "./ssrf-fetch.service";
+import { getActiveSubscriptionWhere } from "@/features/subscriptions/server/active-subscription.helper";
 
 const RETRY_DELAYS_MS = [
   60 * 1000,
@@ -21,7 +22,7 @@ export function calculateNextRetryDelayMs(attempts: number): number | null {
 export async function enqueueWebhookEvent(input: EnqueueWebhookInput) {
   if (typeof prisma.userSubscription?.findFirst === "function") {
     const activeSub = await prisma.userSubscription.findFirst({
-      where: { userId: input.creatorId, status: { in: ["ACTIVE", "TRIAL"] } },
+      where: { userId: input.creatorId, ...getActiveSubscriptionWhere() },
       include: { plan: { include: { quotas: true } } },
     });
     if (!activeSub?.plan?.quotas?.allowOutgoingWebhooks) {
@@ -65,6 +66,37 @@ interface PendingOutboxItem {
   };
 }
 
+async function markDeliveryFailure(
+  item: PendingOutboxItem,
+  now: Date,
+  error: string,
+  responseCode: number | null,
+  permanent = false
+): Promise<SingleDeliveryOutcome> {
+  const nextDelay = permanent ? null : calculateNextRetryDelayMs(item.attempts);
+
+  await prisma.webhookOutbox.update({
+    where: { id: item.id },
+    data: nextDelay !== null
+      ? {
+          status: "PENDING",
+          lockedUntil: null,
+          attempts: { increment: 1 },
+          nextRetryAt: new Date(now.getTime() + nextDelay),
+          responseCode,
+          lastError: error || "DISPATCH_FAILED",
+        }
+      : {
+          status: "FAILED",
+          lockedUntil: null,
+          attempts: { increment: 1 },
+          responseCode,
+          lastError: error || "MAX_RETRIES_EXCEEDED",
+        },
+  });
+  return "failed";
+}
+
 async function processSingleDelivery(item: PendingOutboxItem, now: Date): Promise<SingleDeliveryOutcome> {
   const claim = await prisma.webhookOutbox.updateMany({
     where: { id: item.id, status: "PENDING" },
@@ -74,6 +106,9 @@ async function processSingleDelivery(item: PendingOutboxItem, now: Date): Promis
 
   const payloadStr = JSON.stringify(item.payload);
   const signingSecret = resolveWebhookSigningSecret(item.endpoint.secretEncrypted);
+  if (!signingSecret) {
+    return markDeliveryFailure(item, now, "WEBHOOK_SECRET_DECRYPT_FAILED", null, true);
+  }
   const signature = createWebhookSignature(payloadStr, signingSecret);
 
   const delivery = await safePinnedWebhookPost({
@@ -100,30 +135,9 @@ async function processSingleDelivery(item: PendingOutboxItem, now: Date): Promis
     return "delivered";
   }
 
-  const isSsrfBlocked = delivery.error?.startsWith("BLOCKED_");
-  const nextDelay = isSsrfBlocked ? null : calculateNextRetryDelayMs(item.attempts);
+  const isSsrfBlocked = Boolean(delivery.error?.startsWith("BLOCKED_"));
   const responseCode = delivery.status > 0 ? delivery.status : null;
-
-  await prisma.webhookOutbox.update({
-    where: { id: item.id },
-    data: nextDelay !== null
-      ? {
-          status: "PENDING",
-          lockedUntil: null,
-          attempts: { increment: 1 },
-          nextRetryAt: new Date(now.getTime() + nextDelay),
-          responseCode,
-          lastError: delivery.error || "DISPATCH_FAILED",
-        }
-      : {
-          status: "FAILED",
-          lockedUntil: null,
-          attempts: { increment: 1 },
-          responseCode,
-          lastError: delivery.error || "MAX_RETRIES_EXCEEDED",
-        },
-  });
-  return "failed";
+  return markDeliveryFailure(item, now, delivery.error || "DISPATCH_FAILED", responseCode, isSsrfBlocked);
 }
 
 export async function processPendingOutboxBatch(batchSize = 25): Promise<WebhookDispatchResult> {

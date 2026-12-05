@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { prisma } from "@/shared/db";
 import { processPaymentSuccess } from "@/features/subscriptions/services/webhook-lifecycle.service";
 import {
@@ -40,6 +41,13 @@ export async function POST(request: NextRequest) {
       );
     }
     const userId = session.user.id;
+    const limited = await enforceRateLimitAsync(
+      request,
+      "subscription_checkout",
+      { maxAttempts: 10, windowMs: 60 * 1000 },
+      userId
+    );
+    if (limited) return limited;
 
     const body: CheckoutRequestBody | null = await request.json().catch(() => null);
     if (!body) {
@@ -99,13 +107,20 @@ export async function POST(request: NextRequest) {
       currency,
       usdToTarget,
     });
-    const { discountAmount, validCouponCode } = await resolveSubscriptionCouponDiscount({
+    const hasExplicitCoupon = typeof body.couponCode === "string" && body.couponCode.trim().length > 0;
+    const { discountAmount, validCouponCode, error: couponError } = await resolveSubscriptionCouponDiscount({
       couponCode: body.couponCode,
       userId,
       planSlug: plan.slug,
       amountSubtotal,
       now,
     });
+    if (hasExplicitCoupon && (!validCouponCode || couponError)) {
+      return NextResponse.json(
+        { success: false, error: couponError || "الكوبون غير صالح أو منتهي الصلاحية" },
+        { status: 400 }
+      );
+    }
 
     const netSubtotal = Math.max(0, Math.round((amountSubtotal - discountAmount) * 100) / 100);
     const vat = computeVatBreakdown({ netSubtotal, currency, timestamp: now });

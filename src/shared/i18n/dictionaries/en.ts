@@ -1,4 +1,4 @@
-import { enAuthExtra, enDashboardExtra, enPlan } from "./en.extra";
+import { enAuthExtra, enDashboardExtra, enPlan, enSettingsExtra } from "./en.extra";
 
 export const en = {
   common: {
@@ -135,6 +135,7 @@ export const en = {
     payouts: "Payout Gateways",
     dangerZone: "Danger Zone",
     marketingPixels: "Marketing Pixels",
+    ...enSettingsExtra,
   },
   banners: {
     cookieAriaLabel: "Cookie consent notice",

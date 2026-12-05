@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { prisma } from "@/shared/db";
 import {
   updateCreatorBookingStatus,
@@ -12,6 +13,9 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
@@ -38,7 +42,11 @@ export async function PATCH(
     if (body.status === "CANCELLED") {
       const creator = await prisma.user.findUnique({
         where: { id: session.user.id },
-        select: { email: true, username: true, profile: { select: { displayName: true, timezone: true } } },
+        select: {
+          email: true,
+          username: true,
+          profile: { select: { displayName: true, timezone: true, whatsappAlertsEnabled: true } },
+        },
       });
 
       await dispatchBookingSideEffects({
@@ -46,14 +54,17 @@ export async function PATCH(
         bookingId: updated.id,
         clientName: updated.clientName,
         clientEmail: updated.clientEmail,
+        clientPhone: updated.clientPhone,
+        whatsappEnabled: Boolean(creator?.profile?.whatsappAlertsEnabled),
         creatorEmail: creator?.email,
         creatorName: creator?.profile?.displayName || creator?.username || "مقدم الاستشارة",
         serviceTitle: updated.service?.title || "جلسة استشارية",
+        meetingUrl: updated.meetingUrl,
         startTime: updated.startTime,
         endTime: updated.endTime,
         creatorTimezone: normalizeTimezone(creator?.profile?.timezone),
         cancelReason: updated.cancelReason,
-      });
+      }).catch((err) => console.error("Creator cancel side effects error:", err));
     }
 
     return NextResponse.json({ success: true, booking: updated });

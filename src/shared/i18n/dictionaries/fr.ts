@@ -1,4 +1,4 @@
-import { frAuthExtra, frDashboardExtra, frPlan } from "./fr.extra";
+import { frAuthExtra, frDashboardExtra, frPlan, frSettingsExtra } from "./fr.extra";
 
 export const fr = {
   common: {
@@ -135,6 +135,7 @@ export const fr = {
     payouts: "Moyens de paiement",
     dangerZone: "Zone dangereuse",
     marketingPixels: "Pixels de suivi",
+    ...frSettingsExtra,
   },
   banners: {
     cookieAriaLabel: "Avis sur les cookies",

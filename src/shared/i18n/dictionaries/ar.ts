@@ -1,4 +1,4 @@
-import { arAuthExtra, arDashboardExtra, arPlan } from "./ar.extra";
+import { arAuthExtra, arDashboardExtra, arPlan, arSettingsExtra } from "./ar.extra";
 
 export const ar = {
   common: {
@@ -135,6 +135,7 @@ export const ar = {
     payouts: "بوابات الدفع",
     dangerZone: "منطقة الخطر",
     marketingPixels: "بيكسل التتبع الإعلاني",
+    ...arSettingsExtra,
   },
   banners: {
     cookieAriaLabel: "إشعار ملفات تعريف الارتباط",

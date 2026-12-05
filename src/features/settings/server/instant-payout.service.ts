@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { prisma } from "@/shared/db";
 import { validateGccIban } from "../validators/settings.validator";
+import { settleAffiliateRowsOnPayoutTx } from "./payout-affiliate-settlement.helper";
 import {
   SarieTransferRequest,
   SarieTransferResponse,
@@ -138,30 +139,12 @@ export async function dispatchInstantSariePayout(
       },
     });
 
-    // Settle affiliate rows up to amount if any
-    if (typeof tx.affiliateCommissionLog?.findMany === "function") {
-      const clearedLogs = await tx.affiliateCommissionLog.findMany({
-        where: { referrerId: payout.userId, status: "CLEARED" },
-        orderBy: { createdAt: "asc" },
-        select: { id: true, commissionAmount: true },
-      });
-      let remaining = payout.amount;
-      const settledIds: string[] = [];
-      for (const entry of clearedLogs) {
-        if (entry.commissionAmount <= remaining + 0.001) {
-          settledIds.push(entry.id);
-          remaining = Math.round((remaining - entry.commissionAmount) * 100) / 100;
-        } else {
-          break;
-        }
-      }
-      if (settledIds.length > 0) {
-        await tx.affiliateCommissionLog.updateMany({
-          where: { id: { in: settledIds } },
-          data: { status: "PAID", paidAt: now },
-        });
-      }
-    }
+    // Settle affiliate commission logs & creator conversions up to payout amount
+    await settleAffiliateRowsOnPayoutTx(tx, {
+      userId: payout.userId,
+      amount: payout.amount,
+      payoutRef: wireRes.txRef,
+    });
 
     return row;
   });

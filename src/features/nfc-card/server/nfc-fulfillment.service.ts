@@ -164,14 +164,11 @@ export async function updateNfcOrderStatusByAdmin(
     }
   }
 
-  const carrier = resolveCarrierInfo(existing.carrier);
   const now = new Date();
   const trackingNumber =
     typeof data.trackingNumber === "string" && data.trackingNumber.trim()
       ? data.trackingNumber.trim().slice(0, 64)
-      : nextStatus === "IN_TRANSIT" && !existing.trackingNumber
-        ? generateTrackingNumber(carrier.code)
-        : existing.trackingNumber;
+      : existing.trackingNumber;
 
   const updated = await prisma.nfcCardOrder.update({
     where: { id: orderId },

@@ -6,7 +6,10 @@ import {
   isSecureCookieEnvironment,
 } from "@/features/auth/server/auth-constants";
 import { resolvePostAuthDestination } from "@/features/auth/utils/auth-ui.utils";
-import { enforceSameOrigin } from "@/shared/lib/request-security";
+import {
+  enforceApiMutationCsrf,
+  isPublicTokenOrVisitorApiRoute,
+} from "@/shared/lib/edge-api-csrf";
 import {
   applyEdgeSecurityHeaders,
   createMaintenanceResponse,
@@ -28,6 +31,7 @@ const MAINTENANCE_EXEMPT_PREFIXES = [
   "/api/auth/signin", "/api/auth/signout", "/api/auth/clear-session",
   "/api/auth/callback", "/api/auth/csrf", "/api/auth/providers",
   "/api/auth/error", "/api/auth/verify-oauth-2fa",
+  "/api/payments/webhook/", "/api/subscriptions/webhooks/", "/api/webhooks/", "/api/cron/",
 ];
 
 const PUBLIC_API_EXACT = new Set(["/api/newsletter/subscribe", "/api/newsletter/unsubscribe"]);
@@ -40,20 +44,13 @@ const PUBLIC_API_PREFIXES = [
   "/api/webhooks/", "/api/i18n/", "/api/reports", "/api/health", "/api/cron/", "/api/go/",
 ];
 
-const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
-
 export async function middleware(request: NextRequest) {
   const hostHeader = request.headers.get("host") || "";
   const hostname = hostHeader.split(":")[0]?.toLowerCase();
   const pathname = request.nextUrl.pathname;
 
-  if (
-    (pathname === "/api/admin" || pathname.startsWith("/api/admin/")) &&
-    MUTATING_METHODS.has(request.method)
-  ) {
-    const csrfBlocked = enforceSameOrigin(request);
-    if (csrfBlocked) return csrfBlocked;
-  }
+  const csrfBlocked = enforceApiMutationCsrf(request);
+  if (csrfBlocked) return csrfBlocked;
 
   const isMaintenanceExempt =
     MAINTENANCE_EXEMPT_EXACT.has(pathname) ||
@@ -138,7 +135,8 @@ export async function middleware(request: NextRequest) {
   const isProtectedApiRoute =
     pathname.startsWith("/api/") &&
     !PUBLIC_API_EXACT.has(pathname) &&
-    !PUBLIC_API_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+    !PUBLIC_API_PREFIXES.some((prefix) => pathname.startsWith(prefix)) &&
+    !isPublicTokenOrVisitorApiRoute(pathname, request.method);
 
   if (isDashboardRoute || isAdminRoute || isCheckoutRoute || isAuthFormRoute || isProtectedApiRoute) {
     const token = await getTokenOnce();

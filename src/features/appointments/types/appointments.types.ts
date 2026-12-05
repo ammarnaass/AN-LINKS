@@ -57,6 +57,7 @@ export interface ReserveSlotInput {
   isSandbox?: boolean;
   paymentId?: string | null;
   clientReferenceId?: string | null;
+  affiliateCode?: string | null;
   gatewayFeePercentage?: number | null;
   gatewayFeeFixed?: number | null;
 }

@@ -15,6 +15,8 @@ export function ProfileTab() {
   const {
     profile,
     setProfile,
+    initialEmail,
+    hasPassword,
     avatarUrl,
     setAvatarUrl,
     isLoading,
@@ -72,6 +74,8 @@ export function ProfileTab() {
           <ProfileFieldsForm
             profile={profile}
             setProfile={setProfile}
+            initialEmail={initialEmail}
+            hasPassword={hasPassword}
             onSubmit={(e) => {
               e.preventDefault();
               void handleSaveAndSync(profile);

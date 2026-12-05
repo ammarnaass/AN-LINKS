@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { getActiveSubscriptionWhere } from "@/features/subscriptions/server/active-subscription.helper";
 
 export interface CommerceSettlementInput {
   amount: number;
@@ -49,7 +50,7 @@ export async function resolveCreatorPlanCommissionRate(
     return 10.0;
   }
   const sub = await db.userSubscription.findFirst({
-    where: { userId: creatorId, status: { in: ["ACTIVE", "TRIAL"] } },
+    where: { userId: creatorId, ...getActiveSubscriptionWhere() },
     include: { plan: { include: { quotas: true } } },
   });
   return sub?.plan?.quotas?.storeCommissionRate ?? 10.0;

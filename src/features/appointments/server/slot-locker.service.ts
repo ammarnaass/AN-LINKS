@@ -7,6 +7,7 @@ import {
 } from "./appointments.scheduler";
 import { enqueueBookingWebhookTx } from "./booking-notifications.service";
 import { triggerCalendarSyncAsync } from "./calendar-trigger.service";
+import { assertNoGoogleCalendarConflict } from "./calendar-busy.helper";
 import { runInBackground } from "@/shared/lib/background-task";
 import {
   getUtcBoundsForCreatorDate,
@@ -32,6 +33,25 @@ export {
 } from "./booking-lock.helper";
 
 export async function reserveSlotAtomic(input: ReserveSlotInput) {
+  const preService =
+    typeof prisma.consultationService?.findFirst === "function"
+      ? await prisma.consultationService
+          .findFirst({ where: { id: input.serviceId, creatorId: input.creatorId, isActive: true }, select: { durationMinutes: true, bufferMinutes: true } })
+          .catch(() => null)
+      : null;
+  const preProfile =
+    typeof prisma.profile?.findUnique === "function"
+      ? await prisma.profile.findUnique({ where: { userId: input.creatorId }, select: { timezone: true } }).catch(() => null)
+      : null;
+  const preEnd = input.endTime || new Date(input.startTime.getTime() + (preService?.durationMinutes ?? 30) * 60_000);
+  await assertNoGoogleCalendarConflict({
+    creatorId: input.creatorId,
+    startTime: input.startTime,
+    endTime: preEnd,
+    bufferMinutes: preService?.bufferMinutes ?? 0,
+    creatorTimezone: preProfile?.timezone,
+  });
+
   const result = await prisma.$transaction(async (tx) => {
     const now = new Date();
     await acquireCreatorBookingLock(tx, input.creatorId);
@@ -179,6 +199,7 @@ export async function reserveSlotAtomic(input: ReserveSlotInput) {
         bufferMinutes,
         manageTokenHash: tokenHash,
         meetingUrl,
+        ...(input.affiliateCode ? { affiliateCode: input.affiliateCode } : {}),
       },
     });
 

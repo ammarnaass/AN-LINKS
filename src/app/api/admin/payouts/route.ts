@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { dispatchInstantSariePayout } from "@/features/settings/server/instant-payout.service";
 import { processAutomatedPayout } from "@/features/settings/server/payout-gateway.service";
+import { settleAffiliateRowsOnPayoutTx } from "@/features/settings/server/payout-affiliate-settlement.helper";
 
 export async function GET() {
   const guard = await requireAdminSession();
@@ -35,6 +37,14 @@ export async function PATCH(req: NextRequest) {
   if (csrfBlocked) return csrfBlocked;
   const guard = await requireAdminSession();
   if (!guard.authorized) return guard.response;
+
+  const limited = await enforceRateLimitAsync(
+    req,
+    "admin_payouts",
+    { maxAttempts: 20, windowMs: 60 * 1000 },
+    guard.user.id
+  );
+  if (limited) return limited;
 
   try {
     const body = await req.json().catch(() => ({}));
@@ -81,6 +91,16 @@ export async function PATCH(req: NextRequest) {
     let claimedForAuto = false;
 
     if (action === "AUTO_PAYOUT") {
+      if (process.env.NODE_ENV === "production" && process.env.ENABLE_SANDBOX_SARIE_WIRE !== "true") {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "التحويل الآلي عبر بوابة سريع (SARIE) معطّل مؤقتاً في الإنتاج حتى تفعيل الربط البنكي المباشر؛ استخدم الاعتماد اليدوي.",
+          },
+          { status: 400 }
+        );
+      }
+
       const claim = await prisma.payoutRequest.updateMany({
         where: { id: payoutId, status: { in: ["PENDING", "APPROVED"] } },
         data: { status: "PROCESSING" },
@@ -95,7 +115,7 @@ export async function PATCH(req: NextRequest) {
           beneficiaryName: existing.user?.payoutProfile?.beneficiaryName,
           bankName: existing.user?.payoutProfile?.bankName,
         });
-        if (!autoRes.success) {
+        if (!autoRes.success || autoRes.status === "FAILED") {
           await prisma.payoutRequest
             .updateMany({ where: { id: payoutId, status: "PROCESSING" }, data: { status: existing.status } })
             .catch(() => {});
@@ -123,29 +143,13 @@ export async function PATCH(req: NextRequest) {
         },
       });
 
-      // Settle only cleared affiliate rows up to existing.amount FIFO without skipping larger entries
-      if (nextStatus === "TRANSFERRED" && tx.affiliateCommissionLog?.findMany) {
-        const clearedLogs = await tx.affiliateCommissionLog.findMany({
-          where: { referrerId: existing.userId, status: "CLEARED" },
-          orderBy: { createdAt: "asc" },
-          select: { id: true, commissionAmount: true },
+      // Settle cleared platform commission logs and approved creator affiliate conversions FIFO
+      if (nextStatus === "TRANSFERRED") {
+        await settleAffiliateRowsOnPayoutTx(tx, {
+          userId: existing.userId,
+          amount: existing.amount,
+          payoutRef: row.transferReference || row.externalPayoutRef,
         });
-        let remaining = existing.amount;
-        const settledIds: string[] = [];
-        for (const entry of clearedLogs) {
-          if (entry.commissionAmount <= remaining + 0.001) {
-            settledIds.push(entry.id);
-            remaining = Math.round((remaining - entry.commissionAmount) * 100) / 100;
-          } else {
-            break;
-          }
-        }
-        if (settledIds.length > 0) {
-          await tx.affiliateCommissionLog.updateMany({
-            where: { id: { in: settledIds } },
-            data: { status: "PAID", paidAt: new Date() },
-          });
-        }
       }
 
       if (nextStatus === "REJECTED" && tx.creatorLedgerEntry?.create) {

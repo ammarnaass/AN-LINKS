@@ -1,5 +1,9 @@
 import { prisma } from "@/shared/db";
 import { processSubscriptionCommission } from "@/features/affiliate/server/affiliate.service";
+import {
+  canUpdateNonAdminRole,
+  computeExtendedPeriodEnd,
+} from "../server/active-subscription.helper";
 
 export interface ProcessPaymentSuccessParams {
   invoiceId: string;
@@ -13,24 +17,90 @@ export interface ProcessPaymentSuccessParams {
   now: Date;
   periodEnd: Date;
   couponCode?: string | null;
+  resolvedGatewayTxId?: string | null;
+  gatewaySubscriptionId?: string | null;
+  allowLateCouponOveruse?: boolean;
+}
+
+export interface SubscriptionWebhookScope {
+  gatewayCode?: string | null;
+  gatewaySubscriptionId?: string | null;
+  planId?: string | null;
+  billingCycle?: string | null;
+}
+
+function buildSubscriptionScopeWhere(userId: string, scope?: SubscriptionWebhookScope) {
+  const where: Record<string, unknown> = { userId };
+  if (!scope) return where;
+  const hasScope = Boolean(
+    scope.gatewaySubscriptionId || scope.gatewayCode || scope.planId || scope.billingCycle
+  );
+  if (!hasScope) return where;
+  if (scope.gatewaySubscriptionId) where.gatewaySubscriptionId = scope.gatewaySubscriptionId;
+  if (scope.gatewayCode) where.gatewayCode = scope.gatewayCode;
+  if (scope.planId) where.planId = scope.planId;
+  where.billingCycle = scope.billingCycle || { not: "LIFETIME" };
+  return where;
 }
 
 export async function processPaymentSuccess(params: ProcessPaymentSuccessParams) {
   let subscriptionId: string | null = null;
   let planSlug = "";
   let claimed = true;
+  const invoicePatch = params.resolvedGatewayTxId?.trim() ? { gatewayTxId: params.resolvedGatewayTxId.trim() } : {};
 
   await prisma.$transaction(async (tx) => {
-    const txInvoice = tx.financialInvoice as unknown as {
-      updateMany?: (args: {
-        where: { id: string; status: { not: string } };
-        data: { status: string; paidAt: Date };
-      }) => Promise<{ count: number }>;
-    };
-    if (typeof txInvoice.updateMany === "function") {
-      const claim = await txInvoice.updateMany({
+    const cleanCoupon =
+      typeof params.couponCode === "string" ? params.couponCode.trim().toUpperCase() || null : null;
+    let couponMaxUses: number | null = null;
+    let skipCouponIncrement = false;
+
+    if (cleanCoupon) {
+      const promo =
+        typeof tx.promotionCoupon?.findUnique === "function"
+          ? await tx.promotionCoupon.findUnique({
+              where: { code: cleanCoupon },
+              select: { maxUses: true, maxUsesPerUser: true },
+            })
+          : null;
+      if (promo && typeof promo.maxUses === "number") couponMaxUses = promo.maxUses;
+      const maxPerUser = promo && typeof promo.maxUsesPerUser === "number" && promo.maxUsesPerUser > 0 ? promo.maxUsesPerUser : null;
+
+      if (maxPerUser !== null && typeof tx.financialInvoice?.count === "function") {
+        const priorUserPaidCount =
+          Number(
+            await tx.financialInvoice.count({
+              where: { userId: params.userId, couponCode: cleanCoupon, status: "PAID", id: { not: params.invoiceId } },
+            })
+          ) || 0;
+        if (priorUserPaidCount >= maxPerUser) {
+          const existingInv =
+            typeof tx.financialInvoice?.findUnique === "function"
+              ? await tx.financialInvoice.findUnique({ where: { id: params.invoiceId }, select: { status: true } })
+              : null;
+          if (!params.allowLateCouponOveruse && existingInv?.status !== "PAID") {
+            throw new Error("COUPON_MAX_USES_PER_USER_EXCEEDED");
+          }
+          skipCouponIncrement = true;
+          if (typeof tx.financialAuditLog?.create === "function") {
+            await tx.financialAuditLog.create({
+              data: {
+                adminId: params.userId,
+                action: "SUBSCRIPTION_COUPON_LATE_OVERUSE",
+                entity: "FinancialInvoice",
+                entityId: params.invoiceId,
+                details: { couponCode: cleanCoupon, priorUserPaidCount, maxUsesPerUser: maxPerUser, gatewayCode: params.gatewayCode },
+              },
+            });
+          }
+        }
+      }
+    }
+
+    if (typeof tx.financialInvoice?.updateMany === "function") {
+      const claim = await tx.financialInvoice.updateMany({
         where: { id: params.invoiceId, status: { not: "PAID" } },
-        data: { status: "PAID", paidAt: params.now },
+        data: { status: "PAID", paidAt: params.now, ...invoicePatch },
       });
       if (claim.count === 0) {
         claimed = false;
@@ -39,7 +109,7 @@ export async function processPaymentSuccess(params: ProcessPaymentSuccessParams)
     } else {
       await tx.financialInvoice.update({
         where: { id: params.invoiceId },
-        data: { status: "PAID", paidAt: params.now },
+        data: { status: "PAID", paidAt: params.now, ...invoicePatch },
       });
     }
 
@@ -47,7 +117,18 @@ export async function processPaymentSuccess(params: ProcessPaymentSuccessParams)
       const plan = await tx.subscriptionPlan.findUnique({ where: { id: params.planId } });
       if (plan) planSlug = plan.slug;
 
-      const cleanCoupon = params.couponCode?.trim().toUpperCase() || null;
+      const existingSub =
+        typeof tx.userSubscription?.findUnique === "function"
+          ? await tx.userSubscription.findUnique({
+              where: { userId: params.userId },
+              select: { currentPeriodEnd: true, status: true, billingCycle: true },
+            })
+          : null;
+      const effectivePeriodEnd = computeExtendedPeriodEnd(params.now, params.periodEnd, params.billingCycle, existingSub);
+      const gatewaySubPatch = params.gatewaySubscriptionId?.trim()
+        ? { gatewaySubscriptionId: params.gatewaySubscriptionId.trim() }
+        : {};
+
       const sub = await tx.userSubscription.upsert({
         where: { userId: params.userId },
         update: {
@@ -58,8 +139,9 @@ export async function processPaymentSuccess(params: ProcessPaymentSuccessParams)
           amountPaid: params.amountTotal,
           gatewayCode: params.gatewayCode,
           currentPeriodStart: params.now,
-          currentPeriodEnd: params.periodEnd,
+          currentPeriodEnd: effectivePeriodEnd,
           cancelAtPeriodEnd: false,
+          ...gatewaySubPatch,
           ...(cleanCoupon ? { couponCode: cleanCoupon } : {}),
         },
         create: {
@@ -71,59 +153,33 @@ export async function processPaymentSuccess(params: ProcessPaymentSuccessParams)
           amountPaid: params.amountTotal,
           gatewayCode: params.gatewayCode,
           currentPeriodStart: params.now,
-          currentPeriodEnd: params.periodEnd,
+          currentPeriodEnd: effectivePeriodEnd,
           cancelAtPeriodEnd: false,
+          ...gatewaySubPatch,
           couponCode: cleanCoupon,
         },
       });
       subscriptionId = sub?.id || null;
     }
 
-    if (planSlug && planSlug !== "free") {
+    if (planSlug && planSlug !== "free" && (await canUpdateNonAdminRole(tx, params.userId))) {
       await tx.user.update({ where: { id: params.userId }, data: { role: "PRO" } });
     }
 
-    if (params.couponCode && typeof params.couponCode === "string") {
-      const cleanCode = params.couponCode.trim().toUpperCase();
-      const txPromo = tx.promotionCoupon as unknown as {
-        findUnique?: (args: {
-          where: { code: string };
-          select: { maxUses: true };
-        }) => Promise<{ maxUses: number | null } | null>;
-        updateMany: (args: {
-          where: Record<string, unknown>;
-          data: { usedCount: { increment: number } };
-        }) => Promise<{ count: number }>;
-      };
-      let maxUses: number | null = null;
-      if (typeof txPromo?.findUnique === "function") {
-        const promo = await txPromo.findUnique({
-          where: { code: cleanCode },
-          select: { maxUses: true },
-        });
-        if (promo && typeof promo.maxUses === "number") {
-          maxUses = promo.maxUses;
-        }
-      }
-      await txPromo.updateMany({
+    if (cleanCoupon && !skipCouponIncrement) {
+      await tx.promotionCoupon.updateMany({
         where:
-          maxUses !== null
-            ? {
-                code: cleanCode,
-                OR: [{ maxUses: null }, { usedCount: { lt: maxUses } }],
-              }
-            : { code: cleanCode },
+          couponMaxUses !== null
+            ? { code: cleanCoupon, OR: [{ maxUses: null }, { usedCount: { lt: couponMaxUses } }] }
+            : { code: cleanCoupon },
         data: { usedCount: { increment: 1 } },
       });
     }
   });
 
   if (!claimed) return;
-
   const baseCommissionable =
-    typeof params.commissionableAmount === "number"
-      ? params.commissionableAmount
-      : params.amountTotal;
+    typeof params.commissionableAmount === "number" ? params.commissionableAmount : params.amountTotal;
 
   if (subscriptionId && baseCommissionable > 0 && planSlug && planSlug !== "free") {
     try {
@@ -133,6 +189,7 @@ export async function processPaymentSuccess(params: ProcessPaymentSuccessParams)
         buyerUserId: params.userId,
         invoiceAmount: baseCommissionable,
         planSlug,
+        currency: params.currency,
       });
     } catch {
       // Non-fatal in isolated mock tests or organic accounts
@@ -140,23 +197,43 @@ export async function processPaymentSuccess(params: ProcessPaymentSuccessParams)
   }
 }
 
-export async function processPaymentFailure(invoiceId: string, userId: string) {
+export async function processPaymentFailure(invoiceId: string, userId: string, scope?: SubscriptionWebhookScope) {
   return await prisma.$transaction(async (tx) => {
     await tx.financialInvoice.update({ where: { id: invoiceId }, data: { status: "FAILED" } });
-    await tx.userSubscription.updateMany({ where: { userId }, data: { status: "PAST_DUE" } });
+    await tx.userSubscription.updateMany({
+      where: buildSubscriptionScopeWhere(userId, scope),
+      data: { status: "PAST_DUE" },
+    });
   });
 }
 
 export async function processSubscriptionCancellation(
   userId: string,
-  options?: { immediate?: boolean }
+  options?: { immediate?: boolean } & SubscriptionWebhookScope
 ) {
   return await prisma.$transaction(async (tx) => {
+    const baseWhere = buildSubscriptionScopeWhere(userId, options);
+    if (options?.immediate) {
+      const updated = await tx.userSubscription.updateMany({
+        where: baseWhere,
+        data: { status: "CANCELED", cancelAtPeriodEnd: true },
+      });
+      if ((updated?.count ?? 1) > 0 && (await canUpdateNonAdminRole(tx, userId))) {
+        await tx.user.update({ where: { id: userId }, data: { role: "USER" } });
+      }
+      return;
+    }
+
+    const now = new Date();
     await tx.userSubscription.updateMany({
-      where: { userId },
+      where: { ...baseWhere, currentPeriodEnd: { gt: now } },
+      data: { cancelAtPeriodEnd: true },
+    });
+    const expired = await tx.userSubscription.updateMany({
+      where: { ...baseWhere, currentPeriodEnd: { lte: now } },
       data: { status: "CANCELED", cancelAtPeriodEnd: true },
     });
-    if (options?.immediate) {
+    if ((expired?.count ?? 0) > 0 && (await canUpdateNonAdminRole(tx, userId))) {
       await tx.user.update({ where: { id: userId }, data: { role: "USER" } });
     }
   });

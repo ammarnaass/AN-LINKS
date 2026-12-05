@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerAuthStatus } from "@/features/auth/server/session-guard";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { revokeUserSession } from "@/features/auth/server/session.service";
 
 interface RouteParams {
@@ -16,6 +17,14 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     if (!authStatus.isAuthenticated || !authStatus.user?.id) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
+
+    const limited = await enforceRateLimitAsync(
+      request,
+      "auth_session_revoke",
+      { maxAttempts: 20, windowMs: 60 * 1000 },
+      authStatus.user.id
+    );
+    if (limited) return limited;
 
     const { id } = await params;
     const revoked = await revokeUserSession(id, authStatus.user.id);

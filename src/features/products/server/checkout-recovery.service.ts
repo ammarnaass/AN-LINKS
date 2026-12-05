@@ -16,6 +16,7 @@ export async function listRecoverablePendingOrders(creatorId: string) {
       creatorId,
       status: "PENDING",
       isSandbox: false,
+      parentOrderId: null,
       recoverySentAt: null,
       createdAt: { lte: minAge, gte: maxAge },
     },
@@ -25,12 +26,16 @@ export async function listRecoverablePendingOrders(creatorId: string) {
   });
 }
 
+const RECOVERY_DEADLINE_MS = 8000;
+
 /** Dispatches one-time recovery email (and WhatsApp if enabled) for abandoned PENDING orders. */
 export async function processAbandonedCheckoutsRecovery(params: {
   creatorId: string;
   creatorUsername: string;
   whatsappEnabled?: boolean;
+  deadlineAt?: number;
 }) {
+  const deadlineAt = params.deadlineAt ?? Date.now() + RECOVERY_DEADLINE_MS;
   const pendingOrders = await listRecoverablePendingOrders(params.creatorId);
   const baseUrl = (process.env.NEXTAUTH_URL || "https://anlinks.dev").replace(/\/$/, "");
   const storeUrl = `${baseUrl}/${encodeURIComponent(params.creatorUsername)}`;
@@ -38,6 +43,14 @@ export async function processAbandonedCheckoutsRecovery(params: {
   let sentCount = 0;
 
   for (const order of pendingOrders) {
+    if (Date.now() >= deadlineAt) break;
+
+    const claim = await prisma.digitalOrder.updateMany({
+      where: { id: order.id, recoverySentAt: null },
+      data: { recoverySentAt: new Date() },
+    });
+    if (claim.count === 0) continue;
+
     const title = order.product?.title || "منتج رقمي";
     const safeTitle = escapeHtml(title);
     const html = `
@@ -49,11 +62,14 @@ export async function processAbandonedCheckoutsRecovery(params: {
     `;
 
     try {
-      await sendTransactionalEmail({
+      const emailRes = await sendTransactionalEmail({
         to: order.buyerEmail,
         subject: `تذكير لإتمام طلبك: ${title}`,
         html,
       });
+      if (emailRes && emailRes.sent === false) {
+        throw new Error(emailRes.error || "RECOVERY_EMAIL_SEND_FAILED");
+      }
 
       if (params.whatsappEnabled && order.buyerPhone) {
         void sendWhatsAppMessage({
@@ -62,14 +78,15 @@ export async function processAbandonedCheckoutsRecovery(params: {
         }).catch(() => {});
       }
 
-      await prisma.digitalOrder.update({
-        where: { id: order.id },
-        data: { recoverySentAt: new Date() },
-      });
-
       sentCount += 1;
     } catch (err) {
       console.error("Failed abandoned checkout recovery for order:", order.id, err);
+      await prisma.digitalOrder
+        .updateMany({
+          where: { id: order.id },
+          data: { recoverySentAt: null },
+        })
+        .catch((revertErr) => console.error("Failed recovery claim revert:", order.id, revertErr));
     }
   }
 

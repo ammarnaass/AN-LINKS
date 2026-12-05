@@ -4,6 +4,7 @@ export interface RecurringWebhookEvent {
   type: string;
   subscriptionId?: string;
   customerEmail?: string;
+  productId?: string;
   customerId?: string;
   nextBillingDate?: string | Date;
   amount?: number;
@@ -25,20 +26,25 @@ export async function handleRecurringSubscriptionWebhook(
   event: RecurringWebhookEvent,
   dbClient: typeof prisma = prisma
 ): Promise<RecurringWebhookResult> {
-  const { type, subscriptionId, customerEmail, customerId, nextBillingDate } = event;
+  const { type, subscriptionId, customerEmail, productId, customerId, nextBillingDate } = event;
+  const normalizedEmail = typeof customerEmail === "string" ? customerEmail.trim().toLowerCase() : "";
+  const hasScopedEmail = Boolean(normalizedEmail && productId);
 
-  if (!subscriptionId && !customerEmail) {
-    return { success: false, error: "Neither subscriptionId nor customerEmail provided" };
+  if (!subscriptionId && !hasScopedEmail) {
+    return {
+      success: false,
+      error: "Recurring webhook requires subscriptionId or scoped customerEmail + productId",
+    };
   }
 
-  // Find target enrollment by providerSubscriptionId or customer email
+  const orConditions = [
+    ...(subscriptionId ? [{ providerSubscriptionId: subscriptionId }] : []),
+    ...(hasScopedEmail ? [{ buyerEmail: normalizedEmail, productId: productId! }] : []),
+  ];
+
+  // Match strictly by providerSubscriptionId or explicit { buyerEmail, productId }
   const enrollment = await dbClient.courseEnrollment.findFirst({
-    where: {
-      OR: [
-        ...(subscriptionId ? [{ providerSubscriptionId: subscriptionId }] : []),
-        ...(customerEmail ? [{ buyerEmail: customerEmail }] : []),
-      ],
-    },
+    where: orConditions.length === 1 ? orConditions[0] : { OR: orConditions },
   });
 
   if (!enrollment) {

@@ -18,6 +18,30 @@ import { logSecurityEvent } from "@/features/settings/server/security.service";
 
 export const OAUTH_PROVIDER_KEYS = new Set(["google", "facebook", "apple"]);
 
+/**
+ * Resolves OAuth email-verification status cleanly across providers.
+ * - Explicitly unverified claims (`email_verified === false | "false"`) are rejected.
+ * - Auto-linking to an existing local account requires BOTH a verified provider claim
+ *   (`email_verified === true | "true"`) and a verified local `User.emailVerified`.
+ * - Facebook Graph API `/me` omits `email_verified`; unbound conflicts route to
+ *   `/login?error=OAuthAccountNotLinked` so existing users sign in via their original
+ *   method instead of silently overwriting unverified accounts or getting locked out.
+ */
+export function resolveOAuthEmailVerification(
+  provider: string | undefined,
+  profile?: Profile
+): { emailVerified: boolean; explicitlyRejected: boolean } {
+  const raw = (profile as { email_verified?: boolean | string } | undefined)?.email_verified;
+  if (raw === false || raw === "false") {
+    return { emailVerified: false, explicitlyRejected: true };
+  }
+  const emailVerified = raw === true || raw === "true";
+  if (provider === "facebook" && !emailVerified) {
+    return { emailVerified: false, explicitlyRejected: false };
+  }
+  return { emailVerified, explicitlyRejected: false };
+}
+
 /** Provisions/verifies an OAuth user during NextAuth's signIn callback. */
 export async function handleOAuthSignIn(params: {
   user: User;
@@ -26,9 +50,11 @@ export async function handleOAuthSignIn(params: {
 }): Promise<boolean | string> {
   const { user, account, profile } = params;
   if (account?.provider && OAUTH_PROVIDER_KEYS.has(account.provider)) {
-    const rawVerified = (profile as { email_verified?: boolean | string } | undefined)?.email_verified;
-    if (rawVerified === false || rawVerified === "false") return false;
-    const emailVerified = rawVerified === true || rawVerified === "true";
+    const { emailVerified, explicitlyRejected } = resolveOAuthEmailVerification(
+      account.provider,
+      profile
+    );
+    if (explicitlyRejected) return false;
     const result = await provisionOAuthUserWithReason(user.email, user.name, user.image, undefined, {
       emailVerified,
       provider: account.provider,
@@ -56,8 +82,7 @@ export async function applyOAuthJwtSignIn(params: {
   const { token, user, account, profile, ip, userAgent } = params;
   if (!user?.email) return { revoked: true };
 
-  const rawVerified = (profile as { email_verified?: boolean | string } | undefined)?.email_verified;
-  const emailVerified = rawVerified === true || rawVerified === "true";
+  const { emailVerified } = resolveOAuthEmailVerification(account.provider, profile);
   const cached = (user as unknown as { provisioned?: Awaited<ReturnType<typeof provisionOAuthUser>> }).provisioned;
   const provisioned =
     cached ||
@@ -168,6 +193,7 @@ export async function syncActiveUserAndSession(token: JWT, isInitialSignIn: bool
           role: true,
           username: true,
           email: true,
+          emailVerified: true,
           isSuspended: true,
           profile: { select: { avatarUrl: true, displayName: true } },
         },
@@ -180,6 +206,9 @@ export async function syncActiveUserAndSession(token: JWT, isInitialSignIn: bool
       }
       token.role = dbUser.role;
       if (dbUser.email) token.email = dbUser.email;
+      if (dbUser.emailVerified !== undefined) {
+        token.emailVerified = dbUser.emailVerified ? dbUser.emailVerified.toISOString() : null;
+      }
       if (dbUser.username) token.username = dbUser.username;
       if (dbUser.profile) {
         token.picture = dbUser.profile.avatarUrl || null;

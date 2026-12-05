@@ -5,6 +5,7 @@ import {
   resolveMediaEntitlementSecret,
 } from "@/features/bio/services/gated-media.service";
 import { runPaidOrderSideEffects } from "@/features/products/server/checkout-fulfillment.service";
+import { resolvePrimaryCoursePortalUrl } from "@/features/products/server/order-access-email.helper";
 import { resolveDigitalDeliveryUrl } from "@/features/products/server/digital-vault.service";
 import {
   incrementCreatorCouponAtomicTx,
@@ -15,6 +16,10 @@ import {
   captureNfcCardOrder,
   type CaptureExpectedAmounts,
 } from "./nfc-capture.helper";
+import { resolveCapturedGatewayTxId } from "./psp-webhook-parsers.service";
+import { capturePendingChildBumpsTx } from "@/features/products/server/order-bump.service";
+import { fulfillDigitalOrderItem } from "@/features/products/server/order-fulfillment.helper";
+import { processOutOfStockBumpRefunds } from "@/features/orders/server/order-refund.service";
 
 export type { CaptureExpectedAmounts };
 
@@ -38,7 +43,7 @@ export async function captureDigitalOrderByGatewayTxId(
         : null;
     return { alreadyPaid: true, order: existing, entitlementToken };
   }
-  if (existing.status === "REFUNDED") {
+  if (existing.status === "REFUNDED" || existing.status === "REFUND_PENDING") {
     return { alreadyClosed: true, order: existing };
   }
 
@@ -54,12 +59,15 @@ export async function captureDigitalOrderByGatewayTxId(
   }
   assertExpectedPayment(expectedTotal, existing.currency, expected);
 
-  const netAmount =
-    typeof existing.creatorNetAmount === "number"
-      ? existing.creatorNetAmount
-      : existing.amount;
+  const netAmount = typeof existing.creatorNetAmount === "number" ? existing.creatorNetAmount : existing.amount;
+  const resolvedParentTx = resolveCapturedGatewayTxId({
+    existingTxId: existing.gatewayTxId,
+    clientReferenceId: existing.clientReferenceId,
+    resolvedPaymentId: expected?.resolvedPaymentId,
+  });
+  const paymentTxPatch = resolvedParentTx ? { gatewayTxId: resolvedParentTx } : {};
 
-  const { updated, totalGrossAmount, capturedBumpsCount, skippedDuplicate } = await prisma.$transaction(async (tx) => {
+  const { updated, totalGrossAmount, capturedBumpsCount, capturedBumps, outOfStockBumps, skippedDuplicate } = await prisma.$transaction(async (tx) => {
     const deliveryUrl = resolveDigitalDeliveryUrl({
       productId: existing.productId,
       buyerEmail: existing.buyerEmail,
@@ -70,14 +78,16 @@ export async function captureDigitalOrderByGatewayTxId(
 
     if (typeof (tx.digitalOrder as unknown as { updateMany?: unknown }).updateMany === "function") {
       const claim = await tx.digitalOrder.updateMany({
-        where: { id: existing.id, status: { notIn: ["PAID", "REFUNDED"] } },
-        data: { status: "PAID", deliveryUrl },
+        where: { id: existing.id, status: { notIn: ["PAID", "REFUNDED", "REFUND_PENDING"] } },
+        data: { status: "PAID", deliveryUrl, ...paymentTxPatch },
       });
       if (claim.count === 0) {
         return {
           updated: existing,
           totalGrossAmount: existing.amount,
           capturedBumpsCount: 0,
+          capturedBumps: [],
+          outOfStockBumps: [] as Awaited<ReturnType<typeof capturePendingChildBumpsTx>>["outOfStockBumps"],
           skippedDuplicate: true,
         };
       }
@@ -85,20 +95,13 @@ export async function captureDigitalOrderByGatewayTxId(
 
     const order = await tx.digitalOrder.update({
       where: { id: existing.id },
-      data: { status: "PAID", deliveryUrl },
+      data: { status: "PAID", deliveryUrl, ...paymentTxPatch },
     });
-    await incrementProductSalesAtomicTx({
-      tx,
-      productId: existing.productId,
-      stockLimit: existing.product?.stockLimit,
-    });
+    if (!order.isSandbox) {
+      await incrementProductSalesAtomicTx({ tx, productId: existing.productId, stockLimit: existing.product?.stockLimit });
+    }
     if (order.couponCode) {
-      await incrementCreatorCouponAtomicTx({
-        tx,
-        creatorId: order.creatorId,
-        couponCode: order.couponCode,
-        throwOnExhausted: false,
-      });
+      await incrementCreatorCouponAtomicTx({ tx, creatorId: order.creatorId, couponCode: order.couponCode, throwOnExhausted: false });
     }
     if (tx.creatorLedgerEntry?.upsert && !order.isSandbox && netAmount > 0) {
       await tx.creatorLedgerEntry.upsert({
@@ -117,68 +120,22 @@ export async function captureDigitalOrderByGatewayTxId(
       });
     }
 
-    let sumGross = order.amount;
-    let bumpsCount = 0;
-    if (typeof tx.digitalOrder?.findMany === "function") {
-      const childBumps = await tx.digitalOrder.findMany({
-        where: { parentOrderId: existing.id, status: "PENDING" },
-        include: { product: true },
-      });
-      if (Array.isArray(childBumps)) {
-        for (const bump of childBumps) {
-          bumpsCount += 1;
-          sumGross = Math.round((sumGross + bump.amount) * 100) / 100;
-          const bumpNet = typeof bump.creatorNetAmount === "number" ? bump.creatorNetAmount : bump.amount;
-          await tx.digitalOrder.update({
-            where: { id: bump.id },
-            data: {
-              status: "PAID",
-              deliveryUrl: bump.product
-                ? resolveDigitalDeliveryUrl({
-                    productId: bump.productId,
-                    buyerEmail: bump.buyerEmail,
-                    productType: bump.product.productType,
-                    vaultAssetKey: bump.product.vaultAssetKey,
-                    fileUrl: bump.product.fileUrl,
-                  })
-                : null,
-            },
-          });
-          await incrementProductSalesAtomicTx({
-            tx,
-            productId: bump.productId,
-            stockLimit: bump.product?.stockLimit,
-          });
-          if (tx.creatorLedgerEntry?.upsert && !bump.isSandbox && bumpNet > 0) {
-            await tx.creatorLedgerEntry.upsert({
-              where: { idempotencyKey: `order_bump:${bump.id}` },
-              update: {},
-              create: {
-                userId: bump.creatorId,
-                type: "CREDIT",
-                sourceType: "DIGITAL_ORDER",
-                sourceId: bump.id,
-                amount: bumpNet,
-                currency: bump.currency,
-                description: `عرض إضافي (Order Bump): ${bump.product?.title || bump.productId}`,
-                idempotencyKey: `order_bump:${bump.id}`,
-              },
-            });
-          }
-        }
-      }
-    }
+    const { bumpsCount, bumpGrossTotal, capturedBumps: capturedList, outOfStockBumps: outOfStockList } = await capturePendingChildBumpsTx({
+      tx,
+      parentOrder: order,
+      resolvedParentTx,
+      resolvedPaymentId: expected?.resolvedPaymentId,
+    });
+    const sumGross = Math.round((order.amount + bumpGrossTotal) * 100) / 100;
 
-    return {
-      updated: order,
-      totalGrossAmount: sumGross,
-      capturedBumpsCount: bumpsCount,
-      skippedDuplicate: false,
-    };
+    return { updated: order, totalGrossAmount: sumGross, capturedBumpsCount: bumpsCount, capturedBumps: capturedList, outOfStockBumps: outOfStockList, skippedDuplicate: false };
   });
 
-  if (skippedDuplicate) {
-    return { alreadyPaid: true, order: existing, entitlementToken: null };
+  if (skippedDuplicate) return { alreadyPaid: true, order: existing, entitlementToken: null };
+  if (outOfStockBumps.length > 0) {
+    await processOutOfStockBumpRefunds(outOfStockBumps).catch((err) =>
+      console.error("Out-of-stock bump refund error:", err)
+    );
   }
 
   const isGated = existing.product.productType === "LOCKED_MEDIA";
@@ -193,7 +150,7 @@ export async function captureDigitalOrderByGatewayTxId(
     }).catch(() => null)
     : null;
 
-  const { coursePortalUrl } = await runPaidOrderSideEffects({
+  const { coursePortalUrl, bundleDeliverables } = await runPaidOrderSideEffects({
     orderId: updated.id,
     createdAt: updated.createdAt,
     creatorId: updated.creatorId,
@@ -213,14 +170,31 @@ export async function captureDigitalOrderByGatewayTxId(
     deliveryUrl: updated.deliveryUrl,
   });
 
-  if (coursePortalUrl) {
+  const persistedDeliveryUrl = resolvePrimaryCoursePortalUrl(coursePortalUrl, bundleDeliverables);
+  if (persistedDeliveryUrl && typeof prisma.digitalOrder?.update === "function") {
     await prisma.digitalOrder.update({
       where: { id: updated.id },
-      data: { deliveryUrl: coursePortalUrl },
+      data: { deliveryUrl: persistedDeliveryUrl },
     }).catch(() => { });
   }
 
-  return { alreadyPaid: false, order: updated, entitlementToken };
+  for (const bump of capturedBumps) {
+    if (!bump.product) continue;
+    await fulfillDigitalOrderItem({
+      orderId: bump.id,
+      creatorId: bump.creatorId,
+      productId: bump.productId,
+      productTitle: bump.product.title,
+      productType: bump.product.productType,
+      bundleProductIds: bump.product.bundleProductIds,
+      buyerEmail: bump.buyerEmail || updated.buyerEmail,
+      vaultAssetKey: bump.product.vaultAssetKey,
+      fileUrl: bump.product.fileUrl,
+      existingDeliveryUrl: bump.deliveryUrl,
+    });
+  }
+
+  return { alreadyPaid: false, order: updated, entitlementToken, bundleDeliverables };
 }
 
 /** Captures a digital store order, appointment booking, or NFC card order by gateway transaction ID. */

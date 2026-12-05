@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/shared/db/prisma";
 import { validateReportInput } from "@/features/bio";
 import { truncateIp } from "@/shared/utils/bot-detector";
-import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
+import { enforceRateLimitAsync, getClientIp } from "@/shared/lib/rate-limiter";
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,11 +28,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const rawIp =
-      request.headers.get("x-forwarded-for")?.split(",")[0] ||
-      request.headers.get("x-real-ip") ||
-      "";
-    const reporterIp = truncateIp(rawIp);
+    const reporterIp = truncateIp(getClientIp(request));
 
     await prisma.report.create({
       data: {

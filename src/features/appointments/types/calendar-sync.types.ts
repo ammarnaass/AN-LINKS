@@ -15,6 +15,7 @@ export interface CalendarIntegrationDTO {
 
 export interface CreateCalendarMeetingInput {
   userId: string;
+  bookingId?: string;
   clientName: string;
   clientEmail?: string | null;
   serviceTitle: string;
@@ -28,5 +29,21 @@ export interface CreatedCalendarEventResult {
   success: boolean;
   eventId?: string;
   meetingUrl?: string;
+  error?: string;
+}
+
+export interface UpdateCalendarEventInput {
+  userId: string;
+  eventId: string;
+  startTime: Date;
+  durationMinutes: number;
+  timezone?: string;
+  summary?: string;
+  description?: string;
+}
+
+export interface CalendarEventMutationResult {
+  success: boolean;
+  notFound?: boolean;
   error?: string;
 }

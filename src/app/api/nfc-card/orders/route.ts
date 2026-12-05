@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { getServerAuthStatus } from "@/features/auth/server/session-guard";
 import { prisma } from "@/shared/db";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { getOrCreateUserNfcCard } from "@/features/nfc-card/services/nfc-card.service";
 import {
@@ -45,6 +46,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
   const rateLimit = await enforceRateLimitAsync(req, "nfc_order_create", { maxAttempts: 10, windowMs: 60 * 1000 });
   if (rateLimit) return rateLimit;
 
@@ -101,13 +105,13 @@ export async function POST(req: NextRequest) {
     });
 
     if (liveGateway) {
-      // Mark older abandoned pending orders (> 2 minutes old) cancelled to prevent duplicate clutter
-      const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000);
+      // Mark older abandoned pending orders (> 30 minutes old) cancelled to prevent duplicate clutter
+      const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
       await prisma.nfcCardOrder.updateMany({
         where: {
           userId: auth.user.id,
           status: "PENDING_PAYMENT",
-          createdAt: { lt: twoMinutesAgo },
+          createdAt: { lt: thirtyMinutesAgo },
         },
         data: { status: "CANCELLED" },
       }).catch(() => {});
@@ -192,11 +196,16 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
   try {
     const auth = await getServerAuthStatus();
     if (!auth.isAuthenticated || !auth.user?.id) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
+    const rateLimit = await enforceRateLimitAsync(req, "nfc_order_cancel", { maxAttempts: 15, windowMs: 60 * 1000 }, auth.user.id);
+    if (rateLimit) return rateLimit;
     const orderId = req.nextUrl.searchParams.get("id")?.trim();
     if (!orderId) {
       return NextResponse.json({ success: false, error: "معرف الطلب مطلوب" }, { status: 400 });

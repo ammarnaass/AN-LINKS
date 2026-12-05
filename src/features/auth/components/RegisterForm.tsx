@@ -3,11 +3,12 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Sparkles, AlertCircle, User, Mail, Lock, AtSign, Eye, EyeOff } from "lucide-react";
+import { Sparkles, AlertCircle, User, Mail, Lock, AtSign, Eye, EyeOff, CheckCircle2, Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { validateRegistrationInput, validateUsernameFormat } from "../validators/auth.validator";
 import { registerAccount, loginWithCredentials } from "../services/auth.service";
 import { buildPreservedAuthHref, readDecodedCookie, resolvePostAuthDestination } from "../utils/auth-ui.utils";
+import { useUsernameAvailability } from "../hooks/useUsernameAvailability";
 import { AppButton, AppInput } from "@/shared/ui";
 import { GoogleAuthButton, type OAuthStatusItem } from "./GoogleAuthButton";
 
@@ -39,6 +40,19 @@ export function RegisterForm({
   }, [searchParams]);
 
   const usernameError = validateUsernameFormat(formData.username);
+  const usernameAvailability = useUsernameAvailability(formData.username, usernameError);
+  const resolvedUsernameError = formData.username
+    ? usernameError ||
+      (usernameAvailability.status === "taken" ? t("auth.usernameTaken") : undefined)
+    : undefined;
+  const usernameHelperText =
+    formData.username && !resolvedUsernameError
+      ? usernameAvailability.status === "checking"
+        ? t("auth.usernameChecking")
+        : usernameAvailability.status === "available"
+          ? t("auth.usernameAvailable", { username: formData.username })
+          : t("auth.usernameHelper", { username: formData.username })
+      : undefined;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({
@@ -156,13 +170,16 @@ export function RegisterForm({
           onChange={handleChange}
           dir="ltr"
           placeholder="sara"
-          error={formData.username ? usernameError || undefined : undefined}
-          helperText={
-            formData.username && !usernameError
-              ? t("auth.usernameHelper", { username: formData.username })
-              : undefined
-          }
+          error={resolvedUsernameError}
+          helperText={usernameHelperText}
           startAdornment={<AtSign className="w-4 h-4" />}
+          endAdornment={
+            usernameAvailability.status === "checking" ? (
+              <Loader2 className="w-4 h-4 animate-spin text-on-surface-variant" />
+            ) : usernameAvailability.status === "available" ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+            ) : undefined
+          }
         />
 
         <AppInput
@@ -209,7 +226,7 @@ export function RegisterForm({
           size="lg"
           fullWidth
           isLoading={isLoading}
-          disabled={isLoading || !!usernameError}
+          disabled={isLoading || !!usernameError || usernameAvailability.status === "taken"}
           rightIcon={<Sparkles className="w-4 h-4" />}
           className="mt-2"
         >
