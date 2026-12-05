@@ -1,5 +1,6 @@
 import { prisma } from "@/shared/db";
 import {
+  PAID_ORDER_STATUSES,
   PAID_ORDER_STATUS_SET,
   summarizePaidRevenueByCurrency,
   type CurrencyRevenueBucket,
@@ -31,68 +32,107 @@ export interface GetRevenueFunnelParams {
   prevViews?: number;
 }
 
-const PAID_STATUSES = new Set(["PAID", "DELIVERED", "COMPLETED"]);
+interface RevenueSourceRow {
+  currency?: string | null;
+  utmSource?: string | null;
+  gross: number;
+  net: number;
+  count: number;
+}
 
 /** Computes live-order revenue funnel, conversion rate, period views growth, and UTM source attribution. */
 export async function getCreatorRevenueFunnel(params: GetRevenueFunnelParams): Promise<CreatorRevenueFunnel> {
   const { creatorId, username, sinceDate, prevSinceDate, currentViews } = params;
 
-  const orders = await prisma.digitalOrder.findMany({
-    where: {
-      creatorId,
-      createdAt: { gte: sinceDate },
-      status: { in: ["PAID", "DELIVERED", "COMPLETED"] },
-      isSandbox: false,
-    },
-    select: {
-      amount: true,
-      creatorNetAmount: true,
-      currency: true,
-      utmSource: true,
-      status: true,
-      isSandbox: true,
-    },
-  });
+  const where = {
+    creatorId,
+    createdAt: { gte: sinceDate },
+    status: { in: [...PAID_ORDER_STATUSES] },
+    isSandbox: false,
+  };
 
-  const livePaidOrders = orders.filter(
-    (order) => !order.isSandbox && PAID_ORDER_STATUS_SET.has(order.status)
-  );
+  let revenueRows: RevenueSourceRow[];
+  const hasGroupBy = typeof (prisma.digitalOrder as unknown as { groupBy?: unknown })?.groupBy === "function";
 
-  const currSummary = summarizePaidRevenueByCurrency(
-    livePaidOrders.map((order) => ({
-      currency: order.currency,
-      gross: Number(order.amount) || 0,
-      net: order.creatorNetAmount != null ? Number(order.creatorNetAmount) : Number(order.amount) || 0,
-      count: 1,
-    }))
-  );
+  if (hasGroupBy) {
+    const groups = await prisma.digitalOrder.groupBy({
+      by: ["currency", "utmSource"],
+      where,
+      _sum: { amount: true, creatorNetAmount: true },
+      _count: { _all: true },
+    });
+    revenueRows = groups.map((g) => {
+      const gross = Number(g._sum?.amount ?? 0) || 0;
+      const net = g._sum?.creatorNetAmount != null ? Number(g._sum.creatorNetAmount) || 0 : gross;
+      return {
+        currency: g.currency,
+        utmSource: g.utmSource,
+        gross,
+        net,
+        count: Number(g._count?._all ?? 0) || 0,
+      };
+    });
+  } else {
+    const orders = await prisma.digitalOrder.findMany({
+      where,
+      select: {
+        amount: true,
+        creatorNetAmount: true,
+        currency: true,
+        utmSource: true,
+        status: true,
+        isSandbox: true,
+      },
+    });
+    revenueRows = orders
+      .filter((order) => !order.isSandbox && PAID_ORDER_STATUS_SET.has(order.status))
+      .map((order) => {
+        const gross = Number(order.amount) || 0;
+        const net = order.creatorNetAmount != null ? Number(order.creatorNetAmount) || 0 : gross;
+        return {
+          currency: order.currency,
+          utmSource: order.utmSource,
+          gross,
+          net,
+          count: 1,
+        };
+      });
+  }
 
+  const currSummary = summarizePaidRevenueByCurrency(revenueRows);
   const primaryCurrency = currSummary.primaryCurrency;
   const utmMap = new Map<string, { revenue: number; orders: number }>();
 
-  for (const order of livePaidOrders) {
-    const orderCurrency = (order.currency || "SAR").toUpperCase();
-    const amount = orderCurrency === primaryCurrency ? Number(order.amount) || 0 : 0;
-    const sourceKey = order.utmSource?.trim() || "مباشر";
+  for (const row of revenueRows) {
+    const orderCurrency = (row.currency || "SAR").toUpperCase();
+    if (orderCurrency !== primaryCurrency) continue;
+    const sourceKey = row.utmSource?.trim() || "مباشر";
     const existing = utmMap.get(sourceKey) ?? { revenue: 0, orders: 0 };
-    existing.revenue += amount;
-    existing.orders += 1;
+    existing.revenue += row.gross;
+    existing.orders += row.count;
     utmMap.set(sourceKey, existing);
   }
 
   let prevViewsTotal = params.prevViews;
   if (typeof prevViewsTotal !== "number") {
-    const prevStats = await prisma.dailyProfileStat.findMany({
-      where: {
-        username,
-        date: { gte: prevSinceDate, lt: sinceDate },
-      },
-      select: { views: true },
-    });
-    prevViewsTotal = prevStats.reduce((sum, s) => sum + (s.views || 0), 0);
+    const hasAggregate =
+      typeof (prisma.dailyProfileStat as unknown as { aggregate?: unknown })?.aggregate === "function";
+    if (hasAggregate) {
+      const prevAgg = await prisma.dailyProfileStat.aggregate({
+        where: { username, date: { gte: prevSinceDate, lt: sinceDate } },
+        _sum: { views: true },
+      });
+      prevViewsTotal = Number(prevAgg._sum?.views ?? 0);
+    } else {
+      const prevStats = await prisma.dailyProfileStat.findMany({
+        where: { username, date: { gte: prevSinceDate, lt: sinceDate } },
+        select: { views: true },
+      });
+      prevViewsTotal = prevStats.reduce((sum, s) => sum + (s.views || 0), 0);
+    }
   }
 
-  const paidOrdersCount = livePaidOrders.length;
+  const paidOrdersCount = currSummary.totalPaidOrdersCount;
   const conversionRatePct = currentViews > 0 ? Math.round((paidOrdersCount / currentViews) * 1000) / 10 : 0;
   const viewsGrowthPct =
     prevViewsTotal > 0

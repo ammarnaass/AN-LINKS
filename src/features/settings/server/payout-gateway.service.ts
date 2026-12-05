@@ -39,7 +39,15 @@ export async function processAutomatedPayout(
   payout: PayoutCandidate,
   accountDetails: PayoutAccountDetails
 ): Promise<PayoutProcessResult> {
-  const { iban, beneficiaryName } = accountDetails;
+  if (process.env.NODE_ENV === "production" && process.env.ENABLE_SANDBOX_SARIE_WIRE !== "true") {
+    return {
+      success: false,
+      status: "FAILED",
+      error: "التحويل الآلي عبر بوابة سريع (SARIE) معطّل مؤقتاً في الإنتاج حتى تفعيل الربط البنكي المباشر؛ استخدم الاعتماد اليدوي.",
+    };
+  }
+
+  const { iban } = accountDetails;
 
   if (payout.amount <= 0) {
     return {
@@ -59,18 +67,11 @@ export async function processAutomatedPayout(
   }
 
   const executionTime = new Date();
-  const txSuffix = crypto.randomBytes(4).toString("hex").toUpperCase();
-  const externalPayoutRef = `SARIE-TX-${Date.now()}-${txSuffix}`;
 
-  // When SARIE_INSTANT rail is selected
+  // When SARIE_INSTANT rail is selected (non-production or explicit sandbox wire flag)
   if (payout.payoutRail === "SARIE_INSTANT") {
-    if (process.env.NODE_ENV === "production" && process.env.ENABLE_SANDBOX_SARIE_WIRE !== "true") {
-      return {
-        success: false,
-        status: "FAILED",
-        error: "التحويل الفوري عبر سريع (SARIE) معطّل مؤقتاً في الإنتاج حتى تفعيل الربط البنكي المباشر؛ استخدم الاعتماد اليدوي.",
-      };
-    }
+    const txSuffix = crypto.randomBytes(4).toString("hex").toUpperCase();
+    const externalPayoutRef = `SARIE-TX-${Date.now()}-${txSuffix}`;
 
     return {
       success: true,
@@ -81,11 +82,10 @@ export async function processAutomatedPayout(
     };
   }
 
-  // Fallback to APPROVED for manual review or standard batch
+  // Non-SARIE rails in non-production require manual approval without fabricating a SARIE wire ref
   return {
     success: true,
     status: "APPROVED",
-    externalPayoutRef,
     sarieExecutionTime: executionTime,
   };
 }

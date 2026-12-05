@@ -25,24 +25,34 @@ export async function getAdminUsersList(
   if (status === "active") where.isSuspended = false;
   if (status === "suspended") where.isSuspended = true;
   if (status === "admin") where.role = "ADMIN";
+  if (status === "pro") {
+    where.subscriptions = {
+      some: {
+        status: "ACTIVE",
+        OR: [{ billingCycle: "LIFETIME" }, { currentPeriodEnd: { gt: new Date() } }],
+        plan: { slug: { not: "free" } },
+      },
+    };
+  }
 
   const deletionRequestMap = new Map<string, string>();
   const auditClient = prisma.securityAuditLog as unknown as {
     findMany?: (args: unknown) => Promise<Array<{ userId: string; createdAt: Date }>>;
   };
-  if (typeof auditClient?.findMany === "function") {
-    const deletionLogs = await auditClient.findMany({
-      where: { eventType: "ACCOUNT_DELETION_REQUESTED" },
+  const loadDeletionLogs = async (userIds?: string[]) => {
+    if (typeof auditClient?.findMany !== "function") return;
+    const logs = await auditClient.findMany({
+      where: { eventType: "ACCOUNT_DELETION_REQUESTED", ...(userIds ? { userId: { in: userIds } } : {}) },
       orderBy: { createdAt: "desc" },
+      take: userIds ? Math.max(userIds.length * 2, 50) : 500,
       select: { userId: true, createdAt: true },
     });
-    for (const log of deletionLogs) {
-      if (!deletionRequestMap.has(log.userId)) {
-        deletionRequestMap.set(log.userId, log.createdAt.toISOString());
-      }
+    for (const log of logs) {
+      if (!deletionRequestMap.has(log.userId)) deletionRequestMap.set(log.userId, log.createdAt.toISOString());
     }
-  }
+  };
   if (status === "deletion_requested") {
+    await loadDeletionLogs();
     where.id = { in: Array.from(deletionRequestMap.keys()) };
   }
 
@@ -72,6 +82,10 @@ export async function getAdminUsersList(
       : Promise.resolve(null),
   ]);
 
+  const userIds = users.map((u) => u.id).filter(Boolean);
+  if (status !== "deletion_requested" && userIds.length > 0) {
+    await loadDeletionLogs(userIds);
+  }
   const usernames = users.map((u) => u.username).filter(Boolean);
   const reports =
     usernames.length > 0 && typeof prisma.report?.groupBy === "function"
@@ -120,6 +134,7 @@ export async function getPendingDeletionRequests() {
   const logs = await auditClient.findMany({
     where: { eventType: "ACCOUNT_DELETION_REQUESTED" },
     orderBy: { createdAt: "desc" },
+    take: 500,
     select: { id: true, userId: true, createdAt: true, details: true },
   });
   const seen = new Set<string>();
@@ -130,6 +145,20 @@ export async function getPendingDeletionRequests() {
   });
 }
 
+async function syncEdgeAuthState(
+  userId: string,
+  state: { isDeleted?: boolean; isSuspended?: boolean; role?: string; minIatMs?: number },
+  revokeSessions = false
+) {
+  if (revokeSessions) {
+    await prisma.userSession
+      ?.updateMany?.({ where: { userId, isActive: true }, data: { isActive: false } })
+      .catch(() => {});
+  }
+  const { markUserAuthStateInEdge } = await import("@/features/auth/server/session-revocation.service");
+  await markUserAuthStateInEdge(userId, state).catch(() => {});
+}
+
 export async function executeAccountDeletion(targetUserId: string, currentAdminId: string) {
   if (targetUserId === currentAdminId) {
     return { ok: false, status: 400, error: "لا يمكن للمشغّل حذف حسابه الشخصي" };
@@ -138,9 +167,8 @@ export async function executeAccountDeletion(targetUserId: string, currentAdminI
     where: { id: targetUserId },
     select: { id: true, email: true, username: true },
   });
-  if (!user) {
-    return { ok: false, status: 404, error: "المستخدم غير موجود" };
-  }
+  if (!user) return { ok: false, status: 404, error: "المستخدم غير موجود" };
+
   await prisma.$transaction(async (tx) => {
     const services = await tx.consultationService?.findMany?.({
       where: { creatorId: targetUserId },
@@ -153,12 +181,7 @@ export async function executeAccountDeletion(targetUserId: string, currentAdminI
     }
     await tx.user.delete({ where: { id: targetUserId } });
   });
-  const { markUserAuthStateInEdge } = await import(
-    "@/features/auth/server/session-revocation.service"
-  );
-  await markUserAuthStateInEdge(targetUserId, { isDeleted: true, minIatMs: Date.now() }).catch(
-    () => {}
-  );
+  await syncEdgeAuthState(targetUserId, { isDeleted: true, minIatMs: Date.now() });
   return { ok: true, status: 200, deletedUsername: user.username };
 }
 
@@ -170,34 +193,15 @@ export async function toggleUserSuspension(
   if (targetUserId === currentAdminId) {
     return { ok: false, status: 400, error: "لا يمكن للمشغّل إيقاف حسابه الشخصي" };
   }
-
   const user = await prisma.user.findUnique({ where: { id: targetUserId } });
-  if (!user) {
-    return { ok: false, status: 404, error: "المستخدم غير موجود" };
-  }
+  if (!user) return { ok: false, status: 404, error: "المستخدم غير موجود" };
 
-  const updated = await prisma.user.update({
-    where: { id: targetUserId },
-    data: { isSuspended },
-  });
-
-  if (isSuspended) {
-    await prisma.userSession
-      ?.updateMany?.({
-        where: { userId: targetUserId, isActive: true },
-        data: { isActive: false },
-      })
-      .catch(() => {});
-  }
-  const { markUserAuthStateInEdge } = await import(
-    "@/features/auth/server/session-revocation.service"
+  const updated = await prisma.user.update({ where: { id: targetUserId }, data: { isSuspended } });
+  await syncEdgeAuthState(
+    targetUserId,
+    { isSuspended, role: updated.role, minIatMs: isSuspended ? Date.now() : undefined },
+    isSuspended
   );
-  await markUserAuthStateInEdge(targetUserId, {
-    isSuspended,
-    role: updated.role,
-    minIatMs: isSuspended ? Date.now() : undefined,
-  }).catch(() => {});
-
   return { ok: true, status: 200, user: updated };
 }
 
@@ -209,30 +213,10 @@ export async function toggleUserRole(
   if (targetUserId === currentAdminId) {
     return { ok: false, status: 400, error: "لا يمكن للمشغّل تغيير رتبة حسابه الشخصي" };
   }
-
   const user = await prisma.user.findUnique({ where: { id: targetUserId } });
-  if (!user) {
-    return { ok: false, status: 404, error: "المستخدم غير موجود" };
-  }
+  if (!user) return { ok: false, status: 404, error: "المستخدم غير موجود" };
 
-  const updated = await prisma.user.update({
-    where: { id: targetUserId },
-    data: { role: newRole },
-  });
-
-  await prisma.userSession
-    ?.updateMany?.({
-      where: { userId: targetUserId, isActive: true },
-      data: { isActive: false },
-    })
-    .catch(() => {});
-  const { markUserAuthStateInEdge } = await import(
-    "@/features/auth/server/session-revocation.service"
-  );
-  await markUserAuthStateInEdge(targetUserId, {
-    role: newRole,
-    minIatMs: Date.now(),
-  }).catch(() => {});
-
+  const updated = await prisma.user.update({ where: { id: targetUserId }, data: { role: newRole } });
+  await syncEdgeAuthState(targetUserId, { role: newRole, minIatMs: Date.now() }, true);
   return { ok: true, status: 200, user: updated };
 }

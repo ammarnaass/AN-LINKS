@@ -15,7 +15,7 @@ const toIsoDay = (value: Date | string | null | undefined): string => {
 
 const addDays = (base: Date, delta: number): Date => {
   const next = new Date(base);
-  next.setDate(next.getDate() + delta);
+  next.setUTCDate(next.getUTCDate() + delta);
   return next;
 };
 
@@ -55,12 +55,69 @@ function mapInvoiceToTransaction(inv: RawInvoice): AdminTransaction {
   };
 }
 
+type MrrRow = {
+  currency?: string | null;
+  billingCycle?: string | null;
+  _sum?: { amountTotal?: number | null };
+};
+
+function sumRecurringMrrRows(rows: MrrRow[], rateMap: Record<string, number>): number {
+  let total = 0;
+  for (const r of rows) {
+    const cycle = String(r.billingCycle || "").toUpperCase();
+    if (cycle === "LIFETIME") continue;
+    const sar = toSar(Number(r._sum?.amountTotal ?? 0), r.currency, rateMap);
+    total += cycle === "YEARLY" ? sar / 12 : sar;
+  }
+  return round2(total);
+}
+
+type DayRevenueRow =
+  | { day: string; currency: string; total: number }
+  | { createdAt: Date | string; currency?: string | null; _sum?: { amountTotal?: number | null } };
+
+type DayUserRow =
+  | { day: string; count: number }
+  | { createdAt: Date | string; _count?: { _all?: number | null } };
+
+async function fetchDailyRevenueRows(sinceDate: Date, hasQueryRaw: boolean): Promise<DayRevenueRow[]> {
+  if (hasQueryRaw) {
+    return prisma.$queryRaw<Array<{ day: string; currency: string; total: number }>>`
+      SELECT TO_CHAR("createdAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day, "currency", COALESCE(SUM("amountTotal"), 0)::float AS total
+      FROM "FinancialInvoice" WHERE "status" = 'PAID' AND "createdAt" >= ${sinceDate} GROUP BY 1, 2`;
+  }
+  if (!prisma.financialInvoice?.groupBy) return [];
+  const rows = await prisma.financialInvoice.groupBy({
+    by: ["createdAt", "currency"],
+    where: { status: "PAID", createdAt: { gte: sinceDate } },
+    _sum: { amountTotal: true },
+  });
+  return rows as DayRevenueRow[];
+}
+
+async function fetchDailyUserRows(sinceDate: Date, hasQueryRaw: boolean): Promise<DayUserRow[]> {
+  if (hasQueryRaw) {
+    return prisma.$queryRaw<Array<{ day: string; count: number }>>`
+      SELECT TO_CHAR("createdAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day, COUNT(*)::int AS count
+      FROM "User" WHERE "createdAt" >= ${sinceDate} GROUP BY 1`;
+  }
+  if (!prisma.user?.groupBy) return [];
+  const rows = await prisma.user.groupBy({
+    by: ["createdAt"],
+    where: { createdAt: { gte: sinceDate } },
+    _count: { _all: true },
+  });
+  return rows as DayUserRow[];
+}
+
 export async function getPlatformAnalyticsData(): Promise<AdminAnalyticsData> {
   const now = new Date();
   const rangeDays = 14;
   const sinceDate = addDays(now, -rangeDays);
   const thirtyDaysAgo = addDays(now, -30);
   const sixtyDaysAgo = addDays(now, -60);
+  const hasQueryRaw = typeof (prisma as unknown as { $queryRaw?: unknown }).$queryRaw === "function";
+  const recurringCycleFilter = { OR: [{ billingCycle: null }, { billingCycle: { not: "LIFETIME" } }] };
 
   const [
     totalUsers, activeUsers, totalLinks, clickAgg, viewAgg, proSubscribersCount, currencyRows,
@@ -75,13 +132,13 @@ export async function getPlatformAnalyticsData(): Promise<AdminAnalyticsData> {
       where: { status: "ACTIVE", OR: [{ billingCycle: "LIFETIME" }, { currentPeriodEnd: { gt: now } }], plan: { slug: { not: "free" } } },
     }) : undefined, 0),
     safeCall(prisma.currencyConfig?.findMany ? () => prisma.currencyConfig.findMany({ where: { isActive: true }, select: { code: true, exchangeRateToUSD: true } }) : undefined, []),
-    safeCall(prisma.financialInvoice?.groupBy ? () => prisma.financialInvoice.groupBy({ by: ["currency"], where: { status: "PAID", createdAt: { gte: thirtyDaysAgo } }, _sum: { amountTotal: true } }) : undefined, []),
-    safeCall(prisma.financialInvoice?.groupBy ? () => prisma.financialInvoice.groupBy({ by: ["currency"], where: { status: "PAID", createdAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo } }, _sum: { amountTotal: true } }) : undefined, []),
+    safeCall(prisma.financialInvoice?.groupBy ? () => prisma.financialInvoice.groupBy({ by: ["currency", "billingCycle"], where: { status: "PAID", createdAt: { gte: thirtyDaysAgo }, ...recurringCycleFilter }, _sum: { amountTotal: true } }) : undefined, []),
+    safeCall(prisma.financialInvoice?.groupBy ? () => prisma.financialInvoice.groupBy({ by: ["currency", "billingCycle"], where: { status: "PAID", createdAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo }, ...recurringCycleFilter }, _sum: { amountTotal: true } }) : undefined, []),
     safeCall(prisma.dailyLinkStat?.findMany ? () => prisma.dailyLinkStat.findMany({ where: { date: { gte: sinceDate } } }) : undefined, []),
-    safeCall(prisma.financialInvoice?.groupBy ? () => prisma.financialInvoice.groupBy({ by: ["createdAt", "currency"], where: { status: "PAID", createdAt: { gte: sinceDate } }, _sum: { amountTotal: true } }) : undefined, []),
-    safeCall(prisma.user?.groupBy ? () => prisma.user.groupBy({ by: ["createdAt"], where: { createdAt: { gte: sinceDate } }, _count: { _all: true } }) : undefined, []),
+    safeCall(() => fetchDailyRevenueRows(sinceDate, hasQueryRaw), []),
+    safeCall(() => fetchDailyUserRows(sinceDate, hasQueryRaw), []),
     safeCall(prisma.dailyProfileStat?.groupBy ? () => prisma.dailyProfileStat.groupBy({ by: ["username"], _sum: { views: true }, orderBy: { _sum: { views: "desc" } }, take: 10 }) : undefined, []),
-    safeCall(prisma.digitalOrder?.groupBy ? () => prisma.digitalOrder.groupBy({ by: ["creatorId", "currency"], where: { status: "PAID" }, _sum: { amount: true } }) : undefined, []),
+    safeCall(prisma.digitalOrder?.groupBy ? () => prisma.digitalOrder.groupBy({ by: ["creatorId", "currency"], where: { status: { in: ["PAID", "DELIVERED", "COMPLETED"] }, isSandbox: false }, _sum: { amount: true } }) : undefined, []),
     safeCall(prisma.financialInvoice?.findMany ? () => prisma.financialInvoice.findMany({ take: 10, orderBy: { createdAt: "desc" }, include: { user: { select: { username: true, email: true, profile: { select: { displayName: true } } } } } }) : undefined, []),
   ]);
 
@@ -91,14 +148,22 @@ export async function getPlatformAnalyticsData(): Promise<AdminAnalyticsData> {
   }
 
   const clicksMap = sumByDay(recentClicks ?? [], (c) => c.date, (c) => Number(c.clicks ?? 0));
-  const revenueMap = sumByDay(revenueRows ?? [], (r) => r.createdAt, (r) => toSar(Number(r._sum?.amountTotal ?? 0), (r as { currency?: string }).currency, rateMap));
-  const usersMap = sumByDay(userRows ?? [], (u) => u.createdAt, (u) => Number(u._count?._all ?? 0));
+  const revenueMap = sumByDay(
+    revenueRows ?? [],
+    (r) => ("day" in r ? r.day : r.createdAt),
+    (r) => toSar("day" in r ? Number(r.total ?? 0) : Number(r._sum?.amountTotal ?? 0), r.currency, rateMap)
+  );
+  const usersMap = sumByDay(
+    userRows ?? [],
+    (u) => ("day" in u ? u.day : u.createdAt),
+    (u) => ("day" in u ? Number(u.count ?? 0) : Number(u._count?._all ?? 0))
+  );
 
   const chartData = Array.from({ length: rangeDays }).map((_, i) => {
     const d = addDays(now, -(rangeDays - 1 - i));
     const iso = toIsoDay(d);
     return {
-      date: d.toLocaleDateString("ar-SA", { month: "short", day: "numeric" }),
+      date: d.toLocaleDateString("ar-SA", { month: "short", day: "numeric", timeZone: "UTC" }),
       revenue: revenueMap.get(iso) ?? 0,
       users: usersMap.get(iso) ?? 0,
       clicks: clicksMap.get(iso) ?? 0,
@@ -146,8 +211,8 @@ export async function getPlatformAnalyticsData(): Promise<AdminAnalyticsData> {
     .sort((a, b) => b.viewsCount - a.viewsCount || b.revenue - a.revenue)
     .slice(0, 5);
 
-  const mrr = round2((currentMrrRows ?? []).reduce((s, r) => s + toSar(Number(r._sum?.amountTotal ?? 0), (r as { currency?: string }).currency, rateMap), 0));
-  const prevMrr = round2((prevMrrRows ?? []).reduce((s, r) => s + toSar(Number(r._sum?.amountTotal ?? 0), (r as { currency?: string }).currency, rateMap), 0));
+  const mrr = sumRecurringMrrRows((currentMrrRows ?? []) as MrrRow[], rateMap);
+  const prevMrr = sumRecurringMrrRows((prevMrrRows ?? []) as MrrRow[], rateMap);
   const mrrGrowthRate = prevMrr > 0 ? Math.round(((mrr - prevMrr) / prevMrr) * 100) : mrr > 0 ? 100 : 0;
 
   return {

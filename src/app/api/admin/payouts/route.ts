@@ -82,6 +82,16 @@ export async function PATCH(req: NextRequest) {
     let claimedForAuto = false;
 
     if (action === "AUTO_PAYOUT") {
+      if (process.env.NODE_ENV === "production" && process.env.ENABLE_SANDBOX_SARIE_WIRE !== "true") {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "التحويل الآلي عبر بوابة سريع (SARIE) معطّل مؤقتاً في الإنتاج حتى تفعيل الربط البنكي المباشر؛ استخدم الاعتماد اليدوي.",
+          },
+          { status: 400 }
+        );
+      }
+
       const claim = await prisma.payoutRequest.updateMany({
         where: { id: payoutId, status: { in: ["PENDING", "APPROVED"] } },
         data: { status: "PROCESSING" },
@@ -96,7 +106,7 @@ export async function PATCH(req: NextRequest) {
           beneficiaryName: existing.user?.payoutProfile?.beneficiaryName,
           bankName: existing.user?.payoutProfile?.bankName,
         });
-        if (!autoRes.success) {
+        if (!autoRes.success || autoRes.status === "FAILED") {
           await prisma.payoutRequest
             .updateMany({ where: { id: payoutId, status: "PROCESSING" }, data: { status: existing.status } })
             .catch(() => {});

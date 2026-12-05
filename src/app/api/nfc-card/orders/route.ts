@@ -101,13 +101,13 @@ export async function POST(req: NextRequest) {
     });
 
     if (liveGateway) {
-      // Mark older abandoned pending orders (> 2 minutes old) cancelled to prevent duplicate clutter
-      const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000);
+      // Mark older abandoned pending orders (> 30 minutes old) cancelled to prevent duplicate clutter
+      const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
       await prisma.nfcCardOrder.updateMany({
         where: {
           userId: auth.user.id,
           status: "PENDING_PAYMENT",
-          createdAt: { lt: twoMinutesAgo },
+          createdAt: { lt: thirtyMinutesAgo },
         },
         data: { status: "CANCELLED" },
       }).catch(() => {});

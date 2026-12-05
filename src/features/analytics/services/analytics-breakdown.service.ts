@@ -29,18 +29,23 @@ const DEVICE_LABELS: Record<string, string> = {
   tablet: "أجهزة لوحية",
 };
 
-/** Computes real percentage shares for visitor devices without inventing fallback metrics. */
-export function aggregateDeviceBreakdown(
-  clicks: Array<{ device?: string | null }>
+function aggregateDeviceCounts(
+  groups: Array<{ device?: string | null; count: number }>
 ): DeviceBreakdownItem[] {
-  const total = clicks.length;
+  const total = groups.reduce((sum, g) => sum + g.count, 0);
   if (total === 0) return [];
 
   const counts = new Map<string, number>();
-  for (const c of clicks) {
-    const raw = (c.device || "desktop").trim().toLowerCase();
-    const key = DEVICE_LABELS[raw] ? raw : raw.includes("mob") ? "mobile" : raw.includes("tab") ? "tablet" : "desktop";
-    counts.set(key, (counts.get(key) || 0) + 1);
+  for (const g of groups) {
+    const raw = (g.device || "desktop").trim().toLowerCase();
+    const key = DEVICE_LABELS[raw]
+      ? raw
+      : raw.includes("mob")
+        ? "mobile"
+        : raw.includes("tab")
+          ? "tablet"
+          : "desktop";
+    counts.set(key, (counts.get(key) || 0) + g.count);
   }
 
   return Array.from(counts.entries())
@@ -52,24 +57,30 @@ export function aggregateDeviceBreakdown(
     .sort((a, b) => b.count - a.count);
 }
 
+/** Computes real percentage shares for visitor devices without inventing fallback metrics. */
+export function aggregateDeviceBreakdown(
+  clicks: Array<{ device?: string | null }>
+): DeviceBreakdownItem[] {
+  return aggregateDeviceCounts(clicks.map((c) => ({ device: c.device, count: 1 })));
+}
+
 export interface UtmClickBreakdownItem {
   source: string;
   clicks: number;
   percentage: number;
 }
 
-/** Aggregates LinkClick.utmSource campaign tags without synthesizing fallback sources. */
-export function aggregateUtmClickBreakdown(
-  clicks: Array<{ utmSource?: string | null }>
+function aggregateUtmCounts(
+  groups: Array<{ utmSource?: string | null; count: number }>
 ): UtmClickBreakdownItem[] {
   const counts = new Map<string, number>();
   let total = 0;
 
-  for (const c of clicks) {
-    const src = c.utmSource?.trim();
+  for (const g of groups) {
+    const src = g.utmSource?.trim();
     if (!src) continue;
-    counts.set(src, (counts.get(src) || 0) + 1);
-    total += 1;
+    counts.set(src, (counts.get(src) || 0) + g.count);
+    total += g.count;
   }
 
   if (total === 0) return [];
@@ -81,6 +92,13 @@ export function aggregateUtmClickBreakdown(
       percentage: Math.round((clickCount / total) * 100),
     }))
     .sort((a, b) => b.clicks - a.clicks);
+}
+
+/** Aggregates LinkClick.utmSource campaign tags without synthesizing fallback sources. */
+export function aggregateUtmClickBreakdown(
+  clicks: Array<{ utmSource?: string | null }>
+): UtmClickBreakdownItem[] {
+  return aggregateUtmCounts(clicks.map((c) => ({ utmSource: c.utmSource, count: 1 })));
 }
 
 export async function aggregateAnalyticsBreakdowns(
@@ -98,69 +116,83 @@ export async function aggregateAnalyticsBreakdowns(
     };
   }
 
-  const [countryGroups, clicks] = await Promise.all([
+  const where = { linkId: { in: linkIds }, createdAt: { gte: sinceDate } };
+  const [countryGroups, deviceGroups, refererGroups, utmGroups] = await Promise.all([
     prisma.linkClick.groupBy({
       by: ["country"],
-      where: { linkId: { in: linkIds }, createdAt: { gte: sinceDate } },
+      where,
       _count: { _all: true },
       orderBy: { _count: { country: "desc" } },
-      take: 6,
     }),
-    prisma.linkClick.findMany({
-      where: { linkId: { in: linkIds }, createdAt: { gte: sinceDate } },
-      select: { referer: true, device: true, utmSource: true },
-      take: 500,
+    prisma.linkClick.groupBy({
+      by: ["device"],
+      where,
+      _count: { _all: true },
+    }),
+    prisma.linkClick.groupBy({
+      by: ["referer"],
+      where,
+      _count: { _all: true },
+    }),
+    prisma.linkClick.groupBy({
+      by: ["utmSource"],
+      where: { ...where, utmSource: { not: null } },
+      _count: { _all: true },
     }),
   ]);
 
-  const totalClicksCount = clicks.length;
-  const countryTotalClicks = countryGroups.reduce((sum, cg) => sum + cg._count._all, 0);
+  const countryCounts = new Map<string, number>();
+  let countryTotalClicks = 0;
+  for (const cg of countryGroups) {
+    const code = (cg.country || "SA").toUpperCase();
+    const count = cg._count._all;
+    countryCounts.set(code, (countryCounts.get(code) || 0) + count);
+    countryTotalClicks += count;
+  }
 
-  // Process Countries
   let countries: CountryItem[] = [];
-  if (countryTotalClicks > 0 && countryGroups.length > 0) {
-    countries = countryGroups.map((cg) => {
-      const code = (cg.country || "SA").toUpperCase();
-      const meta = COUNTRY_NAMES[code] || { name: code, flag: "🌍" };
-      const pct = Math.min(100, Math.round((cg._count._all / countryTotalClicks) * 100));
-      return {
-        name: meta.name,
-        percentage: `${pct}%`,
-        flag: meta.flag,
-      };
-    });
+  if (countryTotalClicks > 0 && countryCounts.size > 0) {
+    countries = Array.from(countryCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([code, count]) => {
+        const meta = COUNTRY_NAMES[code] || { name: code, flag: "🌍" };
+        const pct = Math.min(100, Math.round((count / countryTotalClicks) * 100));
+        return { name: meta.name, percentage: `${pct}%`, flag: meta.flag };
+      });
   } else {
     countries = includeFallback ? getDefaultCountries() : [];
   }
 
-  // Process Referrers
+  let totalRefererClicks = 0;
+  let direct = 0, instagram = 0, twitter = 0, tiktok = 0, other = 0;
+  for (const rg of refererGroups) {
+    const count = rg._count._all;
+    totalRefererClicks += count;
+    const ref = (rg.referer || "").toLowerCase();
+    if (!ref || ref === "direct" || ref.includes("localhost")) direct += count;
+    else if (ref.includes("instagram")) instagram += count;
+    else if (ref.includes("t.co") || ref.includes("twitter") || ref.includes("x.com")) twitter += count;
+    else if (ref.includes("tiktok")) tiktok += count;
+    else other += count;
+  }
+
   let trafficSources: TrafficSourceItem[] = [];
-  if (totalClicksCount > 0) {
-    let direct = 0, instagram = 0, twitter = 0, tiktok = 0, other = 0;
-    for (const c of clicks) {
-      const ref = (c.referer || "").toLowerCase();
-      if (!ref || ref === "direct" || ref.includes("localhost")) direct++;
-      else if (ref.includes("instagram")) instagram++;
-      else if (ref.includes("t.co") || ref.includes("twitter") || ref.includes("x.com")) twitter++;
-      else if (ref.includes("tiktok")) tiktok++;
-      else other++;
-    }
-
+  if (totalRefererClicks > 0) {
     trafficSources = [
-      { name: "زيارات مباشرة (Direct)", percentage: Math.round((direct / totalClicksCount) * 100), color: "bg-primary", text: "text-primary" },
-      { name: "إنستغرام (Instagram)", percentage: Math.round((instagram / totalClicksCount) * 100), color: "bg-secondary", text: "text-secondary" },
-      { name: "تويتر / إكس (X)", percentage: Math.round((twitter / totalClicksCount) * 100), color: "bg-tertiary", text: "text-tertiary" },
-      { name: "تيك توك (TikTok)", percentage: Math.round((tiktok / totalClicksCount) * 100), color: "bg-amber-400", text: "text-amber-400" },
-      { name: "مصادر أخرى (Other)", percentage: Math.round((other / totalClicksCount) * 100), color: "bg-blue-400", text: "text-blue-400" },
+      { name: "زيارات مباشرة (Direct)", percentage: Math.round((direct / totalRefererClicks) * 100), color: "bg-primary", text: "text-primary" },
+      { name: "إنستغرام (Instagram)", percentage: Math.round((instagram / totalRefererClicks) * 100), color: "bg-secondary", text: "text-secondary" },
+      { name: "تويتر / إكس (X)", percentage: Math.round((twitter / totalRefererClicks) * 100), color: "bg-tertiary", text: "text-tertiary" },
+      { name: "تيك توك (TikTok)", percentage: Math.round((tiktok / totalRefererClicks) * 100), color: "bg-amber-400", text: "text-amber-400" },
+      { name: "مصادر أخرى (Other)", percentage: Math.round((other / totalRefererClicks) * 100), color: "bg-blue-400", text: "text-blue-400" },
     ].filter((s) => s.percentage > 0);
-
     if (trafficSources.length === 0) trafficSources = includeFallback ? getDefaultTrafficSources() : [];
   } else {
     trafficSources = includeFallback ? getDefaultTrafficSources() : [];
   }
 
-  const devices = aggregateDeviceBreakdown(clicks);
-  const utmClicks = aggregateUtmClickBreakdown(clicks);
+  const devices = aggregateDeviceCounts(deviceGroups.map((g) => ({ device: g.device, count: g._count._all })));
+  const utmClicks = aggregateUtmCounts(utmGroups.map((g) => ({ utmSource: g.utmSource, count: g._count._all })));
 
   return { trafficSources, countries, devices, utmClicks };
 }

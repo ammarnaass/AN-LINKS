@@ -15,7 +15,7 @@ export const CARRIER_OPTIONS: Record<NfcCarrier, NfcCarrierOption> = {
     cost: 28,
     currency: "SAR",
     estimatedDays: "2-3 أيام عمل",
-    trackingBaseUrl: "https://www.smsaexpress.com/track/",
+    trackingBaseUrl: "",
   },
   ARAMEX: {
     code: "ARAMEX",
@@ -24,7 +24,7 @@ export const CARRIER_OPTIONS: Record<NfcCarrier, NfcCarrierOption> = {
     cost: 32,
     currency: "SAR",
     estimatedDays: "1-2 يوم عمل",
-    trackingBaseUrl: "https://www.aramex.com/track/results?mode=0&ShipmentNumber=",
+    trackingBaseUrl: "",
   },
   SPL: {
     code: "SPL",
@@ -33,7 +33,7 @@ export const CARRIER_OPTIONS: Record<NfcCarrier, NfcCarrierOption> = {
     cost: 18,
     currency: "SAR",
     estimatedDays: "3-5 أيام عمل",
-    trackingBaseUrl: "https://splonline.com.sa/ar/tracking/?tracking=",
+    trackingBaseUrl: "",
   },
 };
 
@@ -70,9 +70,9 @@ export function resolveCarrierInfo(carrierCode: unknown): NfcCarrierOption {
   return CARRIER_OPTIONS[code] || CARRIER_OPTIONS.SMSA;
 }
 
-export function generateTrackingNumber(carrierCode: NfcCarrier): string {
-  const randomDigits = Math.floor(10000000 + Math.random() * 90000000);
-  return `${carrierCode}-${randomDigits}`;
+/** @deprecated Tracking numbers must come from an explicit carrier/admin input; never synthesize fake IDs. */
+export function generateTrackingNumber(_carrierCode: NfcCarrier): string {
+  return "";
 }
 
 export function buildNfcDesignSnapshot(card: NfcCardConfigDTO): NfcDesignSnapshot {
@@ -104,9 +104,14 @@ export function buildNfcDesignSnapshot(card: NfcCardConfigDTO): NfcDesignSnapsho
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function formatNfcOrderDTO(row: any): NfcOrderDTO {
   const carrierInfo = resolveCarrierInfo(row.carrier);
-  const trackingUrl = row.trackingNumber
-    ? `${carrierInfo.trackingBaseUrl}${encodeURIComponent(String(row.trackingNumber))}`
-    : null;
+  const trackingNumber =
+    typeof row.trackingNumber === "string" && row.trackingNumber.trim()
+      ? row.trackingNumber.trim()
+      : null;
+  const trackingUrl =
+    typeof row.trackingUrl === "string" && /^https?:\/\//i.test(row.trackingUrl.trim())
+      ? row.trackingUrl.trim()
+      : null;
 
   return {
     id: row.id,
@@ -122,7 +127,7 @@ export function formatNfcOrderDTO(row: any): NfcOrderDTO {
     postalCode: row.postalCode,
     carrier: row.carrier,
     carrierNameAr: carrierInfo.nameAr,
-    trackingNumber: row.trackingNumber,
+    trackingNumber,
     trackingUrl,
     status: row.status,
     amountTotal: row.amountTotal,

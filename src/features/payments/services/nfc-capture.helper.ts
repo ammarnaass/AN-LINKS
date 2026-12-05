@@ -1,5 +1,6 @@
 import { prisma } from "@/shared/db";
 import { resolveCapturedGatewayTxId } from "./psp-webhook-parsers.service";
+import { generateZatcaPhase1TlvBase64, resolvePlatformTaxConfig } from "./zatca-tlv.service";
 
 export interface CaptureExpectedAmounts {
   paidAmount?: number | null;
@@ -75,29 +76,49 @@ export async function captureNfcCardOrder(
   return { kind: "NFC_ORDER" as const, order: updatedNfc };
 }
 
-async function recordNfcFinancialInvoice(
+/** Records or updates the financial invoice for a captured NFC order using platform tax config. */
+export async function recordNfcFinancialInvoice(
   nfcOrder: { id: string; userId: string; amountTotal: number; currency: string; paymentTxId: string | null },
   gatewayTxId: string
 ) {
   if (!prisma.financialInvoice?.upsert || nfcOrder.amountTotal <= 0) return;
-  const subtotal = Math.round((nfcOrder.amountTotal / 1.15) * 100) / 100;
+  const taxCfg = resolvePlatformTaxConfig();
+  const safeCurrency = (nfcOrder.currency || "SAR").toUpperCase();
+  const vatRate = safeCurrency === "SAR" || Boolean(taxCfg.vatNumber) ? taxCfg.vatRate : 0.0;
+  const subtotal =
+    vatRate > 0
+      ? Math.round((nfcOrder.amountTotal / (1 + vatRate)) * 100) / 100
+      : Math.round(nfcOrder.amountTotal * 100) / 100;
   const tax = Math.round((nfcOrder.amountTotal - subtotal) * 100) / 100;
+  const paidAt = new Date();
+  const zatcaQr =
+    taxCfg.vatNumber && nfcOrder.amountTotal > 0
+      ? generateZatcaPhase1TlvBase64({
+          sellerName: taxCfg.sellerName,
+          vatNumber: taxCfg.vatNumber,
+          timestampIso: paidAt.toISOString(),
+          totalWithVat: nfcOrder.amountTotal,
+          vatAmount: tax,
+        })
+      : null;
+
   await prisma.financialInvoice.upsert({
     where: { clientReferenceId: `nfc:${nfcOrder.id}` },
-    update: { status: "PAID", paidAt: new Date() },
+    update: { status: "PAID", paidAt },
     create: {
       invoiceNumber: `INV-NFC-${nfcOrder.id.slice(-8).toUpperCase()}`,
       userId: nfcOrder.userId,
       amountSubtotal: subtotal,
-      vatRate: 0.15,
+      vatRate,
       taxAmount: tax,
       amountTotal: nfcOrder.amountTotal,
-      currency: nfcOrder.currency || "SAR",
+      zatcaQr,
+      currency: safeCurrency,
       gatewayCode: "psp",
       gatewayTxId: nfcOrder.paymentTxId || gatewayTxId,
       clientReferenceId: `nfc:${nfcOrder.id}`,
       status: "PAID",
-      paidAt: new Date(),
+      paidAt,
     },
   });
 }
