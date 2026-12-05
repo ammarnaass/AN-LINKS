@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { FALLBACK_RATES_TO_USD } from "@/features/subscriptions/services/live-exchange-rates.service";
 
 interface BalanceBookingRow {
   amountPaid: number;
@@ -23,7 +24,8 @@ export async function computeBalanceWithDb(
   userId: string
 ) {
   const hasOrderFindMany = typeof db.digitalOrder?.findMany === "function";
-  const [ordersList, ordersAgg, bookings, userSub, requests, affiliateAgg, ledgerRows, currencies] =
+  const hasAffiliateFindMany = typeof db.affiliateCommissionLog?.findMany === "function";
+  const [ordersList, ordersAgg, bookings, userSub, requests, affiliateLogs, affiliateAgg, ledgerRows, currencies] =
     await Promise.all([
       hasOrderFindMany
         ? db.digitalOrder.findMany({
@@ -54,10 +56,18 @@ export async function computeBalanceWithDb(
         where: { userId, status: { in: ["PENDING", "APPROVED", "PROCESSING", "TRANSFERRED"] } },
         select: { id: true, amount: true, status: true },
       }),
-      db.affiliateCommissionLog.aggregate({
-        where: { referrerId: userId, status: { in: ["CLEARED", "PAID"] } },
-        _sum: { commissionAmount: true },
-      }),
+      hasAffiliateFindMany
+        ? db.affiliateCommissionLog.findMany({
+            where: { referrerId: userId, status: { in: ["CLEARED", "PAID"] } },
+            select: { commissionAmount: true, currency: true },
+          })
+        : Promise.resolve(null),
+      !hasAffiliateFindMany
+        ? db.affiliateCommissionLog.aggregate({
+            where: { referrerId: userId, status: { in: ["CLEARED", "PAID"] } },
+            _sum: { commissionAmount: true },
+          })
+        : Promise.resolve(null),
       typeof db.creatorLedgerEntry?.findMany === "function"
         ? db.creatorLedgerEntry.findMany({
             where: {
@@ -75,27 +85,17 @@ export async function computeBalanceWithDb(
     ]);
 
   const sarRate =
-    Array.isArray(currencies)
-      ? currencies.find((c: BalanceCurrencyRow) => c.code === "SAR")?.exchangeRateToUSD || 3.7508
-      : 3.7508;
+    (Array.isArray(currencies)
+      ? currencies.find((c: BalanceCurrencyRow) => c.code === "SAR")?.exchangeRateToUSD
+      : undefined) || FALLBACK_RATES_TO_USD.SAR;
   const toSar = (amount: number, currency?: string | null) => {
     const code = (currency || "SAR").toUpperCase();
     if (code === "SAR") return amount;
     const rate = Array.isArray(currencies)
       ? currencies.find((c: BalanceCurrencyRow) => c.code === code)?.exchangeRateToUSD
       : undefined;
-    if (!rate || rate <= 0) {
-      const defaults: Record<string, number> = {
-        USD: 1.0,
-        AED: 3.6725,
-        KWD: 0.3075,
-        EGP: 50.25,
-        EUR: 0.955,
-      };
-      const def = defaults[code];
-      return def ? (amount / def) * sarRate : amount;
-    }
-    return (amount / rate) * sarRate;
+    const resolved = rate && rate > 0 ? rate : FALLBACK_RATES_TO_USD[code];
+    return resolved && resolved > 0 ? (amount / resolved) * sarRate : amount;
   };
 
   const commissionRate = userSub?.plan?.quotas?.storeCommissionRate ?? 10.0;
@@ -156,7 +156,15 @@ export async function computeBalanceWithDb(
     }
   }
 
-  const settledAffiliateEarnings = (affiliateAgg?._sum?.commissionAmount ?? 0) + creatorAffiliateCredits;
+  let platformAffiliateEarnings = 0;
+  if (Array.isArray(affiliateLogs)) {
+    for (const log of affiliateLogs) {
+      platformAffiliateEarnings += toSar(Number(log.commissionAmount) || 0, log.currency);
+    }
+  } else {
+    platformAffiliateEarnings = affiliateAgg?._sum?.commissionAmount ?? 0;
+  }
+  const settledAffiliateEarnings = platformAffiliateEarnings + creatorAffiliateCredits;
   const totalEarnings = netStoreEarnings + settledAffiliateEarnings;
 
   const totalWithdrawn = requests

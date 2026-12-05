@@ -12,6 +12,7 @@ import { createLivePspCheckoutSession } from "@/features/payments/services/psp-a
 import { resolveMediaEntitlementSecret } from "@/features/bio/services/gated-media.service";
 import { notifyNewBooking } from "@/features/notifications/server/web-push.service";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
+import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate-conversion.helper";
 import { runInBackground } from "@/shared/lib/background-task";
 
 export async function POST(
@@ -119,6 +120,7 @@ export async function POST(
       }
     }
 
+    const rawRefCode = req.cookies.get("anlinks_ref")?.value?.trim() || null;
     const isPendingLive = Boolean(liveCheckoutUrl);
     const { booking, manageToken, creatorTimezone } = await reserveSlotAtomic({
       serviceId,
@@ -135,6 +137,7 @@ export async function POST(
       isSandbox,
       paymentId,
       clientReferenceId,
+      affiliateCode: rawRefCode,
       gatewayFeePercentage,
       gatewayFeeFixed,
     });
@@ -158,6 +161,18 @@ export async function POST(
           isBooking: true,
         })
       );
+      if (rawRefCode) {
+        await runInBackground(() =>
+          recordAffiliateConversionIfAttributed({
+            bookingId: booking.id,
+            creatorId: user.id,
+            grossAmount: booking.amountPaid ?? service.price,
+            currency: service.currency || "SAR",
+            refCode: rawRefCode,
+            buyerEmail: booking.clientEmail,
+          })
+        );
+      }
       await dispatchBookingSideEffects({
         kind: "confirmed",
         bookingId: booking.id,

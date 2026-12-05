@@ -4,6 +4,7 @@ import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { dispatchInstantSariePayout } from "@/features/settings/server/instant-payout.service";
 import { processAutomatedPayout } from "@/features/settings/server/payout-gateway.service";
+import { settleAffiliateRowsOnPayoutTx } from "@/features/settings/server/payout-affiliate-settlement.helper";
 
 export async function GET() {
   const guard = await requireAdminSession();
@@ -123,29 +124,13 @@ export async function PATCH(req: NextRequest) {
         },
       });
 
-      // Settle only cleared affiliate rows up to existing.amount FIFO without skipping larger entries
-      if (nextStatus === "TRANSFERRED" && tx.affiliateCommissionLog?.findMany) {
-        const clearedLogs = await tx.affiliateCommissionLog.findMany({
-          where: { referrerId: existing.userId, status: "CLEARED" },
-          orderBy: { createdAt: "asc" },
-          select: { id: true, commissionAmount: true },
+      // Settle cleared platform commission logs and approved creator affiliate conversions FIFO
+      if (nextStatus === "TRANSFERRED") {
+        await settleAffiliateRowsOnPayoutTx(tx, {
+          userId: existing.userId,
+          amount: existing.amount,
+          payoutRef: row.transferReference || row.externalPayoutRef,
         });
-        let remaining = existing.amount;
-        const settledIds: string[] = [];
-        for (const entry of clearedLogs) {
-          if (entry.commissionAmount <= remaining + 0.001) {
-            settledIds.push(entry.id);
-            remaining = Math.round((remaining - entry.commissionAmount) * 100) / 100;
-          } else {
-            break;
-          }
-        }
-        if (settledIds.length > 0) {
-          await tx.affiliateCommissionLog.updateMany({
-            where: { id: { in: settledIds } },
-            data: { status: "PAID", paidAt: new Date() },
-          });
-        }
       }
 
       if (nextStatus === "REJECTED" && tx.creatorLedgerEntry?.create) {

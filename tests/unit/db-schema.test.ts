@@ -81,4 +81,40 @@ describe("Database Schema & Prisma Client Singleton", () => {
     );
     expect(userModel).toMatch(/digitalProducts\s+DigitalProduct\[\]/);
   });
+
+  it("should enforce AffiliateCommissionLog currency, composite indexes, creator cascade FKs, and AppointmentBooking affiliateCode", () => {
+    const schemaPath = path.resolve(__dirname, "../../prisma/schema.prisma");
+    const schemaContent = fs.readFileSync(schemaPath, "utf-8");
+
+    const extractModel = (name: string) => {
+      const match = schemaContent.match(new RegExp(`model ${name} \\{[\\s\\S]*?\\n\\}`));
+      return match?.[0] ?? "";
+    };
+
+    const userModel = extractModel("User");
+    const affCommModel = extractModel("AffiliateCommissionLog");
+    const invoiceModel = extractModel("FinancialInvoice");
+    const outboxModel = extractModel("WebhookOutbox");
+    const payoutModel = extractModel("PayoutRequest");
+    const orderModel = extractModel("DigitalOrder");
+    const subModel = extractModel("CreatorSubscriber");
+    const broadcastModel = extractModel("NewsletterBroadcast");
+    const bookingModel = extractModel("AppointmentBooking");
+
+    expect(affCommModel).toMatch(/currency\s+String\s+@default\("SAR"\)/);
+    expect(invoiceModel).toContain("@@index([status, createdAt])");
+    expect(outboxModel).toContain("@@index([status, lockedUntil])");
+    expect(payoutModel).toContain("@@index([status, requestedAt])");
+    expect(bookingModel).toMatch(/affiliateCode\s+String\?/);
+
+    const cascadeRegex =
+      /creator\s+User\s+@relation\(fields:\s*\[creatorId\],\s*references:\s*\[id\],\s*onDelete:\s*Cascade\)/;
+    expect(orderModel).toMatch(cascadeRegex);
+    expect(subModel).toMatch(cascadeRegex);
+    expect(broadcastModel).toMatch(cascadeRegex);
+
+    expect(userModel).toMatch(/digitalOrders\s+DigitalOrder\[\]/);
+    expect(userModel).toMatch(/creatorSubscribers\s+CreatorSubscriber\[\]/);
+    expect(userModel).toMatch(/newsletterBroadcasts\s+NewsletterBroadcast\[\]/);
+  });
 });

@@ -17,7 +17,7 @@ export async function provisionCourseEnrollment(params: {
   const accessTokenHash = hashEnrollmentToken(rawToken);
   const existing = await prisma.courseEnrollment.findUnique?.({
     where: { productId_buyerEmail: { productId: params.productId, buyerEmail: email } },
-    select: { expiresAt: true, accessTokenHash: true },
+    select: { expiresAt: true },
   });
   let expiresAt: Date | null = null;
   if (params.productType === "MEMBERSHIP") {
@@ -28,7 +28,6 @@ export async function provisionCourseEnrollment(params: {
     expiresAt = new Date(baseMs + 30 * 24 * 60 * 60 * 1000);
   }
 
-  const preserveExistingToken = Boolean(existing?.accessTokenHash);
   const enrollment = await prisma.courseEnrollment.upsert({
     where: {
       productId_buyerEmail: {
@@ -46,7 +45,7 @@ export async function provisionCourseEnrollment(params: {
     },
     update: {
       orderId: params.orderId || undefined,
-      ...(!preserveExistingToken ? { accessTokenHash } : {}),
+      accessTokenHash,
       status: "ACTIVE",
       expiresAt,
       renewalReminderSentAt: null,

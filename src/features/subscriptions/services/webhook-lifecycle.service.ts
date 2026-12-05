@@ -138,6 +138,7 @@ export async function processPaymentSuccess(params: ProcessPaymentSuccessParams)
         buyerUserId: params.userId,
         invoiceAmount: baseCommissionable,
         planSlug,
+        currency: params.currency,
       });
     } catch {
       // Non-fatal in isolated mock tests or organic accounts

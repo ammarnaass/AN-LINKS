@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { normalizeCommissionToSar } from "./creator-affiliate-conversion.helper";
 import {
   AffiliateAttributionResult,
   SubscriptionCommissionInput,
@@ -58,6 +59,7 @@ export async function processSubscriptionCommission(input: SubscriptionCommissio
 
   const now = new Date();
   const escrowUntil = new Date(now.getTime() + ESCROW_DAYS * 24 * 60 * 60 * 1000);
+  const currency = (input.currency || "SAR").toUpperCase();
 
   return await prisma.affiliateCommissionLog.create({
     data: {
@@ -69,6 +71,7 @@ export async function processSubscriptionCommission(input: SubscriptionCommissio
       invoiceAmount: input.invoiceAmount,
       commissionRate: DEFAULT_COMMISSION_RATE,
       commissionAmount,
+      currency,
       status: "ESCROW",
       escrowUntil,
     },
@@ -90,6 +93,7 @@ export async function settleEscrowCommissions(): Promise<number> {
             invoiceId: true,
             planSlug: true,
             commissionAmount: true,
+            currency: true,
           },
         })
       : null) || [];
@@ -128,7 +132,7 @@ export async function settleEscrowCommissions(): Promise<number> {
           sourceType: "AFFILIATE",
           sourceId: row.id,
           amount: row.commissionAmount,
-          currency: "SAR",
+          currency: (row.currency || "SAR").toUpperCase(),
           description: `عمولة إحالة محررة (${row.planSlug})`,
           idempotencyKey: `affiliate:${row.id}`,
         })),
@@ -154,7 +158,7 @@ export async function getCreatorAffiliateSummary(userId: string): Promise<Creato
     prisma.user.count({ where: { referredById: userId } }),
     prisma.affiliateCommissionLog.findMany({
       where: { referrerId: userId },
-      select: { commissionAmount: true, status: true },
+      select: { commissionAmount: true, currency: true, status: true },
     }),
   ]);
 
@@ -163,9 +167,10 @@ export async function getCreatorAffiliateSummary(userId: string): Promise<Creato
   let paidBalance = 0;
 
   for (const log of logs) {
-    if (log.status === "ESCROW") escrowBalance += log.commissionAmount;
-    if (log.status === "CLEARED") clearedBalance += log.commissionAmount;
-    if (log.status === "PAID") paidBalance += log.commissionAmount;
+    const sarAmt = await normalizeCommissionToSar(log.commissionAmount, log.currency || "SAR");
+    if (log.status === "ESCROW") escrowBalance += sarAmt;
+    if (log.status === "CLEARED") clearedBalance += sarAmt;
+    if (log.status === "PAID") paidBalance += sarAmt;
   }
 
   return {

@@ -1,12 +1,25 @@
 import { prisma } from "@/shared/db";
 import { dispatchBookingSideEffects, enqueueBookingWebhookTx } from "./booking-notifications.service";
+import { acquireCreatorBookingLock } from "./booking-lock.helper";
+import { hasBufferedBookingConflict } from "./appointments.scheduler";
+import { triggerCalendarSyncAsync } from "./calendar-trigger.service";
 import { notifyNewBooking } from "@/features/notifications/server/web-push.service";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
+import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate-conversion.helper";
 import { runInBackground } from "@/shared/lib/background-task";
 import {
   assertExpectedPayment,
   type CaptureExpectedAmounts,
 } from "@/features/payments/services/nfc-capture.helper";
+
+const BOOKING_INCLUDE = {
+  service: true,
+  creator: {
+    include: {
+      profile: { select: { displayName: true, timezone: true, whatsappAlertsEnabled: true } },
+    },
+  },
+} as const;
 
 /**
  * Transitions a PENDING_PAYMENT appointment booking to CONFIRMED idempotently
@@ -17,17 +30,26 @@ export async function confirmPendingBookingAtomic(
   expected?: CaptureExpectedAmounts
 ) {
   const result = await prisma.$transaction(async (tx) => {
-    const existing = await tx.appointmentBooking.findFirst({
+    const initial = await tx.appointmentBooking.findFirst({
       where: { OR: [{ paymentId }, { clientReferenceId: paymentId }] },
-      include: {
-        service: true,
-        creator: {
-          include: {
-            profile: { select: { displayName: true, timezone: true, whatsappAlertsEnabled: true } },
-          },
-        },
-      },
+      include: BOOKING_INCLUDE,
     });
+    if (!initial) return null;
+
+    await acquireCreatorBookingLock(tx, initial.creatorId);
+
+    const txBookingApi = tx.appointmentBooking as unknown as {
+      findUnique?: typeof tx.appointmentBooking.findUnique;
+      findMany?: typeof tx.appointmentBooking.findMany;
+    };
+    const existing =
+      typeof txBookingApi.findUnique === "function"
+        ? await txBookingApi.findUnique({
+            where: { id: initial.id },
+            include: BOOKING_INCLUDE,
+          })
+        : initial;
+
     if (!existing) return null;
     if (existing.status === "CONFIRMED" || existing.status === "COMPLETED") {
       return { alreadyConfirmed: true, booking: existing };
@@ -41,6 +63,25 @@ export async function confirmPendingBookingAtomic(
       existing.service?.currency || "SAR",
       expected
     );
+
+    if (typeof txBookingApi.findMany === "function") {
+      const now = new Date();
+      const bufferMinutes = existing.bufferMinutes ?? existing.service?.bufferMinutes ?? 0;
+      const windowStart = new Date(existing.startTime.getTime() - 4 * 3600_000);
+      const windowEnd = new Date(existing.endTime.getTime() + Math.max(0, bufferMinutes) * 60_000 + 4 * 3600_000);
+      const otherBookings = await txBookingApi.findMany({
+        where: {
+          creatorId: existing.creatorId,
+          id: { not: existing.id },
+          startTime: { lt: windowEnd },
+          endTime: { gt: windowStart },
+        },
+        select: { id: true, startTime: true, endTime: true, status: true, lockedUntil: true, bufferMinutes: true },
+      });
+      if (hasBufferedBookingConflict(existing.startTime, existing.endTime, bufferMinutes, otherBookings, now, existing.id)) {
+        throw new Error("SLOT_NO_LONGER_AVAILABLE");
+      }
+    }
 
     const updated = await tx.appointmentBooking.update({
       where: { id: existing.id },
@@ -103,6 +144,33 @@ export async function confirmPendingBookingAtomic(
         isBooking: true,
       })
     );
+    await runInBackground(() =>
+      triggerCalendarSyncAsync(
+        {
+          creatorId: ex.creatorId,
+          serviceId: result.booking.serviceId,
+          clientName: result.booking.clientName,
+          clientEmail: result.booking.clientEmail,
+          clientNotes: result.booking.clientNotes ?? undefined,
+          clientTimezone: result.booking.clientTimezone || ex.creator?.profile?.timezone || "Asia/Riyadh",
+          startTime: result.booking.startTime,
+        },
+        result.booking
+      )
+    );
+    const refCode = (result.booking as { affiliateCode?: string | null }).affiliateCode || ex.affiliateCode;
+    if (refCode) {
+      await runInBackground(() =>
+        recordAffiliateConversionIfAttributed({
+          bookingId: result.booking.id,
+          creatorId: ex.creatorId,
+          grossAmount: result.booking.amountPaid,
+          currency: ex.service?.currency || "SAR",
+          refCode,
+          buyerEmail: result.booking.clientEmail,
+        })
+      );
+    }
     await dispatchBookingSideEffects({
       kind: "confirmed",
       bookingId: result.booking.id,

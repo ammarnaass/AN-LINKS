@@ -179,6 +179,7 @@ export async function reserveSlotAtomic(input: ReserveSlotInput) {
         bufferMinutes,
         manageTokenHash: tokenHash,
         meetingUrl,
+        ...(input.affiliateCode ? { affiliateCode: input.affiliateCode } : {}),
       },
     });
 
