@@ -68,7 +68,7 @@ export async function executePspRefundIfLive(params: {
   });
 }
 
-/** Refunds a paid digital order (and paid child bumps) via PSP and writes an idempotent ledger debit. */
+/** Refunds a paid digital order (and paid/pending-refund child bumps) via PSP and writes an idempotent ledger debit. */
 export async function refundDigitalOrderByCreatorOrAdmin(
   params: RefundDigitalOrderParams
 ): Promise<RefundDigitalOrderResult> {
@@ -78,22 +78,25 @@ export async function refundDigitalOrderByCreatorOrAdmin(
     return { ok: false, refundedAmount: 0, error: "UNAUTHORIZED" };
   }
   if (order.status === "REFUNDED") return { ok: false, refundedAmount: 0, error: "ALREADY_REFUNDED" };
-  if (order.status !== "PAID" && order.status !== "REFUND_PENDING") {
-    return { ok: false, refundedAmount: 0, error: "INVALID_ORDER_STATUS" };
-  }
+  if (order.status === "REFUND_PENDING") return { ok: false, refundedAmount: 0, error: "REFUND_IN_PROGRESS" };
+  if (order.status !== "PAID") return { ok: false, refundedAmount: 0, error: "INVALID_ORDER_STATUS" };
 
-  const childBumps = typeof prisma.digitalOrder.findMany === "function"
+  const rawChildBumps = typeof prisma.digitalOrder.findMany === "function"
     ? await prisma.digitalOrder.findMany({ where: { parentOrderId: order.id, status: { in: ["PAID", "REFUND_PENDING"] } }, include: { product: { select: { id: true, title: true, salesCount: true } } } })
     : [];
+  const childBumps = Array.isArray(rawChildBumps) ? rawChildBumps : [];
+  const paidBumps = childBumps.filter((b) => b.status === "PAID");
+  const pendingRefundBumps = childBumps.filter((b) => b.status === "REFUND_PENDING");
 
   const orderApi = prisma.digitalOrder as unknown as { updateMany?: typeof prisma.digitalOrder.updateMany };
-  if (order.status === "PAID" && typeof orderApi.updateMany === "function") {
+  if (typeof orderApi.updateMany === "function") {
     const lock = await orderApi.updateMany({ where: { id: order.id, status: "PAID" }, data: { status: "REFUND_PENDING" } });
     if (lock.count === 0) return { ok: false, refundedAmount: 0, error: "ALREADY_REFUNDED" };
   }
 
-  const allOrders = [order, ...childBumps];
-  const totalRefundAmount = Math.round(allOrders.reduce((sum, i) => sum + Math.max(0, i.amount), 0) * 100) / 100;
+  const allRefundedOrders = [order, ...paidBumps, ...pendingRefundBumps];
+  const capturedPaidOrders = [order, ...paidBumps];
+  const totalRefundAmount = Math.round(allRefundedOrders.reduce((sum, i) => sum + Math.max(0, i.amount), 0) * 100) / 100;
 
   const pspRes = await executePspRefundIfLive({
     isSandbox: order.isSandbox,
@@ -109,7 +112,7 @@ export async function refundDigitalOrderByCreatorOrAdmin(
 
   const totalReversedNet =
     Math.round(
-      allOrders.reduce((sum, item) => {
+      capturedPaidOrders.reduce((sum, item) => {
         const net = typeof item.creatorNetAmount === "number" ? item.creatorNetAmount : item.amount;
         return sum + Math.max(0, net);
       }, 0) * 100
@@ -119,17 +122,17 @@ export async function refundDigitalOrderByCreatorOrAdmin(
     const txOrderApi = tx.digitalOrder as unknown as { updateMany?: typeof tx.digitalOrder.updateMany };
     if (typeof txOrderApi.updateMany === "function") {
       await txOrderApi.updateMany({
-        where: { id: { in: allOrders.map((i) => i.id) }, status: { in: ["PAID", "REFUND_PENDING"] } },
+        where: { id: { in: allRefundedOrders.map((i) => i.id) }, status: { in: ["PAID", "REFUND_PENDING"] } },
         data: { status: "REFUNDED" },
       });
     } else {
-      for (const item of allOrders) {
+      for (const item of allRefundedOrders) {
         await tx.digitalOrder.update({ where: { id: item.id }, data: { status: "REFUNDED" } });
       }
     }
 
     if (!order.isSandbox && typeof tx.digitalProduct?.updateMany === "function") {
-      for (const item of allOrders) {
+      for (const item of capturedPaidOrders) {
         await tx.digitalProduct.updateMany({ where: { id: item.productId, salesCount: { gt: 0 } }, data: { salesCount: { decrement: 1 } } });
       }
     }
@@ -157,10 +160,9 @@ export async function refundDigitalOrderByCreatorOrAdmin(
   return { ok: true, refundedAmount: totalRefundAmount };
 }
 
-/** Triggers targeted PSP refunds for child order bumps that ran out of stock before capture. */
+/** Triggers targeted PSP refunds for out-of-stock child bumps and marks completed/sandbox/free ones REFUNDED. */
 export async function processOutOfStockBumpRefunds(bumps: OutOfStockBumpItem[]): Promise<void> {
   for (const bump of bumps) {
-    if (bump.isSandbox || bump.amount <= 0) continue;
     const res = await executePspRefundIfLive({
       isSandbox: bump.isSandbox,
       gatewayCode: bump.gatewayCode,

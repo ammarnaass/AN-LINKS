@@ -1,8 +1,11 @@
 import { prisma } from "@/shared/db";
 import { BookingOverviewStats } from "../types/appointments.types";
-import { acquireCreatorBookingLock } from "./slot-locker.service";
+import {
+  acquireCreatorBookingLock,
+  claimConfirmedBookingForRefundTx,
+  finalizePaidBookingCancelWithRefund,
+} from "./booking-lock.helper";
 import { enqueueBookingWebhookTx } from "./booking-notifications.service";
-import { refundPaidBookingOnCancelTx } from "./booking-lifecycle.service";
 
 export async function getCreatorBookingsOverview(creatorId: string) {
   const now = new Date();
@@ -96,26 +99,23 @@ export async function updateCreatorBookingStatus(
   nextStatus: "COMPLETED" | "CANCELLED",
   cancelReason?: string
 ) {
-  return await prisma.$transaction(async (tx) => {
+  const reasonText = cancelReason?.trim() || "تم الإلغاء من قبل مقدم الاستشارة";
+  const tx1 = await prisma.$transaction(async (tx) => {
+    await acquireCreatorBookingLock(tx, creatorId);
     const booking = await tx.appointmentBooking.findFirst({
       where: { id: bookingId, creatorId },
       include: { service: true },
     });
     if (!booking) throw new Error("BOOKING_NOT_FOUND");
-
-    if (booking.status === "CANCELLED") {
-      throw new Error("ALREADY_CANCELLED");
-    }
-    if (booking.status === "COMPLETED") {
-      throw new Error("ALREADY_COMPLETED");
-    }
+    if (booking.status === "CANCELLED") throw new Error("ALREADY_CANCELLED");
+    if (booking.status === "COMPLETED") throw new Error("ALREADY_COMPLETED");
     if (nextStatus === "COMPLETED" && booking.status !== "CONFIRMED") {
       throw new Error("INVALID_TRANSITION: لا يمكن إتمام موعد غير مؤكد");
     }
 
-    await acquireCreatorBookingLock(tx, creatorId);
-    if (nextStatus === "CANCELLED") {
-      await refundPaidBookingOnCancelTx(tx, booking);
+    if (nextStatus === "CANCELLED" && booking.status === "CONFIRMED" && !booking.isSandbox && booking.amountPaid > 0) {
+      await claimConfirmedBookingForRefundTx(tx, booking.id);
+      return { needsRefund: true as const, booking };
     }
 
     const updated = await tx.appointmentBooking.update({
@@ -123,13 +123,10 @@ export async function updateCreatorBookingStatus(
       data: {
         status: nextStatus,
         lockedUntil: null,
-        ...(nextStatus === "CANCELLED"
-          ? { cancelReason: cancelReason?.trim() || "تم الإلغاء من قبل مقدم الاستشارة" }
-          : {}),
+        ...(nextStatus === "CANCELLED" ? { cancelReason: reasonText } : {}),
       },
       include: { service: true },
     });
-
     if (nextStatus === "CANCELLED") {
       await enqueueBookingWebhookTx(tx, creatorId, "booking.cancelled", {
         bookingId: updated.id,
@@ -137,7 +134,9 @@ export async function updateCreatorBookingStatus(
         cancelReason: updated.cancelReason,
       });
     }
-
-    return updated;
+    return { needsRefund: false as const, booking: updated };
   });
+
+  if (tx1.needsRefund) return finalizePaidBookingCancelWithRefund(tx1.booking, reasonText);
+  return tx1.booking;
 }

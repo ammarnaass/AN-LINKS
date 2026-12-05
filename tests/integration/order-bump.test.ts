@@ -108,7 +108,7 @@ describe("Order Bumps & AOV Maximization Engine", () => {
       gatewayCode: "mada",
       gatewayTxId: parentOrder.clientReferenceId!,
       clientReferenceId: parentOrder.clientReferenceId!,
-      isSandbox: true,
+      isSandbox: false,
       platformCommissionRate: 5.0,
       isPendingLive: false,
     });
@@ -119,7 +119,7 @@ describe("Order Bumps & AOV Maximization Engine", () => {
     expect(childBumpOrder.amount).toBe(15.0);
     expect(childBumpOrder.productId).toBe(bumpProductId);
 
-    // Verify bump product sales count was incremented
+    // Verify bump product sales count was incremented for live orders
     const refreshedBump = await prisma.digitalProduct.findUnique({ where: { id: bumpProductId } });
     expect(refreshedBump?.salesCount).toBeGreaterThanOrEqual(1);
 
