@@ -13,6 +13,7 @@ import {
   extractWebhookLookupRefs,
   extractWebhookResolvedPaymentId,
   finalizeGatewayCaptureSideEffects,
+  resolveCapturedGatewayTxId,
   verifyGatewayWebhookAuth,
 } from "@/features/payments/services/psp-webhooks.service";
 
@@ -135,7 +136,11 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     );
     const periodEnd = computeSubscriptionPeriodEnd(now, billingCycle);
 
-    const resolvedPaymentId = extractWebhookResolvedPaymentId(gateway, payload);
+    const resolvedPaymentId = resolveCapturedGatewayTxId({
+      existingTxId: invoice.gatewayTxId,
+      clientReferenceId: invoice.clientReferenceId,
+      resolvedPaymentId: extractWebhookResolvedPaymentId(gateway, payload),
+    });
 
     await processPaymentSuccess({
       invoiceId: invoice.id,

@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { resolveCapturedGatewayTxId } from "./psp-webhook-parsers.service";
 
 export interface CaptureExpectedAmounts {
   paidAmount?: number | null;
@@ -37,11 +38,20 @@ export async function captureNfcCardOrder(
   const nfcOrder = await prisma.nfcCardOrder?.findFirst?.({
     where: { OR: [{ paymentTxId: gatewayTxId }, { id: gatewayTxId }] },
   });
-  if (!nfcOrder || nfcOrder.status !== "PENDING_PAYMENT") return null;
+  if (!nfcOrder) return null;
+  if (nfcOrder.status === "CANCELLED") {
+    return { kind: "NFC_ORDER" as const, alreadyClosed: true, order: nfcOrder };
+  }
+  if (nfcOrder.status !== "PENDING_PAYMENT") {
+    return { kind: "NFC_ORDER" as const, alreadyPaid: true, order: nfcOrder };
+  }
 
   assertExpectedPayment(nfcOrder.amountTotal, nfcOrder.currency, expected);
 
-  const resolvedTx = expected?.resolvedPaymentId?.trim() || null;
+  const resolvedTx = resolveCapturedGatewayTxId({
+    existingTxId: nfcOrder.paymentTxId,
+    resolvedPaymentId: expected?.resolvedPaymentId,
+  });
   const txUpdate = resolvedTx ? { paymentTxId: resolvedTx } : {};
 
   if (typeof (prisma.nfcCardOrder as unknown as { updateMany?: unknown })?.updateMany === "function") {

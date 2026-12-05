@@ -15,6 +15,7 @@ import {
   captureNfcCardOrder,
   type CaptureExpectedAmounts,
 } from "./nfc-capture.helper";
+import { resolveCapturedGatewayTxId } from "./psp-webhook-parsers.service";
 
 export type { CaptureExpectedAmounts };
 
@@ -54,14 +55,13 @@ export async function captureDigitalOrderByGatewayTxId(
   }
   assertExpectedPayment(expectedTotal, existing.currency, expected);
 
-  const netAmount =
-    typeof existing.creatorNetAmount === "number"
-      ? existing.creatorNetAmount
-      : existing.amount;
-
-  const paymentTxPatch = expected?.resolvedPaymentId?.trim()
-    ? { gatewayTxId: expected.resolvedPaymentId.trim() }
-    : {};
+  const netAmount = typeof existing.creatorNetAmount === "number" ? existing.creatorNetAmount : existing.amount;
+  const resolvedParentTx = resolveCapturedGatewayTxId({
+    existingTxId: existing.gatewayTxId,
+    clientReferenceId: existing.clientReferenceId,
+    resolvedPaymentId: expected?.resolvedPaymentId,
+  });
+  const paymentTxPatch = resolvedParentTx ? { gatewayTxId: resolvedParentTx } : {};
 
   const { updated, totalGrossAmount, capturedBumpsCount, skippedDuplicate } = await prisma.$transaction(async (tx) => {
     const deliveryUrl = resolveDigitalDeliveryUrl({
@@ -91,18 +91,9 @@ export async function captureDigitalOrderByGatewayTxId(
       where: { id: existing.id },
       data: { status: "PAID", deliveryUrl, ...paymentTxPatch },
     });
-    await incrementProductSalesAtomicTx({
-      tx,
-      productId: existing.productId,
-      stockLimit: existing.product?.stockLimit,
-    });
+    await incrementProductSalesAtomicTx({ tx, productId: existing.productId, stockLimit: existing.product?.stockLimit });
     if (order.couponCode) {
-      await incrementCreatorCouponAtomicTx({
-        tx,
-        creatorId: order.creatorId,
-        couponCode: order.couponCode,
-        throwOnExhausted: false,
-      });
+      await incrementCreatorCouponAtomicTx({ tx, creatorId: order.creatorId, couponCode: order.couponCode, throwOnExhausted: false });
     }
     if (tx.creatorLedgerEntry?.upsert && !order.isSandbox && netAmount > 0) {
       await tx.creatorLedgerEntry.upsert({
@@ -133,11 +124,16 @@ export async function captureDigitalOrderByGatewayTxId(
           bumpsCount += 1;
           sumGross = Math.round((sumGross + bump.amount) * 100) / 100;
           const bumpNet = typeof bump.creatorNetAmount === "number" ? bump.creatorNetAmount : bump.amount;
+          const resolvedBumpTx = resolveCapturedGatewayTxId({
+            existingTxId: bump.gatewayTxId,
+            clientReferenceId: bump.clientReferenceId,
+            resolvedPaymentId: expected?.resolvedPaymentId,
+          });
           await tx.digitalOrder.update({
             where: { id: bump.id },
             data: {
               status: "PAID",
-              ...paymentTxPatch,
+              ...(resolvedBumpTx ? { gatewayTxId: resolvedBumpTx } : {}),
               deliveryUrl: bump.product
                 ? resolveDigitalDeliveryUrl({
                     productId: bump.productId,
@@ -149,11 +145,7 @@ export async function captureDigitalOrderByGatewayTxId(
                 : null,
             },
           });
-          await incrementProductSalesAtomicTx({
-            tx,
-            productId: bump.productId,
-            stockLimit: bump.product?.stockLimit,
-          });
+          await incrementProductSalesAtomicTx({ tx, productId: bump.productId, stockLimit: bump.product?.stockLimit });
           if (tx.creatorLedgerEntry?.upsert && !bump.isSandbox && bumpNet > 0) {
             await tx.creatorLedgerEntry.upsert({
               where: { idempotencyKey: `order_bump:${bump.id}` },
@@ -174,17 +166,10 @@ export async function captureDigitalOrderByGatewayTxId(
       }
     }
 
-    return {
-      updated: order,
-      totalGrossAmount: sumGross,
-      capturedBumpsCount: bumpsCount,
-      skippedDuplicate: false,
-    };
+    return { updated: order, totalGrossAmount: sumGross, capturedBumpsCount: bumpsCount, skippedDuplicate: false };
   });
 
-  if (skippedDuplicate) {
-    return { alreadyPaid: true, order: existing, entitlementToken: null };
-  }
+  if (skippedDuplicate) return { alreadyPaid: true, order: existing, entitlementToken: null };
 
   const isGated = existing.product.productType === "LOCKED_MEDIA";
   const entitlementToken = isGated

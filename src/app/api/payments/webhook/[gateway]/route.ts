@@ -126,6 +126,15 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     if (!captured) {
       return NextResponse.json({ success: false, error: "Order or booking not found" }, { status: 404 });
     }
+    if (
+      ("alreadyPaid" in captured && captured.alreadyPaid) ||
+      ("alreadyConfirmed" in captured && captured.alreadyConfirmed)
+    ) {
+      return NextResponse.json({ received: true, idempotent: true, kind: captured.kind }, { status: 200 });
+    }
+    if ("alreadyClosed" in captured && captured.alreadyClosed) {
+      return NextResponse.json({ received: true, ignored: true, kind: captured.kind }, { status: 200 });
+    }
 
     return NextResponse.json({ success: true, processed: true, kind: captured.kind });
   } catch (error) {

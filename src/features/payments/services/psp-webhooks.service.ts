@@ -110,6 +110,7 @@ export {
   MOYASAR_GATEWAYS,
   extractWebhookLookupRefs,
   extractWebhookResolvedPaymentId,
+  resolveCapturedGatewayTxId,
   classifyWebhookEventKind,
   extractWebhookAmountCurrency,
 } from "./psp-webhook-parsers.service";

@@ -94,6 +94,21 @@ export function extractWebhookResolvedPaymentId(
     : null;
 }
 
+/** Returns `resolvedPaymentId` only when existing stored tx ID is missing or synthetic/local. */
+export function resolveCapturedGatewayTxId(params: {
+  existingTxId?: string | null;
+  clientReferenceId?: string | null;
+  resolvedPaymentId?: string | null;
+}): string | null {
+  const next = params.resolvedPaymentId?.trim();
+  if (!next) return null;
+  const current = params.existingTxId?.trim();
+  if (!current) return next;
+  if (params.clientReferenceId && current === params.clientReferenceId.trim()) return next;
+  if (/^(tx|ord|nfc)_/i.test(current)) return next;
+  return null;
+}
+
 export function extractWebhookLookupRefs(gatewayCode: string, payload: PspWebhookPayload): string[] {
   const resolvedPaymentId = extractWebhookResolvedPaymentId(gatewayCode, payload);
   const candidates = [
