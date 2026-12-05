@@ -3,12 +3,9 @@ import crypto from "crypto";
 import { prisma } from "@/shared/db";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import {
-  createEntitlementToken,
-  resolveMediaEntitlementSecret,
-} from "@/features/bio/services/gated-media.service";
+import { resolveMediaEntitlementSecret } from "@/features/bio/services/gated-media.service";
 import { PAID_ORDER_STATUSES, PAID_ORDER_STATUS_SET } from "@/features/orders/server/revenue-aggregation.helper";
-import { resolveDigitalDeliveryUrl } from "@/features/products/server/digital-vault.service";
+import { fulfillDigitalOrderItem } from "@/features/products/server/order-fulfillment.helper";
 
 function verifyClaimCookie(cookieVal: string | undefined, ref: string): boolean {
   if (!cookieVal || !ref) return false;
@@ -106,50 +103,62 @@ export async function POST(
     }
 
     const isGated = order.product.productType === "LOCKED_MEDIA";
-    const entitlementToken = isGated
-      ? createEntitlementToken(order.productId, order.buyerEmail, resolveMediaEntitlementSecret())
-      : null;
+    const mainAccess = await fulfillDigitalOrderItem({
+      orderId: order.id,
+      creatorId: order.creatorId,
+      productId: order.productId,
+      productTitle: order.product.title,
+      productType: order.product.productType,
+      bundleProductIds: order.product.bundleProductIds,
+      buyerEmail: order.buyerEmail,
+      vaultAssetKey: order.product.vaultAssetKey,
+      fileUrl: order.product.fileUrl,
+      existingDeliveryUrl: order.deliveryUrl,
+      preserveExistingEnrollment: true,
+    });
 
     const bumpOrders = await prisma.digitalOrder.findMany({
       where: { parentOrderId: order.id, status: { in: [...PAID_ORDER_STATUSES] } },
       include: { product: true },
     });
 
-    const bumpItems = bumpOrders.map((b) => {
-      const resolvedBump = resolveDigitalDeliveryUrl({
-        productId: b.productId,
-        buyerEmail: order.buyerEmail,
-        productType: b.product.productType,
-        vaultAssetKey: b.product.vaultAssetKey,
-        fileUrl: b.product.fileUrl,
-      });
-      return {
-        orderId: b.id,
-        productId: b.productId,
-        productTitle: b.product.title,
-        productType: b.product.productType,
-        deliveryUrl:
-          b.product.productType === "LOCKED_MEDIA" ? resolvedBump : resolvedBump || b.deliveryUrl || null,
-        amount: b.amount,
-        isOrderBump: true,
-      };
-    });
-
-    const resolvedMain = resolveDigitalDeliveryUrl({
-      productId: order.productId,
-      buyerEmail: order.buyerEmail,
-      productType: order.product.productType,
-      vaultAssetKey: order.product.vaultAssetKey,
-      fileUrl: order.product.fileUrl,
-    });
+    const bumpItems = await Promise.all(
+      bumpOrders.map(async (b) => {
+        const bumpAccess = await fulfillDigitalOrderItem({
+          orderId: b.id,
+          creatorId: b.creatorId,
+          productId: b.productId,
+          productTitle: b.product.title,
+          productType: b.product.productType,
+          bundleProductIds: b.product.bundleProductIds,
+          buyerEmail: order.buyerEmail,
+          vaultAssetKey: b.product.vaultAssetKey,
+          fileUrl: b.product.fileUrl,
+          existingDeliveryUrl: b.deliveryUrl,
+          preserveExistingEnrollment: true,
+        });
+        return {
+          orderId: b.id,
+          productId: b.productId,
+          productTitle: b.product.title,
+          productType: b.product.productType,
+          deliveryUrl: bumpAccess.deliveryUrl,
+          entitlementToken: bumpAccess.entitlementToken,
+          bundleDeliverables: bumpAccess.bundleDeliverables,
+          amount: b.amount,
+          isOrderBump: true,
+        };
+      })
+    );
 
     return NextResponse.json({
       success: true,
       pending: false,
       productId: order.productId,
       productType: order.product.productType,
-      entitlementToken,
-      deliveryUrl: isGated ? null : resolvedMain || order.deliveryUrl || null,
+      entitlementToken: mainAccess.entitlementToken,
+      bundleDeliverables: mainAccess.bundleDeliverables,
+      deliveryUrl: isGated ? null : mainAccess.deliveryUrl,
       hasBumpItems: bumpItems.length > 0,
       bumpItems,
       message: isGated

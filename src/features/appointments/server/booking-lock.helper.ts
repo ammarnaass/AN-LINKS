@@ -100,6 +100,18 @@ export async function finalizePaidBookingCancelWithRefund<T extends PaidBookingC
   }
 
   return await prisma.$transaction(async (tx) => {
+    if (
+      !booking.isSandbox &&
+      booking.creatorNetAmount > 0 &&
+      typeof (tx as { $executeRawUnsafe?: (q: string, ...v: unknown[]) => Promise<unknown> })?.$executeRawUnsafe ===
+        "function"
+    ) {
+      await (tx as { $executeRawUnsafe: (q: string, ...v: unknown[]) => Promise<unknown> }).$executeRawUnsafe(
+        "SELECT pg_advisory_xact_lock(2002, hashtext($1))",
+        booking.creatorId
+      );
+    }
+
     const updated = await tx.appointmentBooking.update({
       where: { id: booking.id },
       data: { status: "CANCELLED", lockedUntil: null, cancelReason: reasonText },

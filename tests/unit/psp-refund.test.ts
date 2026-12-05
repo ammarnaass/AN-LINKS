@@ -37,7 +37,7 @@ describe("PSP Live Refunds & Admin Invoice Guard", () => {
     vi.restoreAllMocks();
   });
 
-  it.each(["tap", "tamara", "tabby", "paypal", "fawry", "unknown_psp"])(
+  it.each(["paypal", "fawry", "unknown_psp"])(
     "returns honest unsupported error for %s instead of fake ok: true",
     async (gatewayCode) => {
       const fetchSpy = vi.spyOn(globalThis, "fetch");
@@ -53,6 +53,56 @@ describe("PSP Live Refunds & Admin Invoice Guard", () => {
       expect(fetchSpy).not.toHaveBeenCalled();
     }
   );
+
+  it("calls Tap, Tamara, and Tabby refund APIs with live keys when supported", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: "re_tap_1" }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ refund_id: "re_tam_1" }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: "re_tab_1" }), { status: 200 }));
+
+    const tapRes = await refundLivePspPayment({
+      gatewayCode: "tap",
+      secretKeyEncrypted: "sk_live_tap",
+      providerTxId: "chg_tap_1",
+      amount: 100,
+      currency: "SAR",
+    });
+    expect(tapRes.ok).toBe(true);
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      1,
+      "https://api.tap.company/v2/refunds",
+      expect.objectContaining({ method: "POST" })
+    );
+
+    const tamaraRes = await refundLivePspPayment({
+      gatewayCode: "tamara",
+      secretKeyEncrypted: "sk_live_tamara",
+      providerTxId: "ord_tam_1",
+      amount: 100,
+      currency: "SAR",
+    });
+    expect(tamaraRes.ok).toBe(true);
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      2,
+      "https://api.tamara.co/payments/simplified-refund/ord_tam_1",
+      expect.objectContaining({ method: "POST" })
+    );
+
+    const tabbyRes = await refundLivePspPayment({
+      gatewayCode: "tabby",
+      secretKeyEncrypted: "sk_live_tabby",
+      providerTxId: "pay_tab_1",
+      amount: 100,
+      currency: "SAR",
+    });
+    expect(tabbyRes.ok).toBe(true);
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      3,
+      "https://api.tabby.ai/api/v2/payments/pay_tab_1/refunds",
+      expect.objectContaining({ method: "POST" })
+    );
+  });
 
   it("fails explicitly for stripe/moyasar when live secret key is missing", async () => {
     const stripeRes = await refundLivePspPayment({
@@ -110,23 +160,23 @@ describe("PSP Live Refunds & Admin Invoice Guard", () => {
 
   it("does NOT mark invoice REFUNDED in PostgreSQL when refundLivePspPayment returns ok: false", async () => {
     vi.mocked(prisma.financialInvoice.findUnique).mockResolvedValueOnce({
-      id: "inv_tap_1",
-      invoiceNumber: "INV-2026-TAP",
+      id: "inv_paypal_1",
+      invoiceNumber: "INV-2026-PP",
       userId: "usr_1",
       amountTotal: 250,
       currency: "SAR",
-      gatewayCode: "tap",
-      gatewayTxId: "chg_TS02A12345",
+      gatewayCode: "paypal",
+      gatewayTxId: "chg_PP02A12345",
       status: "PAID",
     } as any);
 
     vi.mocked(prisma.paymentGateway.findUnique).mockResolvedValueOnce({
       isTestMode: false,
-      secretKeyEncrypted: "tap_live_secret",
+      secretKeyEncrypted: "paypal_live_secret",
     } as any);
 
     await expect(
-      refundAdminInvoice("inv_tap_1", "Customer refund", "admin_1")
+      refundAdminInvoice("inv_paypal_1", "Customer refund", "admin_1")
     ).rejects.toThrow(UNSUPPORTED_MSG);
 
     expect(prisma.$transaction).not.toHaveBeenCalled();

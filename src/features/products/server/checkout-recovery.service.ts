@@ -16,6 +16,7 @@ export async function listRecoverablePendingOrders(creatorId: string) {
       creatorId,
       status: "PENDING",
       isSandbox: false,
+      parentOrderId: null,
       recoverySentAt: null,
       createdAt: { lte: minAge, gte: maxAge },
     },

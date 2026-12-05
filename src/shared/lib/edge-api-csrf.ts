@@ -43,3 +43,21 @@ export function enforceApiMutationCsrf(request: NextRequest): NextResponse | nul
 
   return enforceSameOrigin(request);
 }
+
+const PUBLIC_TOKEN_OR_VISITOR_API_RULES: Array<{ method: string; pattern: RegExp }> = [
+  { method: "GET", pattern: /^\/api\/products\/[^/]+\/guide\/?$/ },
+  { method: "GET", pattern: /^\/api\/orders\/[^/]+\/receipt\/?$/ },
+  { method: "GET", pattern: /^\/api\/appointments\/[^/]+\/calendar\/?$/ },
+  { method: "POST", pattern: /^\/api\/notifications\/[^/]+\/click\/?$/ },
+];
+
+/**
+ * Matches public token-gated or visitor telemetry API endpoints with explicit HTTP methods
+ * so surrounding CRUD routes under the same prefixes remain session-protected.
+ */
+export function isPublicTokenOrVisitorApiRoute(pathname: string, method: string): boolean {
+  const normalizedMethod = method.toUpperCase();
+  return PUBLIC_TOKEN_OR_VISITOR_API_RULES.some(
+    (rule) => rule.method === normalizedMethod && rule.pattern.test(pathname)
+  );
+}

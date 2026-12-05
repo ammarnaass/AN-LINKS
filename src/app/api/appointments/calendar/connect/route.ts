@@ -10,9 +10,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
 
-    const host = req.headers.get("host") || "localhost:3000";
-    const protocol = req.headers.get("x-forwarded-proto") || (host.includes("localhost") ? "http" : "https");
-    const redirectUri = `${protocol}://${host}/api/appointments/calendar/callback`;
+    const redirectUri = `${req.nextUrl.origin}/api/appointments/calendar/callback`;
 
     const authUrl = buildGoogleCalendarAuthUrl(session.user.id, redirectUri);
     if (!authUrl) {

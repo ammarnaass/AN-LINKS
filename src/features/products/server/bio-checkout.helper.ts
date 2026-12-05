@@ -4,6 +4,7 @@ import { prisma } from "@/shared/db";
 import { createLivePspCheckoutSession } from "@/features/payments/services/psp-adapters.service";
 import { applyImmediateOrderPaidEffectsTx } from "./checkout-fulfillment.service";
 import { createChildBumpOrderTx } from "./order-bump.service";
+import { fulfillDigitalOrderItem } from "./order-fulfillment.helper";
 import { resolveDigitalDeliveryUrl } from "./digital-vault.service";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -67,28 +68,13 @@ export async function resolveBioGatewayAndSession(params: {
 }): Promise<BioGatewayResolution> {
   const clientReferenceId = `ord_${crypto.randomUUID()}`;
   if (params.totalPayableAmount <= 0) {
-    return {
-      ok: true,
-      resolvedGatewayCode: "free",
-      isSandboxOrder: false,
-      gatewayFeePercentage: 0,
-      gatewayFeeFixed: 0,
-      clientReferenceId,
-      gatewayTxId: clientReferenceId,
-    };
+    return { ok: true, resolvedGatewayCode: "free", isSandboxOrder: false, gatewayFeePercentage: 0, gatewayFeeFixed: 0, clientReferenceId, gatewayTxId: clientReferenceId };
   }
-
   const gateway = await prisma.paymentGateway.findFirst({
-    where: {
-      ...(params.gatewayCodeInput ? { code: params.gatewayCodeInput } : {}),
-      isEnabled: true,
-      supportedCurrencies: { has: params.currency },
-    },
+    where: { ...(params.gatewayCodeInput ? { code: params.gatewayCodeInput } : {}), isEnabled: true, supportedCurrencies: { has: params.currency } },
     orderBy: { sortOrder: "asc" },
   });
-  if (!gateway) {
-    return { ok: false, status: 400, error: "لا توجد بوابة دفع مفعلة لهذه العملة حالياً" };
-  }
+  if (!gateway) return { ok: false, status: 400, error: "لا توجد بوابة دفع مفعلة لهذه العملة حالياً" };
 
   if (!gateway.isTestMode) {
     const baseUrl = (process.env.NEXTAUTH_URL || params.origin || "").replace(/\/$/, "");
@@ -168,7 +154,7 @@ export async function persistBioCheckoutOrderTx(params: {
   bumpRes: { hasBump: boolean; bumpProduct: DigitalProduct | null; bumpPrice: number };
 }) {
   const { product, input } = params;
-  return prisma.$transaction(async (tx) => {
+  const { created, bumpOrder } = await prisma.$transaction(async (tx) => {
     const created = await tx.digitalOrder.create({
       data: {
         productId: product.id,
@@ -216,8 +202,9 @@ export async function persistBioCheckoutOrderTx(params: {
         stockLimit: product.stockLimit,
       });
     }
+    let bumpOrder = null;
     if (params.bumpRes.hasBump && params.bumpRes.bumpProduct) {
-      await createChildBumpOrderTx({
+      bumpOrder = await createChildBumpOrderTx({
         tx,
         mainProduct: params.pricedProduct,
         bumpProduct: params.bumpRes.bumpProduct,
@@ -234,6 +221,14 @@ export async function persistBioCheckoutOrderTx(params: {
         isPendingLive: params.isPendingLive,
       });
     }
-    return created;
+    return { created, bumpOrder };
   });
+  if (!params.isPendingLive && bumpOrder && params.bumpRes.bumpProduct) {
+    const bp = params.bumpRes.bumpProduct;
+    await fulfillDigitalOrderItem({
+      orderId: bumpOrder.id, creatorId: bp.creatorId, productId: bp.id, productTitle: bp.title, productType: bp.productType,
+      bundleProductIds: bp.bundleProductIds, buyerEmail: input.buyerEmail, vaultAssetKey: bp.vaultAssetKey, fileUrl: bp.fileUrl, existingDeliveryUrl: bumpOrder.deliveryUrl,
+    });
+  }
+  return created;
 }

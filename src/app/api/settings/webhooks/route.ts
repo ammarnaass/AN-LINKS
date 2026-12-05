@@ -133,6 +133,12 @@ export async function POST(req: NextRequest) {
       });
 
       const signingSecret = resolveWebhookSigningSecret(endpoint.secretEncrypted);
+      if (!signingSecret) {
+        return NextResponse.json(
+          { success: false, error: "تعذر فك تشفير سر التوقيع الخاص بخطاف الويب" },
+          { status: 500 }
+        );
+      }
       const signature = createWebhookSignature(pingPayload, signingSecret);
 
       const startTime = Date.now();
@@ -202,6 +208,12 @@ export async function POST(req: NextRequest) {
     const rawSecret = existing
       ? resolveWebhookSigningSecret(existing.secretEncrypted)
       : `whsec_${crypto.randomBytes(24).toString("hex")}`;
+    if (!rawSecret) {
+      return NextResponse.json(
+        { success: false, error: "تعذر فك تشفير سر التوقيع الحالي لخطاف الويب" },
+        { status: 500 }
+      );
+    }
     const storedSecretEncrypted = encryptSecret(rawSecret);
 
     const saved = await prisma.creatorWebhookEndpoint.upsert({

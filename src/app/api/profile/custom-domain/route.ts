@@ -89,11 +89,9 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function PUT(req?: NextRequest) {
-  if (req) {
-    const csrfBlocked = enforceSameOrigin(req);
-    if (csrfBlocked) return csrfBlocked;
-  }
+export async function PUT(req: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
 
   try {
     const session = await getServerSession(authOptions);
@@ -101,15 +99,13 @@ export async function PUT(req?: NextRequest) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
 
-    if (req) {
-      const limited = await enforceRateLimitAsync(
-        req,
-        "custom_domain_mutate",
-        { maxAttempts: 15, windowMs: 60 * 1000 },
-        session.user.id
-      );
-      if (limited) return limited;
-    }
+    const limited = await enforceRateLimitAsync(
+      req,
+      "custom_domain_mutate",
+      { maxAttempts: 15, windowMs: 60 * 1000 },
+      session.user.id
+    );
+    if (limited) return limited;
 
     const result = await verifyCustomDomain(session.user.id);
 
@@ -136,11 +132,9 @@ export async function PUT(req?: NextRequest) {
   }
 }
 
-export async function DELETE(req?: NextRequest) {
-  if (req) {
-    const csrfBlocked = enforceSameOrigin(req);
-    if (csrfBlocked) return csrfBlocked;
-  }
+export async function DELETE(req: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
 
   try {
     const session = await getServerSession(authOptions);
@@ -148,15 +142,13 @@ export async function DELETE(req?: NextRequest) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
 
-    if (req) {
-      const limited = await enforceRateLimitAsync(
-        req,
-        "custom_domain_mutate",
-        { maxAttempts: 15, windowMs: 60 * 1000 },
-        session.user.id
-      );
-      if (limited) return limited;
-    }
+    const limited = await enforceRateLimitAsync(
+      req,
+      "custom_domain_mutate",
+      { maxAttempts: 15, windowMs: 60 * 1000 },
+      session.user.id
+    );
+    if (limited) return limited;
 
     await removeCustomDomain(session.user.id);
 

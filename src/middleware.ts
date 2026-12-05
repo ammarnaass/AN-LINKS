@@ -6,7 +6,10 @@ import {
   isSecureCookieEnvironment,
 } from "@/features/auth/server/auth-constants";
 import { resolvePostAuthDestination } from "@/features/auth/utils/auth-ui.utils";
-import { enforceApiMutationCsrf } from "@/shared/lib/edge-api-csrf";
+import {
+  enforceApiMutationCsrf,
+  isPublicTokenOrVisitorApiRoute,
+} from "@/shared/lib/edge-api-csrf";
 import {
   applyEdgeSecurityHeaders,
   createMaintenanceResponse,
@@ -28,6 +31,7 @@ const MAINTENANCE_EXEMPT_PREFIXES = [
   "/api/auth/signin", "/api/auth/signout", "/api/auth/clear-session",
   "/api/auth/callback", "/api/auth/csrf", "/api/auth/providers",
   "/api/auth/error", "/api/auth/verify-oauth-2fa",
+  "/api/payments/webhook/", "/api/subscriptions/webhooks/", "/api/webhooks/", "/api/cron/",
 ];
 
 const PUBLIC_API_EXACT = new Set(["/api/newsletter/subscribe", "/api/newsletter/unsubscribe"]);
@@ -131,7 +135,8 @@ export async function middleware(request: NextRequest) {
   const isProtectedApiRoute =
     pathname.startsWith("/api/") &&
     !PUBLIC_API_EXACT.has(pathname) &&
-    !PUBLIC_API_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+    !PUBLIC_API_PREFIXES.some((prefix) => pathname.startsWith(prefix)) &&
+    !isPublicTokenOrVisitorApiRoute(pathname, request.method);
 
   if (isDashboardRoute || isAdminRoute || isCheckoutRoute || isAuthFormRoute || isProtectedApiRoute) {
     const token = await getTokenOnce();

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerAuthStatus } from "@/features/auth/server/session-guard";
 import { PasswordStepUpError } from "@/features/auth/server/password-stepup.helper";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
   getProfileData,
   updateProfileData,
@@ -31,6 +32,14 @@ export async function PUT(req: NextRequest) {
     if (!auth.isAuthenticated || !auth.user?.id) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
+
+    const limited = await enforceRateLimitAsync(
+      req,
+      "settings_profile",
+      { maxAttempts: 10, windowMs: 60 * 1000 },
+      auth.user.id
+    );
+    if (limited) return limited;
 
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {

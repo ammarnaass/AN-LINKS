@@ -35,10 +35,29 @@ export async function recordReferralAttribution(
     return { attributed: false, reason: "SELF_REFERRAL_BLOCKED" };
   }
 
-  await prisma.user.update({
-    where: { id: referredUserId },
-    data: { referredById: referrer.id },
-  });
+  if (typeof prisma.user.updateMany === "function") {
+    const claimed = await prisma.user.updateMany({
+      where: { id: referredUserId, referredById: null },
+      data: { referredById: referrer.id },
+    });
+    if (claimed.count === 0) {
+      return { attributed: false, reason: "ALREADY_ATTRIBUTED" };
+    }
+  } else {
+    if (typeof prisma.user.findUnique === "function") {
+      const existingUser = await prisma.user.findUnique({
+        where: { id: referredUserId },
+        select: { referredById: true },
+      });
+      if (existingUser?.referredById) {
+        return { attributed: false, reason: "ALREADY_ATTRIBUTED" };
+      }
+    }
+    await prisma.user.update({
+      where: { id: referredUserId },
+      data: { referredById: referrer.id },
+    });
+  }
 
   return { attributed: true, referrerId: referrer.id };
 }

@@ -18,6 +18,7 @@ import {
 } from "./nfc-capture.helper";
 import { resolveCapturedGatewayTxId } from "./psp-webhook-parsers.service";
 import { capturePendingChildBumpsTx } from "@/features/products/server/order-bump.service";
+import { fulfillDigitalOrderItem } from "@/features/products/server/order-fulfillment.helper";
 import { processOutOfStockBumpRefunds } from "@/features/orders/server/order-refund.service";
 
 export type { CaptureExpectedAmounts };
@@ -42,7 +43,7 @@ export async function captureDigitalOrderByGatewayTxId(
         : null;
     return { alreadyPaid: true, order: existing, entitlementToken };
   }
-  if (existing.status === "REFUNDED") {
+  if (existing.status === "REFUNDED" || existing.status === "REFUND_PENDING") {
     return { alreadyClosed: true, order: existing };
   }
 
@@ -66,7 +67,7 @@ export async function captureDigitalOrderByGatewayTxId(
   });
   const paymentTxPatch = resolvedParentTx ? { gatewayTxId: resolvedParentTx } : {};
 
-  const { updated, totalGrossAmount, capturedBumpsCount, outOfStockBumps, skippedDuplicate } = await prisma.$transaction(async (tx) => {
+  const { updated, totalGrossAmount, capturedBumpsCount, capturedBumps, outOfStockBumps, skippedDuplicate } = await prisma.$transaction(async (tx) => {
     const deliveryUrl = resolveDigitalDeliveryUrl({
       productId: existing.productId,
       buyerEmail: existing.buyerEmail,
@@ -77,7 +78,7 @@ export async function captureDigitalOrderByGatewayTxId(
 
     if (typeof (tx.digitalOrder as unknown as { updateMany?: unknown }).updateMany === "function") {
       const claim = await tx.digitalOrder.updateMany({
-        where: { id: existing.id, status: { notIn: ["PAID", "REFUNDED"] } },
+        where: { id: existing.id, status: { notIn: ["PAID", "REFUNDED", "REFUND_PENDING"] } },
         data: { status: "PAID", deliveryUrl, ...paymentTxPatch },
       });
       if (claim.count === 0) {
@@ -85,6 +86,7 @@ export async function captureDigitalOrderByGatewayTxId(
           updated: existing,
           totalGrossAmount: existing.amount,
           capturedBumpsCount: 0,
+          capturedBumps: [],
           outOfStockBumps: [] as Awaited<ReturnType<typeof capturePendingChildBumpsTx>>["outOfStockBumps"],
           skippedDuplicate: true,
         };
@@ -95,7 +97,9 @@ export async function captureDigitalOrderByGatewayTxId(
       where: { id: existing.id },
       data: { status: "PAID", deliveryUrl, ...paymentTxPatch },
     });
-    await incrementProductSalesAtomicTx({ tx, productId: existing.productId, stockLimit: existing.product?.stockLimit });
+    if (!order.isSandbox) {
+      await incrementProductSalesAtomicTx({ tx, productId: existing.productId, stockLimit: existing.product?.stockLimit });
+    }
     if (order.couponCode) {
       await incrementCreatorCouponAtomicTx({ tx, creatorId: order.creatorId, couponCode: order.couponCode, throwOnExhausted: false });
     }
@@ -116,7 +120,7 @@ export async function captureDigitalOrderByGatewayTxId(
       });
     }
 
-    const { bumpsCount, bumpGrossTotal, outOfStockBumps: outOfStockList } = await capturePendingChildBumpsTx({
+    const { bumpsCount, bumpGrossTotal, capturedBumps: capturedList, outOfStockBumps: outOfStockList } = await capturePendingChildBumpsTx({
       tx,
       parentOrder: order,
       resolvedParentTx,
@@ -124,7 +128,7 @@ export async function captureDigitalOrderByGatewayTxId(
     });
     const sumGross = Math.round((order.amount + bumpGrossTotal) * 100) / 100;
 
-    return { updated: order, totalGrossAmount: sumGross, capturedBumpsCount: bumpsCount, outOfStockBumps: outOfStockList, skippedDuplicate: false };
+    return { updated: order, totalGrossAmount: sumGross, capturedBumpsCount: bumpsCount, capturedBumps: capturedList, outOfStockBumps: outOfStockList, skippedDuplicate: false };
   });
 
   if (skippedDuplicate) return { alreadyPaid: true, order: existing, entitlementToken: null };
@@ -172,6 +176,22 @@ export async function captureDigitalOrderByGatewayTxId(
       where: { id: updated.id },
       data: { deliveryUrl: persistedDeliveryUrl },
     }).catch(() => { });
+  }
+
+  for (const bump of capturedBumps) {
+    if (!bump.product) continue;
+    await fulfillDigitalOrderItem({
+      orderId: bump.id,
+      creatorId: bump.creatorId,
+      productId: bump.productId,
+      productTitle: bump.product.title,
+      productType: bump.product.productType,
+      bundleProductIds: bump.product.bundleProductIds,
+      buyerEmail: bump.buyerEmail || updated.buyerEmail,
+      vaultAssetKey: bump.product.vaultAssetKey,
+      fileUrl: bump.product.fileUrl,
+      existingDeliveryUrl: bump.deliveryUrl,
+    });
   }
 
   return { alreadyPaid: false, order: updated, entitlementToken, bundleDeliverables };

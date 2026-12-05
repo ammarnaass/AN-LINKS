@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { FALLBACK_RATES_TO_USD } from "@/features/subscriptions/services/live-exchange-rates.service";
+import { PAID_ORDER_STATUSES } from "@/features/orders/server/revenue-aggregation.helper";
 
 interface BalanceBookingRow {
   amountPaid: number;
@@ -29,13 +30,13 @@ export async function computeBalanceWithDb(
     await Promise.all([
       hasOrderFindMany
         ? db.digitalOrder.findMany({
-            where: { creatorId: userId, status: "PAID", isSandbox: false },
+            where: { creatorId: userId, status: { in: [...PAID_ORDER_STATUSES] }, isSandbox: false },
             select: { amount: true, creatorNetAmount: true, currency: true },
           })
         : Promise.resolve(null),
       !hasOrderFindMany
         ? db.digitalOrder.aggregate({
-            where: { creatorId: userId, status: "PAID", isSandbox: false },
+            where: { creatorId: userId, status: { in: [...PAID_ORDER_STATUSES] }, isSandbox: false },
             _sum: { amount: true, creatorNetAmount: true },
           })
         : Promise.resolve(null),
@@ -76,7 +77,7 @@ export async function computeBalanceWithDb(
                 in: ["REFUND", "ADJUSTMENT", "CREATOR_AFFILIATE_CREDIT", "AFFILIATE_COMMISSION_DEDUCTION"],
               },
             },
-            select: { type: true, sourceType: true, sourceId: true, amount: true, currency: true },
+            select: { type: true, sourceType: true, sourceId: true, amount: true, currency: true, idempotencyKey: true },
           })
         : Promise.resolve([]),
       typeof db.currencyConfig?.findMany === "function"
@@ -137,7 +138,20 @@ export async function computeBalanceWithDb(
   const netStoreEarnings = ordersNet + bookingsNet;
   let creatorAffiliateCredits = 0;
 
-  const activeRequestIds = new Set(requests.map((r: BalancePayoutRequestRow) => r.id).filter(Boolean));
+  const activeRequestIds = new Set(
+    requests
+      .filter((r: BalancePayoutRequestRow) =>
+        ["PENDING", "APPROVED", "PROCESSING", "TRANSFERRED"].includes(r.status)
+      )
+      .map((r: BalancePayoutRequestRow) => r.id)
+      .filter(Boolean)
+  );
+  const rejectedRequestIds = new Set(
+    requests
+      .filter((r: BalancePayoutRequestRow) => r.status === "REJECTED")
+      .map((r: BalancePayoutRequestRow) => r.id)
+      .filter(Boolean)
+  );
   let refundClawbacks = 0;
   let ledgerAdjustments = 0;
   for (const entry of Array.isArray(ledgerRows) ? ledgerRows : []) {
@@ -149,7 +163,11 @@ export async function computeBalanceWithDb(
     } else if (entry.sourceType === "CREATOR_AFFILIATE_CREDIT" && entry.type === "CREDIT") {
       creatorAffiliateCredits += amtSar;
     } else if (entry.sourceType === "ADJUSTMENT") {
-      if ((!entry.sourceId || !activeRequestIds.has(entry.sourceId)) && entry.type === "CREDIT") {
+      const idem = (entry as { idempotencyKey?: string | null }).idempotencyKey;
+      const isPayoutReversal =
+        (typeof idem === "string" && idem.startsWith("payout_reject:")) ||
+        Boolean(entry.sourceId && rejectedRequestIds.has(entry.sourceId));
+      if (isPayoutReversal && entry.type === "CREDIT" && (!entry.sourceId || !activeRequestIds.has(entry.sourceId))) {
         continue;
       }
       ledgerAdjustments += entry.type === "CREDIT" ? amtSar : -amtSar;
