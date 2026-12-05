@@ -16,6 +16,7 @@ import {
   buildCheckoutResponseMessage,
   runPaidOrderSideEffects,
 } from "@/features/products/server/checkout-fulfillment.service";
+import { resolvePrimaryCoursePortalUrl } from "@/features/products/server/order-access-email.helper";
 import {
   parseBioCheckoutInput,
   persistBioCheckoutOrderTx,
@@ -166,6 +167,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     });
 
     let coursePortalUrl: string | null = null;
+    let primaryDeliveryUrl: string | null = null;
     let bundleDeliverables: { productId: string; productTitle: string; productType: string; accessUrl: string | null }[] = [];
     if (!isPendingLive) {
       const sideEffects = await runPaidOrderSideEffects({
@@ -179,6 +181,13 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       });
       coursePortalUrl = sideEffects.coursePortalUrl;
       bundleDeliverables = sideEffects.bundleDeliverables;
+      primaryDeliveryUrl = resolvePrimaryCoursePortalUrl(coursePortalUrl, bundleDeliverables);
+      if (primaryDeliveryUrl && typeof prisma.digitalOrder?.update === "function") {
+        await prisma.digitalOrder.update({
+          where: { id: order.id },
+          data: { deliveryUrl: primaryDeliveryUrl },
+        }).catch(() => {});
+      }
     }
 
     const message = buildCheckoutResponseMessage({
@@ -189,7 +198,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       success: true, pending: isPendingLive, checkoutUrl: liveCheckoutUrl, claimRef: clientReferenceId,
       orderId: order.id, isSandbox: isSandboxOrder, gatewayCode: resolvedGatewayCode, entitlementToken,
       hasOrderBump: bumpRes.hasBump, totalPaid: totalPayableAmount, bundleDeliverables,
-      deliveryUrl: isPendingLive || isGatedMedia ? null : (coursePortalUrl || order.deliveryUrl), message,
+      deliveryUrl: isPendingLive || isGatedMedia ? null : (primaryDeliveryUrl || order.deliveryUrl), message,
     });
     if (isPendingLive) {
       const sig = crypto.createHmac("sha256", resolveMediaEntitlementSecret()).update(`claim:${clientReferenceId}`).digest("hex");

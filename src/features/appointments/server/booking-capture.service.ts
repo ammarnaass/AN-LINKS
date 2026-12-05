@@ -159,7 +159,7 @@ export async function confirmPendingBookingAtomic(
       )
     );
     const refCode = (result.booking as { affiliateCode?: string | null }).affiliateCode || ex.affiliateCode;
-    if (refCode) {
+    if (refCode && !result.booking.isSandbox && result.booking.amountPaid > 0) {
       await runInBackground(() =>
         recordAffiliateConversionIfAttributed({
           bookingId: result.booking.id,

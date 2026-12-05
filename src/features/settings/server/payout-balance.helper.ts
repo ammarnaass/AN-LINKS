@@ -86,13 +86,13 @@ export async function computeBalanceWithDb(
 
   const sarRate =
     (Array.isArray(currencies)
-      ? currencies.find((c: BalanceCurrencyRow) => c.code === "SAR")?.exchangeRateToUSD
+      ? currencies.find((c: BalanceCurrencyRow) => c.code?.toUpperCase() === "SAR")?.exchangeRateToUSD
       : undefined) || FALLBACK_RATES_TO_USD.SAR;
   const toSar = (amount: number, currency?: string | null) => {
     const code = (currency || "SAR").toUpperCase();
     if (code === "SAR") return amount;
     const rate = Array.isArray(currencies)
-      ? currencies.find((c: BalanceCurrencyRow) => c.code === code)?.exchangeRateToUSD
+      ? currencies.find((c: BalanceCurrencyRow) => c.code?.toUpperCase() === code)?.exchangeRateToUSD
       : undefined;
     const resolved = rate && rate > 0 ? rate : FALLBACK_RATES_TO_USD[code];
     return resolved && resolved > 0 ? (amount / resolved) * sarRate : amount;

@@ -117,7 +117,10 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       if (capErr instanceof Error && (capErr.message === "WEBHOOK_CURRENCY_MISMATCH" || capErr.message === "WEBHOOK_AMOUNT_UNDERPAID")) {
         return NextResponse.json({ success: false, error: capErr.message }, { status: 400 });
       }
-      if (capErr instanceof Error && capErr.message === "STOCK_EXHAUSTED") {
+      if (
+        capErr instanceof Error &&
+        (capErr.message === "STOCK_EXHAUSTED" || capErr.message === "SLOT_NO_LONGER_AVAILABLE")
+      ) {
         return NextResponse.json({ success: false, error: capErr.message }, { status: 409 });
       }
       throw capErr;

@@ -5,6 +5,7 @@ import {
   resolveMediaEntitlementSecret,
 } from "@/features/bio/services/gated-media.service";
 import { runPaidOrderSideEffects } from "@/features/products/server/checkout-fulfillment.service";
+import { resolvePrimaryCoursePortalUrl } from "@/features/products/server/order-access-email.helper";
 import { resolveDigitalDeliveryUrl } from "@/features/products/server/digital-vault.service";
 import {
   incrementCreatorCouponAtomicTx,
@@ -145,7 +146,7 @@ export async function captureDigitalOrderByGatewayTxId(
     }).catch(() => null)
     : null;
 
-  const { coursePortalUrl } = await runPaidOrderSideEffects({
+  const { coursePortalUrl, bundleDeliverables } = await runPaidOrderSideEffects({
     orderId: updated.id,
     createdAt: updated.createdAt,
     creatorId: updated.creatorId,
@@ -165,14 +166,15 @@ export async function captureDigitalOrderByGatewayTxId(
     deliveryUrl: updated.deliveryUrl,
   });
 
-  if (coursePortalUrl) {
+  const persistedDeliveryUrl = resolvePrimaryCoursePortalUrl(coursePortalUrl, bundleDeliverables);
+  if (persistedDeliveryUrl && typeof prisma.digitalOrder?.update === "function") {
     await prisma.digitalOrder.update({
       where: { id: updated.id },
-      data: { deliveryUrl: coursePortalUrl },
+      data: { deliveryUrl: persistedDeliveryUrl },
     }).catch(() => { });
   }
 
-  return { alreadyPaid: false, order: updated, entitlementToken };
+  return { alreadyPaid: false, order: updated, entitlementToken, bundleDeliverables };
 }
 
 /** Captures a digital store order, appointment booking, or NFC card order by gateway transaction ID. */

@@ -11,6 +11,9 @@ vi.mock("@/features/admin/server/admin.guard", () => ({
   requireAdminSession: vi.fn().mockResolvedValue({ authorized: true, user: { id: "admin_1", role: "ADMIN" } }),
 }));
 vi.mock("@/shared/lib/request-security", () => ({ enforceSameOrigin: vi.fn().mockReturnValue(null) }));
+vi.mock("@/features/payments/services/psp-adapters.service", () => ({
+  createLivePspCheckoutSession: vi.fn().mockResolvedValue({ ok: true, checkoutUrl: "https://pay.test/1", providerTxId: "pay_live_1" }),
+}));
 vi.mock("@/features/appointments/server/calendar-trigger.service", () => ({
   triggerCalendarSyncAsync: vi.fn().mockResolvedValue(undefined),
 }));
@@ -158,7 +161,7 @@ describe("Plan 4 Task 3: Course Renewal, Booking Lock/GCal, Affiliate Currency &
     expect(balance.totalEarnings).toBe(37.51);
   });
 
-  it("attributes SERVICE booking referrals from anlinks_ref cookie and marks AffiliateConversion PAID_OUT on payout transfer", async () => {
+  it("gates SERVICE booking affiliate attribution on live paid bookings and marks AffiliateConversion PAID_OUT on payout transfer", async () => {
     const scheduled: Array<() => Promise<unknown>> = [];
     afterMock.mockImplementation((fn: () => Promise<unknown>) => { scheduled.push(fn); });
 
@@ -166,16 +169,13 @@ describe("Plan 4 Task 3: Course Renewal, Booking Lock/GCal, Affiliate Currency &
       id: "creator_1", username: "ammar", email: "c@example.com", role: "PRO", isSuspended: false,
       profile: { displayName: "Ammar", isPublished: true, timezone: "UTC", whatsappAlertsEnabled: false },
     } as any);
-    vi.mocked(prisma.userSubscription.findFirst).mockResolvedValueOnce({ plan: { quotas: { allowAppointments: true, storeCommissionRate: 5 } } } as any);
-    vi.mocked(prisma.consultationService.findFirst).mockResolvedValueOnce({
+    vi.mocked(prisma.userSubscription.findFirst).mockResolvedValue({ plan: { quotas: { allowAppointments: true, storeCommissionRate: 5 } } } as any);
+    vi.mocked(prisma.consultationService.findFirst).mockResolvedValue({
       id: "srv_1", creatorId: "creator_1", title: "استشارة", price: 100, currency: "SAR", durationMinutes: 30, bufferMinutes: 0, meetingType: "ONLINE", isActive: true,
-    } as any);
-    vi.mocked(prisma.paymentGateway.findFirst).mockResolvedValueOnce({
-      code: "mada", isEnabled: true, isTestMode: true, feePercentage: 0, feeFixed: 0,
     } as any);
     const slotDate = new Date(Date.now() + 86_400_000);
     slotDate.setUTCHours(10, 0, 0, 0);
-    const txBookingMock = {
+    const makeTx = () => ({
       $executeRawUnsafe: vi.fn().mockResolvedValue(1),
       consultationService: { findFirst: vi.fn().mockResolvedValue({ id: "srv_1", durationMinutes: 30, bufferMinutes: 0, price: 100, currency: "SAR", meetingType: "ONLINE" }) },
       profile: { findUnique: vi.fn().mockResolvedValue({ timezone: "UTC" }) },
@@ -184,23 +184,29 @@ describe("Plan 4 Task 3: Course Renewal, Booking Lock/GCal, Affiliate Currency &
       appointmentBooking: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue(null), create: vi.fn().mockImplementation(async ({ data }: any) => ({ id: "book_aff_1", ...data })) },
       userSubscription: { findFirst: vi.fn().mockResolvedValue(null) },
       creatorLedgerEntry: { upsert: vi.fn() },
-    };
-    vi.mocked(prisma.$transaction).mockImplementationOnce((cb: any) => cb(txBookingMock));
+    });
 
-    const req = new NextRequest("http://localhost:3000/api/bio/ammar/appointments/book", {
+    vi.mocked(prisma.paymentGateway.findFirst).mockResolvedValueOnce({ code: "mada", isEnabled: true, isTestMode: true, feePercentage: 0, feeFixed: 0 } as any);
+    vi.mocked(prisma.$transaction).mockImplementationOnce((cb: any) => cb(makeTx()));
+    const sbxRes = await bookPost(new NextRequest("http://localhost:3000/api/bio/ammar/appointments/book", {
       method: "POST",
       headers: { "Content-Type": "application/json", cookie: "anlinks_ref=PARTNER20" },
-      body: JSON.stringify({
-        serviceId: "srv_1", clientName: "فهد", clientEmail: "fahad@example.com", gatewayCode: "mada",
-        startTime: slotDate.toISOString(),
-      }),
-    });
-    const bookRes = await bookPost(req, { params: Promise.resolve({ username: "ammar" }) });
-    expect(bookRes.status).toBe(200);
-    for (const fn of scheduled) await fn();
-    expect(recordAffiliateConversionIfAttributed).toHaveBeenCalledWith(
-      expect.objectContaining({ bookingId: "book_aff_1", creatorId: "creator_1", grossAmount: 100, refCode: "PARTNER20" })
-    );
+      body: JSON.stringify({ serviceId: "srv_1", clientName: "فهد", clientEmail: "fahad@example.com", gatewayCode: "mada", startTime: slotDate.toISOString() }),
+    }), { params: Promise.resolve({ username: "ammar" }) });
+    expect(sbxRes.status).toBe(200);
+    for (const fn of scheduled.splice(0)) await fn();
+    expect(recordAffiliateConversionIfAttributed).not.toHaveBeenCalled();
+
+    vi.mocked(prisma.paymentGateway.findFirst).mockResolvedValueOnce({ code: "mada", isEnabled: true, isTestMode: false, feePercentage: 0, feeFixed: 0 } as any);
+    const liveTx = makeTx();
+    vi.mocked(prisma.$transaction).mockImplementationOnce((cb: any) => cb(liveTx));
+    const liveRes = await bookPost(new NextRequest("http://localhost:3000/api/bio/ammar/appointments/book", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", cookie: "anlinks_ref=PARTNER20" },
+      body: JSON.stringify({ serviceId: "srv_1", clientName: "فهد", clientEmail: "fahad@example.com", gatewayCode: "mada", startTime: slotDate.toISOString() }),
+    }), { params: Promise.resolve({ username: "ammar" }) });
+    expect(liveRes.status).toBe(200);
+    expect(liveTx.appointmentBooking.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ affiliateCode: "PARTNER20" }) }));
 
     vi.mocked(prisma.payoutRequest.findUnique).mockResolvedValueOnce({
       id: "pay_1", userId: "aff_user_1", amount: 50, currency: "SAR", status: "PENDING", transferReference: "SARIE-9", processedAt: null,

@@ -121,6 +121,7 @@ export async function POST(
     }
 
     const rawRefCode = req.cookies.get("anlinks_ref")?.value?.trim() || null;
+    const eligibleRefCode = !isSandbox && service.price > 0 ? rawRefCode : null;
     const isPendingLive = Boolean(liveCheckoutUrl);
     const { booking, manageToken, creatorTimezone } = await reserveSlotAtomic({
       serviceId,
@@ -137,7 +138,7 @@ export async function POST(
       isSandbox,
       paymentId,
       clientReferenceId,
-      affiliateCode: rawRefCode,
+      affiliateCode: eligibleRefCode,
       gatewayFeePercentage,
       gatewayFeeFixed,
     });
@@ -161,14 +162,14 @@ export async function POST(
           isBooking: true,
         })
       );
-      if (rawRefCode) {
+      if (eligibleRefCode && (booking.amountPaid ?? service.price) > 0) {
         await runInBackground(() =>
           recordAffiliateConversionIfAttributed({
             bookingId: booking.id,
             creatorId: user.id,
             grossAmount: booking.amountPaid ?? service.price,
             currency: service.currency || "SAR",
-            refCode: rawRefCode,
+            refCode: eligibleRefCode,
             buyerEmail: booking.clientEmail,
           })
         );
