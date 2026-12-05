@@ -546,6 +546,7 @@ model NewsletterBroadcast {
   sentCount       Int      @default(0)
   totalRecipients Int      @default(0)
   lastCursor      String?
+  targetAudience  String?
   status          String   @default("SENT") // SENT | PARTIAL | DRAFT | FAILED
   sentAt          DateTime @default(now())
   createdAt       DateTime @default(now())
@@ -799,9 +800,10 @@ model AppointmentBooking {
   bufferMinutes      Int                 @default(0)
   manageTokenHash    String?             @unique
   cancelReason       String?
-  rescheduleCount    Int                 @default(0)
-  meetingUrl         String?
-  affiliateCode      String?
+  rescheduleCount       Int                 @default(0)
+  meetingUrl            String?
+  googleCalendarEventId String?
+  affiliateCode         String?
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 
