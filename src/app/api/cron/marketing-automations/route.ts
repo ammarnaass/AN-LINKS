@@ -1,40 +1,47 @@
-import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   processAllCreatorsAbandonedRecovery,
   processPendingDripSequences,
 } from "@/features/newsletter/server/email-drip.service";
 import { processMembershipLifecycle } from "@/features/courses/server/membership-renewal.service";
-
-function isAuthorizedCronRequest(authHeader: string | null): boolean {
-  const cronSecret = process.env.CRON_SECRET?.trim();
-  if (!cronSecret || !authHeader) return false;
-  const expected = `Bearer ${cronSecret}`;
-  const a = Buffer.from(authHeader);
-  const b = Buffer.from(expected);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
+import { authorizeCronRequest, safeRun } from "@/shared/lib/cron-auth";
 
 async function handleMarketingAutomations(req: NextRequest) {
-  if (!process.env.CRON_SECRET?.trim()) {
-    return NextResponse.json({ error: "CRON_NOT_CONFIGURED" }, { status: 500 });
-  }
-  if (!isAuthorizedCronRequest(req.headers.get("authorization"))) {
-    return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
-  }
+  const authError = authorizeCronRequest(req);
+  if (authError) return authError;
 
+  const partialErrors: string[] = [];
   const [dripResult, recoveryResult, membershipResult] = await Promise.all([
-    processPendingDripSequences(),
-    processAllCreatorsAbandonedRecovery(),
-    processMembershipLifecycle(),
+    safeRun(
+      partialErrors,
+      "drip",
+      () => processPendingDripSequences(),
+      { stepsEvaluated: 0, sentCount: 0, timedOut: false }
+    ),
+    safeRun(
+      partialErrors,
+      "recovery",
+      () => processAllCreatorsAbandonedRecovery(),
+      { creatorsProcessed: 0, totalRecovered: 0 }
+    ),
+    safeRun(
+      partialErrors,
+      "memberships",
+      () => processMembershipLifecycle(),
+      { remindersSent: 0, expiredSuspended: 0 }
+    ),
   ]);
 
-  return NextResponse.json({
-    success: true,
-    drip: dripResult,
-    recovery: recoveryResult,
-    memberships: membershipResult,
-  });
+  return NextResponse.json(
+    {
+      success: partialErrors.length === 0,
+      partialErrors: partialErrors.length > 0 ? partialErrors : undefined,
+      drip: dripResult,
+      recovery: recoveryResult,
+      memberships: membershipResult,
+    },
+    { status: partialErrors.length === 0 ? 200 : 207 }
+  );
 }
 
 export async function GET(req: NextRequest) {

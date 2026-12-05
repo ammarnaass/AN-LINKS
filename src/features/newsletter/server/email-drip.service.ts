@@ -36,8 +36,17 @@ export async function deleteDripStep(creatorId: string, stepId: string) {
   return prisma.emailDripStep.delete({ where: { id: stepId } });
 }
 
+const SERVERLESS_DEADLINE_MS = 8000;
+
+function isDuplicateClaimError(err: unknown): boolean {
+  const code = (err as { code?: string } | null)?.code;
+  if (code === "P2002") return true;
+  return err instanceof Error && /unique constraint/i.test(err.message);
+}
+
 /** Dispatches eligible scheduled drip emails to active subscribers who have not yet received that step. */
 export async function processPendingDripSequences() {
+  const startedAt = Date.now();
   const steps = await prisma.emailDripStep.findMany({
     where: { isActive: true },
     include: {
@@ -46,8 +55,13 @@ export async function processPendingDripSequences() {
   });
 
   let sentCount = 0;
+  let timedOut = false;
 
   for (const step of steps) {
+    if (Date.now() - startedAt >= SERVERLESS_DEADLINE_MS) {
+      timedOut = true;
+      break;
+    }
     const thresholdDate = new Date(Date.now() - step.delayDays * 24 * 60 * 60 * 1000);
     const eligibleSubscribers = await prisma.creatorSubscriber.findMany({
       where: {
@@ -65,6 +79,21 @@ export async function processPendingDripSequences() {
     const creatorSlug = step.creator?.username || step.creatorId;
 
     for (const sub of eligibleSubscribers) {
+      if (Date.now() - startedAt >= SERVERLESS_DEADLINE_MS) {
+        timedOut = true;
+        break;
+      }
+      try {
+        await prisma.emailDripDispatchLog.create({
+          data: { stepId: step.id, subscriberId: sub.id },
+        });
+      } catch (claimErr) {
+        if (!isDuplicateClaimError(claimErr)) {
+          console.error("Failed drip claim:", step.id, sub.id, claimErr);
+        }
+        continue;
+      }
+
       const sig = createUnsubscribeSignature(step.creatorId, sub.email);
       const unsubUrl = `${appBaseUrl}/api/bio/${encodeURIComponent(creatorSlug)}/unsubscribe?email=${encodeURIComponent(sub.email)}&sig=${encodeURIComponent(sig)}`;
       const html = `
@@ -75,27 +104,33 @@ export async function processPendingDripSequences() {
         </div>
       `;
       try {
-        await sendTransactionalEmail({
+        const emailRes = await sendTransactionalEmail({
           to: sub.email,
           subject: step.subject,
           html,
           headers: appBaseUrl ? { "List-Unsubscribe": `<${unsubUrl}>` } : undefined,
         });
-        await prisma.emailDripDispatchLog.create({
-          data: { stepId: step.id, subscriberId: sub.id },
-        });
+        if (emailRes && emailRes.sent === false) {
+          throw new Error(emailRes.error || "DRIP_EMAIL_SEND_FAILED");
+        }
         sentCount += 1;
       } catch (err) {
         console.error("Failed drip dispatch:", step.id, sub.id, err);
+        await prisma.emailDripDispatchLog
+          .deleteMany({ where: { stepId: step.id, subscriberId: sub.id } })
+          .catch((delErr) => console.error("Failed drip claim rollback:", step.id, sub.id, delErr));
       }
     }
+    if (timedOut) break;
   }
 
-  return { stepsEvaluated: steps.length, sentCount };
+  return { stepsEvaluated: steps.length, sentCount, timedOut };
 }
 
 /** Runs abandoned checkout recovery automatically across creators who have eligible pending orders. */
 export async function processAllCreatorsAbandonedRecovery() {
+  const startedAt = Date.now();
+  const deadlineAt = startedAt + SERVERLESS_DEADLINE_MS;
   const minAge = new Date(Date.now() - 30 * 60 * 1000);
   const maxAge = new Date(Date.now() - 72 * 60 * 60 * 1000);
 
@@ -121,14 +156,18 @@ export async function processAllCreatorsAbandonedRecovery() {
   });
 
   let totalRecovered = 0;
+  let creatorsProcessed = 0;
   for (const c of creators) {
+    if (Date.now() >= deadlineAt) break;
     const res = await processAbandonedCheckoutsRecovery({
       creatorId: c.id,
       creatorUsername: c.username,
       whatsappEnabled: Boolean(c.profile?.whatsappAlertsEnabled),
+      deadlineAt,
     });
     totalRecovered += res.sentCount;
+    creatorsProcessed += 1;
   }
 
-  return { creatorsProcessed: creators.length, totalRecovered };
+  return { creatorsProcessed, totalRecovered };
 }

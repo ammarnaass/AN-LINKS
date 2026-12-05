@@ -10,6 +10,7 @@ vi.mock("@/shared/db", () => ({
       findFirst: vi.fn(),
       findMany: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
     },
     productReview: {
       upsert: vi.fn(),
@@ -84,7 +85,7 @@ describe("Phase 11 Task 4: Verified Product Reviews & Abandoned Checkout Recover
         product: { title: "دليل التجارة", creatorId: "cr_1" },
       },
     ] as any);
-    vi.mocked(prisma.digitalOrder.update).mockResolvedValueOnce({ id: "ord_pend_1" } as any);
+    vi.mocked(prisma.digitalOrder.updateMany).mockResolvedValueOnce({ count: 1 } as any);
 
     const res = await processAbandonedCheckoutsRecovery({
       creatorId: "cr_1",
@@ -93,9 +94,9 @@ describe("Phase 11 Task 4: Verified Product Reviews & Abandoned Checkout Recover
 
     expect(res.sentCount).toBe(1);
     expect(sendTransactionalEmail).toHaveBeenCalledTimes(1);
-    expect(prisma.digitalOrder.update).toHaveBeenCalledWith(
+    expect(prisma.digitalOrder.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "ord_pend_1" },
+        where: { id: "ord_pend_1", recoverySentAt: null },
         data: expect.objectContaining({ recoverySentAt: expect.any(Date) }),
       })
     );

@@ -3,44 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
-import { createUnsubscribeSignature, escapeHtml } from "@/shared/lib/html-escape";
-
-function buildBroadcastHtml(options: {
-  creatorName: string;
-  subject: string;
-  content: string;
-  isTest?: boolean;
-  unsubscribeUrl?: string;
-}): string {
-  const formattedContent = options.content
-    .split("\n")
-    .filter((line) => line.trim().length > 0)
-    .map((p) => `<p style="margin: 0 0 16px 0; line-height: 1.8; color: #cbd5e1;">${escapeHtml(p)}</p>`)
-    .join("");
-
-  const safeCreatorName = escapeHtml(options.creatorName);
-  const safeSubject = escapeHtml(options.subject);
-  const unsubHtml = options.unsubscribeUrl
-    ? `<p style="margin: 8px 0 0 0;"><a href="${escapeHtml(options.unsubscribeUrl)}" style="color: #94a3b8; text-decoration: underline;">إلغاء الاشتراك</a></p>`
-    : "";
-
-  return `
-    <div dir="rtl" style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 28px; background: #0f172a; color: #f8fafc; border-radius: 16px; border: 1px solid #334155;">
-      ${options.isTest ? '<div style="background: #eab308; color: #000; padding: 6px 12px; border-radius: 6px; font-weight: bold; font-size: 11px; margin-bottom: 16px; display: inline-block;">⚠️ رسالة تجريبية مسبقة للمعاينة</div>' : ""}
-      <div style="border-bottom: 1px solid #1e293b; padding-bottom: 16px; margin-bottom: 24px;">
-        <h3 style="margin: 0; color: #4edea3; font-size: 16px;">نشرة ${safeCreatorName}</h3>
-        <h1 style="margin: 8px 0 0 0; font-size: 20px; color: #ffffff;">${safeSubject}</h1>
-      </div>
-      <div style="font-size: 14px;">
-        ${formattedContent}
-      </div>
-      <div style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #1e293b; font-size: 11px; color: #64748b; text-align: center;">
-        وصلتك هذه الرسالة لاشتراكك في النشرة البريدية لـ ${safeCreatorName} عبر منصة AN LINKS.
-        ${unsubHtml}
-      </div>
-    </div>
-  `;
-}
+import { createUnsubscribeSignature } from "@/shared/lib/html-escape";
+import { buildBroadcastHtml } from "@/features/newsletter/server/broadcast-html";
 
 export async function GET() {
   try {
@@ -108,46 +72,69 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const subscribersAll = await prisma.creatorSubscriber.findMany({
+    const totalRecipients = await prisma.creatorSubscriber.count({
       where: { creatorId: session.user.id, status: "ACTIVE" },
-      orderBy: { email: "asc" },
-      select: { email: true },
     });
 
-    let resumeAfter: string | null = null;
-    let existingSent = 0;
-    if (resumeBroadcastId) {
-      const prior = await prisma.newsletterBroadcast.findUnique({ where: { id: resumeBroadcastId } });
-      if (prior && prior.creatorId === session.user.id && prior.status === "PARTIAL") {
-        resumeAfter = prior.lastCursor || null;
-        existingSent = prior.sentCount || 0;
-      }
-    }
-    const subscribers = resumeAfter
-      ? subscribersAll.filter((s) => s.email.toLowerCase() > resumeAfter!)
-      : subscribersAll;
-
-    if (subscribers.length === 0) {
+    if (totalRecipients === 0) {
       return NextResponse.json(
         { success: false, error: "لا يوجد مشتركون نشطون في قائمتك البريدية لإرسال الحملة إليهم" },
         { status: 400 }
       );
     }
 
+    let resumeAfter: string | null = null;
+    let existingSent = 0;
+    let isResuming = false;
+    if (resumeBroadcastId) {
+      const prior = await prisma.newsletterBroadcast.findUnique({ where: { id: resumeBroadcastId } });
+      if (prior && prior.creatorId === session.user.id && prior.status === "PARTIAL") {
+        resumeAfter = prior.lastCursor || null;
+        existingSent = prior.sentCount || 0;
+        isResuming = true;
+      }
+    }
+
     const baseUrl = (process.env.NEXTAUTH_URL || request.nextUrl.origin || "").replace(/\/$/, "");
     const creatorSlug = creator?.username || session.user.id;
     const startedAt = Date.now();
+    const batchSize = 20;
     let timedOutPartial = false;
+    let incompleteDueToError = false;
     let lastProcessedEmail: string | null = resumeAfter;
-
-    // Send emails in bounded parallel batches with deadline guard and per-recipient signed unsubscribe links
+    let cursorEmail: string | null = resumeAfter;
     let sentCount = 0;
-    for (let i = 0; i < subscribers.length; i += 20) {
+    let processedBatches = 0;
+
+    // Paginate subscribers from DB via cursor and advance cursor only across consecutive successes
+    while (true) {
       if (Date.now() - startedAt > 7500) {
         timedOutPartial = true;
         break;
       }
-      const batch = subscribers.slice(i, i + 20);
+
+      const batch = await prisma.creatorSubscriber.findMany({
+        where: {
+          creatorId: session.user.id,
+          status: "ACTIVE",
+          ...(cursorEmail ? { email: { gt: cursorEmail } } : {}),
+        },
+        orderBy: { email: "asc" },
+        take: batchSize,
+        select: { email: true },
+      });
+
+      if (batch.length === 0) {
+        if (processedBatches === 0) {
+          return NextResponse.json(
+            { success: false, error: "لا يوجد مشتركون نشطون في قائمتك البريدية لإرسال الحملة إليهم" },
+            { status: 400 }
+          );
+        }
+        break;
+      }
+
+      processedBatches += 1;
       const results = await Promise.allSettled(
         batch.map((sub) => {
           const sig = createUnsubscribeSignature(session.user.id, sub.email);
@@ -168,19 +155,40 @@ export async function POST(request: NextRequest) {
           });
         })
       );
-      sentCount += results.filter((r) => r.status === "fulfilled" && r.value?.sent).length;
-      lastProcessedEmail = batch[batch.length - 1].email.toLowerCase();
+
+      let batchFailed = false;
+      for (let idx = 0; idx < results.length; idx++) {
+        const r = results[idx];
+        const succeeded = r.status === "fulfilled" && Boolean(r.value?.sent);
+        if (succeeded) {
+          sentCount += 1;
+          if (!batchFailed) {
+            lastProcessedEmail = batch[idx].email;
+          }
+        } else {
+          batchFailed = true;
+        }
+      }
+
+      if (batchFailed) {
+        incompleteDueToError = true;
+        break;
+      }
+
+      cursorEmail = lastProcessedEmail;
+      if (batch.length < batchSize) break;
     }
 
     const totalSent = existingSent + sentCount;
-    const finalStatus = timedOutPartial ? "PARTIAL" : totalSent > 0 ? "SENT" : "FAILED";
-    const record = resumeAfter && resumeBroadcastId
+    const isPartial = timedOutPartial || (incompleteDueToError && totalSent > 0);
+    const finalStatus = isPartial ? "PARTIAL" : totalSent > 0 && !incompleteDueToError ? "SENT" : "FAILED";
+    const record = isResuming && resumeBroadcastId
       ? await prisma.newsletterBroadcast.update({
           where: { id: resumeBroadcastId },
           data: {
             sentCount: totalSent,
-            totalRecipients: subscribersAll.length,
-            lastCursor: timedOutPartial ? lastProcessedEmail : null,
+            totalRecipients,
+            lastCursor: isPartial ? lastProcessedEmail : null,
             status: finalStatus,
           },
         })
@@ -190,18 +198,20 @@ export async function POST(request: NextRequest) {
             subject,
             content,
             sentCount: totalSent,
-            totalRecipients: subscribersAll.length,
-            lastCursor: timedOutPartial ? lastProcessedEmail : null,
+            totalRecipients,
+            lastCursor: isPartial ? lastProcessedEmail : null,
             status: finalStatus,
           },
         });
 
     return NextResponse.json({
       success: sentCount > 0 || existingSent > 0,
-      partial: timedOutPartial,
-      message: timedOutPartial
-        ? `تم إرسال الدفعة الأولى (${totalSent}/${subscribersAll.length} مشترك) بأمان قبل مهلة الخادم.`
-        : `تم إرسال الحملة بنجاح إلى ${totalSent} مشترك`,
+      partial: isPartial,
+      message: isPartial
+        ? `تم إرسال الدفعة الأولى (${totalSent}/${totalRecipients} مشترك) بأمان قبل مهلة الخادم.`
+        : finalStatus === "SENT"
+          ? `تم إرسال الحملة بنجاح إلى ${totalSent} مشترك`
+          : "تعذر إرسال الحملة البريدية عبر مزود البريد",
       broadcast: record,
     });
   } catch (error) {
