@@ -146,7 +146,7 @@ describe("Cron Deduplication, Recovery Claims & Broadcast Cursor Pagination", ()
     expect(sendTransactionalEmail).toHaveBeenCalledTimes(1);
   });
 
-  it("paginates broadcast subscribers via DB cursor and halts cursor advancement at first failed recipient", async () => {
+  it("dispatches broadcast sequentially, stops immediately on failure without sending c@test.com, and avoids double-counting", async () => {
     vi.mocked(getServerSession).mockResolvedValueOnce({ user: { id: "cr_1", email: "cr@x.com" } } as any);
     vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
       email: "cr@x.com",
@@ -162,8 +162,7 @@ describe("Cron Deduplication, Recovery Claims & Broadcast Cursor Pagination", ()
 
     vi.mocked(sendTransactionalEmail)
       .mockResolvedValueOnce({ sent: true, provider: "console" })
-      .mockResolvedValueOnce({ sent: false, provider: "resend", error: "fail" })
-      .mockResolvedValueOnce({ sent: true, provider: "console" });
+      .mockResolvedValueOnce({ sent: false, provider: "resend", error: "fail" });
 
     vi.mocked(prisma.newsletterBroadcast.create).mockImplementationOnce((async ({ data }: any) => ({
       id: "bc_partial_1",
@@ -179,60 +178,98 @@ describe("Cron Deduplication, Recovery Claims & Broadcast Cursor Pagination", ()
     expect(res.status).toBe(200);
     const body = await res.json();
 
-    expect(prisma.creatorSubscriber.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { creatorId: "cr_1", status: "ACTIVE" },
-        orderBy: { email: "asc" },
-        take: 20,
-      })
-    );
+    expect(sendTransactionalEmail).toHaveBeenCalledTimes(2);
     expect(body.partial).toBe(true);
+    expect(body.failedCount).toBe(1);
+    expect(body.message).not.toContain("قبل مهلة الخادم");
+    expect(body.broadcast.sentCount).toBe(1);
     expect(body.broadcast.status).toBe("PARTIAL");
     expect(body.broadcast.lastCursor).toBe("a@test.com");
   });
 
-  it("resumes broadcast strictly after lastCursor using gt filter", async () => {
-    vi.mocked(getServerSession).mockResolvedValueOnce({ user: { id: "cr_1", email: "cr@x.com" } } as any);
-    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({
+  it("resumes broadcast after lastCursor with zero re-sends and finalizes PARTIAL with 0 remaining active subscribers", async () => {
+    vi.mocked(getServerSession).mockResolvedValue({ user: { id: "cr_1", email: "cr@x.com" } } as any);
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
       email: "cr@x.com",
       username: "ahmad",
       profile: { displayName: "أحمد" },
     } as any);
-    vi.mocked(prisma.creatorSubscriber.count).mockResolvedValueOnce(3);
-    vi.mocked(prisma.newsletterBroadcast.findUnique).mockResolvedValueOnce({
-      id: "bc_partial_1",
-      creatorId: "cr_1",
-      status: "PARTIAL",
-      lastCursor: "a@test.com",
-      sentCount: 2,
-    } as any);
-    vi.mocked(prisma.creatorSubscriber.findMany).mockResolvedValueOnce([
-      { email: "b@test.com" },
-      { email: "c@test.com" },
-    ] as any);
+    vi.mocked(prisma.creatorSubscriber.count).mockResolvedValueOnce(3).mockResolvedValueOnce(3);
+    vi.mocked(prisma.newsletterBroadcast.findUnique)
+      .mockResolvedValueOnce({
+        id: "bc_partial_1",
+        creatorId: "cr_1",
+        status: "PARTIAL",
+        lastCursor: "a@test.com",
+        sentCount: 1,
+      } as any)
+      .mockResolvedValueOnce({
+        id: "bc_partial_2",
+        creatorId: "cr_1",
+        status: "PARTIAL",
+        lastCursor: "c@test.com",
+        sentCount: 3,
+      } as any);
+    vi.mocked(prisma.creatorSubscriber.findMany)
+      .mockResolvedValueOnce([{ email: "b@test.com" }, { email: "c@test.com" }] as any)
+      .mockResolvedValueOnce([]);
     vi.mocked(sendTransactionalEmail).mockResolvedValue({ sent: true, provider: "console" });
-    vi.mocked(prisma.newsletterBroadcast.update).mockImplementationOnce((async ({ data }: any) => ({
+    vi.mocked(prisma.newsletterBroadcast.update).mockImplementation((async ({ data }: any) => ({
       id: "bc_partial_1",
       ...data,
     })) as any);
 
-    const req = new NextRequest("http://localhost:3000/api/settings/newsletter/broadcast", {
-      method: "POST",
-      body: JSON.stringify({ subject: "تحديث", content: "محتوى", resumeBroadcastId: "bc_partial_1" }),
-    });
-
-    const res = await broadcastPost(req);
-    expect(res.status).toBe(200);
-    const body = await res.json();
-
-    expect(prisma.creatorSubscriber.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { creatorId: "cr_1", status: "ACTIVE", email: { gt: "a@test.com" } },
-        orderBy: { email: "asc" },
-        take: 20,
+    const res1 = await broadcastPost(
+      new NextRequest("http://localhost:3000/api/settings/newsletter/broadcast", {
+        method: "POST",
+        body: JSON.stringify({ subject: "تحديث", content: "محتوى", resumeBroadcastId: "bc_partial_1" }),
       })
     );
-    expect(body.broadcast.status).toBe("SENT");
-    expect(body.broadcast.lastCursor).toBeNull();
+    const body1 = await res1.json();
+    expect(res1.status).toBe(200);
+    expect(sendTransactionalEmail).toHaveBeenCalledTimes(2);
+    expect(body1.broadcast.sentCount).toBe(3);
+    expect(body1.broadcast.status).toBe("SENT");
+    expect(body1.completed).toBe(true);
+
+    const res2 = await broadcastPost(
+      new NextRequest("http://localhost:3000/api/settings/newsletter/broadcast", {
+        method: "POST",
+        body: JSON.stringify({ subject: "تحديث", content: "محتوى", resumeBroadcastId: "bc_partial_2" }),
+      })
+    );
+    const body2 = await res2.json();
+    expect(res2.status).toBe(200);
+    expect(body2.completed).toBe(true);
+    expect(body2.partial).toBe(false);
+    expect(body2.broadcast.status).toBe("SENT");
+  });
+
+  it("stops sequential broadcast before recipient when 7500ms deadline is exceeded", async () => {
+    const nowSpy = vi.spyOn(Date, "now");
+    let now = 3_000_000;
+    nowSpy.mockImplementation(() => now);
+    vi.mocked(getServerSession).mockResolvedValueOnce({ user: { id: "cr_1", email: "cr@x.com" } } as any);
+    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({ email: "cr@x.com", username: "ahmad", profile: {} } as any);
+    vi.mocked(prisma.creatorSubscriber.count).mockResolvedValueOnce(2);
+    vi.mocked(prisma.creatorSubscriber.findMany).mockResolvedValueOnce([{ email: "a@t.com" }, { email: "b@t.com" }] as any);
+    vi.mocked(sendTransactionalEmail).mockImplementationOnce(async () => {
+      now += 7600;
+      return { sent: true, provider: "console" };
+    });
+    vi.mocked(prisma.newsletterBroadcast.create).mockImplementationOnce((async ({ data }: any) => ({ id: "bc_to", ...data })) as any);
+
+    const res = await broadcastPost(
+      new NextRequest("http://localhost:3000/api/settings/newsletter/broadcast", {
+        method: "POST",
+        body: JSON.stringify({ subject: "تحديث", content: "محتوى" }),
+      })
+    );
+    nowSpy.mockRestore();
+    const body = await res.json();
+    expect(sendTransactionalEmail).toHaveBeenCalledTimes(1);
+    expect(body.partial).toBe(true);
+    expect(body.message).toContain("قبل مهلة الخادم");
+    expect(body.broadcast.lastCursor).toBe("a@t.com");
   });
 });

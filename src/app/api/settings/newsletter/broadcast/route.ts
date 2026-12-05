@@ -72,17 +72,6 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const totalRecipients = await prisma.creatorSubscriber.count({
-      where: { creatorId: session.user.id, status: "ACTIVE" },
-    });
-
-    if (totalRecipients === 0) {
-      return NextResponse.json(
-        { success: false, error: "لا يوجد مشتركون نشطون في قائمتك البريدية لإرسال الحملة إليهم" },
-        { status: 400 }
-      );
-    }
-
     let resumeAfter: string | null = null;
     let existingSent = 0;
     let isResuming = false;
@@ -95,37 +84,66 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const totalRecipients = await prisma.creatorSubscriber.count({
+      where: { creatorId: session.user.id, status: "ACTIVE" },
+    });
+
+    if (totalRecipients === 0 && !isResuming) {
+      return NextResponse.json(
+        { success: false, error: "لا يوجد مشتركون نشطون في قائمتك البريدية لإرسال الحملة إليهم" },
+        { status: 400 }
+      );
+    }
+
     const baseUrl = (process.env.NEXTAUTH_URL || request.nextUrl.origin || "").replace(/\/$/, "");
     const creatorSlug = creator?.username || session.user.id;
     const startedAt = Date.now();
+    const BROADCAST_DEADLINE_MS = 7500;
     const batchSize = 20;
     let timedOutPartial = false;
     let incompleteDueToError = false;
+    let failedCount = 0;
     let lastProcessedEmail: string | null = resumeAfter;
     let cursorEmail: string | null = resumeAfter;
     let sentCount = 0;
     let processedBatches = 0;
 
-    // Paginate subscribers from DB via cursor and advance cursor only across consecutive successes
+    // Paginate via DB cursor and dispatch sequentially with pre-send deadline guard to prevent duplicates
     while (true) {
-      if (Date.now() - startedAt > 7500) {
+      if (Date.now() - startedAt >= BROADCAST_DEADLINE_MS) {
         timedOutPartial = true;
         break;
       }
 
-      const batch = await prisma.creatorSubscriber.findMany({
-        where: {
-          creatorId: session.user.id,
-          status: "ACTIVE",
-          ...(cursorEmail ? { email: { gt: cursorEmail } } : {}),
-        },
-        orderBy: { email: "asc" },
-        take: batchSize,
-        select: { email: true },
-      });
+      const batch =
+        totalRecipients === 0
+          ? []
+          : await prisma.creatorSubscriber.findMany({
+              where: {
+                creatorId: session.user.id,
+                status: "ACTIVE",
+                ...(cursorEmail ? { email: { gt: cursorEmail } } : {}),
+              },
+              orderBy: { email: "asc" },
+              take: batchSize,
+              select: { email: true },
+            });
 
       if (batch.length === 0) {
         if (processedBatches === 0) {
+          if (isResuming && resumeBroadcastId) {
+            const finalized = await prisma.newsletterBroadcast.update({
+              where: { id: resumeBroadcastId },
+              data: { status: "SENT", lastCursor: null, sentAt: new Date() },
+            });
+            return NextResponse.json({
+              success: true,
+              completed: true,
+              partial: false,
+              message: `تم إكمال الحملة بنجاح (${existingSent} مشترك)`,
+              broadcast: finalized,
+            });
+          }
           return NextResponse.json(
             { success: false, error: "لا يوجد مشتركون نشطون في قائمتك البريدية لإرسال الحملة إليهم" },
             { status: 400 }
@@ -135,45 +153,45 @@ export async function POST(request: NextRequest) {
       }
 
       processedBatches += 1;
-      const results = await Promise.allSettled(
-        batch.map((sub) => {
-          const sig = createUnsubscribeSignature(session.user.id, sub.email);
-          const unsubscribeUrl = `${baseUrl}/api/bio/${encodeURIComponent(creatorSlug)}/unsubscribe?email=${encodeURIComponent(sub.email)}&sig=${encodeURIComponent(sig)}`;
-          const html = buildBroadcastHtml({
-            creatorName,
-            subject,
-            content,
-            isTest: false,
-            unsubscribeUrl,
-          });
-          return sendTransactionalEmail({
+      for (const sub of batch) {
+        if (Date.now() - startedAt >= BROADCAST_DEADLINE_MS) {
+          timedOutPartial = true;
+          break;
+        }
+
+        const sig = createUnsubscribeSignature(session.user.id, sub.email);
+        const unsubscribeUrl = `${baseUrl}/api/bio/${encodeURIComponent(creatorSlug)}/unsubscribe?email=${encodeURIComponent(sub.email)}&sig=${encodeURIComponent(sig)}`;
+        const html = buildBroadcastHtml({
+          creatorName,
+          subject,
+          content,
+          isTest: false,
+          unsubscribeUrl,
+        });
+
+        try {
+          const emailRes = await sendTransactionalEmail({
             to: sub.email,
             subject,
             html,
             text: `${content}\n\nلإلغاء الاشتراك: ${unsubscribeUrl}`,
             headers: { "List-Unsubscribe": `<${unsubscribeUrl}>` },
           });
-        })
-      );
-
-      let batchFailed = false;
-      for (let idx = 0; idx < results.length; idx++) {
-        const r = results[idx];
-        const succeeded = r.status === "fulfilled" && Boolean(r.value?.sent);
-        if (succeeded) {
-          sentCount += 1;
-          if (!batchFailed) {
-            lastProcessedEmail = batch[idx].email;
+          if (!emailRes?.sent) {
+            failedCount += 1;
+            incompleteDueToError = true;
+            break;
           }
-        } else {
-          batchFailed = true;
+          sentCount += 1;
+          lastProcessedEmail = sub.email;
+        } catch {
+          failedCount += 1;
+          incompleteDueToError = true;
+          break;
         }
       }
 
-      if (batchFailed) {
-        incompleteDueToError = true;
-        break;
-      }
+      if (timedOutPartial || incompleteDueToError) break;
 
       cursorEmail = lastProcessedEmail;
       if (batch.length < batchSize) break;
@@ -204,14 +222,20 @@ export async function POST(request: NextRequest) {
           },
         });
 
+    const message = timedOutPartial
+      ? `تم إرسال الدفعة الأولى (${totalSent}/${totalRecipients} مشترك) بأمان قبل مهلة الخادم.`
+      : isPartial
+        ? `تم إرسال (${totalSent}/${totalRecipients} مشترك) وتوقف الإرسال مؤقتاً بسبب تعذر التسليم لأحد المستلمين. يمكنك استئناف الحملة.`
+        : finalStatus === "SENT"
+          ? `تم إرسال الحملة بنجاح إلى ${totalSent} مشترك`
+          : "تعذر إرسال الحملة البريدية عبر مزود البريد";
+
     return NextResponse.json({
       success: sentCount > 0 || existingSent > 0,
       partial: isPartial,
-      message: isPartial
-        ? `تم إرسال الدفعة الأولى (${totalSent}/${totalRecipients} مشترك) بأمان قبل مهلة الخادم.`
-        : finalStatus === "SENT"
-          ? `تم إرسال الحملة بنجاح إلى ${totalSent} مشترك`
-          : "تعذر إرسال الحملة البريدية عبر مزود البريد",
+      completed: finalStatus === "SENT",
+      failedCount,
+      message,
       broadcast: record,
     });
   } catch (error) {

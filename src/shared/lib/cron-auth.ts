@@ -16,10 +16,9 @@ export function authorizeCronRequest(req: NextRequest): NextResponse | null {
     return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   }
 
-  const expected = `Bearer ${cronSecret}`;
-  const a = Buffer.from(authHeader);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+  const expectedHash = crypto.createHash("sha256").update(`Bearer ${cronSecret}`).digest();
+  const actualHash = crypto.createHash("sha256").update(authHeader).digest();
+  if (!crypto.timingSafeEqual(actualHash, expectedHash)) {
     return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   }
 
