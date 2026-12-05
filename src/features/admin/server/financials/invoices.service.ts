@@ -71,6 +71,19 @@ export async function getAdminTransactions(
   return { items, total, page, limit, totalPages: Math.ceil(total / limit) };
 }
 
+function isSyntheticLocalTxId(invoice: {
+  gatewayTxId: string | null;
+  clientReferenceId?: string | null;
+  gatewayCode?: string | null;
+}): boolean {
+  const txId = invoice.gatewayTxId?.trim();
+  if (!txId) return true;
+  if (invoice.clientReferenceId && txId === invoice.clientReferenceId) return true;
+  if (/^tx_(sandbox|sub|test|mock|free)_/i.test(txId)) return true;
+  if (invoice.gatewayCode && txId.startsWith(`tx_${invoice.gatewayCode.toLowerCase()}_`)) return true;
+  return false;
+}
+
 export async function refundAdminInvoice(
   invoiceId: string,
   reason: string,
@@ -88,7 +101,7 @@ export async function refundAdminInvoice(
     throw new Error("تم استرجاع هذه الفاتورة مسبقاً");
   }
 
-  if (invoice.gatewayTxId && !invoice.gatewayTxId.startsWith("tx_")) {
+  if (invoice.gatewayTxId && !isSyntheticLocalTxId(invoice)) {
     const pg = await prisma.paymentGateway?.findUnique?.({
       where: { code: invoice.gatewayCode },
       select: { isTestMode: true, secretKeyEncrypted: true },

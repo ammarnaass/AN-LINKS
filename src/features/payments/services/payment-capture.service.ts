@@ -59,6 +59,10 @@ export async function captureDigitalOrderByGatewayTxId(
       ? existing.creatorNetAmount
       : existing.amount;
 
+  const paymentTxPatch = expected?.resolvedPaymentId?.trim()
+    ? { gatewayTxId: expected.resolvedPaymentId.trim() }
+    : {};
+
   const { updated, totalGrossAmount, capturedBumpsCount, skippedDuplicate } = await prisma.$transaction(async (tx) => {
     const deliveryUrl = resolveDigitalDeliveryUrl({
       productId: existing.productId,
@@ -71,7 +75,7 @@ export async function captureDigitalOrderByGatewayTxId(
     if (typeof (tx.digitalOrder as unknown as { updateMany?: unknown }).updateMany === "function") {
       const claim = await tx.digitalOrder.updateMany({
         where: { id: existing.id, status: { notIn: ["PAID", "REFUNDED"] } },
-        data: { status: "PAID", deliveryUrl },
+        data: { status: "PAID", deliveryUrl, ...paymentTxPatch },
       });
       if (claim.count === 0) {
         return {
@@ -85,7 +89,7 @@ export async function captureDigitalOrderByGatewayTxId(
 
     const order = await tx.digitalOrder.update({
       where: { id: existing.id },
-      data: { status: "PAID", deliveryUrl },
+      data: { status: "PAID", deliveryUrl, ...paymentTxPatch },
     });
     await incrementProductSalesAtomicTx({
       tx,
@@ -133,6 +137,7 @@ export async function captureDigitalOrderByGatewayTxId(
             where: { id: bump.id },
             data: {
               status: "PAID",
+              ...paymentTxPatch,
               deliveryUrl: bump.product
                 ? resolveDigitalDeliveryUrl({
                     productId: bump.productId,

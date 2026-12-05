@@ -13,6 +13,7 @@ export interface ProcessPaymentSuccessParams {
   now: Date;
   periodEnd: Date;
   couponCode?: string | null;
+  resolvedGatewayTxId?: string | null;
 }
 
 export async function processPaymentSuccess(params: ProcessPaymentSuccessParams) {
@@ -20,17 +21,21 @@ export async function processPaymentSuccess(params: ProcessPaymentSuccessParams)
   let planSlug = "";
   let claimed = true;
 
+  const invoicePatch = params.resolvedGatewayTxId?.trim()
+    ? { gatewayTxId: params.resolvedGatewayTxId.trim() }
+    : {};
+
   await prisma.$transaction(async (tx) => {
     const txInvoice = tx.financialInvoice as unknown as {
       updateMany?: (args: {
         where: { id: string; status: { not: string } };
-        data: { status: string; paidAt: Date };
+        data: { status: string; paidAt: Date; gatewayTxId?: string };
       }) => Promise<{ count: number }>;
     };
     if (typeof txInvoice.updateMany === "function") {
       const claim = await txInvoice.updateMany({
         where: { id: params.invoiceId, status: { not: "PAID" } },
-        data: { status: "PAID", paidAt: params.now },
+        data: { status: "PAID", paidAt: params.now, ...invoicePatch },
       });
       if (claim.count === 0) {
         claimed = false;
@@ -39,7 +44,7 @@ export async function processPaymentSuccess(params: ProcessPaymentSuccessParams)
     } else {
       await tx.financialInvoice.update({
         where: { id: params.invoiceId },
-        data: { status: "PAID", paidAt: params.now },
+        data: { status: "PAID", paidAt: params.now, ...invoicePatch },
       });
     }
 

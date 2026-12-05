@@ -3,6 +3,7 @@ import { prisma } from "@/shared/db";
 export interface CaptureExpectedAmounts {
   paidAmount?: number | null;
   paidCurrency?: string | null;
+  resolvedPaymentId?: string | null;
 }
 
 /** Validates webhook-reported currency and amount against expected order totals. */
@@ -40,24 +41,27 @@ export async function captureNfcCardOrder(
 
   assertExpectedPayment(nfcOrder.amountTotal, nfcOrder.currency, expected);
 
+  const resolvedTx = expected?.resolvedPaymentId?.trim() || null;
+  const txUpdate = resolvedTx ? { paymentTxId: resolvedTx } : {};
+
   if (typeof (prisma.nfcCardOrder as unknown as { updateMany?: unknown })?.updateMany === "function") {
     const claimed = await prisma.nfcCardOrder.updateMany({
       where: { id: nfcOrder.id, status: "PENDING_PAYMENT" },
-      data: { status: "PAID_PENDING_PRINT", paidAt: new Date() },
+      data: { status: "PAID_PENDING_PRINT", paidAt: new Date(), ...txUpdate },
     });
     if (claimed.count === 0) {
       return { kind: "NFC_ORDER" as const, alreadyPaid: true, order: nfcOrder };
     }
     const updatedNfc = await prisma.nfcCardOrder.findUnique({ where: { id: nfcOrder.id } });
-    await recordNfcFinancialInvoice(updatedNfc ?? nfcOrder, gatewayTxId).catch(() => {});
+    await recordNfcFinancialInvoice(updatedNfc ?? nfcOrder, resolvedTx || gatewayTxId).catch(() => {});
     return { kind: "NFC_ORDER" as const, order: updatedNfc ?? nfcOrder };
   }
 
   const updatedNfc = await prisma.nfcCardOrder.update({
     where: { id: nfcOrder.id },
-    data: { status: "PAID_PENDING_PRINT", paidAt: new Date() },
+    data: { status: "PAID_PENDING_PRINT", paidAt: new Date(), ...txUpdate },
   });
-  await recordNfcFinancialInvoice(updatedNfc, gatewayTxId).catch(() => {});
+  await recordNfcFinancialInvoice(updatedNfc, resolvedTx || gatewayTxId).catch(() => {});
   return { kind: "NFC_ORDER" as const, order: updatedNfc };
 }
 

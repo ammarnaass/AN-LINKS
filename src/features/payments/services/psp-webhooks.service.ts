@@ -27,7 +27,7 @@ function verifyHs256Jwt(token: string, secret: string): boolean {
   }
 }
 
-import type { PspWebhookPayload } from "./psp-webhook-parsers.service";
+import { MOYASAR_GATEWAYS, type PspWebhookPayload } from "./psp-webhook-parsers.service";
 export type { PspWebhookPayload } from "./psp-webhook-parsers.service";
 
 export function verifyGatewayWebhookAuth(params: {
@@ -64,7 +64,7 @@ export function verifyGatewayWebhookAuth(params: {
   }
 
   // Moyasar production webhooks embed secret_token inside JSON payload
-  if ((code === "moyasar" || code === "mada" || code === "apple_pay" || code === "stc_pay") && typeof params.payload?.secret_token === "string") {
+  if (MOYASAR_GATEWAYS.has(code) && typeof params.payload?.secret_token === "string") {
     return safeTimingEqual(params.payload.secret_token, secret);
   }
 
@@ -107,11 +107,13 @@ export function verifyGatewayWebhookAuth(params: {
 }
 
 export {
+  MOYASAR_GATEWAYS,
   extractWebhookLookupRefs,
+  extractWebhookResolvedPaymentId,
   classifyWebhookEventKind,
   extractWebhookAmountCurrency,
 } from "./psp-webhook-parsers.service";
-export { refundLivePspPayment } from "./psp-refund.service";
+export { refundLivePspPayment, resolveRefundTargetId } from "./psp-refund.service";
 
 export async function finalizeGatewayCaptureSideEffects(params: {
   gatewayCode: string;

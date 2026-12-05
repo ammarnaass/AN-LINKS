@@ -6,6 +6,7 @@ import {
   classifyWebhookEventKind,
   extractWebhookAmountCurrency,
   extractWebhookLookupRefs,
+  extractWebhookResolvedPaymentId,
   finalizeGatewayCaptureSideEffects,
   verifyGatewayWebhookAuth,
   type PspWebhookPayload,
@@ -45,16 +46,35 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       }
     }
 
-    // Process recurring membership subscription webhooks (invoice.paid, subscription.deleted, etc.)
+    const refs = extractWebhookLookupRefs(gateway, payload);
+
+    // Process recurring course membership subscription webhooks (skip platform FinancialInvoice targets)
     const rawEventType = String(payload.type || payload.event_type || payload.event || "");
     if (rawEventType.startsWith("invoice.") || rawEventType.includes("subscription")) {
       const subId = payload.data?.object?.subscription || payload.subscription || payload.subscription_id || payload.subscriptionId;
       const customerEmail = payload.data?.object?.customer_email || payload.customer_email || payload.customerEmail || payload.email;
-      if (subId || customerEmail) {
+      const productId =
+        payload.data?.object?.metadata?.productId ||
+        payload.data?.metadata?.productId ||
+        payload.metadata?.productId;
+
+      const matchedPlatformInvoice =
+        refs.length > 0 && typeof prisma.financialInvoice?.findFirst === "function"
+          ? await prisma.financialInvoice.findFirst({
+              where: {
+                OR: [{ gatewayTxId: { in: refs } }, { clientReferenceId: { in: refs } }],
+                status: { in: ["PENDING", "PAID"] },
+              },
+              select: { id: true },
+            })
+          : null;
+
+      if (!matchedPlatformInvoice && (subId || (customerEmail && productId))) {
         const subRes = await handleRecurringSubscriptionWebhook({
           type: rawEventType,
           subscriptionId: subId,
           customerEmail,
+          productId,
           customerId: payload.data?.object?.customer || payload.customer,
           nextBillingDate: payload.data?.object?.lines?.data?.[0]?.period?.end
             ? new Date(payload.data.object.lines.data[0].period.end * 1000)
@@ -66,7 +86,6 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       }
     }
 
-    const refs = extractWebhookLookupRefs(gateway, payload);
     if (refs.length === 0) {
       return NextResponse.json({ success: false, error: "Missing transaction identifier" }, { status: 400 });
     }
@@ -86,11 +105,12 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     }
 
     const { amount: paidAmount, currency: paidCurrency } = extractWebhookAmountCurrency(gateway, payload);
+    const resolvedPaymentId = extractWebhookResolvedPaymentId(gateway, payload);
 
     let captured = null;
     try {
       for (const ref of refs) {
-        captured = await captureStoreOrBookingPayment(ref, { paidAmount, paidCurrency });
+        captured = await captureStoreOrBookingPayment(ref, { paidAmount, paidCurrency, resolvedPaymentId });
         if (captured) break;
       }
     } catch (capErr) {
