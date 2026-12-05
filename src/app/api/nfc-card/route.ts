@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
   getOrCreateUserNfcCard,
@@ -21,6 +22,9 @@ export async function GET() {
 }
 
 export async function PUT(request: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(request);
+  if (csrfBlocked) return csrfBlocked;
+
   const rateLimit = await enforceRateLimitAsync(request, "nfc_card_update", {
     maxAttempts: 25,
     windowMs: 60 * 1000,

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
   fetchSocialCounter,
   SupportedSocialPlatform,
@@ -14,6 +15,12 @@ const VALID_PLATFORMS = new Set<SupportedSocialPlatform>([
 ]);
 
 export async function GET(req: NextRequest) {
+  const limited = await enforceRateLimitAsync(req, "bio_social_counter", {
+    maxAttempts: 30,
+    windowMs: 60 * 1000,
+  });
+  if (limited) return limited;
+
   try {
     const { searchParams } = new URL(req.url);
     const platform = searchParams.get("platform")?.toLowerCase() as SupportedSocialPlatform;

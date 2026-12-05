@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerAuthStatus } from "@/features/auth/server/session-guard";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { revokeAllOtherSessions } from "@/features/auth/server/session.service";
 
 export async function POST(request: NextRequest) {
@@ -15,6 +16,14 @@ export async function POST(request: NextRequest) {
         { status: 401 }
       );
     }
+
+    const limited = await enforceRateLimitAsync(
+      request,
+      "auth_sessions_revoke_others",
+      { maxAttempts: 5, windowMs: 15 * 60 * 1000 },
+      authStatus.user.id
+    );
+    if (limited) return limited;
 
     const currentToken = authStatus.sessionToken;
     if (!currentToken) {

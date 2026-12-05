@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
   extractOpenGraphMetadata,
@@ -17,6 +18,9 @@ interface CopilotRequestBody {
 }
 
 export async function POST(req: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
   try {
     const limited = await enforceRateLimitAsync(req, "ai_copilot", { maxAttempts: 10, windowMs: 60 * 1000 });
     if (limited) return limited;

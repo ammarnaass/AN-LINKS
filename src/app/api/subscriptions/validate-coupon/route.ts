@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 
 interface ValidateCouponBody {
   code?: string;
@@ -8,6 +10,15 @@ interface ValidateCouponBody {
 }
 
 export async function POST(request: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(request);
+  if (csrfBlocked) return csrfBlocked;
+
+  const limited = await enforceRateLimitAsync(request, "validate_coupon", {
+    maxAttempts: 15,
+    windowMs: 60 * 1000,
+  });
+  if (limited) return limited;
+
   try {
     let body: ValidateCouponBody;
     try {

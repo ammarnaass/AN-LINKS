@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { captureStoreOrBookingPayment } from "@/features/payments/services/payment-capture.service";
 import { handleRecurringSubscriptionWebhook } from "@/features/courses/server/recurring-webhook.service";
 import {
@@ -19,6 +20,11 @@ interface RouteParams {
 export async function POST(req: NextRequest, { params }: RouteParams) {
   try {
     const { gateway } = await params;
+    const limited = await enforceRateLimitAsync(req, `psp_payment_webhook:${gateway}`, {
+      maxAttempts: 60,
+      windowMs: 60 * 1000,
+    });
+    if (limited) return limited;
     const rawBody = await req.text();
     let payload: PspWebhookPayload = {};
     try {

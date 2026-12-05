@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
   getActiveSubscription,
   cancelSubscriptionAtPeriodEnd,
@@ -37,11 +39,22 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
       return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
     }
+
+    const limited = await enforceRateLimitAsync(
+      req,
+      "settings_subscription",
+      { maxAttempts: 10, windowMs: 60 * 1000 },
+      session.user.id
+    );
+    if (limited) return limited;
 
     const body = await req.json().catch(() => ({}));
     const { action } = body;

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { prisma } from "@/shared/db";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { createUnsubscribeSignature, escapeHtml } from "@/shared/lib/html-escape";
@@ -60,9 +62,13 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
   try {
     const guard = await requireAdminSession();
     if (!guard.authorized) return guard.response;
+    const limited = await enforceRateLimitAsync(req, "admin_newsletter", { maxAttempts: 15, windowMs: 60 * 1000 }, guard.user.id);
+    if (limited) return limited;
 
     const body = await req.json().catch(() => ({}));
     const { action } = body;

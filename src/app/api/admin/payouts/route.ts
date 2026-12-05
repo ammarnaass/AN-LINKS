@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { dispatchInstantSariePayout } from "@/features/settings/server/instant-payout.service";
 import { processAutomatedPayout } from "@/features/settings/server/payout-gateway.service";
 import { settleAffiliateRowsOnPayoutTx } from "@/features/settings/server/payout-affiliate-settlement.helper";
@@ -36,6 +37,14 @@ export async function PATCH(req: NextRequest) {
   if (csrfBlocked) return csrfBlocked;
   const guard = await requireAdminSession();
   if (!guard.authorized) return guard.response;
+
+  const limited = await enforceRateLimitAsync(
+    req,
+    "admin_payouts",
+    { maxAttempts: 20, windowMs: 60 * 1000 },
+    guard.user.id
+  );
+  if (limited) return limited;
 
   try {
     const body = await req.json().catch(() => ({}));

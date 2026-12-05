@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { prisma } from "@/shared/db";
 import { processPaymentSuccess } from "@/features/subscriptions/services/webhook-lifecycle.service";
 import {
@@ -40,6 +41,13 @@ export async function POST(request: NextRequest) {
       );
     }
     const userId = session.user.id;
+    const limited = await enforceRateLimitAsync(
+      request,
+      "subscription_checkout",
+      { maxAttempts: 10, windowMs: 60 * 1000 },
+      userId
+    );
+    if (limited) return limited;
 
     const body: CheckoutRequestBody | null = await request.json().catch(() => null);
     if (!body) {

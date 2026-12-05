@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
+import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
   computeSubscriptionPeriodEnd,
   normalizeBillingCycle,
@@ -24,6 +25,11 @@ interface RouteParams {
 export async function POST(req: NextRequest, { params }: RouteParams) {
   try {
     const { gateway } = await params;
+    const limited = await enforceRateLimitAsync(req, `psp_subscription_webhook:${gateway}`, {
+      maxAttempts: 60,
+      windowMs: 60 * 1000,
+    });
+    if (limited) return limited;
     const rawBody = await req.text();
     let payload: Record<string, unknown> = {};
     try {
