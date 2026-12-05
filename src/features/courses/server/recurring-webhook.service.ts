@@ -27,7 +27,8 @@ export async function handleRecurringSubscriptionWebhook(
   dbClient: typeof prisma = prisma
 ): Promise<RecurringWebhookResult> {
   const { type, subscriptionId, customerEmail, productId, customerId, nextBillingDate } = event;
-  const hasScopedEmail = Boolean(customerEmail && productId);
+  const normalizedEmail = typeof customerEmail === "string" ? customerEmail.trim().toLowerCase() : "";
+  const hasScopedEmail = Boolean(normalizedEmail && productId);
 
   if (!subscriptionId && !hasScopedEmail) {
     return {
@@ -38,7 +39,7 @@ export async function handleRecurringSubscriptionWebhook(
 
   const orConditions = [
     ...(subscriptionId ? [{ providerSubscriptionId: subscriptionId }] : []),
-    ...(hasScopedEmail ? [{ buyerEmail: customerEmail!, productId: productId! }] : []),
+    ...(hasScopedEmail ? [{ buyerEmail: normalizedEmail, productId: productId! }] : []),
   ];
 
   // Match strictly by providerSubscriptionId or explicit { buyerEmail, productId }

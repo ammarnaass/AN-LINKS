@@ -77,8 +77,8 @@ export interface AdminTransaction {
   amount: number;
   currency: string;
   gateway: GatewayId;
-  plan: "PRO_MONTHLY" | "PRO_YEARLY" | "STORE_COMMISSION";
-  status: "COMPLETED" | "PENDING" | "REFUNDED";
+  plan: "PRO_MONTHLY" | "PRO_YEARLY" | "PRO_LIFETIME" | "STORE_COMMISSION" | string;
+  status: "COMPLETED" | "PENDING" | "FAILED" | "REFUNDED";
   createdAt: string;
 }
 

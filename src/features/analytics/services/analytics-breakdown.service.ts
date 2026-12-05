@@ -144,7 +144,7 @@ export async function aggregateAnalyticsBreakdowns(
   const countryCounts = new Map<string, number>();
   let countryTotalClicks = 0;
   for (const cg of countryGroups) {
-    const code = (cg.country || "SA").toUpperCase();
+    const code = (cg.country || "UNKNOWN").toUpperCase();
     const count = cg._count._all;
     countryCounts.set(code, (countryCounts.get(code) || 0) + count);
     countryTotalClicks += count;
@@ -186,7 +186,6 @@ export async function aggregateAnalyticsBreakdowns(
       { name: "تيك توك (TikTok)", percentage: Math.round((tiktok / totalRefererClicks) * 100), color: "bg-amber-400", text: "text-amber-400" },
       { name: "مصادر أخرى (Other)", percentage: Math.round((other / totalRefererClicks) * 100), color: "bg-blue-400", text: "text-blue-400" },
     ].filter((s) => s.percentage > 0);
-    if (trafficSources.length === 0) trafficSources = includeFallback ? getDefaultTrafficSources() : [];
   } else {
     trafficSources = includeFallback ? getDefaultTrafficSources() : [];
   }

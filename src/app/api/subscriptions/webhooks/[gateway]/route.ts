@@ -188,6 +188,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       couponCode: (invoice as { couponCode?: string | null }).couponCode ?? null,
       resolvedGatewayTxId: resolvedPaymentId,
       gatewaySubscriptionId,
+      allowLateCouponOveruse: true,
     });
 
     return NextResponse.json({

@@ -4,14 +4,17 @@ import {
   processPendingDripSequences,
 } from "@/features/newsletter/server/email-drip.service";
 import { processMembershipLifecycle } from "@/features/courses/server/membership-renewal.service";
+import { expireStaleUserSubscriptions } from "@/features/subscriptions/server/active-subscription.helper";
 import { authorizeCronRequest, safeRun } from "@/shared/lib/cron-auth";
+
+export const maxDuration = 60;
 
 async function handleMarketingAutomations(req: NextRequest) {
   const authError = authorizeCronRequest(req);
   if (authError) return authError;
 
   const partialErrors: string[] = [];
-  const [dripResult, recoveryResult, membershipResult] = await Promise.all([
+  const [dripResult, recoveryResult, membershipResult, subscriptionResult] = await Promise.all([
     safeRun(
       partialErrors,
       "drip",
@@ -30,6 +33,12 @@ async function handleMarketingAutomations(req: NextRequest) {
       () => processMembershipLifecycle(),
       { remindersSent: 0, expiredSuspended: 0 }
     ),
+    safeRun(
+      partialErrors,
+      "subscriptions",
+      () => expireStaleUserSubscriptions(),
+      { expiredCount: 0, canceledCount: 0, downgradedUsersCount: 0 }
+    ),
   ]);
 
   return NextResponse.json(
@@ -39,6 +48,7 @@ async function handleMarketingAutomations(req: NextRequest) {
       drip: dripResult,
       recovery: recoveryResult,
       memberships: membershipResult,
+      subscriptions: subscriptionResult,
     },
     { status: partialErrors.length === 0 ? 200 : 207 }
   );

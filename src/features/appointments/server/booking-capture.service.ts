@@ -1,6 +1,6 @@
 import { prisma } from "@/shared/db";
 import { dispatchBookingSideEffects, enqueueBookingWebhookTx } from "./booking-notifications.service";
-import { acquireCreatorBookingLock } from "./booking-lock.helper";
+import { acquireCreatorBookingLock, handleLateBookingSlotConflictRefund } from "./booking-lock.helper";
 import { hasBufferedBookingConflict } from "./appointments.scheduler";
 import { triggerCalendarSyncAsync } from "./calendar-trigger.service";
 import { notifyNewBooking } from "@/features/notifications/server/web-push.service";
@@ -29,7 +29,20 @@ export async function confirmPendingBookingAtomic(
   paymentId: string,
   expected?: CaptureExpectedAmounts
 ) {
-  const result = await prisma.$transaction(async (tx) => {
+  let conflictTarget: {
+    id: string;
+    creatorId: string;
+    isSandbox: boolean;
+    amountPaid: number;
+    gatewayCode?: string | null;
+    paymentId?: string | null;
+    clientReferenceId?: string | null;
+    service?: { currency?: string | null } | null;
+  } | null = null;
+
+  let result;
+  try {
+    result = await prisma.$transaction(async (tx) => {
     const initial = await tx.appointmentBooking.findFirst({
       where: { OR: [{ paymentId }, { clientReferenceId: paymentId }] },
       include: BOOKING_INCLUDE,
@@ -79,6 +92,7 @@ export async function confirmPendingBookingAtomic(
         select: { id: true, startTime: true, endTime: true, status: true, lockedUntil: true, bufferMinutes: true },
       });
       if (hasBufferedBookingConflict(existing.startTime, existing.endTime, bufferMinutes, otherBookings, now, existing.id)) {
+        conflictTarget = existing;
         throw new Error("SLOT_NO_LONGER_AVAILABLE");
       }
     }
@@ -122,7 +136,13 @@ export async function confirmPendingBookingAtomic(
     }
 
     return { alreadyConfirmed: false, booking: updated, existing };
-  });
+    });
+  } catch (err) {
+    if (err instanceof Error && err.message === "SLOT_NO_LONGER_AVAILABLE" && conflictTarget) {
+      await handleLateBookingSlotConflictRefund(conflictTarget, expected?.resolvedPaymentId);
+    }
+    throw err;
+  }
 
   if (result && !result.alreadyConfirmed && !result.alreadyClosed && result.existing) {
     const ex = result.existing;

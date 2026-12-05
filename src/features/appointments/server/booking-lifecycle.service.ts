@@ -12,6 +12,9 @@ import {
   DEFAULT_MIN_NOTICE_MINUTES,
 } from "./appointments.scheduler";
 import { enqueueBookingWebhookTx } from "./booking-notifications.service";
+import { triggerCalendarDeleteAsync, triggerCalendarUpdateAsync } from "./calendar-trigger.service";
+import { assertNoGoogleCalendarConflict } from "./calendar-busy.helper";
+import { runInBackground } from "@/shared/lib/background-task";
 import {
   getUtcBoundsForCreatorDate,
   getZonedDateParts,
@@ -52,7 +55,29 @@ export async function rescheduleBookingAtomic(
   rawToken: string,
   newStartTime: Date
 ) {
-  return await prisma.$transaction(async (tx) => {
+  if (typeof prisma.appointmentBooking?.findUnique === "function") {
+    const pre = await prisma.appointmentBooking
+      .findUnique({
+        where: { id: bookingId },
+        select: { creatorId: true, bufferMinutes: true, service: { select: { durationMinutes: true } } },
+      })
+      .catch(() => null);
+    if (pre) {
+      const preProfile = typeof prisma.profile?.findUnique === "function"
+        ? await prisma.profile.findUnique({ where: { userId: pre.creatorId }, select: { timezone: true } }).catch(() => null)
+        : null;
+      const preEnd = new Date(newStartTime.getTime() + (pre.service?.durationMinutes ?? 30) * 60_000);
+      await assertNoGoogleCalendarConflict({
+        creatorId: pre.creatorId,
+        startTime: newStartTime,
+        endTime: preEnd,
+        bufferMinutes: pre.bufferMinutes,
+        creatorTimezone: preProfile?.timezone,
+      });
+    }
+  }
+
+  const txResult = await prisma.$transaction(async (tx) => {
     const now = new Date();
     const existing = await tx.appointmentBooking.findUnique({
       where: { id: bookingId },
@@ -143,6 +168,11 @@ export async function rescheduleBookingAtomic(
 
     return { booking: updated, creatorTimezone };
   });
+
+  if (txResult.booking.googleCalendarEventId) {
+    await runInBackground(() => triggerCalendarUpdateAsync?.(txResult.booking, txResult.creatorTimezone));
+  }
+  return txResult;
 }
 
 export async function cancelBookingAtomic(
@@ -152,11 +182,15 @@ export async function cancelBookingAtomic(
 ) {
   const reasonText = cancelReason?.trim() || "تم الإلغاء بطلب العميل";
   const tx1 = await prisma.$transaction(async (tx) => {
+    const now = new Date();
     const existing = await tx.appointmentBooking.findUnique({ where: { id: bookingId }, include: { service: true } });
     if (!existing) throw new Error("BOOKING_NOT_FOUND");
     if (!verifyManageToken(rawToken, existing.manageTokenHash)) throw new Error("UNAUTHORIZED_TOKEN");
     if (existing.status === "CANCELLED") throw new Error("ALREADY_CANCELLED");
     if (existing.status !== "CONFIRMED") throw new Error("INVALID_BOOKING_STATE");
+    if (existing.startTime && new Date(existing.startTime).getTime() <= now.getTime()) {
+      throw new Error("PAST_BOOKING_CANNOT_CANCEL");
+    }
 
     await acquireCreatorBookingLock(tx, existing.creatorId);
     if (!existing.isSandbox && existing.amountPaid > 0) {
@@ -177,6 +211,12 @@ export async function cancelBookingAtomic(
     return { needsRefund: false as const, booking: updated };
   });
 
-  if (tx1.needsRefund) return finalizePaidBookingCancelWithRefund(tx1.booking, reasonText);
-  return tx1.booking;
+  const cancelled = tx1.needsRefund
+    ? await finalizePaidBookingCancelWithRefund(tx1.booking, reasonText)
+    : tx1.booking;
+
+  if (cancelled.googleCalendarEventId) {
+    await runInBackground(() => triggerCalendarDeleteAsync?.(cancelled));
+  }
+  return cancelled;
 }

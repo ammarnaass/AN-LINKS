@@ -3,6 +3,7 @@ import { prisma } from "@/shared/db";
 import { EnqueueWebhookInput, WebhookDispatchResult } from "../types/webhooks.types";
 import { createWebhookSignature, resolveWebhookSigningSecret } from "./webhook-signer.service";
 import { safePinnedWebhookPost } from "./ssrf-fetch.service";
+import { getActiveSubscriptionWhere } from "@/features/subscriptions/server/active-subscription.helper";
 
 const RETRY_DELAYS_MS = [
   60 * 1000,
@@ -21,7 +22,7 @@ export function calculateNextRetryDelayMs(attempts: number): number | null {
 export async function enqueueWebhookEvent(input: EnqueueWebhookInput) {
   if (typeof prisma.userSubscription?.findFirst === "function") {
     const activeSub = await prisma.userSubscription.findFirst({
-      where: { userId: input.creatorId, status: { in: ["ACTIVE", "TRIAL"] } },
+      where: { userId: input.creatorId, ...getActiveSubscriptionWhere() },
       include: { plan: { include: { quotas: true } } },
     });
     if (!activeSub?.plan?.quotas?.allowOutgoingWebhooks) {

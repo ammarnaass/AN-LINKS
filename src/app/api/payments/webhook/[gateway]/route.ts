@@ -9,6 +9,7 @@ import {
   extractWebhookLookupRefs,
   extractWebhookResolvedPaymentId,
   finalizeGatewayCaptureSideEffects,
+  releasePendingCheckoutOnFailure,
   verifyGatewayWebhookAuth,
   type PspWebhookPayload,
 } from "@/features/payments/services/psp-webhooks.service";
@@ -97,6 +98,10 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     }
 
     const kind = classifyWebhookEventKind(gateway, payload);
+    if (kind === "failed" || kind === "canceled") {
+      await releasePendingCheckoutOnFailure(refs, kind);
+      return NextResponse.json({ received: true, released: true, kind }, { status: 200 });
+    }
     if (kind !== "paid") {
       return NextResponse.json({ received: true, ignored: true, kind }, { status: 200 });
     }

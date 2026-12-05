@@ -4,6 +4,8 @@ import { settleEscrowCommissions } from "@/features/affiliate/server/affiliate.s
 import { expireStalePendingBookings } from "@/features/appointments";
 import { authorizeCronRequest, safeRun } from "@/shared/lib/cron-auth";
 
+export const maxDuration = 60;
+
 async function handleCronDispatch(req: NextRequest) {
   try {
     const authError = authorizeCronRequest(req);

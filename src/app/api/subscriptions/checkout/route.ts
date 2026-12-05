@@ -107,13 +107,20 @@ export async function POST(request: NextRequest) {
       currency,
       usdToTarget,
     });
-    const { discountAmount, validCouponCode } = await resolveSubscriptionCouponDiscount({
+    const hasExplicitCoupon = typeof body.couponCode === "string" && body.couponCode.trim().length > 0;
+    const { discountAmount, validCouponCode, error: couponError } = await resolveSubscriptionCouponDiscount({
       couponCode: body.couponCode,
       userId,
       planSlug: plan.slug,
       amountSubtotal,
       now,
     });
+    if (hasExplicitCoupon && (!validCouponCode || couponError)) {
+      return NextResponse.json(
+        { success: false, error: couponError || "الكوبون غير صالح أو منتهي الصلاحية" },
+        { status: 400 }
+      );
+    }
 
     const netSubtotal = Math.max(0, Math.round((amountSubtotal - discountAmount) * 100) / 100);
     const vat = computeVatBreakdown({ netSubtotal, currency, timestamp: now });

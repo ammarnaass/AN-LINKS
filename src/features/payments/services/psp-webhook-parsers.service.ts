@@ -141,8 +141,16 @@ export function classifyWebhookEventKind(
     payload.type || payload.event_type || payload.event || payload.action || payload.status || ""
   ).toLowerCase();
 
-  if (rawEvent.includes("fail") || rawEvent === "declined" || rawEvent === "expired") return "failed";
-  if (rawEvent.includes("cancel") || rawEvent.includes("deleted")) return "canceled";
+  if (
+    rawEvent.includes("fail") ||
+    rawEvent.includes("declin") ||
+    rawEvent.includes("expir")
+  ) return "failed";
+  if (
+    rawEvent.includes("cancel") ||
+    rawEvent.includes("deleted") ||
+    rawEvent.includes("void")
+  ) return "canceled";
 
   // Prevent fulfilling async unpaid Stripe checkout sessions prematurely
   if (

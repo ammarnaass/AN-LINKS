@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
 import {
   cancelBookingAtomic,
   dispatchBookingSideEffects,
@@ -111,6 +112,9 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
   const rateLimit = await enforceRateLimitAsync(req, "bio-manage-patch", {
     maxAttempts: 20,
     windowMs: 60000,
@@ -130,7 +134,11 @@ export async function PATCH(
       const { booking, creatorTimezone } = await rescheduleBookingAtomic(id, rawToken, nextStart);
       const creator = await prisma.user.findUnique({
         where: { id: booking.creatorId },
-        select: { email: true, username: true, profile: { select: { displayName: true } } },
+        select: {
+          email: true,
+          username: true,
+          profile: { select: { displayName: true, whatsappAlertsEnabled: true } },
+        },
       });
 
       await dispatchBookingSideEffects({
@@ -139,6 +147,8 @@ export async function PATCH(
         manageToken: rawToken,
         clientName: booking.clientName,
         clientEmail: booking.clientEmail,
+        clientPhone: booking.clientPhone,
+        whatsappEnabled: Boolean(creator?.profile?.whatsappAlertsEnabled),
         creatorEmail: creator?.email,
         creatorName: creator?.profile?.displayName || creator?.username || "مقدم الاستشارة",
         serviceTitle: booking.service.title,
@@ -148,7 +158,7 @@ export async function PATCH(
         startTime: booking.startTime,
         endTime: booking.endTime,
         creatorTimezone,
-      });
+      }).catch((err) => console.error("Client reschedule side effects error:", err));
 
       return NextResponse.json({ success: true, booking });
     }
@@ -172,7 +182,7 @@ export async function PATCH(
         endTime: updated.endTime,
         creatorTimezone: normalizeTimezone(creator?.profile?.timezone),
         cancelReason: updated.cancelReason,
-      });
+      }).catch((err) => console.error("Client cancel side effects error:", err));
 
       return NextResponse.json({ success: true, booking: updated });
     }
@@ -180,7 +190,26 @@ export async function PATCH(
     return NextResponse.json({ success: false, error: "إجراء غير مدعوم" }, { status: 400 });
   } catch (error) {
     const msg = error instanceof Error ? error.message : "فشل تحديث الحجز";
-    const status = msg === "UNAUTHORIZED_TOKEN" ? 403 : msg === "ALREADY_CANCELLED" || msg === "SLOT_ALREADY_RESERVED" ? 409 : 400;
-    return NextResponse.json({ success: false, error: msg }, { status });
+    const status =
+      msg === "UNAUTHORIZED_TOKEN"
+        ? 403
+        : msg === "BOOKING_NOT_FOUND"
+        ? 404
+        : msg === "ALREADY_CANCELLED" ||
+          msg === "SLOT_ALREADY_RESERVED" ||
+          msg === "SLOT_BUSY_CALENDAR" ||
+          msg === "PAST_BOOKING_CANNOT_CANCEL" ||
+          msg === "NOTICE_WINDOW_PASSED"
+        ? 409
+        : 400;
+    const errorText =
+      msg === "PAST_BOOKING_CANNOT_CANCEL"
+        ? "لا يمكن إلغاء موعد بدأ أو انتهى بالفعل"
+        : msg === "SLOT_BUSY_CALENDAR"
+        ? "هذا الموعد مشغول في تقويم مقدم الخدمة، يرجى اختيار موعد آخر"
+        : msg === "NOTICE_WINDOW_PASSED"
+        ? "لا يمكن تعديل الموعد قبل بدايته بأقل من ساعتين"
+        : msg;
+    return NextResponse.json({ success: false, error: errorText, code: msg }, { status });
   }
 }

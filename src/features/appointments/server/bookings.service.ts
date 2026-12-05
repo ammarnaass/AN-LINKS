@@ -6,6 +6,8 @@ import {
   finalizePaidBookingCancelWithRefund,
 } from "./booking-lock.helper";
 import { enqueueBookingWebhookTx } from "./booking-notifications.service";
+import { triggerCalendarDeleteAsync } from "./calendar-trigger.service";
+import { runInBackground } from "@/shared/lib/background-task";
 
 export async function getCreatorBookingsOverview(creatorId: string) {
   const now = new Date();
@@ -30,6 +32,7 @@ export async function getCreatorBookingsOverview(creatorId: string) {
         startTime: true,
         endTime: true,
         status: true,
+        isSandbox: true,
         amountPaid: true,
         platformCommission: true,
         creatorNetAmount: true,
@@ -137,6 +140,12 @@ export async function updateCreatorBookingStatus(
     return { needsRefund: false as const, booking: updated };
   });
 
-  if (tx1.needsRefund) return finalizePaidBookingCancelWithRefund(tx1.booking, reasonText);
-  return tx1.booking;
+  const result = tx1.needsRefund
+    ? await finalizePaidBookingCancelWithRefund(tx1.booking, reasonText)
+    : tx1.booking;
+
+  if (nextStatus === "CANCELLED" && result.googleCalendarEventId) {
+    await runInBackground(() => triggerCalendarDeleteAsync?.(result));
+  }
+  return result;
 }

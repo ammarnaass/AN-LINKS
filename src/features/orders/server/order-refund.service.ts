@@ -1,6 +1,6 @@
 import { prisma } from "@/shared/db";
 import { refundLivePspPayment } from "@/features/payments/services/psp-refund.service";
-import { normalizeCommissionToSar } from "@/features/affiliate/server/creator-affiliate-conversion.helper";
+import { reverseAffiliateConversionsTx } from "@/features/affiliate/server/creator-affiliate-conversion.helper";
 
 export interface RefundDigitalOrderParams {
   orderId: string;
@@ -147,50 +147,7 @@ export async function refundDigitalOrderByCreatorOrAdmin(
     if (typeof tx.courseEnrollment?.updateMany === "function") {
       await tx.courseEnrollment.updateMany({ where: { orderId: { in: refundedOrderIds }, status: { not: "REVOKED" } }, data: { status: "REVOKED" } });
     }
-    if (typeof tx.affiliateConversion?.findMany === "function") {
-      const conversions = await tx.affiliateConversion.findMany({
-        where: { orderId: { in: refundedOrderIds }, status: { not: "REJECTED" } },
-        include: { link: { select: { id: true, affiliateUserId: true, affiliateCode: true } } },
-      });
-      for (const conv of Array.isArray(conversions) ? conversions : []) {
-        if (typeof tx.affiliateConversion.updateMany === "function") {
-          const rev = await tx.affiliateConversion.updateMany({ where: { id: conv.id, status: { not: "REJECTED" } }, data: { status: "REJECTED" } });
-          if (rev?.count === 0) continue;
-        }
-        const convExt = conv as typeof conv & { link?: { id: string; affiliateUserId: string; affiliateCode: string } | null };
-        if (convExt.link?.id && typeof tx.affiliateLink?.updateMany === "function") {
-          const sarAmt = await normalizeCommissionToSar(conv.commissionAmount, conv.currency || "SAR");
-          await tx.affiliateLink.updateMany({ where: { id: convExt.link.id, conversionsCount: { gt: 0 } }, data: { conversionsCount: { decrement: 1 } } });
-          if (sarAmt > 0) {
-            await tx.affiliateLink.updateMany({ where: { id: convExt.link.id, totalEarnedSar: { gte: sarAmt } }, data: { totalEarnedSar: { decrement: sarAmt } } });
-          }
-        }
-        if (typeof tx.creatorLedgerEntry?.upsert === "function" && conv.commissionAmount > 0) {
-          if (convExt.link?.affiliateUserId) {
-            await tx.creatorLedgerEntry.upsert({
-              where: { idempotencyKey: `refund:aff_credit:${conv.id}` },
-              update: {},
-              create: {
-                userId: convExt.link.affiliateUserId, type: "DEBIT", sourceType: "REFUND", sourceId: conv.id,
-                amount: conv.commissionAmount, currency: conv.currency || "SAR",
-                description: `عكس عمولة تسويق بالعمولة لطلب مسترجع (${convExt.link.affiliateCode})`,
-                idempotencyKey: `refund:aff_credit:${conv.id}`,
-              },
-            });
-          }
-          await tx.creatorLedgerEntry.upsert({
-            where: { idempotencyKey: `refund:aff_deduction:${conv.id}` },
-            update: {},
-            create: {
-              userId: order.creatorId, type: "CREDIT", sourceType: "ADJUSTMENT", sourceId: conv.id,
-              amount: conv.commissionAmount, currency: conv.currency || "SAR",
-              description: `إعادة استقطاع عمولة مسوق لطلب مسترجع (${order.id})`,
-              idempotencyKey: `refund:aff_deduction:${conv.id}`,
-            },
-          });
-        }
-      }
-    }
+    await reverseAffiliateConversionsTx(tx, { creatorId: order.creatorId, orderIds: refundedOrderIds });
     if (!order.isSandbox && totalReversedNet > 0 && typeof tx.creatorLedgerEntry?.upsert === "function") {
       await tx.creatorLedgerEntry.upsert({
         where: { idempotencyKey: `refund:order:${order.id}` },

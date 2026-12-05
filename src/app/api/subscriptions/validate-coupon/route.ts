@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
+import { checkCouponEligibility } from "@/features/subscriptions/server/subscription-checkout.helper";
 
 interface ValidateCouponBody {
   code?: string;
@@ -39,75 +42,30 @@ export async function POST(request: NextRequest) {
     }
 
     const code = rawCode.trim().toUpperCase();
+    const coupon = await prisma.promotionCoupon.findUnique({ where: { code } });
+    const session = await getServerSession(authOptions).catch(() => null);
+    // Support both schema property (applicablePlanSlugs) and potential alias (allowedPlans)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const applicablePlanSlugs = coupon?.applicablePlanSlugs || (coupon as any)?.allowedPlans;
 
-    // Query coupon
-    const coupon = await prisma.promotionCoupon.findUnique({
-      where: { code },
+    const eligibility = await checkCouponEligibility({
+      coupon: coupon ? { ...coupon, applicablePlanSlugs } : null,
+      userId: session?.user?.id || null,
+      planSlug: body.planSlug || null,
+      now: new Date(),
     });
 
-    if (!coupon) {
+    if (!eligibility.valid || !coupon) {
       return NextResponse.json(
-        { success: false, valid: false, error: "الكوبون غير موجود أو غير صالح" },
+        {
+          success: false,
+          valid: false,
+          error: eligibility.valid ? "الكوبون غير صالح" : eligibility.error,
+        },
         { status: 400 }
       );
     }
 
-    // Check if active
-    if (!coupon.isActive) {
-      return NextResponse.json(
-        { success: false, valid: false, error: "هذا الكوبون غير فعال حالياً" },
-        { status: 400 }
-      );
-    }
-
-    // Check dates
-    const now = new Date();
-    if (coupon.validFrom && new Date(coupon.validFrom) > now) {
-      return NextResponse.json(
-        { success: false, valid: false, error: "هذا الكوبون لم يبدأ العمل به بعد" },
-        { status: 400 }
-      );
-    }
-
-    if (coupon.validUntil && new Date(coupon.validUntil) < now) {
-      return NextResponse.json(
-        { success: false, valid: false, error: "انتهت فترة صلاحية هذا الكوبون" },
-        { status: 400 }
-      );
-    }
-
-    // Check maximum uses
-    if (
-      coupon.maxUses !== null &&
-      coupon.maxUses !== undefined &&
-      coupon.usedCount >= coupon.maxUses
-    ) {
-      return NextResponse.json(
-        { success: false, valid: false, error: "تم استنفاد الحد الأقصى لاستخدام هذا الكوبون" },
-        { status: 400 }
-      );
-    }
-
-    // Check allowed plans if planSlug is provided
-    if (body.planSlug) {
-      // Support both schema property (applicablePlanSlugs) and potential alias (allowedPlans)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const allowedPlans = coupon.applicablePlanSlugs || (coupon as any).allowedPlans;
-      if (Array.isArray(allowedPlans) && allowedPlans.length > 0) {
-        const targetSlug = body.planSlug.trim().toLowerCase();
-        const isAllowed = allowedPlans.some(
-          (slug: string) => slug.trim().toLowerCase() === targetSlug
-        );
-        if (!isAllowed) {
-          return NextResponse.json(
-            { success: false, valid: false, error: "هذا الكوبون غير متاح للباقة المحددة" },
-            { status: 400 }
-          );
-        }
-      }
-    }
-
-    // Calculate discount
     let discountAmount = 0;
     let finalAmount = 0;
 
@@ -116,7 +74,6 @@ export async function POST(request: NextRequest) {
       if (coupon.discountType === "PERCENTAGE") {
         discountAmount = (baseAmount * coupon.discountValue) / 100;
       } else {
-        // FIXED_AMOUNT
         discountAmount = Math.min(coupon.discountValue, baseAmount);
       }
       discountAmount = Math.round(discountAmount * 100) / 100;

@@ -3,6 +3,7 @@ import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { processPendingOutboxBatch } from "@/features/webhooks/services/webhook-outbox.service";
 import { WebhookEventType } from "@/features/webhooks/types/webhooks.types";
 import { sendWhatsAppMessage } from "@/features/notifications/server/whatsapp-cloud.service";
+import { getActiveSubscriptionWhere } from "@/features/subscriptions/server/active-subscription.helper";
 import {
   generateGoogleCalendarUrl,
   generateOutlookCalendarUrl,
@@ -33,7 +34,7 @@ export async function enqueueBookingWebhookTx(
 
   if (typeof tx.userSubscription?.findFirst === "function") {
     const activeSub = await tx.userSubscription.findFirst({
-      where: { userId: creatorId, status: { in: ["ACTIVE", "TRIAL"] } },
+      where: { userId: creatorId, ...getActiveSubscriptionWhere() },
       include: { plan: { include: { quotas: true } } },
     });
     if (activeSub && activeSub.plan?.quotas?.allowOutgoingWebhooks === false) {
