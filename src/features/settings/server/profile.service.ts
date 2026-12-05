@@ -2,6 +2,8 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
 import { sanitizeThumbnailUrl } from "@/shared/utils/url-sanitizer";
 import { revokeAllOtherSessions } from "@/features/auth/server/session.service";
+import { requirePasswordStepUp } from "@/features/auth/server/password-stepup.helper";
+import { createAndSendVerificationToken } from "@/features/auth/services/email-verification.service";
 import {
   ProfileSettingsInput,
   validateSettingsProfile,
@@ -15,6 +17,7 @@ export async function getProfileData(userId: string) {
       email: true,
       username: true,
       role: true,
+      passwordHash: true,
       profile: {
         select: {
           displayName: true,
@@ -39,6 +42,7 @@ export async function getProfileData(userId: string) {
     email: user.email,
     username: user.username,
     role: user.role,
+    hasPassword: Boolean(user.passwordHash),
     displayName: user.profile?.displayName ?? "",
     bio: user.profile?.bio ?? "",
     phone: user.profile?.phone ?? "",
@@ -94,14 +98,18 @@ export async function updateProfileData(
 
   try {
     let didChangeEmail = false;
+    const nextEmail = input.email.toLowerCase().trim();
+
     const result = await prisma.$transaction(async (tx) => {
       const currentUser = await tx.user.findUnique({
         where: { id: userId },
-        select: { email: true },
+        select: { email: true, passwordHash: true },
       });
-      const nextEmail = input.email.toLowerCase().trim();
       const emailChanged = Boolean(currentUser && currentUser.email !== nextEmail);
       didChangeEmail = emailChanged;
+      if (emailChanged) {
+        await requirePasswordStepUp(userId, input.currentPassword, currentUser?.passwordHash ?? null);
+      }
 
       const updatedUser = await tx.user.update({
         where: { id: userId },
@@ -171,7 +179,19 @@ export async function updateProfileData(
       await revokeAllOtherSessions(userId, currentSessionToken).catch(() => {});
     }
 
-    return result;
+    let verificationEmailSent = false;
+    if (didChangeEmail) {
+      const verificationRes = await createAndSendVerificationToken(result.email).catch(() => ({
+        sent: false,
+      }));
+      verificationEmailSent = verificationRes.sent;
+    }
+
+    return {
+      ...result,
+      emailChanged: didChangeEmail,
+      verificationEmailSent,
+    };
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       throw new Error("البريد الإلكتروني أو اسم المستخدم مستخدم بالفعل");

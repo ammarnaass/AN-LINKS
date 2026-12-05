@@ -44,6 +44,7 @@ export function useSettingsPayouts() {
   const [balance, setBalance] = useState<PayoutBalanceDTO | null>(null);
   const [history, setHistory] = useState<PayoutRequestDTO[]>([]);
   const [affiliate, setAffiliate] = useState<AffiliateSummaryDTO | null>(null);
+  const [hasPassword, setHasPassword] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [statusMessage, setStatusMessage] = useState<{
     type: "success" | "error";
@@ -64,6 +65,7 @@ export function useSettingsPayouts() {
         setBalance(res.data.balance);
         setHistory(res.data.history || []);
         setAffiliate(res.data.affiliate || null);
+        setHasPassword(res.data.hasPassword !== false);
       })
       .catch((err: unknown) =>
         setStatusMessage({
@@ -78,12 +80,12 @@ export function useSettingsPayouts() {
     loadData();
   }, []);
 
-  const saveIban = async (iban: string, beneficiaryName: string) => {
+  const saveIban = async (iban: string, beneficiaryName: string, currentPassword?: string) => {
     setStatusMessage(null);
     const res = await fetch("/api/settings/payouts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "update-iban", iban, beneficiaryName }),
+      body: JSON.stringify({ action: "update-iban", iban, beneficiaryName, currentPassword }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.success) {
@@ -114,6 +116,7 @@ export function useSettingsPayouts() {
     balance,
     history,
     affiliate,
+    hasPassword,
     isLoading,
     statusMessage,
     saveIban,

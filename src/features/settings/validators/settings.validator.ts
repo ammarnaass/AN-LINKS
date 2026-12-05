@@ -9,6 +9,7 @@ export interface ProfileSettingsInput {
   displayName: string;
   email: string;
   username: string;
+  currentPassword?: string;
   bio?: string;
   avatarUrl?: string | null;
   phone?: string;

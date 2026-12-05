@@ -12,6 +12,7 @@ import DashboardLayout from "@/app/(dashboard)/layout";
 vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard/appearance",
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@/features/auth/server/session-guard", () => ({

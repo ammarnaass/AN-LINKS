@@ -6,6 +6,33 @@ import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { verifyTwoFactorCodeOrBackup } from "@/features/settings/server/two-factor.service";
 
+export async function GET() {
+  try {
+    const auth = await getServerAuthStatus();
+    if (!auth.isAuthenticated || !auth.user?.id) {
+      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+    }
+
+    const recentRequest = await prisma.securityAuditLog.findFirst({
+      where: {
+        userId: auth.user.id,
+        eventType: "ACCOUNT_DELETION_REQUESTED",
+        createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+      },
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true },
+    });
+
+    return NextResponse.json({
+      success: true,
+      pending: Boolean(recentRequest),
+      requestedAt: recentRequest?.createdAt?.toISOString() ?? null,
+    });
+  } catch {
+    return NextResponse.json({ success: false, error: "تعذر جلب حالة الطلب" }, { status: 500 });
+  }
+}
+
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;

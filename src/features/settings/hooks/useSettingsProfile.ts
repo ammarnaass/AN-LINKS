@@ -20,6 +20,8 @@ export function useSettingsProfile() {
     googleAnalyticsId: "",
     snapchatPixelId: "",
   });
+  const [initialEmail, setInitialEmail] = useState("");
+  const [hasPassword, setHasPassword] = useState(true);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -46,6 +48,8 @@ export function useSettingsProfile() {
             googleAnalyticsId: res.data.googleAnalyticsId || "",
             snapchatPixelId: res.data.snapchatPixelId || "",
           });
+          setInitialEmail(res.data.email || "");
+          setHasPassword(res.data.hasPassword !== false);
           setAvatarUrl(res.data.avatarUrl || null);
         }
       })
@@ -66,7 +70,10 @@ export function useSettingsProfile() {
     setStatusMessage(null);
     try {
       const res = await updateProfileSettings(input);
-      setProfile((prev) => ({ ...prev, ...res.data }));
+      setProfile((prev) => ({ ...prev, ...res.data, currentPassword: "" }));
+      if (res.data?.email) {
+        setInitialEmail(res.data.email);
+      }
       await sessionCtx?.update?.().catch(() => {});
       setStatusMessage({ type: "success", text: "تم حفظ بيانات الملف الشخصي بنجاح" });
       return true;
@@ -82,6 +89,8 @@ export function useSettingsProfile() {
   return {
     profile,
     setProfile,
+    initialEmail,
+    hasPassword,
     avatarUrl,
     setAvatarUrl,
     isLoading,

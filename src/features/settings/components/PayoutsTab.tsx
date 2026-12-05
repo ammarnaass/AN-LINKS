@@ -14,6 +14,7 @@ export function PayoutsTab() {
     balance,
     history,
     affiliate,
+    hasPassword,
     isLoading,
     statusMessage,
     saveIban,
@@ -53,7 +54,7 @@ export function PayoutsTab() {
           />
         </div>
         <div className="lg:col-span-8 flex">
-          <PayoutIbanForm profile={profile} onSave={saveIban} />
+          <PayoutIbanForm profile={profile} hasPassword={hasPassword} onSave={saveIban} />
         </div>
       </div>
 

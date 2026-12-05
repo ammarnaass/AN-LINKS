@@ -29,6 +29,15 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json().catch(() => ({}));
+    if (body?.platform && body.platform !== "INSTAGRAM") {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "الرد التلقائي متاح حالياً لمنصة Instagram فقط (TikTok و X غير مدعومتين حالياً)",
+        },
+        { status: 400 }
+      );
+    }
     const rule = await createAutoDmRule(session.user.id, body);
     return NextResponse.json({ success: true, rule }, { status: 201 });
   } catch (err: unknown) {

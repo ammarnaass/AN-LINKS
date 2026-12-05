@@ -52,6 +52,10 @@ export async function createAutoDmRule(
   userId: string,
   input: CreateAutoDmRuleInput
 ): Promise<AutoDmRuleDTO> {
+  const platform = input.platform || "INSTAGRAM";
+  if (platform !== "INSTAGRAM") {
+    throw new Error("الرد التلقائي متاح حالياً لمنصة Instagram فقط (TikTok و X غير مدعومتين حالياً)");
+  }
   const triggerKeyword = input.triggerKeyword.trim();
   if (!triggerKeyword) throw new Error("الكلمة المفتاحية للرد التلقائي مطلوبة");
   if (!input.replyMessage?.trim()) throw new Error("نص رسالة الرد التلقائي مطلوب");

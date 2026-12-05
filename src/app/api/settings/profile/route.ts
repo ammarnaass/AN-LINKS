@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { PasswordStepUpError } from "@/features/auth/server/password-stepup.helper";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import {
   getProfileData,
@@ -42,7 +43,8 @@ export async function PUT(req: NextRequest) {
     );
     return NextResponse.json({ success: true, data: updated });
   } catch (err: unknown) {
+    const status = err instanceof PasswordStepUpError ? err.status : 400;
     const msg = err instanceof Error ? err.message : "فشل تحديث بيانات الملف الشخصي";
-    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+    return NextResponse.json({ success: false, error: msg }, { status });
   }
 }

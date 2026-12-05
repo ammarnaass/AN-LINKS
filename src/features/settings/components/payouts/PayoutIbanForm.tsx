@@ -2,21 +2,27 @@
 
 import React, { useState, useEffect } from "react";
 import { Check, Building2 } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { PayoutProfileDTO } from "../../hooks/useSettingsPayouts";
 import { validateGccBankIban } from "../../constants/gcc-banks";
 import { SaudiBank } from "../../constants/saudi-banks";
 
 interface PayoutIbanFormProps {
   profile: PayoutProfileDTO | null;
-  onSave: (iban: string, beneficiaryName: string) => Promise<void>;
+  hasPassword?: boolean;
+  onSave: (iban: string, beneficiaryName: string, currentPassword?: string) => Promise<void>;
 }
 
-export function PayoutIbanForm({ profile, onSave }: PayoutIbanFormProps) {
+export function PayoutIbanForm({ profile, hasPassword = true, onSave }: PayoutIbanFormProps) {
+  const { t } = useTranslation();
   const [iban, setIban] = useState("");
   const [beneficiaryName, setBeneficiaryName] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
   const [detectedBank, setDetectedBank] = useState<SaudiBank | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isIbanChanged =
+    iban.replace(/\s+/g, "").toUpperCase() !== (profile?.iban || "").toUpperCase();
 
   useEffect(() => {
     if (profile) {
@@ -41,7 +47,8 @@ export function PayoutIbanForm({ profile, onSave }: PayoutIbanFormProps) {
     setIsSaving(true);
     setError(null);
     try {
-      await onSave(iban, beneficiaryName);
+      await onSave(iban, beneficiaryName, currentPassword || undefined);
+      setCurrentPassword("");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "فشل حفظ الآيبان");
     } finally {
@@ -101,6 +108,22 @@ export function PayoutIbanForm({ profile, onSave }: PayoutIbanFormProps) {
             required
           />
         </div>
+
+        {hasPassword && isIbanChanged && (
+          <div className="space-y-1.5 md:col-span-2">
+            <label className="text-xs font-semibold text-amber-400">
+              {t("settings.ibanStepUpPasswordLabel")}
+            </label>
+            <input
+              type="password"
+              required
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              placeholder={t("settings.ibanStepUpPasswordPlaceholder")}
+              className="w-full bg-surface-container px-3.5 py-2.5 rounded-xl border border-amber-500/40 text-on-surface text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+            />
+          </div>
+        )}
       </div>
 
       <div className="flex justify-end pt-2">

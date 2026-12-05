@@ -22,6 +22,21 @@ interface RouteParams {
   params: Promise<{ gateway: string }>;
 }
 
+function extractWebhookSubscriptionId(payload: Record<string, unknown>): string | null {
+  const obj = (payload?.data as Record<string, unknown> | undefined)?.object as
+    | Record<string, unknown>
+    | undefined;
+  if (typeof obj?.subscription === "string" && obj.subscription.trim()) {
+    return obj.subscription.trim();
+  }
+  const eventType = typeof payload?.type === "string" ? payload.type : "";
+  if (eventType.includes("subscription") && typeof obj?.id === "string" && obj.id.trim()) {
+    return obj.id.trim();
+  }
+  const direct = payload?.subscription_id ?? payload?.subscriptionId ?? payload?.subscription;
+  return typeof direct === "string" && direct.trim() ? direct.trim() : null;
+}
+
 export async function POST(req: NextRequest, { params }: RouteParams) {
   try {
     const { gateway } = await params;
@@ -97,13 +112,24 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ success: false, error: `Invoice not found for gatewayTxId: ${refs[0]}` }, { status: 404 });
     }
 
+    const gatewaySubscriptionId = extractWebhookSubscriptionId(payload);
+    const subscriptionScope = {
+      gatewayCode: invoice.gatewayCode,
+      planId: invoice.planId,
+      billingCycle: invoice.billingCycle,
+      ...(gatewaySubscriptionId ? { gatewaySubscriptionId } : {}),
+    };
+
     const kind = classifyWebhookEventKind(gateway, payload);
     if (kind === "failed") {
-      await processPaymentFailure(invoice.id, invoice.userId);
+      await processPaymentFailure(invoice.id, invoice.userId, subscriptionScope);
       return NextResponse.json({ success: true, processed: true, event: "payment.failed" });
     }
     if (kind === "canceled") {
-      await processSubscriptionCancellation(invoice.userId, { immediate: Boolean(payload.immediate) });
+      await processSubscriptionCancellation(invoice.userId, {
+        immediate: Boolean(payload.immediate),
+        ...subscriptionScope,
+      });
       return NextResponse.json({ success: true, processed: true, event: "subscription.canceled" });
     }
     if (kind !== "paid") {
@@ -161,6 +187,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       periodEnd,
       couponCode: (invoice as { couponCode?: string | null }).couponCode ?? null,
       resolvedGatewayTxId: resolvedPaymentId,
+      gatewaySubscriptionId,
     });
 
     return NextResponse.json({
