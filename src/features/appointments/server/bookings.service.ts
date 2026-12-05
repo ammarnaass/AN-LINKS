@@ -2,6 +2,7 @@ import { prisma } from "@/shared/db";
 import { BookingOverviewStats } from "../types/appointments.types";
 import { acquireCreatorBookingLock } from "./slot-locker.service";
 import { enqueueBookingWebhookTx } from "./booking-notifications.service";
+import { refundPaidBookingOnCancelTx } from "./booking-lifecycle.service";
 
 export async function getCreatorBookingsOverview(creatorId: string) {
   const now = new Date();
@@ -113,6 +114,9 @@ export async function updateCreatorBookingStatus(
     }
 
     await acquireCreatorBookingLock(tx, creatorId);
+    if (nextStatus === "CANCELLED") {
+      await refundPaidBookingOnCancelTx(tx, booking);
+    }
 
     const updated = await tx.appointmentBooking.update({
       where: { id: booking.id },

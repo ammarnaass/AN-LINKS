@@ -114,13 +114,28 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     } = gatewayRes;
 
     const platformCommissionRate = await resolveCreatorPlanCommissionRate(prisma, creator.id);
-    const { gatewayFeeAmount, creatorNetAmount } = calculateCommerceSettlement({
-      amount: finalUnitAmount,
+    const totalSettlement = calculateCommerceSettlement({
+      amount: totalPayableAmount,
       commissionRate: platformCommissionRate,
       gatewayFeePercentage,
       gatewayFeeFixed,
       isSandbox: isSandboxOrder,
     });
+    const pct = Math.max(0, Number(gatewayFeePercentage) || 0);
+    const bumpGatewayFee =
+      bumpRes.hasBump && !isSandboxOrder
+        ? Math.round(bumpRes.bumpPrice * (pct / 100) * 100) / 100
+        : 0;
+    const gatewayFeeAmount =
+      finalUnitAmount > 0
+        ? Math.max(0, Math.round((totalSettlement.gatewayFeeAmount - bumpGatewayFee) * 100) / 100)
+        : 0;
+    const parentCommission = isSandboxOrder
+      ? 0
+      : Math.round(finalUnitAmount * (platformCommissionRate / 100) * 100) / 100;
+    const creatorNetAmount = isSandboxOrder
+      ? 0
+      : Math.max(0, Math.round((finalUnitAmount - parentCommission - gatewayFeeAmount) * 100) / 100);
 
     const isPendingLive = Boolean(liveCheckoutUrl);
     const isGatedMedia = product.productType === "LOCKED_MEDIA";
@@ -142,6 +157,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       clientReferenceId,
       isSandboxOrder,
       platformCommissionRate,
+      gatewayFeePercentage,
+      gatewayFeeFixed: finalUnitAmount <= 0 ? gatewayFeeFixed : 0,
       gatewayFeeAmount,
       creatorNetAmount,
       affiliateCode: rawRefCode,

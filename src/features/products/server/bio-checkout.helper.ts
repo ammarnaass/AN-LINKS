@@ -160,6 +160,8 @@ export async function persistBioCheckoutOrderTx(params: {
   clientReferenceId: string;
   isSandboxOrder: boolean;
   platformCommissionRate: number;
+  gatewayFeePercentage?: number;
+  gatewayFeeFixed?: number;
   gatewayFeeAmount: number;
   creatorNetAmount: number;
   affiliateCode: string | null;
@@ -227,6 +229,8 @@ export async function persistBioCheckoutOrderTx(params: {
         clientReferenceId: params.clientReferenceId,
         isSandbox: params.isSandboxOrder,
         platformCommissionRate: params.platformCommissionRate,
+        gatewayFeePercentage: params.gatewayFeePercentage,
+        gatewayFeeFixed: params.gatewayFeeFixed,
         isPendingLive: params.isPendingLive,
       });
     }

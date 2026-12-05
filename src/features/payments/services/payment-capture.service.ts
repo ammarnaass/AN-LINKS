@@ -16,6 +16,8 @@ import {
   type CaptureExpectedAmounts,
 } from "./nfc-capture.helper";
 import { resolveCapturedGatewayTxId } from "./psp-webhook-parsers.service";
+import { capturePendingChildBumpsTx } from "@/features/products/server/order-bump.service";
+import { processOutOfStockBumpRefunds } from "@/features/orders/server/order-refund.service";
 
 export type { CaptureExpectedAmounts };
 
@@ -63,7 +65,7 @@ export async function captureDigitalOrderByGatewayTxId(
   });
   const paymentTxPatch = resolvedParentTx ? { gatewayTxId: resolvedParentTx } : {};
 
-  const { updated, totalGrossAmount, capturedBumpsCount, skippedDuplicate } = await prisma.$transaction(async (tx) => {
+  const { updated, totalGrossAmount, capturedBumpsCount, outOfStockBumps, skippedDuplicate } = await prisma.$transaction(async (tx) => {
     const deliveryUrl = resolveDigitalDeliveryUrl({
       productId: existing.productId,
       buyerEmail: existing.buyerEmail,
@@ -82,6 +84,7 @@ export async function captureDigitalOrderByGatewayTxId(
           updated: existing,
           totalGrossAmount: existing.amount,
           capturedBumpsCount: 0,
+          outOfStockBumps: [] as Awaited<ReturnType<typeof capturePendingChildBumpsTx>>["outOfStockBumps"],
           skippedDuplicate: true,
         };
       }
@@ -112,64 +115,23 @@ export async function captureDigitalOrderByGatewayTxId(
       });
     }
 
-    let sumGross = order.amount;
-    let bumpsCount = 0;
-    if (typeof tx.digitalOrder?.findMany === "function") {
-      const childBumps = await tx.digitalOrder.findMany({
-        where: { parentOrderId: existing.id, status: "PENDING" },
-        include: { product: true },
-      });
-      if (Array.isArray(childBumps)) {
-        for (const bump of childBumps) {
-          bumpsCount += 1;
-          sumGross = Math.round((sumGross + bump.amount) * 100) / 100;
-          const bumpNet = typeof bump.creatorNetAmount === "number" ? bump.creatorNetAmount : bump.amount;
-          const resolvedBumpTx = resolveCapturedGatewayTxId({
-            existingTxId: bump.gatewayTxId,
-            clientReferenceId: bump.clientReferenceId,
-            resolvedPaymentId: expected?.resolvedPaymentId,
-          });
-          await tx.digitalOrder.update({
-            where: { id: bump.id },
-            data: {
-              status: "PAID",
-              ...(resolvedBumpTx ? { gatewayTxId: resolvedBumpTx } : {}),
-              deliveryUrl: bump.product
-                ? resolveDigitalDeliveryUrl({
-                    productId: bump.productId,
-                    buyerEmail: bump.buyerEmail,
-                    productType: bump.product.productType,
-                    vaultAssetKey: bump.product.vaultAssetKey,
-                    fileUrl: bump.product.fileUrl,
-                  })
-                : null,
-            },
-          });
-          await incrementProductSalesAtomicTx({ tx, productId: bump.productId, stockLimit: bump.product?.stockLimit });
-          if (tx.creatorLedgerEntry?.upsert && !bump.isSandbox && bumpNet > 0) {
-            await tx.creatorLedgerEntry.upsert({
-              where: { idempotencyKey: `order_bump:${bump.id}` },
-              update: {},
-              create: {
-                userId: bump.creatorId,
-                type: "CREDIT",
-                sourceType: "DIGITAL_ORDER",
-                sourceId: bump.id,
-                amount: bumpNet,
-                currency: bump.currency,
-                description: `عرض إضافي (Order Bump): ${bump.product?.title || bump.productId}`,
-                idempotencyKey: `order_bump:${bump.id}`,
-              },
-            });
-          }
-        }
-      }
-    }
+    const { bumpsCount, bumpGrossTotal, outOfStockBumps: outOfStockList } = await capturePendingChildBumpsTx({
+      tx,
+      parentOrder: order,
+      resolvedParentTx,
+      resolvedPaymentId: expected?.resolvedPaymentId,
+    });
+    const sumGross = Math.round((order.amount + bumpGrossTotal) * 100) / 100;
 
-    return { updated: order, totalGrossAmount: sumGross, capturedBumpsCount: bumpsCount, skippedDuplicate: false };
+    return { updated: order, totalGrossAmount: sumGross, capturedBumpsCount: bumpsCount, outOfStockBumps: outOfStockList, skippedDuplicate: false };
   });
 
   if (skippedDuplicate) return { alreadyPaid: true, order: existing, entitlementToken: null };
+  if (outOfStockBumps.length > 0) {
+    await processOutOfStockBumpRefunds(outOfStockBumps).catch((err) =>
+      console.error("Out-of-stock bump refund error:", err)
+    );
+  }
 
   const isGated = existing.product.productType === "LOCKED_MEDIA";
   const entitlementToken = isGated

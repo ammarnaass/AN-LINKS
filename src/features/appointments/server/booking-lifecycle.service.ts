@@ -1,5 +1,7 @@
 import crypto from "crypto";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
+import { executePspRefundIfLive } from "@/features/orders/server/order-refund.service";
 import {
   acquireCreatorBookingLock,
   verifyManageToken,
@@ -143,6 +145,55 @@ export async function rescheduleBookingAtomic(
   });
 }
 
+/** Refunds a confirmed paid booking via live PSP and records an idempotent ledger debit. */
+export async function refundPaidBookingOnCancelTx(
+  tx: Prisma.TransactionClient,
+  booking: {
+    id: string;
+    creatorId: string;
+    serviceId: string;
+    status: string;
+    isSandbox: boolean;
+    amountPaid: number;
+    creatorNetAmount: number;
+    gatewayCode?: string | null;
+    paymentId?: string | null;
+    clientReferenceId?: string | null;
+    service?: { title?: string | null; currency?: string | null } | null;
+  }
+): Promise<void> {
+  if (booking.status !== "CONFIRMED" || booking.isSandbox || booking.amountPaid <= 0) return;
+
+  const pspRes = await executePspRefundIfLive({
+    isSandbox: booking.isSandbox,
+    gatewayCode: booking.gatewayCode,
+    paymentId: booking.paymentId,
+    clientReferenceId: booking.clientReferenceId,
+    amount: booking.amountPaid,
+  });
+  if (!pspRes.ok) {
+    throw new Error(pspRes.error || "تعذر تنفيذ الاسترجاع لدى مزود الدفع الخارجي");
+  }
+
+  const debitAmount = booking.creatorNetAmount > 0 ? booking.creatorNetAmount : booking.amountPaid;
+  if (typeof tx.creatorLedgerEntry?.upsert === "function" && debitAmount > 0) {
+    await tx.creatorLedgerEntry.upsert({
+      where: { idempotencyKey: `refund:booking:${booking.id}` },
+      update: {},
+      create: {
+        userId: booking.creatorId,
+        type: "DEBIT",
+        sourceType: "APPOINTMENT_BOOKING",
+        sourceId: booking.id,
+        amount: debitAmount,
+        currency: booking.service?.currency || "SAR",
+        description: `استرجاع حجز موعد ملغى: ${booking.service?.title || booking.serviceId}`,
+        idempotencyKey: `refund:booking:${booking.id}`,
+      },
+    });
+  }
+}
+
 export async function cancelBookingAtomic(
   bookingId: string,
   rawToken: string,
@@ -161,6 +212,7 @@ export async function cancelBookingAtomic(
     if (existing.status !== "CONFIRMED") throw new Error("INVALID_BOOKING_STATE");
 
     await acquireCreatorBookingLock(tx, existing.creatorId);
+    await refundPaidBookingOnCancelTx(tx, existing);
 
     const updated = await tx.appointmentBooking.update({
       where: { id: existing.id },

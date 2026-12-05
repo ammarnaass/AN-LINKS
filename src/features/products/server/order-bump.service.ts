@@ -2,6 +2,8 @@ import { prisma } from "@/shared/db";
 import { DigitalProduct, DigitalOrder, Prisma } from "@prisma/client";
 import { resolveDigitalDeliveryUrl } from "./digital-vault.service";
 import { incrementProductSalesAtomicTx } from "./atomic-commerce-guards.helper";
+import { resolveCapturedGatewayTxId } from "@/features/payments/services/psp-webhook-parsers.service";
+import type { OutOfStockBumpItem } from "@/features/orders/server/order-refund.service";
 
 export interface ResolvedBumpResult {
   hasBump: boolean;
@@ -14,34 +16,14 @@ export async function resolveOrderBumpForCheckout(
   mainProduct: DigitalProduct,
   includeBump?: boolean
 ): Promise<ResolvedBumpResult> {
-  if (
-    !includeBump ||
-    !mainProduct.isOrderBumpActive ||
-    !mainProduct.orderBumpProductId
-  ) {
-    return {
-      hasBump: false,
-      bumpProduct: null,
-      bumpPrice: 0,
-      totalAmount: mainProduct.price,
-    };
+  if (!includeBump || !mainProduct.isOrderBumpActive || !mainProduct.orderBumpProductId) {
+    return { hasBump: false, bumpProduct: null, bumpPrice: 0, totalAmount: mainProduct.price };
   }
-
   const bumpProduct = await prisma.digitalProduct.findFirst({
-    where: {
-      id: mainProduct.orderBumpProductId,
-      creatorId: mainProduct.creatorId,
-      isActive: true,
-    },
+    where: { id: mainProduct.orderBumpProductId, creatorId: mainProduct.creatorId, isActive: true },
   });
-
   if (!bumpProduct) {
-    return {
-      hasBump: false,
-      bumpProduct: null,
-      bumpPrice: 0,
-      totalAmount: mainProduct.price,
-    };
+    return { hasBump: false, bumpProduct: null, bumpPrice: 0, totalAmount: mainProduct.price };
   }
 
   const bumpPrice = mainProduct.bumpPrice ?? bumpProduct.price;
@@ -67,6 +49,8 @@ export interface CreateBumpOrderTxInput {
   clientReferenceId: string;
   isSandbox: boolean;
   platformCommissionRate: number;
+  gatewayFeePercentage?: number;
+  gatewayFeeFixed?: number;
   isPendingLive: boolean;
 }
 
@@ -84,11 +68,18 @@ export async function createChildBumpOrderTx(
     clientReferenceId,
     isSandbox,
     platformCommissionRate,
+    gatewayFeePercentage = 0,
+    gatewayFeeFixed = 0,
     isPendingLive,
   } = input;
 
-  const bumpCommission = Math.round(bumpPrice * (platformCommissionRate / 100) * 100) / 100;
-  const bumpNetAmount = Math.max(0, Math.round((bumpPrice - bumpCommission) * 100) / 100);
+  const pct = Math.max(0, Number(gatewayFeePercentage) || 0);
+  const fixed = Math.max(0, Number(gatewayFeeFixed) || 0);
+  const bumpCommission = isSandbox ? 0 : Math.round(bumpPrice * (platformCommissionRate / 100) * 100) / 100;
+  const bumpGatewayFee = isSandbox ? 0 : Math.round(((bumpPrice * pct) / 100 + fixed) * 100) / 100;
+  const bumpNetAmount = isSandbox
+    ? 0
+    : Math.max(0, Math.round((bumpPrice - bumpCommission - bumpGatewayFee) * 100) / 100);
 
   const bumpOrder = await tx.digitalOrder.create({
     data: {
@@ -103,6 +94,7 @@ export async function createChildBumpOrderTx(
       clientReferenceId: `${clientReferenceId}_bump`,
       isSandbox,
       platformCommissionRate,
+      gatewayFeeAmount: bumpGatewayFee,
       creatorNetAmount: bumpNetAmount,
       deliveryUrl: isPendingLive
         ? null
@@ -120,11 +112,13 @@ export async function createChildBumpOrderTx(
   });
 
   if (!isPendingLive) {
-    await incrementProductSalesAtomicTx({
-      tx,
-      productId: bumpProduct.id,
-      stockLimit: bumpProduct.stockLimit,
-    });
+    if (!isSandbox) {
+      await incrementProductSalesAtomicTx({
+        tx,
+        productId: bumpProduct.id,
+        stockLimit: bumpProduct.stockLimit,
+      });
+    }
 
     if (
       typeof tx.creatorLedgerEntry?.upsert === "function" &&
@@ -149,4 +143,89 @@ export async function createChildBumpOrderTx(
   }
 
   return bumpOrder;
+}
+
+/** Captures pending child bump orders during webhook settlement while isolating late stock exhaustion. */
+export async function capturePendingChildBumpsTx(params: {
+  tx: Prisma.TransactionClient;
+  parentOrder: { id: string; gatewayCode?: string | null; gatewayTxId?: string | null; clientReferenceId?: string | null };
+  resolvedParentTx: string | null;
+  resolvedPaymentId?: string | null;
+}): Promise<{ bumpsCount: number; bumpGrossTotal: number; outOfStockBumps: OutOfStockBumpItem[] }> {
+  const { tx, parentOrder, resolvedParentTx, resolvedPaymentId } = params;
+  const outOfStockBumps: OutOfStockBumpItem[] = [];
+  if (typeof tx.digitalOrder?.findMany !== "function") {
+    return { bumpsCount: 0, bumpGrossTotal: 0, outOfStockBumps };
+  }
+  const childBumps = await tx.digitalOrder.findMany({
+    where: { parentOrderId: parentOrder.id, status: "PENDING" },
+    include: { product: true },
+  });
+  let bumpsCount = 0;
+  let bumpGrossTotal = 0;
+  for (const bump of Array.isArray(childBumps) ? childBumps : []) {
+    const bumpNet = typeof bump.creatorNetAmount === "number" ? bump.creatorNetAmount : bump.amount;
+    const resolvedBumpTx = resolveCapturedGatewayTxId({
+      existingTxId: bump.gatewayTxId,
+      clientReferenceId: bump.clientReferenceId,
+      resolvedPaymentId,
+    });
+    let inStock = true;
+    try {
+      await incrementProductSalesAtomicTx({ tx, productId: bump.productId, stockLimit: bump.product?.stockLimit });
+    } catch (err) {
+      if (err instanceof Error && err.message === "STOCK_EXHAUSTED") inStock = false;
+      else throw err;
+    }
+    if (!inStock) {
+      await tx.digitalOrder.update({
+        where: { id: bump.id },
+        data: { status: "REFUND_PENDING", deliveryUrl: null, ...(resolvedBumpTx ? { gatewayTxId: resolvedBumpTx } : {}) },
+      });
+      outOfStockBumps.push({
+        id: bump.id,
+        amount: bump.amount,
+        isSandbox: bump.isSandbox,
+        gatewayCode: bump.gatewayCode || parentOrder.gatewayCode,
+        gatewayTxId: resolvedBumpTx || bump.gatewayTxId || resolvedParentTx || parentOrder.gatewayTxId,
+        clientReferenceId: bump.clientReferenceId || parentOrder.clientReferenceId,
+      });
+      continue;
+    }
+    bumpsCount += 1;
+    bumpGrossTotal = Math.round((bumpGrossTotal + bump.amount) * 100) / 100;
+    await tx.digitalOrder.update({
+      where: { id: bump.id },
+      data: {
+        status: "PAID",
+        ...(resolvedBumpTx ? { gatewayTxId: resolvedBumpTx } : {}),
+        deliveryUrl: bump.product
+          ? resolveDigitalDeliveryUrl({
+              productId: bump.productId,
+              buyerEmail: bump.buyerEmail,
+              productType: bump.product.productType,
+              vaultAssetKey: bump.product.vaultAssetKey,
+              fileUrl: bump.product.fileUrl,
+            })
+          : null,
+      },
+    });
+    if (tx.creatorLedgerEntry?.upsert && !bump.isSandbox && bumpNet > 0) {
+      await tx.creatorLedgerEntry.upsert({
+        where: { idempotencyKey: `order_bump:${bump.id}` },
+        update: {},
+        create: {
+          userId: bump.creatorId,
+          type: "CREDIT",
+          sourceType: "DIGITAL_ORDER",
+          sourceId: bump.id,
+          amount: bumpNet,
+          currency: bump.currency,
+          description: `عرض إضافي (Order Bump): ${bump.product?.title || bump.productId}`,
+          idempotencyKey: `order_bump:${bump.id}`,
+        },
+      });
+    }
+  }
+  return { bumpsCount, bumpGrossTotal, outOfStockBumps };
 }
