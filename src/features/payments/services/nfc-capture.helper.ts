@@ -84,7 +84,7 @@ export async function recordNfcFinancialInvoice(
   if (!prisma.financialInvoice?.upsert || nfcOrder.amountTotal <= 0) return;
   const taxCfg = resolvePlatformTaxConfig();
   const safeCurrency = (nfcOrder.currency || "SAR").toUpperCase();
-  const vatRate = safeCurrency === "SAR" || Boolean(taxCfg.vatNumber) ? taxCfg.vatRate : 0.0;
+  const vatRate = safeCurrency === "SAR" && Boolean(taxCfg.vatNumber) ? taxCfg.vatRate : 0.0;
   const subtotal =
     vatRate > 0
       ? Math.round((nfcOrder.amountTotal / (1 + vatRate)) * 100) / 100

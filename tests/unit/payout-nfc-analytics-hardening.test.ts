@@ -287,9 +287,9 @@ describe("Task 5: Payout/NFC Stub Closure & Creator/Admin Analytics Hardening", 
       expect(elapsedMs).toBeLessThanOrEqual(31 * 60 * 1000);
     });
 
-    it("applies resolvePlatformTaxConfig() in recordNfcFinancialInvoice instead of hardcoded 0.15 VAT", async () => {
+    it("applies resolvePlatformTaxConfig() in recordNfcFinancialInvoice requiring vatNumber before extracting Saudi VAT", async () => {
       delete process.env.ZATCA_VAT_NUMBER;
-      delete process.env.ZATCA_VAT_RATE;
+      process.env.ZATCA_VAT_RATE = "0.15";
       mockPrisma.financialInvoice.upsert.mockResolvedValue({});
 
       await recordNfcFinancialInvoice(
@@ -382,6 +382,52 @@ describe("Task 5: Payout/NFC Stub Closure & Creator/Admin Analytics Hardening", 
           where: expect.objectContaining({ isSandbox: false }),
         })
       );
+    });
+
+    it("executes pure UTC TO_CHAR SQL bucketing when prisma.$queryRaw is available", async () => {
+      const todayIso = new Date().toISOString().slice(0, 10);
+      mockPrisma.user.count.mockResolvedValue(12);
+      mockPrisma.link.count.mockResolvedValue(24);
+      mockPrisma.dailyLinkStat.aggregate.mockResolvedValue({ _sum: { clicks: 50 } });
+      mockPrisma.dailyProfileStat.aggregate.mockResolvedValue({ _sum: { views: 100 } });
+      mockPrisma.userSubscription.count.mockResolvedValue(2);
+      mockPrisma.currencyConfig.findMany.mockResolvedValue([
+        { code: "SAR", exchangeRateToUSD: 3.75 },
+        { code: "USD", exchangeRateToUSD: 1.0 },
+      ]);
+      mockPrisma.dailyLinkStat.findMany.mockResolvedValue([]);
+      mockPrisma.dailyProfileStat.groupBy.mockResolvedValue([]);
+      mockPrisma.digitalOrder.groupBy.mockResolvedValue([]);
+      mockPrisma.user.findMany.mockResolvedValue([]);
+      mockPrisma.financialInvoice.findMany.mockResolvedValue([]);
+      mockPrisma.financialInvoice.groupBy.mockResolvedValue([]);
+
+      const queryRawMock = vi
+        .fn()
+        .mockResolvedValueOnce([
+          { day: todayIso, currency: "SAR", total: 80 },
+          { day: todayIso, currency: "USD", total: 10 },
+        ])
+        .mockResolvedValueOnce([{ day: todayIso, count: 6 }]);
+      (mockPrisma as Record<string, unknown>).$queryRaw = queryRawMock;
+
+      try {
+        const data = await getPlatformAnalyticsData();
+
+        expect(queryRawMock).toHaveBeenCalledTimes(2);
+        const sql1 = (queryRawMock.mock.calls[0][0] as TemplateStringsArray).join(" ");
+        const sql2 = (queryRawMock.mock.calls[1][0] as TemplateStringsArray).join(" ");
+        expect(sql1).toContain(`TO_CHAR("createdAt", 'YYYY-MM-DD')`);
+        expect(sql1).not.toContain("AT TIME ZONE");
+        expect(sql2).toContain(`TO_CHAR("createdAt", 'YYYY-MM-DD')`);
+        expect(sql2).not.toContain("AT TIME ZONE");
+
+        const lastBucket = data.chartData[data.chartData.length - 1];
+        expect(lastBucket.revenue).toBe(117.5);
+        expect(lastBucket.users).toBe(6);
+      } finally {
+        delete (mockPrisma as Record<string, unknown>).$queryRaw;
+      }
     });
   });
 

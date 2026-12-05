@@ -83,8 +83,9 @@ type DayUserRow =
 async function fetchDailyRevenueRows(sinceDate: Date, hasQueryRaw: boolean): Promise<DayRevenueRow[]> {
   if (hasQueryRaw) {
     return prisma.$queryRaw<Array<{ day: string; currency: string; total: number }>>`
-      SELECT TO_CHAR("createdAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day, "currency", COALESCE(SUM("amountTotal"), 0)::float AS total
-      FROM "FinancialInvoice" WHERE "status" = 'PAID' AND "createdAt" >= ${sinceDate} GROUP BY 1, 2`;
+      SELECT TO_CHAR("createdAt", 'YYYY-MM-DD') AS day, "currency", COALESCE(SUM("amountTotal"), 0)::float AS total
+      FROM "FinancialInvoice" WHERE "status" = 'PAID' AND "createdAt" >= ${sinceDate}
+      GROUP BY TO_CHAR("createdAt", 'YYYY-MM-DD'), "currency"`;
   }
   if (!prisma.financialInvoice?.groupBy) return [];
   const rows = await prisma.financialInvoice.groupBy({
@@ -98,8 +99,9 @@ async function fetchDailyRevenueRows(sinceDate: Date, hasQueryRaw: boolean): Pro
 async function fetchDailyUserRows(sinceDate: Date, hasQueryRaw: boolean): Promise<DayUserRow[]> {
   if (hasQueryRaw) {
     return prisma.$queryRaw<Array<{ day: string; count: number }>>`
-      SELECT TO_CHAR("createdAt" AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day, COUNT(*)::int AS count
-      FROM "User" WHERE "createdAt" >= ${sinceDate} GROUP BY 1`;
+      SELECT TO_CHAR("createdAt", 'YYYY-MM-DD') AS day, COUNT(*)::int AS count
+      FROM "User" WHERE "createdAt" >= ${sinceDate}
+      GROUP BY TO_CHAR("createdAt", 'YYYY-MM-DD')`;
   }
   if (!prisma.user?.groupBy) return [];
   const rows = await prisma.user.groupBy({
