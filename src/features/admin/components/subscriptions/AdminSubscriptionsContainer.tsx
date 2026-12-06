@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useAdminFinancials } from "../../hooks/useAdminFinancials";
 import { AdminSubscriptionPlanItem } from "../../types/admin.types";
 import { AppButton } from "@/shared/ui";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 import { Package, RotateCcw, CheckCircle2, AlertCircle, X, Sparkles, Tag } from "lucide-react";
 import { PlansSubTab } from "../payments/tabs/PlansSubTab";
 import { PlanQuotasSubTab } from "../payments/tabs/PlanQuotasSubTab";
@@ -33,6 +34,7 @@ export function AdminSubscriptionsContainer({
   subtitle,
   icon,
 }: AdminSubscriptionsContainerProps) {
+  const { t, locale, direction } = useTranslation();
   const defaultHook = useAdminFinancials(initialSubTab, {
     sliceOnly: hideSubNav,
     skipOverview: hideOverviewStats,
@@ -53,8 +55,7 @@ export function AdminSubscriptionsContainer({
   const activeCoupons = coupons.filter((c) => c.isActive).length;
 
   return (
-    <div className={`space-y-6 font-cairo ${className}`} dir="rtl" data-testid="admin-subscriptions-container">
-      {/* Header Banner */}
+    <div className={`space-y-6 ${getFontClass(locale)} ${className}`} dir={direction} data-testid="admin-subscriptions-container">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-surface-container-low border border-outline-variant/30">
         <div>
           <div className="flex items-center gap-2.5 mb-1">
@@ -62,11 +63,11 @@ export function AdminSubscriptionsContainer({
               {icon || <Package className="w-4 h-4" />}
             </div>
             <h2 className="text-base sm:text-lg font-bold text-on-surface">
-              {title || "إدارة باقات واشتراكات المنصة"}
+              {title || t("admin.financials.subs.defaultTitle")}
             </h2>
           </div>
           <p className="text-xs text-on-surface-variant">
-            {subtitle || "تحكم كامل في خطط الاشتراك (Free, Pro, Business)، المحددات والصلاحيات (Quotas)، وكوبونات الخصم الترويجية"}
+            {subtitle || t("admin.financials.subs.defaultSubtitle")}
           </p>
         </div>
         <AppButton
@@ -76,11 +77,10 @@ export function AdminSubscriptionsContainer({
           isLoading={financials.isLoading}
           leftIcon={<RotateCcw className="w-3.5 h-3.5" />}
         >
-          تحديث البيانات
+          {t("admin.shell.refreshData")}
         </AppButton>
       </div>
 
-      {/* Feedback Messages */}
       {financials.feedback && (
         <div
           role="status"
@@ -103,19 +103,18 @@ export function AdminSubscriptionsContainer({
             type="button"
             onClick={financials.clearFeedback}
             className="p-1 rounded-lg hover:bg-surface-container/50 text-on-surface-variant hover:text-on-surface cursor-pointer"
-            aria-label="إغلاق الإشعار"
+            aria-label={t("admin.shell.closeNotice")}
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
-      {/* Stats Summary Cards */}
       {!hideOverviewStats && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30 flex items-center justify-between">
             <div>
-              <span className="text-xs text-on-surface-variant font-medium">إجمالي الباقات</span>
+              <span className="text-xs text-on-surface-variant font-medium">{t("admin.financials.subs.totalPlans")}</span>
               <p className="text-xl font-bold font-mono text-on-surface mt-1">{totalPlans}</p>
             </div>
             <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
@@ -124,7 +123,7 @@ export function AdminSubscriptionsContainer({
           </div>
           <div className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30 flex items-center justify-between">
             <div>
-              <span className="text-xs text-on-surface-variant font-medium">الباقات النشطة</span>
+              <span className="text-xs text-on-surface-variant font-medium">{t("admin.financials.subs.activePlans")}</span>
               <p className="text-xl font-bold font-mono text-emerald-400 mt-1">{activePlans}</p>
             </div>
             <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
@@ -133,7 +132,7 @@ export function AdminSubscriptionsContainer({
           </div>
           <div className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30 flex items-center justify-between">
             <div>
-              <span className="text-xs text-on-surface-variant font-medium">الكوبونات الفعالة</span>
+              <span className="text-xs text-on-surface-variant font-medium">{t("admin.financials.subs.activeCoupons")}</span>
               <p className="text-xl font-bold font-mono text-secondary mt-1">{activeCoupons}</p>
             </div>
             <div className="w-10 h-10 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center">
@@ -143,7 +142,6 @@ export function AdminSubscriptionsContainer({
         </div>
       )}
 
-      {/* Sub Tabs Navigation */}
       {!hideSubNav && (
         <SubscriptionsSubTabNav
           activeSubTab={activeSubTab}
@@ -153,7 +151,6 @@ export function AdminSubscriptionsContainer({
         />
       )}
 
-      {/* Tab Panels */}
       <div className="w-full" data-testid={`subscription-subtab-${activeSubTab}`}>
         {activeSubTab === "plans" && (
           <PlansSubTab
@@ -166,11 +163,7 @@ export function AdminSubscriptionsContainer({
           />
         )}
         {activeSubTab === "quotas" && (
-          <PlanQuotasSubTab
-            plans={plans}
-            onSaveQuotas={saveQuotas}
-            isSaving={isSaving}
-          />
+          <PlanQuotasSubTab plans={plans} onSaveQuotas={saveQuotas} isSaving={isSaving} />
         )}
         {activeSubTab === "coupons" && (
           <CouponsSubTab
@@ -184,7 +177,6 @@ export function AdminSubscriptionsContainer({
         )}
       </div>
 
-      {/* Modals */}
       <PlanEditorModal
         isOpen={planModalState.isOpen}
         plan={planModalState.plan}

@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useId } from "react";
 import { CreateCurrencyInput } from "../../../types/admin.types";
-import { AppButton } from "@/shared/ui";
+import { AppButton, useEscapeKey } from "@/shared/ui";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 import { X, Plus, AlertCircle, Coins } from "lucide-react";
 
 export interface NewCurrencyModalProps {
@@ -13,11 +14,10 @@ export interface NewCurrencyModalProps {
 }
 
 export function NewCurrencyModal({
-  isOpen,
-  onClose,
-  onAdd,
-  isSaving = false,
+  isOpen, onClose, onAdd, isSaving = false,
 }: NewCurrencyModalProps) {
+  const { t, locale, direction } = useTranslation();
+  const titleId = useId();
   const [code, setCode] = useState("");
   const [nameAr, setNameAr] = useState("");
   const [symbol, setSymbol] = useState("");
@@ -29,16 +29,12 @@ export function NewCurrencyModal({
 
   useEffect(() => {
     if (isOpen) {
-      setCode("");
-      setNameAr("");
-      setSymbol("");
-      setExchangeRateToUSD(1.0);
-      setAutoDetectCountries("");
-      setIsActive(true);
-      setIsBaseCurrency(false);
-      setStatusMessage(null);
+      setCode(""); setNameAr(""); setSymbol(""); setExchangeRateToUSD(1.0);
+      setAutoDetectCountries(""); setIsActive(true); setIsBaseCurrency(false); setStatusMessage(null);
     }
   }, [isOpen]);
+
+  useEscapeKey(isOpen && !isSaving, onClose);
 
   if (!isOpen) return null;
 
@@ -47,16 +43,16 @@ export function NewCurrencyModal({
     setStatusMessage(null);
     const cleanCode = code.trim().toUpperCase();
     if (!cleanCode || cleanCode.length < 2 || cleanCode.length > 5) {
-      setStatusMessage({ type: "error", text: "رمز العملة يجب أن يكون بين 2 إلى 5 أحرف (مثل QAR)" });
+      setStatusMessage({ type: "error", text: t("admin.financials.currencies.newErrIso") });
       return;
     }
     if (!nameAr.trim() || !symbol.trim() || exchangeRateToUSD <= 0) {
-      setStatusMessage({ type: "error", text: "يرجى تعبئة كافة الحقول بشكل صحيح وسعر صرف أكبر من صفر" });
+      setStatusMessage({ type: "error", text: t("admin.financials.currencies.newErrFields") });
       return;
     }
 
     const countries = autoDetectCountries.split(",").map((c) => c.trim().toUpperCase()).filter(Boolean);
-    const payload: CreateCurrencyInput = {
+    const success = await onAdd({
       code: cleanCode,
       nameAr: nameAr.trim(),
       symbol: symbol.trim(),
@@ -64,21 +60,26 @@ export function NewCurrencyModal({
       isActive,
       isBaseCurrency,
       autoDetectCountries: countries,
-    };
-
-    const success = await onAdd(payload);
+    });
     if (success) {
-      setStatusMessage({ type: "success", text: "تمت إضافة العملة بنجاح" });
+      setStatusMessage({ type: "success", text: t("admin.financials.currencies.newOk") });
       setTimeout(() => onClose(), 800);
     } else {
-      setStatusMessage({ type: "error", text: "فشل إضافة العملة، قد يكون الرمز مسجلاً مسبقاً" });
+      setStatusMessage({ type: "error", text: t("admin.financials.currencies.newErrDup") });
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 font-cairo" dir="rtl" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 ${getFontClass(locale)}`}
+      dir={direction}
+      onClick={(e) => { if (e.target === e.currentTarget && !isSaving) onClose(); }}
+    >
       <div className="relative w-full max-w-md rounded-3xl bg-surface-container-lowest border border-outline-variant/30 shadow-2xl p-6 sm:p-7 max-h-[92vh] overflow-y-auto">
-        <button onClick={onClose} type="button" aria-label="إغلاق النافذة" className="absolute top-5 left-5 p-2 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors">
+        <button onClick={onClose} type="button" aria-label={t("admin.shell.closeModal")} className="absolute top-5 end-5 p-2 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer">
           <X className="w-5 h-5" />
         </button>
 
@@ -87,47 +88,47 @@ export function NewCurrencyModal({
             <Coins className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-lg font-black text-on-surface">إضافة عملة جديدة</h3>
-            <p className="text-xs text-on-surface-variant">تهيئة عملة عالمية جديدة وحساب سعر الصرف للـ USD</p>
+            <h3 id={titleId} className="text-lg font-black text-on-surface">{t("admin.financials.currencies.newTitle")}</h3>
+            <p className="text-xs text-on-surface-variant">{t("admin.financials.currencies.newSubtitle")}</p>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div>
-            <label className="font-bold text-on-surface block mb-1">رمز العملة (ISO 4217):</label>
-            <input type="text" placeholder="مثال: QAR, KWD, BHD" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface font-mono text-sm focus:outline-none focus:border-primary uppercase" maxLength={5} required />
+            <label className="font-bold text-on-surface block mb-1">{t("admin.financials.currencies.newIsoLabel")}</label>
+            <input type="text" placeholder={t("admin.financials.currencies.newIsoPlaceholder")} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} dir="ltr" className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface font-mono text-sm focus:outline-none focus:border-primary uppercase" maxLength={5} required />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="font-bold text-on-surface block mb-1">الاسم بالعربية:</label>
-              <input type="text" placeholder="ريال قطري" value={nameAr} onChange={(e) => setNameAr(e.target.value)} className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface text-xs focus:outline-none focus:border-primary" required />
+              <label className="font-bold text-on-surface block mb-1">{t("admin.financials.currencies.colName")}</label>
+              <input type="text" placeholder="QAR" value={nameAr} onChange={(e) => setNameAr(e.target.value)} className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface text-xs focus:outline-none focus:border-primary" required />
             </div>
             <div>
-              <label className="font-bold text-on-surface block mb-1">رمز العرض:</label>
+              <label className="font-bold text-on-surface block mb-1">{t("admin.financials.currencies.colSymbol")}</label>
               <input type="text" placeholder="ر.ق" value={symbol} onChange={(e) => setSymbol(e.target.value)} className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface font-mono text-xs focus:outline-none focus:border-primary" required />
             </div>
           </div>
 
           <div>
-            <label className="font-bold text-on-surface block mb-1">سعر الصرف الفعلي (1 USD =):</label>
+            <label className="font-bold text-on-surface block mb-1">{t("admin.financials.currencies.newRateLabel")}</label>
             <input type="number" step="0.0001" min="0.0001" placeholder="3.64" value={exchangeRateToUSD} onChange={(e) => setExchangeRateToUSD(parseFloat(e.target.value) || 0)} className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface font-mono text-xs focus:outline-none focus:border-primary" required />
-            <span className="text-[10px] text-on-surface-variant mt-1 block">القيمة بالعملة المحلية مقابل دولار أمريكي واحد.</span>
+            <span className="text-[10px] text-on-surface-variant mt-1 block">{t("admin.financials.currencies.newRateHint")}</span>
           </div>
 
           <div>
-            <label className="font-bold text-on-surface block mb-1">رموز الدول للكشف التلقائي (مفصولة بفواصل):</label>
-            <input type="text" placeholder="QA, QA-DOH" value={autoDetectCountries} onChange={(e) => setAutoDetectCountries(e.target.value.toUpperCase())} className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface font-mono text-xs focus:outline-none focus:border-primary uppercase" />
+            <label className="font-bold text-on-surface block mb-1">{t("admin.financials.currencies.countriesLabel")}</label>
+            <input type="text" placeholder="QA, QA-DOH" value={autoDetectCountries} onChange={(e) => setAutoDetectCountries(e.target.value.toUpperCase())} dir="ltr" className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface font-mono text-xs focus:outline-none focus:border-primary uppercase" />
           </div>
 
           <div className="flex items-center gap-4 pt-1">
             <label className="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="w-4 h-4 rounded text-primary focus:ring-primary" />
-              <span className="font-bold text-on-surface text-xs">تفعيل العملة للدفع</span>
+              <span className="font-bold text-on-surface text-xs">{t("admin.financials.currencies.enablePayLabel")}</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" checked={isBaseCurrency} onChange={(e) => setIsBaseCurrency(e.target.checked)} className="w-4 h-4 rounded text-primary focus:ring-primary" />
-              <span className="font-bold text-on-surface text-xs">تعيين كعملة مرجعية</span>
+              <span className="font-bold text-on-surface text-xs">{t("admin.financials.currencies.setBaseTitle")}</span>
             </label>
           </div>
 
@@ -140,8 +141,8 @@ export function NewCurrencyModal({
 
           <div className="pt-2">
             <AppButton type="submit" variant="primary" className="w-full py-2.5 rounded-xl font-bold text-xs" disabled={isSaving}>
-              <Plus className="w-4 h-4 ml-1.5" />
-              <span>{isSaving ? "جارٍ حفظ العملة..." : "إضافة العملة إلى المنصة"}</span>
+              <Plus className="w-4 h-4 me-1.5" />
+              <span>{isSaving ? t("admin.financials.currencies.savingBtn") : t("admin.financials.currencies.submitAddBtn")}</span>
             </AppButton>
           </div>
         </form>

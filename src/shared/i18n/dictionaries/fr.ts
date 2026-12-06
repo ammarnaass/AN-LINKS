@@ -4,6 +4,10 @@ import { frAuthSecondary } from "./fr.auth-secondary";
 import { frLegal } from "./fr.legal";
 import { frBioExtra } from "./fr.bio";
 import { frPortals } from "./fr.portals";
+import { frAdminShell, frAdminCore } from "./fr.admin";
+import { frAdminOps } from "./fr.admin-ops";
+import { frAdminComms } from "./fr.admin-comms";
+import { frAdminFin } from "./fr.admin-fin";
 
 export const fr = {
   common: {
@@ -12,6 +16,7 @@ export const fr = {
     save: "Enregistrer",
     saving: "Enregistrement...",
     cancel: "Annuler",
+    confirm: "Confirmer",
     delete: "Supprimer",
     edit: "Modifier",
     loading: "Chargement...",
@@ -172,4 +177,11 @@ export const fr = {
   authSecondary: frAuthSecondary,
   legal: frLegal,
   portals: frPortals,
+  admin: {
+    shell: frAdminShell,
+    ...frAdminCore,
+    ...frAdminOps,
+    ...frAdminComms,
+    financials: frAdminFin,
+  },
 };

@@ -32,6 +32,7 @@ function renderComponentInstance(
       },
       useCallback: <F extends (...args: never[]) => unknown>(cb: F) => cb,
       useMemo: <T,>(cb: () => T) => cb(),
+      useContext: <T,>(ctx: { _currentValue?: T }) => ctx?._currentValue as T,
     };
   }
 
@@ -74,10 +75,10 @@ describe("AdminSidebarPullHandle Component", () => {
       expect(html).toContain('role="button"');
       expect(html).toContain('tabindex="0"');
       expect(html).toContain('aria-label="فتح القائمة الجانبية"');
-      expect(html).toContain('fixed right-0 top-1/2 -translate-y-1/2 z-40 lg:hidden');
+      expect(html).toContain('fixed start-0 top-1/2 -translate-y-1/2 z-40 lg:hidden');
       expect(html).toContain("bg-primary text-on-primary");
       expect(html).toContain("w-6 h-14");
-      expect(html).toContain("rounded-l-xl");
+      expect(html).toContain("rounded-e-xl");
       expect(html).toContain("hover:w-7");
       // ChevronLeft icon SVG output
       expect(html).toContain("<svg");
@@ -95,7 +96,7 @@ describe("AdminSidebarPullHandle Component", () => {
 
       expect(html).toContain("custom-mobile-trigger");
       expect(html).toContain("shadow-2xl");
-      expect(html).toContain("fixed right-0");
+      expect(html).toContain("fixed start-0");
     });
   });
 

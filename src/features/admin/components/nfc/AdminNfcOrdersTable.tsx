@@ -2,6 +2,7 @@
 
 import React from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { AdminNfcOrderExpandedRow, AdminNfcOrderRow } from "./AdminNfcOrderExpandedRow";
 
 export const ORDER_STATUSES = [
@@ -12,16 +13,6 @@ export const ORDER_STATUSES = [
   "DELIVERED",
   "CANCELLED",
 ];
-
-export const STATUS_LABELS: Record<string, string> = {
-  ALL: "الكل",
-  PENDING_PAYMENT: "بانتظار الدفع",
-  PAID_PENDING_PRINT: "مدفوع — للطباعة",
-  PRINTED: "تمت الطباعة",
-  IN_TRANSIT: "قيد الشحن",
-  DELIVERED: "تم التسليم",
-  CANCELLED: "ملغي",
-};
 
 interface AdminNfcOrdersTableProps {
   orders: AdminNfcOrderRow[];
@@ -37,28 +28,22 @@ interface AdminNfcOrdersTableProps {
 }
 
 export function AdminNfcOrdersTable({
-  orders,
-  expandedId,
-  updatingId,
-  trackingDrafts,
-  copiedKey,
-  onToggleExpand,
-  onPatchOrder,
-  onDraftChange,
-  onCopy,
-  onExportSnapshot,
+  orders, expandedId, updatingId, trackingDrafts, copiedKey,
+  onToggleExpand, onPatchOrder, onDraftChange, onCopy, onExportSnapshot,
 }: AdminNfcOrdersTableProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="overflow-x-auto rounded-2xl border border-outline-variant/30 bg-surface-container-low">
-      <table className="w-full text-right text-xs">
+      <table className="w-full text-start text-xs">
         <thead className="bg-surface-container/80 text-on-surface-variant border-b border-outline-variant/30">
           <tr>
-            <th className="py-3 px-4 font-bold">المستفيد</th>
-            <th className="py-3 px-4 font-bold">الوجهة والناقل</th>
-            <th className="py-3 px-4 font-bold">رقم التتبع</th>
-            <th className="py-3 px-4 font-bold">الإجمالي</th>
-            <th className="py-3 px-4 font-bold">الحالة</th>
-            <th className="py-3 px-4 font-bold">التفاصيل</th>
+            <th className="py-3 px-4 font-bold">{t("admin.nfc.colRecipient")}</th>
+            <th className="py-3 px-4 font-bold">{t("admin.nfc.colDestination")}</th>
+            <th className="py-3 px-4 font-bold">{t("admin.nfc.colTracking")}</th>
+            <th className="py-3 px-4 font-bold">{t("admin.nfc.colTotal")}</th>
+            <th className="py-3 px-4 font-bold">{t("admin.nfc.colStatus")}</th>
+            <th className="py-3 px-4 font-bold">{t("admin.nfc.colDetails")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-outline-variant/20">
@@ -74,7 +59,7 @@ export function AdminNfcOrdersTable({
                       <p className="font-bold text-on-surface">{ord.recipientName}</p>
                       {ord.isSandbox && (
                         <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 text-[10px] font-bold">
-                          تجريبي
+                          {t("admin.nfc.sandboxBadge")}
                         </span>
                       )}
                     </div>
@@ -93,7 +78,7 @@ export function AdminNfcOrdersTable({
                   </td>
                   <td className="py-3 px-4">
                     <select
-                      aria-label={`حالة الطلب ${ord.id}`}
+                      aria-label={t("admin.nfc.orderStatusAria").replace("{id}", ord.id)}
                       disabled={updatingId === ord.id}
                       value={ord.status}
                       onChange={(e) =>
@@ -106,7 +91,7 @@ export function AdminNfcOrdersTable({
                     >
                       {ORDER_STATUSES.map((st) => (
                         <option key={st} value={st}>
-                          {STATUS_LABELS[st] || st}
+                          {t(`admin.nfc.statuses.${st}`)}
                         </option>
                       ))}
                     </select>
@@ -118,7 +103,7 @@ export function AdminNfcOrdersTable({
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-container border border-outline-variant/25 text-[11px] font-bold text-on-surface hover:border-primary/40 cursor-pointer"
                     >
                       {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                      <span>التنفيذ</span>
+                      <span>{t("admin.nfc.executeBtn")}</span>
                     </button>
                   </td>
                 </tr>

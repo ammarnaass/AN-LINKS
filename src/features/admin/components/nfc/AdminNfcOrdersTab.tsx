@@ -2,14 +2,16 @@
 
 import React, { useEffect, useState } from "react";
 import { Package, RefreshCw, Loader2 } from "lucide-react";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 import {
   exportNfcCardToHighResPng,
   exportNfcCardToSvg,
 } from "@/features/nfc-card/utils/nfc-canvas-export.utils";
 import { AdminNfcOrderRow, snapshotToCardDto } from "./AdminNfcOrderExpandedRow";
-import { AdminNfcOrdersTable, ORDER_STATUSES, STATUS_LABELS } from "./AdminNfcOrdersTable";
+import { AdminNfcOrdersTable, ORDER_STATUSES } from "./AdminNfcOrdersTable";
 
 export function AdminNfcOrdersTab() {
+  const { t, locale, direction } = useTranslation();
   const [orders, setOrders] = useState<AdminNfcOrderRow[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [loading, setLoading] = useState(true);
@@ -27,7 +29,7 @@ export function AdminNfcOrdersTab() {
       .then(async (r) => {
         const d = await r.json().catch(() => null);
         if (!r.ok || !d?.success) {
-          setError(d?.error || "تعذر تحميل طلبات بطاقات NFC");
+          setError(d?.error || t("admin.nfc.loadError"));
           return;
         }
         const rows: AdminNfcOrderRow[] = d.orders || [];
@@ -40,7 +42,7 @@ export function AdminNfcOrdersTab() {
           return next;
         });
       })
-      .catch(() => setError("تعذر الاتصال بالخادم"))
+      .catch(() => setError(t("admin.nfc.networkError")))
       .finally(() => setLoading(false));
   };
 
@@ -60,7 +62,7 @@ export function AdminNfcOrdersTab() {
       });
       const d = await res.json().catch(() => null);
       if (!res.ok || !d?.success || !d.order) {
-        setError(d?.error || "تعذر تحديث حالة الطلب");
+        setError(d?.error || t("admin.nfc.updateError"));
         return;
       }
       setOrders((prev) =>
@@ -72,7 +74,7 @@ export function AdminNfcOrdersTab() {
         setTrackingDrafts((prev) => ({ ...prev, [id]: d.order.trackingNumber }));
       }
     } catch {
-      setError("خطأ في الاتصال بالخادم أثناء تحديث الطلب");
+      setError(t("admin.nfc.updateNetworkError"));
     } finally {
       setUpdatingId(null);
     }
@@ -97,18 +99,18 @@ export function AdminNfcOrdersTab() {
         ? await exportNfcCardToHighResPng(cardDto, side, filename, { includeBleed: true, includeCropMarks: true })
         : await exportNfcCardToSvg(cardDto, side, filename, { includeBleed: true, includeCropMarks: true });
     if (!res.ok) {
-      setError(res.error || "تعذر تصدير ملف الطباعة للطلب");
+      setError(res.error || t("admin.nfc.exportError"));
     }
   };
 
   return (
-    <div className="space-y-4 font-cairo" dir="rtl">
+    <div className={`space-y-4 ${getFontClass(locale)}`} dir={direction}>
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30">
         <div className="flex items-center gap-2.5">
           <Package className="w-5 h-5 text-primary" />
           <div>
-            <h3 className="text-sm font-bold text-on-surface">إدارة طلبات بطاقات NFC الفيزيائية</h3>
-            <p className="text-xs text-on-surface-variant">متابعة الطباعة والتجهيز والشحن وإدخال أرقام التتبع الحقيقية</p>
+            <h3 className="text-sm font-bold text-on-surface">{t("admin.nfc.title")}</h3>
+            <p className="text-xs text-on-surface-variant">{t("admin.nfc.subtitle")}</p>
           </div>
         </div>
         <button
@@ -117,7 +119,7 @@ export function AdminNfcOrdersTab() {
           className="px-3 py-1.5 rounded-xl bg-surface-container border border-outline-variant/30 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5" />
-          <span>تحديث</span>
+          <span>{t("admin.shell.refresh")}</span>
         </button>
       </div>
 
@@ -133,7 +135,7 @@ export function AdminNfcOrdersTab() {
                 : "bg-surface-container-low text-on-surface-variant border-outline-variant/25 hover:text-on-surface"
             }`}
           >
-            {STATUS_LABELS[st] || st}
+            {t(`admin.nfc.statuses.${st}`)}
           </button>
         ))}
       </div>
@@ -147,11 +149,11 @@ export function AdminNfcOrdersTab() {
       {loading ? (
         <div className="py-12 flex justify-center text-xs text-on-surface-variant gap-2">
           <Loader2 className="w-4 h-4 animate-spin text-primary" />
-          <span>جارٍ تحميل طلبات NFC...</span>
+          <span>{t("admin.nfc.loading")}</span>
         </div>
       ) : orders.length === 0 ? (
         <div className="p-8 rounded-2xl bg-surface-container-low border border-outline-variant/30 text-center text-xs text-on-surface-variant">
-          لا توجد طلبات بطاقات NFC مطابقة لهذا التصنيف.
+          {t("admin.nfc.empty")}
         </div>
       ) : (
         <AdminNfcOrdersTable

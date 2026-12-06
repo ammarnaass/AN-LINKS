@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Package, Sliders, Tag } from "lucide-react";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 
 export type SubscriptionSubTab = "plans" | "quotas" | "coupons";
 
@@ -18,21 +19,23 @@ export function SubscriptionsSubTabNav({
   totalPlans = 0,
   activeCoupons = 0,
 }: SubscriptionsSubTabNavProps) {
+  const { t, locale, direction } = useTranslation();
+
   const tabs = [
     {
       key: "plans" as const,
-      label: "باقات الاشتراك والأسعار",
+      label: t("admin.financials.subs.tabPlans"),
       icon: <Package className="w-4 h-4 shrink-0" />,
       badge: totalPlans > 0 ? totalPlans : undefined,
     },
     {
       key: "quotas" as const,
-      label: "المحددات والصلاحيات (Quotas)",
+      label: t("admin.financials.subs.tabQuotas"),
       icon: <Sliders className="w-4 h-4 shrink-0" />,
     },
     {
       key: "coupons" as const,
-      label: "كوبونات وقسائم الخصم",
+      label: t("admin.financials.subs.tabCoupons"),
       icon: <Tag className="w-4 h-4 shrink-0" />,
       badge: activeCoupons > 0 ? activeCoupons : undefined,
     },
@@ -41,9 +44,9 @@ export function SubscriptionsSubTabNav({
   return (
     <div
       role="tablist"
-      aria-label="تبويبات نظام الاشتراكات"
-      className="w-full flex items-center gap-1.5 p-1.5 rounded-2xl bg-surface-container-low border border-outline-variant/30 overflow-x-auto no-scrollbar font-cairo"
-      dir="rtl"
+      aria-label={t("admin.financials.subs.navAria")}
+      className={`w-full flex items-center gap-1.5 p-1.5 rounded-2xl bg-surface-container-low border border-outline-variant/30 overflow-x-auto no-scrollbar ${getFontClass(locale)}`}
+      dir={direction}
     >
       {tabs.map((tab) => {
         const isActive = activeSubTab === tab.key;

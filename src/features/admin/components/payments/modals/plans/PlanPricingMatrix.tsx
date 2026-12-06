@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslation } from "@/shared/i18n";
 import { AdminPlanPriceItem } from "../../../../types/admin.types";
 
 export interface PriceState {
@@ -41,16 +42,18 @@ export interface PlanPricingMatrixProps {
 }
 
 export function PlanPricingMatrix({ pricesState, onPriceChange }: PlanPricingMatrixProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="pt-2 border-t border-outline-variant/20 space-y-3">
-      <h4 className="text-xs font-bold text-on-surface">مصفوفة التسعير متعددة العملات:</h4>
+      <h4 className="text-xs font-bold text-on-surface">{t("admin.financials.plans.pricingMatrixTitle")}</h4>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {SUPPORTED_PLAN_CURRENCIES.map((curr) => (
           <div key={curr} className="p-3 rounded-xl bg-surface-container border border-outline-variant/20 space-y-2">
             <span className="font-mono font-bold text-xs text-primary">{curr}</span>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-[10px] text-on-surface-variant mb-1">شهرياً</label>
+                <label className="block text-[10px] text-on-surface-variant mb-1">{t("admin.financials.plans.perMonth")}</label>
                 <input
                   type="number" step="0.01" value={pricesState[curr]?.monthly || 0}
                   onChange={(e) => onPriceChange(curr, "monthly", Number(e.target.value))}
@@ -58,7 +61,7 @@ export function PlanPricingMatrix({ pricesState, onPriceChange }: PlanPricingMat
                 />
               </div>
               <div>
-                <label className="block text-[10px] text-on-surface-variant mb-1">سنوياً</label>
+                <label className="block text-[10px] text-on-surface-variant mb-1">{t("admin.financials.plans.perYear")}</label>
                 <input
                   type="number" step="0.01" value={pricesState[curr]?.yearly || 0}
                   onChange={(e) => onPriceChange(curr, "yearly", Number(e.target.value))}

@@ -3,7 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { RefreshCw, Menu, ChevronLeft, ChevronRight, LayoutDashboard } from "lucide-react";
-import { ThemeToggle } from "@/shared/ui";
+import { LanguageSwitcher, ThemeToggle } from "@/shared/ui";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 import { UserNavDropdown } from "@/features/auth";
 import { AdminAnalyticsSkeleton } from "@/features/admin/components/AdminAnalyticsSkeleton";
 import {
@@ -18,7 +19,6 @@ import {
   AdminNewsletterTab,
   AdminReportsTab,
   AdminLinksContainer,
-  ADMIN_TAB_TITLES,
   ADMIN_FINANCIAL_SLICE_CONFIG,
   DEFAULT_PLATFORM_SETTINGS,
 } from "@/features/admin";
@@ -29,6 +29,7 @@ import { useAdminSidebar } from "@/features/admin/hooks/useAdminSidebar";
 import { AdminSidebarPullHandle } from "@/features/admin/components/AdminSidebarPullHandle";
 
 export default function AdminConsolePage() {
+  const { t, locale, direction } = useTranslation();
   const { isCollapsed, isMobileOpen, toggleCollapse, openMobile, closeMobile } = useAdminSidebar();
   const {
     activeTab,
@@ -38,6 +39,10 @@ export default function AdminConsolePage() {
     analytics,
     users,
     usersPagination,
+    userSearch,
+    setUserSearch,
+    userStatus,
+    setUserStatus,
     loadUsersPage,
     sessions,
     settings,
@@ -56,9 +61,11 @@ export default function AdminConsolePage() {
   const currentSettings = settings || DEFAULT_PLATFORM_SETTINGS;
   const pendingReportsCount = reports.filter((r) => r.status === "PENDING").length;
   const financialSlice = ADMIN_FINANCIAL_SLICE_CONFIG[activeTab];
+  const sliceTitle = financialSlice ? t(`admin.financials.slices.${activeTab}.title`) : undefined;
+  const sliceSubtitle = financialSlice ? t(`admin.financials.slices.${activeTab}.subtitle`) : undefined;
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface flex font-cairo" dir="rtl">
+    <div className={`min-h-screen bg-surface text-on-surface flex ${getFontClass(locale)}`} dir={direction}>
       <AdminSidebar
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -75,14 +82,14 @@ export default function AdminConsolePage() {
       <AdminSidebarPullHandle isOpen={isMobileOpen} onOpen={openMobile} />
 
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
-        <header className="sticky top-0 z-20 bg-surface-container-lowest/80 backdrop-blur-xl border-b border-outline-variant/20 px-4 sm:px-8 py-3.5 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-20 bg-surface-container-lowest/80 backdrop-blur-xl border-b border-outline-variant/20 px-4 sm:px-8 py-3.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={openMobile}
-              className="lg:hidden p-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface transition cursor-pointer"
-              title="فتح القائمة الجانبية"
-              aria-label="فتح القائمة الجانبية"
+              className="lg:hidden p-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface transition cursor-pointer shrink-0"
+              title={t("admin.shell.openMenu")}
+              aria-label={t("admin.shell.openMenu")}
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -90,39 +97,44 @@ export default function AdminConsolePage() {
             <button
               type="button"
               onClick={toggleCollapse}
-              className="hidden lg:flex items-center justify-center p-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition cursor-pointer"
-              title={isCollapsed ? "توسيع القائمة الجانبية" : "طي القائمة الجانبية"}
-              aria-label={isCollapsed ? "توسيع القائمة الجانبية" : "طي القائمة الجانبية"}
+              className="hidden lg:flex items-center justify-center p-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition cursor-pointer shrink-0"
+              title={isCollapsed ? t("admin.shell.expandSidebar") : t("admin.shell.collapseSidebar")}
+              aria-label={isCollapsed ? t("admin.shell.expandSidebar") : t("admin.shell.collapseSidebar")}
             >
-              {isCollapsed ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
+              {isCollapsed ? (
+                <ChevronLeft className="w-5 h-5 ltr:rotate-180" />
+              ) : (
+                <ChevronRight className="w-5 h-5 ltr:rotate-180" />
+              )}
             </button>
 
-            <div>
-              <span className="text-xs text-on-surface-variant font-medium">لوحة المشغّل والمدير &gt; </span>
-              <h1 className="inline-block font-black text-sm sm:text-base text-on-surface">
-                {ADMIN_TAB_TITLES[activeTab]}
+            <div className="min-w-0">
+              <span className="text-xs text-on-surface-variant font-medium">{t("admin.shell.headerPrefix")} &gt; </span>
+              <h1 className="inline-block font-black text-sm sm:text-base text-on-surface truncate">
+                {t(`admin.shell.tabTitles.${activeTab}`)}
               </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               href="/dashboard"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-high hover:bg-surface-container text-on-surface text-xs font-bold transition-all border border-outline-variant/30"
-              title="الانتقال إلى لوحة صانع المحتوى"
+              title={t("admin.shell.creatorDashboard")}
             >
               <LayoutDashboard className="w-3.5 h-3.5 text-primary" />
-              <span className="hidden sm:inline">لوحة صانع المحتوى</span>
+              <span className="hidden sm:inline">{t("admin.shell.creatorDashboard")}</span>
             </Link>
             <button
               type="button"
               onClick={reload}
               disabled={isLoading}
               className="p-2 rounded-xl bg-surface-container-high hover:bg-surface-container text-on-surface-variant transition cursor-pointer"
-              title="تحديث البيانات"
+              title={t("admin.shell.refreshData")}
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
             </button>
+            <LanguageSwitcher variant="minimal" />
             <ThemeToggle />
             <UserNavDropdown />
           </div>
@@ -146,15 +158,15 @@ export default function AdminConsolePage() {
               pagination={usersPagination}
               isLoadingPage={isLoadingUsers}
               onPageChange={loadUsersPage}
+              searchQuery={userSearch}
+              onSearchChange={setUserSearch}
+              statusFilter={userStatus}
+              onStatusFilterChange={setUserStatus}
             />
           )}
 
           {activeTab === "sessions" && (
-            <AdminSessionsTab
-              sessions={sessions}
-              onRevokeSession={handleRevokeSession}
-              isLoading={isLoading}
-            />
+            <AdminSessionsTab sessions={sessions} onRevokeSession={handleRevokeSession} isLoading={isLoading} />
           )}
 
           {financialSlice && (
@@ -165,8 +177,8 @@ export default function AdminConsolePage() {
               hideOverviewStats={true}
               sliceOnly={true}
               icon={financialSlice.icon}
-              title={financialSlice.title}
-              subtitle={financialSlice.subtitle}
+              title={sliceTitle ?? financialSlice.title}
+              subtitle={sliceSubtitle ?? financialSlice.subtitle}
             />
           )}
 

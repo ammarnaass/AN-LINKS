@@ -2,6 +2,7 @@
 
 import React from "react";
 import { AppCard } from "@/shared/ui";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 import { LayoutDashboard, RefreshCw, AlertCircle } from "lucide-react";
 
 export interface AdminAnalyticsSkeletonProps {
@@ -13,18 +14,21 @@ export function AdminAnalyticsSkeleton({
   isLoading = true,
   onRetry,
 }: AdminAnalyticsSkeletonProps) {
+  const { t, locale, direction } = useTranslation();
+  const fontClass = getFontClass(locale);
+
   if (!isLoading) {
     return (
-      <AppCard className="p-8 text-center space-y-4 border-error/30 bg-error/5 max-w-xl mx-auto my-12">
+      <AppCard className={`p-8 text-center space-y-4 border-error/30 bg-error/5 max-w-xl mx-auto my-12 ${fontClass}`} dir={direction}>
         <div className="w-12 h-12 rounded-full bg-error/15 text-error flex items-center justify-center mx-auto">
           <AlertCircle className="w-6 h-6" />
         </div>
         <div>
           <h3 className="text-base font-bold text-on-surface">
-            تعذّر تحميل بيانات لوحة التحكم الرئيسية
+            {t("admin.analytics.loadErrorTitle")}
           </h3>
           <p className="text-xs text-on-surface-variant mt-1">
-            حدث خطأ أثناء جلب مؤشرات الأداء والتحليلات من الخادم. يرجى إعادة المحاولة.
+            {t("admin.analytics.loadErrorDesc")}
           </p>
         </div>
         {onRetry && (
@@ -34,7 +38,7 @@ export function AdminAnalyticsSkeleton({
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold hover:bg-primary/90 transition-all cursor-pointer shadow-sm mx-auto"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>إعادة تحميل البيانات</span>
+            <span>{t("admin.analytics.retryLoad")}</span>
           </button>
         )}
       </AppCard>
@@ -42,8 +46,7 @@ export function AdminAnalyticsSkeleton({
   }
 
   return (
-    <div className="space-y-6 font-cairo animate-pulse" dir="rtl" aria-busy="true">
-      {/* KPI Cards Placeholder */}
+    <div className={`space-y-6 ${fontClass} animate-pulse`} dir={direction} aria-busy="true">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[1, 2, 3, 4].map((i) => (
           <AppCard key={i} className="p-5 border-outline-variant/30 bg-surface-container-low">
@@ -57,7 +60,6 @@ export function AdminAnalyticsSkeleton({
         ))}
       </div>
 
-      {/* Chart Card Placeholder */}
       <AppCard className="p-6 bg-surface-container-low border-outline-variant/30 space-y-4">
         <div className="flex items-center justify-between">
           <div className="space-y-1.5">
@@ -76,7 +78,6 @@ export function AdminAnalyticsSkeleton({
         </div>
       </AppCard>
 
-      {/* Leaderboard Card Placeholder */}
       <AppCard className="p-6 bg-surface-container-low border-outline-variant/30 space-y-4">
         <div className="flex items-center justify-between">
           <div className="h-4 w-44 bg-surface-container-high rounded" />

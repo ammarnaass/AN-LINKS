@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import { ConfirmActionModal } from "@/shared/ui";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 import { AdminSubscriptionPlanItem, UpsertPlanInput } from "../../../types/admin.types";
 import { PlanEditorModal } from "../modals/PlanEditorModal";
 import { PlanPricingCard } from "./plans/PlanPricingCard";
@@ -16,17 +18,14 @@ export interface PlansSubTabProps {
 }
 
 export function PlansSubTab({
-  plans,
-  onSavePlan,
-  onDeletePlan,
-  isSaving = false,
-  onOpenCreatePlan,
-  onOpenEditPlan,
+  plans, onSavePlan, onDeletePlan, isSaving = false, onOpenCreatePlan, onOpenEditPlan,
 }: PlansSubTabProps) {
+  const { t, locale, direction } = useTranslation();
   const [cycle, setCycle] = useState<"MONTHLY" | "YEARLY">("MONTHLY");
   const [selectedPlan, setSelectedPlan] = useState<AdminSubscriptionPlanItem | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
 
   const handleCreateNew = () => {
     if (onOpenCreatePlan) onOpenCreatePlan();
@@ -38,19 +37,20 @@ export function PlansSubTab({
     else { setSelectedPlan(plan); setIsModalOpen(true); }
   };
 
-  const handleDelete = async (id: string, name: string) => {
-    if (confirm(`هل أنت متأكد من رغبتك في حذف أو أرشفة باقة "${name}"؟`)) {
-      setDeletingId(id);
-      try {
-        await onDeletePlan(id);
-      } finally {
-        setDeletingId(null);
-      }
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    const { id } = pendingDelete;
+    setDeletingId(id);
+    try {
+      await onDeletePlan(id);
+      setPendingDelete(null);
+    } finally {
+      setDeletingId(null);
     }
   };
 
   return (
-    <div className="space-y-6 font-cairo" dir="rtl">
+    <div className={`space-y-6 ${getFontClass(locale)}`} dir={direction}>
       <PlansCycleHeader cycle={cycle} onCycleChange={setCycle} onCreateNew={handleCreateNew} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -61,7 +61,7 @@ export function PlansSubTab({
             cycle={cycle}
             isDeleting={deletingId === plan.id}
             onEdit={handleEdit}
-            onDelete={handleDelete}
+            onDelete={(id, name) => setPendingDelete({ id, name })}
           />
         ))}
       </div>
@@ -75,6 +75,15 @@ export function PlansSubTab({
           isSaving={isSaving}
         />
       )}
+
+      <ConfirmActionModal
+        isOpen={Boolean(pendingDelete)}
+        title={t("admin.financials.plans.deleteConfirmTitle").replace("{name}", pendingDelete?.name || "")}
+        confirmLabel={t("common.delete")}
+        isLoading={Boolean(pendingDelete && deletingId === pendingDelete.id)}
+        onClose={() => setPendingDelete(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

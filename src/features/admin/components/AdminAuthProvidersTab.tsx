@@ -3,11 +3,13 @@
 import React, { useEffect, useState } from "react";
 import { KeyRound, AlertCircle, Lock } from "lucide-react";
 import { AppBadge } from "@/shared/ui";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 import { AdminOAuthProviderDTO, OAuthProviderKey } from "../types/oauth.types";
 import { OAuthProviderCard, ProviderFormState } from "./oauth/OAuthProviderCard";
 import { OAuthVisibilityBar } from "./oauth/OAuthVisibilityBar";
 
 export function AdminAuthProvidersTab() {
+  const { t, locale, direction } = useTranslation();
   const [providers, setProviders] = useState<AdminOAuthProviderDTO[]>([]);
   const [forms, setForms] = useState<Record<string, ProviderFormState>>({});
   const [isLoading, setIsLoading] = useState(true);
@@ -41,8 +43,9 @@ export function AdminAuthProvidersTab() {
           hydrateForms(data.providers);
         }
       })
-      .catch(() => setGlobalError("تعذر تحميل إعدادات مزودي الدخول"))
+      .catch(() => setGlobalError(t("admin.oauth.loadError")))
       .finally(() => setIsLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const persistProvider = async (
@@ -73,7 +76,7 @@ export function AdminAuthProvidersTab() {
       if (!res.ok || !data.success) {
         setCardErrors((prev) => ({
           ...prev,
-          [providerKey]: data.error || "فشل حفظ بيانات المزود",
+          [providerKey]: data.error || t("admin.oauth.saveError"),
         }));
         return;
       }
@@ -82,7 +85,7 @@ export function AdminAuthProvidersTab() {
       setSavedKey(providerKey);
       setTimeout(() => setSavedKey(null), 2500);
     } catch {
-      setCardErrors((prev) => ({ ...prev, [providerKey]: "تعذر الاتصال بالخادم" }));
+      setCardErrors((prev) => ({ ...prev, [providerKey]: t("admin.oauth.networkError") }));
     } finally {
       setSavingKey(null);
     }
@@ -141,25 +144,21 @@ export function AdminAuthProvidersTab() {
   }
 
   return (
-    <div className="space-y-5 font-cairo" dir="rtl">
+    <div className={`space-y-5 ${getFontClass(locale)}`} dir={direction}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 rounded-2xl bg-surface-container-low border border-outline-variant/30">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
             <KeyRound className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-on-surface">
-              إعدادات نظام الدخول الخارجي (Social OAuth 2.0)
-            </h3>
-            <p className="text-xs text-on-surface-variant">
-              تحكم في تسجيل الدخول السريع عبر Google و Facebook و Apple مع تشفير المفاتيح السرية تلقائياً
-            </p>
+            <h3 className="text-base font-bold text-on-surface">{t("admin.oauth.title")}</h3>
+            <p className="text-xs text-on-surface-variant">{t("admin.oauth.subtitle")}</p>
           </div>
         </div>
         <AppBadge variant="success" size="sm">
           <span className="flex items-center gap-1">
             <Lock className="w-3 h-3" />
-            <span>تشفير AES-256-GCM</span>
+            <span>{t("admin.oauth.encryptionBadge")}</span>
           </span>
         </AppBadge>
       </div>

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { FinancialSubTab, useAdminFinancials } from "../../hooks/useAdminFinancials";
 import { AdminGatewayDetails, AdminSubscriptionPlanItem, AdminCurrencyItem } from "../../types/admin.types";
 import { AppButton } from "@/shared/ui";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 import { CreditCard, RotateCcw, CheckCircle2, AlertCircle, X } from "lucide-react";
 import { GatewaysSubTab } from "./tabs/GatewaysSubTab";
 import { PlansSubTab } from "./tabs/PlansSubTab";
@@ -42,6 +43,7 @@ export function AdminFinancialsContainer({
   subtitle,
   icon,
 }: AdminFinancialsContainerProps) {
+  const { t, locale, direction } = useTranslation();
   const defaultHook = useAdminFinancials(initialSubTab, {
     sliceOnly: sliceOnly ?? hideSubNav,
     skipOverview: hideOverviewStats,
@@ -51,9 +53,7 @@ export function AdminFinancialsContainer({
   const { activeSubTab, setActiveSubTab, overview, gateways, plans, currencies, coupons, transactions, isSaving, updateGatewayConfig, savePlan, createCoupon, saveCurrency } = financials;
 
   useEffect(() => {
-    if (!customHook) {
-      setActiveSubTab(initialSubTab);
-    }
+    if (!customHook) setActiveSubTab(initialSubTab);
   }, [initialSubTab, customHook, setActiveSubTab]);
 
   const [gatewayModalState, setGatewayModalState] = useState<{ isOpen: boolean; gateway: AdminGatewayDetails | null }>({
@@ -81,7 +81,7 @@ export function AdminFinancialsContainer({
   const totalInvoices = transactions?.total ?? overview?.totalInvoices ?? 0;
 
   return (
-    <div className={`space-y-6 font-cairo ${className}`} dir="rtl" data-testid="admin-financials-container">
+    <div className={`space-y-6 ${getFontClass(locale)} ${className}`} dir={direction} data-testid="admin-financials-container">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-surface-container-low border border-outline-variant/30">
         <div>
           <div className="flex items-center gap-2.5 mb-1">
@@ -89,15 +89,15 @@ export function AdminFinancialsContainer({
               {icon || <CreditCard className="w-4 h-4" />}
             </div>
             <h2 className="text-base sm:text-lg font-bold text-on-surface">
-              {title || "إدارة بوابات الدفع والاشتراكات والعمليات المالية"}
+              {title || t("admin.financials.defaultTitle")}
             </h2>
           </div>
           <p className="text-xs text-on-surface-variant">
-            {subtitle || "منظومة مالية شاملة لإدارة بوابات الدفع، خطط الاشتراكات، الصلاحيات، العملات وأكواد الخصم"}
+            {subtitle || t("admin.financials.defaultSubtitle")}
           </p>
         </div>
         <AppButton variant="outline" size="sm" onClick={financials.refreshData} isLoading={financials.isLoading} leftIcon={<RotateCcw className="w-3.5 h-3.5" />}>
-          تحديث البيانات
+          {t("admin.shell.refreshData")}
         </AppButton>
       </div>
 
@@ -107,14 +107,14 @@ export function AdminFinancialsContainer({
             {financials.feedback.type === "success" ? <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" /> : <AlertCircle className="w-4 h-4 shrink-0 text-error" />}
             <span>{financials.feedback.message}</span>
           </div>
-          <button type="button" onClick={financials.clearFeedback} className="p-1 rounded-lg hover:bg-surface-container/50 text-on-surface-variant hover:text-on-surface cursor-pointer" aria-label="إغلاق الإشعار"><X className="w-3.5 h-3.5" /></button>
+          <button type="button" onClick={financials.clearFeedback} className="p-1 rounded-lg hover:bg-surface-container/50 text-on-surface-variant hover:text-on-surface cursor-pointer" aria-label={t("admin.shell.closeNotice")}><X className="w-3.5 h-3.5" /></button>
         </div>
       )}
 
       {financials.error && !financials.feedback && (
         <div role="alert" className="p-4 rounded-xl flex items-center justify-between bg-error/10 text-error border border-error/30 text-xs font-semibold">
           <div className="flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0 text-error" /><span>{financials.error}</span></div>
-          <button type="button" onClick={() => financials.setError(null)} className="p-1 rounded-lg hover:bg-surface-container/50 text-on-surface-variant hover:text-on-surface cursor-pointer" aria-label="إغلاق التنبيه"><X className="w-3.5 h-3.5" /></button>
+          <button type="button" onClick={() => financials.setError(null)} className="p-1 rounded-lg hover:bg-surface-container/50 text-on-surface-variant hover:text-on-surface cursor-pointer" aria-label={t("admin.shell.closeAlert")}><X className="w-3.5 h-3.5" /></button>
         </div>
       )}
 

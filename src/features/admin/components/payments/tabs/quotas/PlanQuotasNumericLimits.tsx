@@ -1,5 +1,8 @@
+"use client";
+
 import React from "react";
 import { AdminPlanQuotaConfig } from "../../../../types/admin.types";
+import { useTranslation } from "@/shared/i18n";
 import { Link as LinkIcon, Percent } from "lucide-react";
 
 export interface PlanQuotasNumericLimitsProps {
@@ -11,12 +14,14 @@ export function PlanQuotasNumericLimits({
   quotas,
   onChange,
 }: PlanQuotasNumericLimitsProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div className="p-4 rounded-xl bg-surface-container border border-outline-variant/20 space-y-2">
         <label className="text-xs font-bold text-on-surface flex items-center gap-2">
           <LinkIcon className="w-4 h-4 text-primary" />
-          <span>أقصى عدد للروابط النشطة (Max Links)</span>
+          <span>{t("admin.financials.quotas.maxLinksLabel")}</span>
         </label>
         <input
           type="number"
@@ -25,14 +30,14 @@ export function PlanQuotasNumericLimits({
           className="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant/40 bg-surface text-on-surface text-sm font-mono outline-none focus:ring-1 focus:ring-primary"
         />
         <span className="block text-[11px] text-on-surface-variant">
-          أدخل 9999 أو 0 لإتاحة عدد غير محدود من الروابط
+          {t("admin.financials.quotas.maxLinksHint")}
         </span>
       </div>
 
       <div className="p-4 rounded-xl bg-surface-container border border-outline-variant/20 space-y-2">
         <label className="text-xs font-bold text-on-surface flex items-center gap-2">
           <Percent className="w-4 h-4 text-amber-400" />
-          <span>نسبة عمولة المنصة على المبيعات (%)</span>
+          <span>{t("admin.financials.quotas.commissionLabel")}</span>
         </label>
         <input
           type="number"
@@ -42,7 +47,7 @@ export function PlanQuotasNumericLimits({
           className="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant/40 bg-surface text-on-surface text-sm font-mono outline-none focus:ring-1 focus:ring-primary"
         />
         <span className="block text-[11px] text-on-surface-variant">
-          النسبة المقتطعة تلقائياً عند بيع المنتجات الرقمية عبر صفحة المستخدم
+          {t("admin.financials.quotas.commissionHint")}
         </span>
       </div>
     </div>

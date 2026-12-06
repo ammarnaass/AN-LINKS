@@ -2,6 +2,7 @@
 
 import React from "react";
 import { AdminTabKey } from "../types/admin.types";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 import {
   AdminSidebarHeader,
   AdminSidebarNavList,
@@ -35,8 +36,11 @@ export function AdminSidebar({
   isCollapsed = false,
   onToggleCollapse,
 }: AdminSidebarProps) {
+  const { locale, direction } = useTranslation();
+  const fontClass = getFontClass(locale);
+
   const renderSidebarContent = (isCollapsedView: boolean) => (
-    <div className="flex flex-col h-full bg-surface-container-lowest border-l border-outline-variant/20 font-cairo" dir="rtl">
+    <div className={`flex flex-col h-full bg-surface-container-lowest border-e border-outline-variant/20 ${fontClass}`} dir={direction}>
       <AdminSidebarHeader
         isCollapsedView={isCollapsedView}
         onCloseMobile={onCloseMobile}
@@ -59,7 +63,6 @@ export function AdminSidebar({
 
   return (
     <>
-      {/* Desktop Persistent Sidebar */}
       <aside
         className={`hidden lg:block ${
           isCollapsed ? "w-20" : "w-72"
@@ -68,14 +71,13 @@ export function AdminSidebar({
         {renderSidebarContent(isCollapsed)}
       </aside>
 
-      {/* Mobile Slide-Over Drawer */}
       {isOpenMobile && (
-        <div className="fixed inset-0 z-50 lg:hidden font-cairo" dir="rtl">
+        <div className={`fixed inset-0 z-50 lg:hidden ${fontClass}`} dir={direction}>
           <div
             className="fixed inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
             onClick={onCloseMobile}
           />
-          <div className="fixed inset-y-0 right-0 w-72 bg-surface-container-lowest shadow-2xl z-10 animate-in slide-in-from-right duration-200">
+          <div className="fixed inset-y-0 start-0 w-72 bg-surface-container-lowest shadow-2xl z-10 animate-in rtl:slide-in-from-right ltr:slide-in-from-left duration-200">
             {renderSidebarContent(false)}
           </div>
         </div>

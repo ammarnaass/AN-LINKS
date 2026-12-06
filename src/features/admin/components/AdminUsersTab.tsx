@@ -2,7 +2,9 @@
 
 import React, { useState } from "react";
 import { AdminUserItem, AdminUsersPagination } from "../types/admin.types";
-import { AppInput } from "@/shared/ui";
+import type { AdminUserStatusFilter } from "../hooks/useAdminConsole";
+import { AppInput, ConfirmActionModal } from "@/shared/ui";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 import { Search } from "lucide-react";
 import { AdminEditLocationModal } from "./AdminEditLocationModal";
 import { AdminUserRow } from "./AdminUserRow";
@@ -18,9 +20,11 @@ export interface AdminUsersTabProps {
   pagination?: AdminUsersPagination | null;
   isLoadingPage?: boolean;
   onPageChange?: (page: number) => void;
+  searchQuery?: string;
+  onSearchChange?: (search: string) => void;
+  statusFilter?: AdminUserStatusFilter;
+  onStatusFilterChange?: (status: AdminUserStatusFilter) => void;
 }
-
-type UserFilter = "all" | "active" | "suspended" | "admin" | "deletion_requested";
 
 export function AdminUsersTab({
   users,
@@ -32,12 +36,31 @@ export function AdminUsersTab({
   pagination,
   isLoadingPage,
   onPageChange,
+  searchQuery,
+  onSearchChange,
+  statusFilter,
+  onStatusFilterChange,
 }: AdminUsersTabProps) {
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<UserFilter>("all");
+  const { t, locale, direction } = useTranslation();
+  const [localSearch, setLocalSearch] = useState("");
+  const [localFilter, setLocalFilter] = useState<AdminUserStatusFilter>("all");
   const [editingLocationUser, setEditingLocationUser] = useState<AdminUserItem | null>(null);
+  const [deleteTargetUser, setDeleteTargetUser] = useState<AdminUserItem | null>(null);
   const [localUpdatingId, setLocalUpdatingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  const search = searchQuery ?? localSearch;
+  const filter = statusFilter ?? localFilter;
+
+  const handleSearch = (val: string) => {
+    if (onSearchChange) onSearchChange(val);
+    else setLocalSearch(val);
+  };
+
+  const handleFilter = (next: AdminUserStatusFilter) => {
+    if (onStatusFilterChange) onStatusFilterChange(next);
+    else setLocalFilter(next);
+  };
 
   const runAction = async (userId: string, fn: () => Promise<void> | void) => {
     setActionError(null);
@@ -45,29 +68,23 @@ export function AdminUsersTab({
     try {
       await fn();
     } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : "تعذر تنفيذ الإجراء");
+      setActionError(err instanceof Error ? err.message : t("admin.users.actionFailed"));
     } finally {
       setLocalUpdatingId(null);
     }
   };
 
-  const filtered = users.filter((u) => {
-    const matchesSearch =
-      u.displayName.toLowerCase().includes(search.toLowerCase()) ||
-      u.username.toLowerCase().includes(search.toLowerCase()) ||
-      u.email.toLowerCase().includes(search.toLowerCase()) ||
-      (u.location && u.location.toLowerCase().includes(search.toLowerCase()));
-
-    if (!matchesSearch) return false;
-    if (filter === "active") return !u.isSuspended;
-    if (filter === "suspended") return u.isSuspended;
-    if (filter === "admin") return u.role === "ADMIN";
-    if (filter === "deletion_requested") return Boolean(u.deletionRequestedAt);
-    return true;
-  });
+  const filterPills: ReadonlyArray<{ key: AdminUserStatusFilter; label: string }> = [
+    { key: "all", label: t("admin.users.filterAll") },
+    { key: "active", label: t("admin.users.filterActive") },
+    { key: "suspended", label: t("admin.users.filterSuspended") },
+    { key: "admin", label: t("admin.users.filterAdmin") },
+    { key: "pro", label: t("admin.users.filterPro") },
+    { key: "deletion_requested", label: t("admin.users.filterDeletion") },
+  ];
 
   return (
-    <div className="space-y-4 font-cairo" dir="rtl">
+    <div className={`space-y-4 ${getFontClass(locale)}`} dir={direction}>
       {actionError && (
         <div className="p-3 rounded-xl bg-error/10 border border-error/30 text-error text-xs font-semibold">
           {actionError}
@@ -77,28 +94,20 @@ export function AdminUsersTab({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30">
         <div className="flex-1 max-w-md">
           <AppInput
-            placeholder="ابحث بالاسم، المعرّف، أو البريد الإلكتروني..."
+            placeholder={t("admin.users.searchPlaceholder")}
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => handleSearch(e.target.value)}
             startAdornment={<Search className="w-4 h-4" />}
           />
         </div>
 
         <div className="flex items-center flex-wrap gap-1.5 p-1 rounded-xl bg-surface-container border border-outline-variant/20 text-xs">
-          {(
-            [
-              { key: "all", label: "الجميع" },
-              { key: "active", label: "النشطين" },
-              { key: "suspended", label: "الموقوفين" },
-              { key: "admin", label: "المدراء" },
-              { key: "deletion_requested", label: "طلبات الحذف" },
-            ] as const
-          ).map((f) => (
+          {filterPills.map((f) => (
             <button
               key={f.key}
               type="button"
-              onClick={() => setFilter(f.key)}
-              className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
+              onClick={() => handleFilter(f.key)}
+              className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
                 filter === f.key
                   ? "bg-primary text-on-primary shadow-xs"
                   : "text-on-surface-variant hover:text-on-surface"
@@ -114,37 +123,41 @@ export function AdminUsersTab({
         <table className="w-full text-start text-xs">
           <thead className="bg-surface-container/80 text-on-surface-variant border-b border-outline-variant/30">
             <tr>
-              <th className="py-3.5 px-4 font-bold">المستخدم</th>
-              <th className="py-3.5 px-4 font-bold">البريد الإلكتروني</th>
-              <th className="py-3.5 px-4 font-bold">مكان الإقامة</th>
-              <th className="py-3.5 px-4 font-bold">الرتبة</th>
-              <th className="py-3.5 px-4 font-bold">الروابط</th>
-              <th className="py-3.5 px-4 font-bold">الحالة</th>
-              <th className="py-3.5 px-4 font-bold text-end">إجراءات الإدارة</th>
+              <th className="py-3.5 px-4 font-bold">{t("admin.users.colUser")}</th>
+              <th className="py-3.5 px-4 font-bold">{t("admin.users.colEmail")}</th>
+              <th className="py-3.5 px-4 font-bold">{t("admin.users.colLocation")}</th>
+              <th className="py-3.5 px-4 font-bold">{t("admin.users.colRole")}</th>
+              <th className="py-3.5 px-4 font-bold">{t("admin.users.colLinks")}</th>
+              <th className="py-3.5 px-4 font-bold">{t("admin.users.colStatus")}</th>
+              <th className="py-3.5 px-4 font-bold text-end">{t("admin.users.colActions")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-outline-variant/20">
-            {filtered.map((u) => (
-              <AdminUserRow
-                key={u.id}
-                user={u}
-                isUpdating={isUpdatingId === u.id || localUpdatingId === u.id}
-                onToggleRole={(id, role) => void runAction(id, () => onToggleRole(id, role))}
-                onToggleSuspend={(id, suspended) => void runAction(id, () => onToggleSuspend(id, suspended))}
-                onDeleteUser={onDeleteUser ? (id) => void runAction(id, () => onDeleteUser(id)) : undefined}
-                onEditLocation={onUpdateLocation ? setEditingLocationUser : undefined}
-              />
-            ))}
+            {users.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="py-8 text-center text-on-surface-variant text-xs">
+                  {t("admin.users.emptySearch")}
+                </td>
+              </tr>
+            ) : (
+              users.map((u) => (
+                <AdminUserRow
+                  key={u.id}
+                  user={u}
+                  isUpdating={isUpdatingId === u.id || localUpdatingId === u.id}
+                  onToggleRole={(id, role) => void runAction(id, () => onToggleRole(id, role))}
+                  onToggleSuspend={(id, suspended) => void runAction(id, () => onToggleSuspend(id, suspended))}
+                  onDeleteUser={onDeleteUser ? (id) => setDeleteTargetUser(users.find((x) => x.id === id) ?? null) : undefined}
+                  onEditLocation={onUpdateLocation ? setEditingLocationUser : undefined}
+                />
+              ))
+            )}
           </tbody>
         </table>
       </div>
 
       {pagination && (
-        <AdminUsersPaginationBar
-          pagination={pagination}
-          isLoading={isLoadingPage}
-          onPageChange={onPageChange}
-        />
+        <AdminUsersPaginationBar pagination={pagination} isLoading={isLoadingPage} onPageChange={onPageChange} />
       )}
 
       {onUpdateLocation && (
@@ -153,6 +166,23 @@ export function AdminUsersTab({
           onClose={() => setEditingLocationUser(null)}
           user={editingLocationUser}
           onSave={onUpdateLocation}
+        />
+      )}
+
+      {onDeleteUser && (
+        <ConfirmActionModal
+          isOpen={!!deleteTargetUser}
+          title={t("admin.users.deleteConfirmTitle").replace("{username}", deleteTargetUser?.username || "")}
+          description={t("admin.users.deleteConfirmDesc")}
+          confirmLabel={t("admin.users.deleteForeverBtn")}
+          isLoading={Boolean(deleteTargetUser && localUpdatingId === deleteTargetUser.id)}
+          onClose={() => setDeleteTargetUser(null)}
+          onConfirm={async () => {
+            if (!deleteTargetUser) return;
+            const targetId = deleteTargetUser.id;
+            await runAction(targetId, () => onDeleteUser(targetId));
+            setDeleteTargetUser(null);
+          }}
         />
       )}
     </div>

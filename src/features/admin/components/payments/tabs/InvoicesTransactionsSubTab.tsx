@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { AdminTransactionsResult, AdminTransactionsQuery } from "../../../types/admin.types";
 import { AppCard } from "@/shared/ui";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 import { InvoicesFilterBar } from "./invoices/InvoicesFilterBar";
 import { InvoicesTable } from "./invoices/InvoicesTable";
 import { InvoicesPagination } from "./invoices/InvoicesPagination";
@@ -15,10 +16,9 @@ export interface InvoicesTransactionsSubTabProps {
 }
 
 export function InvoicesTransactionsSubTab({
-  transactions,
-  onFilterChange,
-  isLoading = false,
+  transactions, onFilterChange, isLoading = false,
 }: InvoicesTransactionsSubTabProps) {
+  const { locale, direction } = useTranslation();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [gatewayFilter, setGatewayFilter] = useState("all");
@@ -49,7 +49,7 @@ export function InvoicesTransactionsSubTab({
   };
 
   return (
-    <div className="space-y-6 font-cairo" dir="rtl">
+    <div className={`space-y-6 ${getFontClass(locale)}`} dir={direction}>
       <InvoicesFilterBar
         searchTerm={searchTerm}
         onSearchTermChange={setSearchTerm}

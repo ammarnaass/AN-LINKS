@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { AdminGatewayDetails, UpdateGatewayInput } from "../../../types/admin.types";
 import { GatewayConfigModal } from "../modals/GatewayConfigModal";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 import { CreditCard, Globe } from "lucide-react";
 import { GatewayCard } from "./gateways/GatewayCard";
 import { GatewayCategorySection } from "./gateways/GatewayCategorySection";
@@ -16,12 +17,9 @@ export interface GatewaysSubTabProps {
 }
 
 export function GatewaysSubTab({
-  gateways,
-  onToggleGateway,
-  onSaveConfig,
-  isSaving = false,
-  onOpenConfig,
+  gateways, onToggleGateway, onSaveConfig, isSaving = false, onOpenConfig,
 }: GatewaysSubTabProps) {
+  const { t, locale, direction } = useTranslation();
   const [selectedGateway, setSelectedGateway] = useState<AdminGatewayDetails | null>(null);
   const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -52,10 +50,10 @@ export function GatewaysSubTab({
   };
 
   return (
-    <div className="space-y-8 font-cairo" dir="rtl">
+    <div className={`space-y-8 ${getFontClass(locale)}`} dir={direction}>
       <GatewayCategorySection
-        title="بوابات الدفع الوطنية (السعودية والخليج ومصر)"
-        description="مدى، STC Pay، تمارا، تابي، فوري والدفع المباشر عبر المحافظ"
+        title={t("admin.financials.gateways.nationalTitle")}
+        description={t("admin.financials.gateways.nationalDesc")}
         icon={<CreditCard className="w-4 h-4" />}
         iconBgClass="bg-emerald-500/15 text-emerald-400"
         gateways={nationalGateways}
@@ -65,8 +63,8 @@ export function GatewaysSubTab({
       />
 
       <GatewayCategorySection
-        title="بوابات الدفع العالمية والبطاقات"
-        description="Stripe، فيزا/ماستركارد، PayPal والمدفوعات الدولية بالدولار واليورو"
+        title={t("admin.financials.gateways.intlTitle")}
+        description={t("admin.financials.gateways.intlDesc")}
         icon={<Globe className="w-4 h-4" />}
         iconBgClass="bg-primary/15 text-primary"
         gateways={internationalGateways}

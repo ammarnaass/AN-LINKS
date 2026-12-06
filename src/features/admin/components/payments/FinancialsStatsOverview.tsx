@@ -1,5 +1,8 @@
+"use client";
+
 import React from "react";
 import { AppCard } from "@/shared/ui";
+import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import { CreditCard, Package, Globe, Tag, Receipt } from "lucide-react";
 
 export interface FinancialsStatsOverviewProps {
@@ -15,22 +18,49 @@ export interface FinancialsStatsOverviewProps {
 }
 
 export function FinancialsStatsOverview({
-  activeGateways,
-  totalGateways,
-  activePlans,
-  totalPlans,
-  totalCurrencies,
-  activeCoupons,
-  totalCoupons,
-  totalRevenue,
-  totalInvoices,
+  activeGateways, totalGateways, activePlans, totalPlans, totalCurrencies, activeCoupons, totalCoupons, totalRevenue, totalInvoices,
 }: FinancialsStatsOverviewProps) {
+  const { t, locale } = useTranslation();
+  const intlLocale = toIntlLocale(locale);
+
   const cards = [
-    { title: "بوابات الدفع", value: `${activeGateways} / ${totalGateways}`, sub: `${activeGateways} بوابات نشطة`, subColor: "text-emerald-400", icon: <CreditCard className="w-4 h-4" />, iconColor: "text-primary" },
-    { title: "باقات الاشتراك", value: activePlans, sub: `${totalPlans} إجمالي الباقات`, icon: <Package className="w-4 h-4" />, iconColor: "text-amber-400" },
-    { title: "العملات المدعومة", value: totalCurrencies, sub: "SAR العملة الأساسية", icon: <Globe className="w-4 h-4" />, iconColor: "text-sky-400" },
-    { title: "كوبونات الخصم", value: activeCoupons, sub: `${totalCoupons} إجمالي الكوبونات`, icon: <Tag className="w-4 h-4" />, iconColor: "text-purple-400" },
-    { title: "إجمالي التحصيل", value: `${totalRevenue.toLocaleString("ar-SA")} ر.س`, sub: `${totalInvoices} عملية مسجلة`, icon: <Receipt className="w-4 h-4" />, iconColor: "text-emerald-400", colSpan: "col-span-2 sm:col-span-1" },
+    {
+      title: t("admin.financials.overview.gatewaysTitle"),
+      value: `${activeGateways} / ${totalGateways}`,
+      sub: t("admin.financials.overview.gatewaysSub").replace("{count}", String(activeGateways)),
+      subColor: "text-emerald-400",
+      icon: <CreditCard className="w-4 h-4" />,
+      iconColor: "text-primary",
+    },
+    {
+      title: t("admin.financials.overview.plansTitle"),
+      value: activePlans,
+      sub: t("admin.financials.overview.plansSub").replace("{count}", String(totalPlans)),
+      icon: <Package className="w-4 h-4" />,
+      iconColor: "text-amber-400",
+    },
+    {
+      title: t("admin.financials.overview.currenciesTitle"),
+      value: totalCurrencies,
+      sub: t("admin.financials.overview.currenciesSub"),
+      icon: <Globe className="w-4 h-4" />,
+      iconColor: "text-sky-400",
+    },
+    {
+      title: t("admin.financials.overview.couponsTitle"),
+      value: activeCoupons,
+      sub: t("admin.financials.overview.couponsSub").replace("{count}", String(totalCoupons)),
+      icon: <Tag className="w-4 h-4" />,
+      iconColor: "text-purple-400",
+    },
+    {
+      title: t("admin.financials.overview.revenueTitle"),
+      value: `${totalRevenue.toLocaleString(intlLocale)} ${t("admin.analytics.currencySar")}`,
+      sub: t("admin.financials.overview.revenueSub").replace("{count}", String(totalInvoices)),
+      icon: <Receipt className="w-4 h-4" />,
+      iconColor: "text-emerald-400",
+      colSpan: "col-span-2 sm:col-span-1",
+    },
   ];
 
   return (

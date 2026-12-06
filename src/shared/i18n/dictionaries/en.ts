@@ -4,6 +4,10 @@ import { enAuthSecondary } from "./en.auth-secondary";
 import { enLegal } from "./en.legal";
 import { enBioExtra } from "./en.bio";
 import { enPortals } from "./en.portals";
+import { enAdminShell, enAdminCore } from "./en.admin";
+import { enAdminOps } from "./en.admin-ops";
+import { enAdminComms } from "./en.admin-comms";
+import { enAdminFin } from "./en.admin-fin";
 
 export const en = {
   common: {
@@ -12,6 +16,7 @@ export const en = {
     save: "Save",
     saving: "Saving...",
     cancel: "Cancel",
+    confirm: "Confirm",
     delete: "Delete",
     edit: "Edit",
     loading: "Loading...",
@@ -172,4 +177,11 @@ export const en = {
   authSecondary: enAuthSecondary,
   legal: enLegal,
   portals: enPortals,
+  admin: {
+    shell: enAdminShell,
+    ...enAdminCore,
+    ...enAdminOps,
+    ...enAdminComms,
+    financials: enAdminFin,
+  },
 };

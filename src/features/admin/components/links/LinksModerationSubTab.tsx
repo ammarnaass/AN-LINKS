@@ -4,10 +4,13 @@ import React, { useState, useEffect, useCallback } from "react";
 import { AdminLinkItem } from "@/features/admin/types/admin.types";
 import { PlatformDTO } from "@/features/links/types/links.types";
 import { AppCard, AppButton, AppInput } from "@/shared/ui";
+import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
 import { Search, RefreshCw } from "lucide-react";
 import { LinksModerationTable } from "./LinksModerationTable";
 
 export function LinksModerationSubTab() {
+  const { t, locale, direction } = useTranslation();
+  const intlLocale = toIntlLocale(locale);
   const [links, setLinks] = useState<AdminLinkItem[]>([]);
   const [platforms, setPlatforms] = useState<PlatformDTO[]>([]);
   const [total, setTotal] = useState(0);
@@ -15,8 +18,8 @@ export function LinksModerationSubTab() {
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  // Filters
   const [search, setSearch] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [platformId, setPlatformId] = useState("all");
@@ -64,6 +67,7 @@ export function LinksModerationSubTab() {
     patch: { isActive?: boolean; isPinned?: boolean; isArchived?: boolean }
   ) => {
     setActionLoadingId(id);
+    setActionError(null);
     try {
       const res = await fetch(`/api/admin/links/${id}`, {
         method: "PATCH",
@@ -72,31 +76,32 @@ export function LinksModerationSubTab() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        setLinks((prev) =>
-          prev.map((l) => (l.id === id ? { ...l, ...patch } : l))
-        );
+        setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)));
       } else {
-        alert(data.error || "فشل تحديث الرابط");
+        setActionError(data.error || t("admin.links.modUpdateError"));
       }
     } catch {
-      alert("حدث خطأ أثناء تحديث الرابط");
+      setActionError(t("admin.links.modNetworkError"));
     } finally {
       setActionLoadingId(null);
     }
   };
 
   return (
-    <div className="space-y-4 font-cairo" dir="rtl">
-      {/* Search & Filters */}
+    <div className={`space-y-4 ${getFontClass(locale)}`} dir={direction}>
+      {actionError && (
+        <div className="p-3 rounded-xl bg-error/10 border border-error/25 text-error text-xs font-semibold">
+          {actionError}
+        </div>
+      )}
+
       <div className="bg-surface-container-low p-4 rounded-2xl border border-outline-variant/30 space-y-3">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
           <div>
             <h2 className="text-sm sm:text-base font-bold text-on-surface">
-              الإشراف على الروابط ومراجعتها ({total.toLocaleString("ar-SA")})
+              {t("admin.links.modTitle").replace("{count}", total.toLocaleString(intlLocale))}
             </h2>
-            <p className="text-xs text-on-surface-variant">
-              فحص روابط المستخدمين، إدارة التفعيل، التثبيت، والأرشفة
-            </p>
+            <p className="text-xs text-on-surface-variant">{t("admin.links.modSubtitle")}</p>
           </div>
           <AppButton
             variant="ghost"
@@ -105,7 +110,7 @@ export function LinksModerationSubTab() {
             disabled={isLoading}
             leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />}
           >
-            تحديث
+            {t("admin.shell.refresh")}
           </AppButton>
         </div>
 
@@ -121,7 +126,7 @@ export function LinksModerationSubTab() {
             <AppInput
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="ابحث بالعنوان، الرابط، أو صانع المحتوى..."
+              placeholder={t("admin.links.modSearchPlaceholder")}
               className="text-xs"
             />
             <AppButton type="submit" size="sm" variant="primary">
@@ -137,7 +142,7 @@ export function LinksModerationSubTab() {
             }}
             className="w-full px-3 py-2 text-xs rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface focus:outline-none focus:border-primary"
           >
-            <option value="all">جميع المنصات</option>
+            <option value="all">{t("admin.links.modAllPlatforms")}</option>
             {platforms.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.nameAr} ({p.nameEn})
@@ -153,16 +158,15 @@ export function LinksModerationSubTab() {
             }}
             className="w-full px-3 py-2 text-xs rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface focus:outline-none focus:border-primary"
           >
-            <option value="all">كل الحالات</option>
-            <option value="active">نشطة فقط</option>
-            <option value="inactive">معطلة</option>
-            <option value="pinned">مثبتة</option>
-            <option value="archived">مؤرشفة</option>
+            <option value="all">{t("admin.links.modAllStatuses")}</option>
+            <option value="active">{t("admin.links.modActiveOnly")}</option>
+            <option value="inactive">{t("admin.links.modInactive")}</option>
+            <option value="pinned">{t("admin.links.modPinned")}</option>
+            <option value="archived">{t("admin.links.modArchived")}</option>
           </select>
         </div>
       </div>
 
-      {/* Links Table Card */}
       <AppCard className="p-0 overflow-hidden border border-outline-variant/30">
         <LinksModerationTable
           links={links}

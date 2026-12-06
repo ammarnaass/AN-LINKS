@@ -14,4 +14,6 @@ export * from "./i18n/LanguageSwitcher";
 export * from "./CookieConsentBanner";
 export * from "./PwaInstallPrompt";
 export * from "./banner-coordination";
+export * from "./modal-a11y";
+export * from "./ConfirmActionModal";
 

@@ -4,6 +4,10 @@ import { arAuthSecondary } from "./ar.auth-secondary";
 import { arLegal } from "./ar.legal";
 import { arBioExtra } from "./ar.bio";
 import { arPortals } from "./ar.portals";
+import { arAdminShell, arAdminCore } from "./ar.admin";
+import { arAdminOps } from "./ar.admin-ops";
+import { arAdminComms } from "./ar.admin-comms";
+import { arAdminFin } from "./ar.admin-fin";
 
 export const ar = {
   common: {
@@ -12,6 +16,7 @@ export const ar = {
     save: "حفظ",
     saving: "جاري الحفظ...",
     cancel: "إلغاء",
+    confirm: "تأكيد",
     delete: "حذف",
     edit: "تعديل",
     loading: "جاري التحميل...",
@@ -172,4 +177,11 @@ export const ar = {
   authSecondary: arAuthSecondary,
   legal: arLegal,
   portals: arPortals,
+  admin: {
+    shell: arAdminShell,
+    ...arAdminCore,
+    ...arAdminOps,
+    ...arAdminComms,
+    financials: arAdminFin,
+  },
 };

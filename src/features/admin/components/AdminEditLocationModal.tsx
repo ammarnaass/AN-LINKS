@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useId } from "react";
 import { AdminUserItem } from "../types/admin.types";
-import { AppButton, AppInput } from "@/shared/ui";
+import { AppButton, AppInput, useEscapeKey } from "@/shared/ui";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 import { MapPin, X, Check } from "lucide-react";
 
 export interface AdminEditLocationModalProps {
@@ -18,6 +19,8 @@ export function AdminEditLocationModal({
   user,
   onSave,
 }: AdminEditLocationModalProps) {
+  const { t, locale, direction } = useTranslation();
+  const titleId = useId();
   const [location, setLocation] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,14 +32,7 @@ export function AdminEditLocationModal({
     }
   }, [user, isOpen]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  useEscapeKey(isOpen && !isSaving, onClose);
 
   if (!isOpen || !user) return null;
 
@@ -48,8 +44,7 @@ export function AdminEditLocationModal({
       await onSave(user.id, location.trim() || null);
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "فشل حفظ الموقع الجغرافي";
-      setError(msg);
+      setError(err instanceof Error ? err.message : t("admin.users.locationSaveError"));
     } finally {
       setIsSaving(false);
     }
@@ -57,20 +52,25 @@ export function AdminEditLocationModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-cairo"
-      dir="rtl"
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs ${getFontClass(locale)}`}
+      dir={direction}
       role="dialog"
       aria-modal="true"
+      aria-labelledby={titleId}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isSaving) onClose();
+      }}
     >
       <div className="relative w-full max-w-md bg-surface-container-low border border-outline-variant/30 rounded-2xl shadow-2xl p-6 overflow-hidden">
-        {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-outline-variant/20 mb-4">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center">
               <MapPin className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-sm text-on-surface">تعديل مكان الإقامة</h3>
+              <h3 id={titleId} className="font-bold text-sm text-on-surface">
+                {t("admin.users.locationModalTitle")}
+              </h3>
               <p className="text-[11px] text-on-surface-variant font-mono" dir="ltr">
                 @{user.username} ({user.displayName})
               </p>
@@ -79,27 +79,27 @@ export function AdminEditLocationModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors"
+            aria-label={t("common.close")}
+            className="w-8 h-8 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-on-surface mb-1.5">
-              الدولة والمدينة (مكان السكن الحالي)
+              {t("admin.users.locationModalLabel")}
             </label>
             <AppInput
-              placeholder="مثال: الجزائر العاصمة، الجزائر أو الرياض، السعودية"
+              placeholder={t("admin.users.locationModalPlaceholder")}
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               startAdornment={<MapPin className="w-4 h-4 text-red-400" />}
               autoFocus
             />
             <p className="text-[11px] text-on-surface-variant mt-1.5">
-              يظهر هذا الموقع كشارة جغرافية موثقة في صفحة الروابط العامة (`/{user.username}`).
+              {t("admin.users.locationModalHint").replace("{username}", user.username)}
             </p>
           </div>
 
@@ -110,23 +110,11 @@ export function AdminEditLocationModal({
           )}
 
           <div className="flex items-center justify-end gap-2 pt-2 border-t border-outline-variant/20">
-            <AppButton
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={onClose}
-              disabled={isSaving}
-            >
-              إلغاء
+            <AppButton type="button" variant="ghost" size="sm" onClick={onClose} disabled={isSaving}>
+              {t("common.cancel")}
             </AppButton>
-            <AppButton
-              type="submit"
-              variant="primary"
-              size="sm"
-              isLoading={isSaving}
-              leftIcon={<Check className="w-3.5 h-3.5" />}
-            >
-              حفظ التعديل
+            <AppButton type="submit" variant="primary" size="sm" isLoading={isSaving} leftIcon={<Check className="w-3.5 h-3.5" />}>
+              {t("admin.users.locationSaveBtn")}
             </AppButton>
           </div>
         </form>

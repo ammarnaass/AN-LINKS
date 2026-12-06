@@ -3,6 +3,7 @@
 import React from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { AppBadge } from "@/shared/ui";
+import { useTranslation } from "@/shared/i18n";
 import { AdminOAuthProviderDTO } from "../../types/oauth.types";
 
 interface OAuthVisibilityBarProps {
@@ -16,6 +17,7 @@ export function OAuthVisibilityBar({
   isBusy,
   onToggleBulk,
 }: OAuthVisibilityBarProps) {
+  const { t } = useTranslation();
   const disabledProviders = providers.filter((p) => !p.isEnabled);
   const anyVisibleDisabled = disabledProviders.some((p) => p.showWhenDisabled !== false);
 
@@ -24,17 +26,17 @@ export function OAuthVisibilityBar({
       <div className="flex flex-wrap items-center gap-2">
         <Eye className="w-4 h-4 text-primary shrink-0" />
         <span className="text-xs font-bold text-on-surface">
-          الظهور في شاشتي الدخول والتسجيل:
+          {t("admin.oauth.visibilityLabel")}
         </span>
         {providers.map((p) => {
           const isLive = Boolean(p.isEnabled && p.clientId && p.hasSecret);
           const label = isLive
-            ? "مفعّل وظاهر"
+            ? t("admin.oauth.statusLive")
             : p.showWhenDisabled === false
-              ? "مخفي"
+              ? t("admin.oauth.statusHidden")
               : p.hasSecret && !p.clientId
-                ? "ينقصه Client ID"
-                : "بانتظار التفعيل";
+                ? t("admin.oauth.statusMissingClientId")
+                : t("admin.oauth.statusPending");
           return (
             <AppBadge
               key={p.provider}
@@ -57,8 +59,8 @@ export function OAuthVisibilityBar({
           {anyVisibleDisabled ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
           <span>
             {anyVisibleDisabled
-              ? "إخفاء الأزرار المعطّلة عن شاشة الدخول"
-              : "إظهار الأزرار المعطّلة كـ «بانتظار التفعيل»"}
+              ? t("admin.oauth.hideDisabledBtn")
+              : t("admin.oauth.showDisabledBtn")}
           </span>
         </button>
       )}

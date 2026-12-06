@@ -31,7 +31,7 @@ export function AppCard({
 }: AppCardProps) {
   return (
     <div
-      className={`p-5 sm:p-6 font-cairo ${CARD_VARIANTS[variant]} ${GLOW_CLASSES[glowColor]} ${className}`}
+      className={`p-5 sm:p-6 ${CARD_VARIANTS[variant]} ${GLOW_CLASSES[glowColor]} ${className}`}
       {...props}
     >
       {children}
