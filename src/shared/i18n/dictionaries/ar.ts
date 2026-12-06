@@ -1,5 +1,7 @@
 import { arAuthExtra, arDashboardExtra, arPlan, arSettingsExtra } from "./ar.extra";
 import { arPricingPage, arCheckout } from "./ar.pricing";
+import { arAuthSecondary } from "./ar.auth-secondary";
+import { arLegal } from "./ar.legal";
 
 export const ar = {
   common: {
@@ -164,4 +166,6 @@ export const ar = {
   },
   pricingPage: arPricingPage,
   checkout: arCheckout,
+  authSecondary: arAuthSecondary,
+  legal: arLegal,
 };

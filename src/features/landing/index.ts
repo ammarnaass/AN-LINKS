@@ -27,3 +27,7 @@ export * from "./components/SubscriptionCheckoutModal";
 export * from "./components/FeaturesHero";
 export * from "./components/FeaturesDetailGrid";
 export * from "./components/AlternativeComparison";
+export * from "./components/FeaturesPageClient";
+export * from "./components/PrivacyPageClient";
+export * from "./components/TermsPageClient";
+export * from "./components/SecurityPageClient";

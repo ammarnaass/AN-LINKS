@@ -157,3 +157,38 @@ export interface LandingI18nContent {
   };
   footer: LandingFooterContent;
 }
+
+export interface DetailedFeature {
+  id: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  badge: string;
+  metrics: string;
+  colorClass: string;
+}
+
+export interface AlternativeComparisonRow {
+  feature: string;
+  rawabet: string;
+  linktree: string;
+  beacons: string;
+}
+
+export interface FeaturesPageContent {
+  hero: {
+    badge: string;
+    titlePrefix: string;
+    titleHighlight: string;
+    subtitle: string;
+  };
+  comparison: {
+    badge: string;
+    title: string;
+    subtitle: string;
+    colFeature: string;
+    colAnLinks: string;
+  };
+  detailedFeatures: DetailedFeature[];
+  comparisonRows: AlternativeComparisonRow[];
+}

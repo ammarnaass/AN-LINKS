@@ -1,3 +1,4 @@
+import { getDictionary, type Locale } from "@/shared/i18n";
 import { isUsernameReserved } from "@/shared/utils/reserved-usernames";
 import { RegistrationInput, ValidationResult } from "../types/auth.types";
 
@@ -6,42 +7,57 @@ const USERNAME_REGEX = /^[a-zA-Z0-9_-]+$/;
 export const MAX_PASSWORD_LENGTH = 128;
 export const MAX_DISPLAY_NAME_LENGTH = 60;
 
+export interface UsernameValidationOptions {
+  required?: boolean;
+  locale?: Locale;
+}
+
 export function validateUsernameFormat(
   rawUsername: string,
-  options?: { required?: boolean }
+  optionsOrLocale?: UsernameValidationOptions | Locale
 ): string | null {
+  const options: UsernameValidationOptions =
+    typeof optionsOrLocale === "string"
+      ? { locale: optionsOrLocale }
+      : optionsOrLocale || {};
+  const v = getDictionary(options.locale || "ar").authSecondary.validation;
   const username = (rawUsername || "").trim();
+
   if (!username) {
-    return options?.required ? "اسم المستخدم مطلوب" : null;
+    return options.required ? v.usernameRequired : null;
   }
-  if (username.length < 3) return "اسم المستخدم قصير جداً (3 أحرف على الأقل)";
-  if (username.length > 30) return "اسم المستخدم يجب ألا يتجاوز 30 حرفاً";
+  if (username.length < 3) return v.usernameTooShort;
+  if (username.length > 30) return v.usernameTooLong;
   if (!USERNAME_REGEX.test(username)) {
-    return "اسم المستخدم يجب أن يحتوي فقط على أحرف لاتينية، أرقام، شرطة (-) أو شرطة سفلية (_)";
+    return v.usernameInvalidChars;
   }
   if (isUsernameReserved(username)) {
-    return "اسم المستخدم هذا محجوز مسبقاً من قِبل النظام";
+    return v.usernameReserved;
   }
   return null;
 }
 
-export function validateRegistrationInput(input: RegistrationInput): ValidationResult {
+export function validateRegistrationInput(
+  input: RegistrationInput,
+  locale: Locale = "ar"
+): ValidationResult {
+  const v = getDictionary(locale).authSecondary.validation;
   const errors: string[] = [];
 
   // Validate Email
   if (!input.email || !EMAIL_REGEX.test(input.email.trim()) || input.email.trim().length > 254) {
-    errors.push("صيغة البريد الإلكتروني غير صالحة");
+    errors.push(v.invalidEmail);
   }
 
   // Validate Password (bcrypt safely hashes <= 72 bytes, enforce upper bound <= 128 chars)
   if (!input.password || input.password.length < 8) {
-    errors.push("يجب أن تكون كلمة المرور 8 أحرف على الأقل");
+    errors.push(v.passwordTooShort);
   } else if (input.password.length > MAX_PASSWORD_LENGTH) {
-    errors.push(`يجب ألا تتجاوز كلمة المرور ${MAX_PASSWORD_LENGTH} حرفاً`);
+    errors.push(v.passwordTooLong.replace("{max}", String(MAX_PASSWORD_LENGTH)));
   }
 
   // Validate Username (required on registration)
-  const uError = validateUsernameFormat(input.username, { required: true });
+  const uError = validateUsernameFormat(input.username, { required: true, locale });
   if (uError) {
     errors.push(uError);
   }
@@ -49,9 +65,9 @@ export function validateRegistrationInput(input: RegistrationInput): ValidationR
   // Validate Display Name
   const trimmedDisplay = (input.displayName || "").trim();
   if (!trimmedDisplay) {
-    errors.push("الاسم الظاهر مطلوب");
+    errors.push(v.displayNameRequired);
   } else if (trimmedDisplay.length > MAX_DISPLAY_NAME_LENGTH) {
-    errors.push(`يجب ألا يتجاوز الاسم الظاهر ${MAX_DISPLAY_NAME_LENGTH} حرفاً`);
+    errors.push(v.displayNameTooLong.replace("{max}", String(MAX_DISPLAY_NAME_LENGTH)));
   }
 
   return {

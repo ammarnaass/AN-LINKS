@@ -1,5 +1,7 @@
 import { frAuthExtra, frDashboardExtra, frPlan, frSettingsExtra } from "./fr.extra";
 import { frPricingPage, frCheckout } from "./fr.pricing";
+import { frAuthSecondary } from "./fr.auth-secondary";
+import { frLegal } from "./fr.legal";
 
 export const fr = {
   common: {
@@ -164,4 +166,6 @@ export const fr = {
   },
   pricingPage: frPricingPage,
   checkout: frCheckout,
+  authSecondary: frAuthSecondary,
+  legal: frLegal,
 };

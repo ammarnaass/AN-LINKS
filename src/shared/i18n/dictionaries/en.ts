@@ -1,5 +1,7 @@
 import { enAuthExtra, enDashboardExtra, enPlan, enSettingsExtra } from "./en.extra";
 import { enPricingPage, enCheckout } from "./en.pricing";
+import { enAuthSecondary } from "./en.auth-secondary";
+import { enLegal } from "./en.legal";
 
 export const en = {
   common: {
@@ -164,4 +166,6 @@ export const en = {
   },
   pricingPage: enPricingPage,
   checkout: enCheckout,
+  authSecondary: enAuthSecondary,
+  legal: enLegal,
 };

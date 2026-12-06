@@ -1,11 +1,6 @@
+import React from "react";
 import { Metadata } from "next";
-import {
-  LandingHeader,
-  FeaturesHero,
-  FeaturesDetailGrid,
-  AlternativeComparison,
-  LandingFooter,
-} from "@/features/landing";
+import { FeaturesPageClient } from "@/features/landing";
 
 export const metadata: Metadata = {
   title: "المميزات المتقدمة | منصة AN LINKS",
@@ -14,21 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function FeaturesPage() {
-  return (
-    <div
-      className="min-h-screen flex flex-col bg-surface text-on-surface selection:bg-primary-container selection:text-on-primary-container"
-      dir="rtl"
-    >
-      <LandingHeader />
-
-      <main className="flex-1 pt-12 pb-20">
-        <FeaturesHero />
-        <FeaturesDetailGrid />
-        <AlternativeComparison />
-      </main>
-
-      <LandingFooter />
-    </div>
-  );
+  return <FeaturesPageClient />;
 }
-

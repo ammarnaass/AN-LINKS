@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { DETAILED_FEATURES } from "../constants/features-data";
+import { getFeaturesPageContent } from "../constants/i18n";
 import { BentoTile } from "@/shared/ui";
 import { useTranslation } from "@/shared/i18n";
 import {
@@ -40,18 +40,19 @@ const FEATURE_HREFS: Record<string, string> = {
 };
 
 export function FeaturesDetailGrid() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const { detailedFeatures } = getFeaturesPageContent(locale);
 
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-8 py-8">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {DETAILED_FEATURES.map((item) => {
+        {detailedFeatures.map((item) => {
           const glow =
             item.id === "link-sentinel"
               ? "tertiary"
               : item.id === "bento-customization"
-              ? "secondary"
-              : "primary";
+                ? "secondary"
+                : "primary";
 
           return (
             <BentoTile

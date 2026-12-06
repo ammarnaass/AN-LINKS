@@ -3,14 +3,17 @@
 import React, { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Mail, CheckCircle2, AlertCircle, Loader2, ArrowRight, MailCheck } from "lucide-react";
+import { Mail, CheckCircle2, AlertCircle, Loader2, ArrowLeft, MailCheck } from "lucide-react";
 import { AppButton, AppInput } from "@/shared/ui";
+import { useTranslation, getFontClass } from "@/shared/i18n";
 import { buildPreservedAuthHref } from "@/features/auth/utils/auth-ui.utils";
 
 type VerifyStatus = "idle" | "verifying" | "success" | "error";
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
+  const { t, direction, locale } = useTranslation();
+  const fontClass = getFontClass(locale);
   const token = searchParams.get("token")?.trim() || "";
   const loginHref = buildPreservedAuthHref("/login", searchParams);
   const submittedTokenRef = useRef<string | null>(null);
@@ -37,17 +40,17 @@ function VerifyEmailContent() {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           setStatus("error");
-          setMessage(data.error || "رابط التفعيل غير صالح أو منتهي الصلاحية");
+          setMessage(data.error || t("authSecondary.verifyEmail.invalidTokenError"));
           return;
         }
         setStatus("success");
-        setMessage(data.message || "تم تأكيد بريدك الإلكتروني بنجاح.");
+        setMessage(data.message || t("authSecondary.verifyEmail.defaultSuccessMessage"));
       })
       .catch(() => {
         setStatus("error");
-        setMessage("فشل الاتصال بالخادم. يرجى إعادة المحاولة.");
+        setMessage(t("authSecondary.verifyEmail.networkError"));
       });
-  }, [token]);
+  }, [token, t]);
 
   const handleResend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,34 +66,37 @@ function VerifyEmailContent() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setResendError(data.error || "تعذر إرسال رابط التفعيل");
+        setResendError(data.error || t("authSecondary.verifyEmail.resendError"));
       } else {
         setResendSuccess(data.message);
       }
     } catch {
-      setResendError("فشل الاتصال بالخادم. يرجى إعادة المحاولة.");
+      setResendError(t("authSecondary.verifyEmail.networkError"));
     } finally {
       setIsResending(false);
     }
   };
 
   return (
-    <div className="w-full max-w-md p-8 rounded-3xl bg-surface-container-high/60 border border-white/5 shadow-2xl space-y-6 text-on-surface">
+    <div
+      dir={direction}
+      className={`w-full max-w-md p-8 rounded-3xl bg-surface-container-high/60 border border-white/5 shadow-2xl space-y-6 text-on-surface ${fontClass}`}
+    >
       <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
         <MailCheck className="w-6 h-6" />
       </div>
 
       <div className="space-y-1">
-        <h2 className="text-2xl font-black text-on-surface">تأكيد البريد الإلكتروني</h2>
+        <h2 className="text-2xl font-black text-on-surface">{t("authSecondary.verifyEmail.title")}</h2>
         <p className="text-xs text-on-surface-variant leading-relaxed">
-          توثيق بريدك الإلكتروني يحمي حسابك ويتيح لك ربط تسجيل الدخول عبر Google واستلام التنبيهات المهمة.
+          {t("authSecondary.verifyEmail.subtitle")}
         </p>
       </div>
 
       {status === "verifying" && (
         <div className="bg-surface-container border border-white/10 p-5 rounded-2xl flex items-center gap-3 text-sm">
           <Loader2 className="w-5 h-5 text-primary animate-spin shrink-0" />
-          <span>جاري التحقق من رابط التفعيل...</span>
+          <span>{t("authSecondary.verifyEmail.verifyingNotice")}</span>
         </div>
       )}
 
@@ -99,7 +105,7 @@ function VerifyEmailContent() {
           <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 p-4 rounded-2xl flex items-start gap-3 text-xs leading-relaxed">
             <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
             <div>
-              <p className="font-bold text-sm mb-1">تم التفعيل بنجاح!</p>
+              <p className="font-bold text-sm mb-1">{t("authSecondary.verifyEmail.successTitle")}</p>
               <p>{message}</p>
             </div>
           </div>
@@ -109,14 +115,14 @@ function VerifyEmailContent() {
               href="/dashboard"
               className="w-full py-2.5 px-4 rounded-xl bg-primary text-on-primary text-sm font-bold flex items-center justify-center hover:opacity-90 transition-opacity"
             >
-              الانتقال إلى لوحة التحكم
+              {t("authSecondary.verifyEmail.goToDashboard")}
             </Link>
             <Link
               href={loginHref}
               className="w-full py-2.5 px-4 rounded-xl border border-outline-variant/40 text-sm font-semibold text-on-surface hover:bg-surface-container flex items-center justify-center gap-2 transition-colors"
             >
-              <ArrowRight className="w-4 h-4" />
-              <span>تسجيل الدخول</span>
+              <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
+              <span>{t("authSecondary.verifyEmail.loginBtn")}</span>
             </Link>
           </div>
         </div>
@@ -154,7 +160,7 @@ function VerifyEmailContent() {
 
           <AppInput
             id="verify-resend-email"
-            label="إعادة إرسال رابط التفعيل"
+            label={t("authSecondary.verifyEmail.resendLabel")}
             type="email"
             required
             autoComplete="email"
@@ -166,7 +172,9 @@ function VerifyEmailContent() {
           />
 
           <AppButton type="submit" variant="primary" size="lg" fullWidth isLoading={isResending}>
-            {isResending ? "جاري الإرسال..." : "إرسال رابط تفعيل جديد"}
+            {isResending
+              ? t("authSecondary.verifyEmail.resending")
+              : t("authSecondary.verifyEmail.resendBtn")}
           </AppButton>
 
           <div className="text-center pt-1">
@@ -174,8 +182,8 @@ function VerifyEmailContent() {
               href={loginHref}
               className="text-xs text-on-surface-variant hover:text-primary transition-colors inline-flex items-center gap-1.5"
             >
-              <ArrowRight className="w-3.5 h-3.5" />
-              <span>العودة لتسجيل الدخول</span>
+              <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-180" />
+              <span>{t("authSecondary.verifyEmail.backToLogin")}</span>
             </Link>
           </div>
         </form>
