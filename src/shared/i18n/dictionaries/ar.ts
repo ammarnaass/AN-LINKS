@@ -1,4 +1,5 @@
 import { arAuthExtra, arDashboardExtra, arPlan, arSettingsExtra } from "./ar.extra";
+import { arPricingPage, arCheckout } from "./ar.pricing";
 
 export const ar = {
   common: {
@@ -161,4 +162,6 @@ export const ar = {
     globalLabel: "استكشف المميزات",
     feedLabel: "مكتبة المشتريات والتحديثات",
   },
+  pricingPage: arPricingPage,
+  checkout: arCheckout,
 };

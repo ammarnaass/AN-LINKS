@@ -1,4 +1,5 @@
 import { enAuthExtra, enDashboardExtra, enPlan, enSettingsExtra } from "./en.extra";
+import { enPricingPage, enCheckout } from "./en.pricing";
 
 export const en = {
   common: {
@@ -161,4 +162,6 @@ export const en = {
     globalLabel: "Explore features",
     feedLabel: "Buyer library & updates",
   },
+  pricingPage: enPricingPage,
+  checkout: enCheckout,
 };

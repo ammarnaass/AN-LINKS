@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { PRICING_PLANS } from "@/features/landing/constants/pricing-plans";
+import { getCheckoutCopy } from "../utils/checkout-copy";
 import {
   AppliedCoupon,
   CurrencyOption,
@@ -97,9 +98,7 @@ export function useSubscriptionCheckout({
         }
       }
     });
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, []);
 
   const activeCurrency = useMemo(
@@ -169,7 +168,7 @@ export function useSubscriptionCheckout({
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.valid || !json.coupon) {
         setAppliedCoupon(null);
-        setCouponStatusMsg(json.error || (locale === "ar" ? "كود الخصم غير صالح" : "Invalid coupon code"));
+        setCouponStatusMsg(json.error || getCheckoutCopy(locale).invalidCoupon);
         return;
       }
       const coupon: AppliedCoupon = {
@@ -182,9 +181,9 @@ export function useSubscriptionCheckout({
         coupon.discountType === "PERCENTAGE"
           ? `${coupon.discountValue}%`
           : `${coupon.discountValue} ${activeCurrency.symbol}`;
-      setCouponStatusMsg(locale === "ar" ? `تم تطبيق خصم ${label} بنجاح` : `Discount (${label}) applied`);
+      setCouponStatusMsg(getCheckoutCopy(locale).couponApplied(label));
     } catch {
-      setCouponStatusMsg(locale === "ar" ? "تعذر التحقق من الكوبون" : "Failed to validate coupon");
+      setCouponStatusMsg(getCheckoutCopy(locale).couponValidateError);
     } finally {
       setIsValidatingCoupon(false);
     }
@@ -193,6 +192,7 @@ export function useSubscriptionCheckout({
   const handleCheckout = async () => {
     setIsSubmitting(true);
     setErrorMessage(null);
+    const copy = getCheckoutCopy(locale);
     try {
       const res = await fetch("/api/subscriptions/checkout", {
         method: "POST",
@@ -207,7 +207,7 @@ export function useSubscriptionCheckout({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || (locale === "ar" ? "فشل إتمام طلب الاشتراك" : "Checkout failed"));
+        throw new Error(data.error || copy.checkoutFailed);
       }
       if (!data.activated && (data.redirectUrl || data.checkoutUrl)) {
         window.location.href = data.redirectUrl || data.checkoutUrl;
@@ -215,8 +215,7 @@ export function useSubscriptionCheckout({
       }
       if (data.activated || data.success) setIsSuccess(true);
     } catch (err) {
-      const fallbackErr = locale === "ar" ? "حدث خطأ غير متوقع أثناء الدفع" : "Unexpected payment error";
-      setErrorMessage(err instanceof Error ? err.message : fallbackErr);
+      setErrorMessage(err instanceof Error ? err.message : copy.unexpectedError);
     } finally {
       setIsSubmitting(false);
     }

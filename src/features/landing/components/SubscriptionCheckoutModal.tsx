@@ -3,7 +3,7 @@
 import React, { useEffect } from "react";
 import { X, Check, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { useTranslation } from "@/shared/i18n";
+import { getDictionary, getFontClass, useTranslation } from "@/shared/i18n";
 import { PricingPlan } from "../types/pricing.types";
 import { LiveSubscriptionPlan } from "@/features/subscriptions/utils/pricing-calculator";
 import { useSubscriptionCheckout } from "@/features/subscriptions/hooks/useSubscriptionCheckout";
@@ -26,8 +26,10 @@ export function SubscriptionCheckoutModal({
   livePlans,
   initialCurrencyCode = "SAR",
 }: SubscriptionCheckoutModalProps) {
-  const { locale, direction } = useTranslation();
-  const isAr = locale === "ar";
+  const { locale, direction, t } = useTranslation();
+  const dictPlans = getDictionary(locale).pricingPage.plans as Record<string, { name: string }>;
+  const displayPlanName = plan ? (locale === "ar" ? plan.name : dictPlans[plan.id]?.name || plan.name) : "";
+
   const checkout = useSubscriptionCheckout({
     planSlug: plan?.id || "pro",
     initialYearly: initialBilling,
@@ -50,14 +52,14 @@ export function SubscriptionCheckoutModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 font-cairo"
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 ${getFontClass(locale)}`}
       dir={direction}
     >
       <div className="relative w-full max-w-lg rounded-3xl bg-surface-container-lowest border border-outline-variant/30 shadow-2xl p-6 sm:p-7 max-h-[92vh] overflow-y-auto">
         <button
           onClick={onClose}
           type="button"
-          aria-label={isAr ? "إغلاق النافذة" : "Close modal"}
+          aria-label={t("pricingPage.modal.closeModal")}
           className="absolute top-5 end-5 p-2 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
         >
           <X className="w-5 h-5" />
@@ -69,16 +71,10 @@ export function SubscriptionCheckoutModal({
               <Check className="w-8 h-8 stroke-[3]" />
             </div>
             <h3 className="text-2xl font-black text-on-surface">
-              {isAr ? "تم تفعيل اشتراكك بنجاح! 🎉" : "Subscription activated! 🎉"}
+              {t("pricingPage.modal.successTitle")}
             </h3>
             <p className="text-sm text-on-surface-variant max-w-sm mx-auto">
-              {isAr ? (
-                <>
-                  أهلاً بك في باقة <strong className="text-primary font-bold">{plan.name}</strong>. تمت ترقية حسابك وتفعيل كافة الميزات فوراً.
-                </>
-              ) : (
-                "Your account has been upgraded and all plan features are now active."
-              )}
+              {t("pricingPage.modal.successDesc", { planName: displayPlanName })}
             </p>
             <div className="pt-4 flex flex-col sm:flex-row gap-3 justify-center">
               <Link
@@ -86,14 +82,14 @@ export function SubscriptionCheckoutModal({
                 onClick={onClose}
                 className="px-6 py-3 rounded-xl bg-primary text-on-primary font-bold text-sm shadow-lg hover:brightness-110 text-center"
               >
-                {isAr ? "الانتقال للوحة التحكم" : "Go to Dashboard"}
+                {t("pricingPage.modal.goToDashboard")}
               </Link>
               <Link
                 href="/dashboard/settings?tab=subscription"
                 onClick={onClose}
                 className="px-6 py-3 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface font-semibold text-sm text-center"
               >
-                {isAr ? "إدارة الاشتراك والفواتير" : "Manage Subscription & Invoices"}
+                {t("pricingPage.modal.manageBilling")}
               </Link>
             </div>
           </div>
@@ -102,9 +98,9 @@ export function SubscriptionCheckoutModal({
             <div>
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold mb-1.5">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>{isAr ? "إتمام الاشتراك والدفع" : "Complete Subscription"}</span>
+                <span>{t("pricingPage.modal.completeSubscription")}</span>
               </div>
-              <h3 className="text-2xl font-black text-on-surface">{plan.name}</h3>
+              <h3 className="text-2xl font-black text-on-surface">{displayPlanName}</h3>
             </div>
 
             <CheckoutPaymentPanel checkout={checkout} />

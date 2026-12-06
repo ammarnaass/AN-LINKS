@@ -1,4 +1,5 @@
 import { frAuthExtra, frDashboardExtra, frPlan, frSettingsExtra } from "./fr.extra";
+import { frPricingPage, frCheckout } from "./fr.pricing";
 
 export const fr = {
   common: {
@@ -161,4 +162,6 @@ export const fr = {
     globalLabel: "Découvrir les fonctionnalités",
     feedLabel: "Bibliothèque et mises à jour",
   },
+  pricingPage: frPricingPage,
+  checkout: frCheckout,
 };

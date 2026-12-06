@@ -2,7 +2,6 @@ export * from "./types/landing.types";
 export * from "./types/pricing.types";
 export * from "./validators/claim.validator";
 export * from "./constants/pricing-plans";
-export * from "./constants/landing-pricing";
 export * from "./constants/features-data";
 export * from "./constants/templates-data";
 export * from "./constants/testimonials-data";

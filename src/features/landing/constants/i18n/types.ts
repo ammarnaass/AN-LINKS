@@ -125,6 +125,7 @@ export interface LandingI18nContent {
     monthly: string;
     yearly: string;
     save: string;
+    vatDisclosure: string;
     tiers: LandingPricingTier[];
   };
   testimonials: {

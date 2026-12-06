@@ -26,7 +26,6 @@ const FEATURE_ICONS: Record<string, React.ReactNode> = {
   "dynamic-qr": <QrCode className="w-6 h-6 text-cyan-400" />,
   "custom-domain": <Globe className="w-6 h-6 text-primary" />,
   "tracking-pixels": <Zap className="w-6 h-6 text-secondary" />,
-  "sub-accounts": <Zap className="w-6 h-6 text-secondary" />,
 };
 
 const FEATURE_HREFS: Record<string, string> = {
@@ -50,13 +49,14 @@ export function FeaturesDetailGrid() {
           const glow =
             item.id === "link-sentinel"
               ? "tertiary"
-              : item.id === "bento-customization" || item.id === "sub-accounts"
+              : item.id === "bento-customization"
               ? "secondary"
               : "primary";
 
           return (
             <BentoTile
               key={item.id}
+              id={item.id}
               colSpan={1}
               glowColor={glow}
               icon={FEATURE_ICONS[item.id] || <Zap className="w-6 h-6 text-primary" />}

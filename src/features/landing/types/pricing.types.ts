@@ -19,6 +19,7 @@ export interface PricingComparisonRow {
   category: string;
   feature: string;
   free: boolean | string;
+  creator?: boolean | string;
   pro: boolean | string;
   agency: boolean | string;
 }

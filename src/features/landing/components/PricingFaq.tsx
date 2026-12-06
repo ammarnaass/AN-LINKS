@@ -2,25 +2,27 @@
 
 import React, { useState } from "react";
 import { ChevronDown, HelpCircle } from "lucide-react";
-import { PRICING_FAQS } from "../constants/pricing-plans";
+import { getDictionary, useTranslation } from "@/shared/i18n";
 
 export function PricingFaq() {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
+  const { locale, t } = useTranslation();
+  const faqItems = getDictionary(locale).pricingPage.faq.items;
 
   return (
     <div className="py-16 max-w-3xl mx-auto px-4">
       <div className="text-center space-y-2 mb-10">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container text-xs text-on-surface-variant">
           <HelpCircle className="w-3.5 h-3.5 text-primary" />
-          <span>الأسئلة المتكررة</span>
+          <span>{t("pricingPage.faq.badge")}</span>
         </div>
         <h2 className="text-2xl sm:text-3xl font-extrabold text-on-surface">
-          كل ما تحتاج معرفته عن الاشتراك
+          {t("pricingPage.faq.title")}
         </h2>
       </div>
 
       <div className="space-y-3">
-        {PRICING_FAQS.map((faq, idx) => {
+        {faqItems.map((faq, idx) => {
           const isOpen = openIdx === idx;
           const triggerId = `pricing-faq-trigger-${idx}`;
           const panelId = `pricing-faq-panel-${idx}`;
@@ -63,4 +65,3 @@ export function PricingFaq() {
     </div>
   );
 }
-
