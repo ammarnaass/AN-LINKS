@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Globe, Search, ShoppingBag } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { STORE_CATEGORY_TABS, type StoreCategoryFilter } from "../utils/store-filter";
 
 const DISPLAY_CURRENCIES = ["SAR", "AED", "KWD", "QAR", "EGP", "JOD", "USD"];
@@ -29,6 +30,7 @@ export function BioStoreCategoryTabs({
   onCurrencyChange,
   accentColor = "#4edea3",
 }: BioStoreCategoryTabsProps) {
+  const { t } = useTranslation();
   const visibleTabs = STORE_CATEGORY_TABS.filter((tab) => {
     if (tab.id === "ALL") return true;
     if (tab.id === "COURSE") return availableTypes.has("COURSE") || availableTypes.has("MEMBERSHIP");
@@ -40,12 +42,12 @@ export function BioStoreCategoryTabs({
       <div className="flex items-center justify-between px-1 gap-2">
         <span className="text-xs font-bold text-on-surface flex items-center gap-1.5">
           <ShoppingBag className="w-3.5 h-3.5" style={{ color: accentColor }} />
-          <span>المتجر الرقمي والدعم المباشر</span>
+          <span>{t("bio.storeHeader")}</span>
         </span>
         <div className="flex items-center gap-1 text-[11px] bg-surface-container/60 border border-outline-variant/30 rounded-lg px-2 py-0.5">
           <Globe className="w-3 h-3 text-primary" />
           <select
-            aria-label="عملة العرض"
+            aria-label={t("bio.storeCurrencyLabel")}
             value={displayCurrency}
             onChange={(e) => onCurrencyChange(e.target.value)}
             className="bg-transparent text-on-surface font-mono font-bold focus:outline-none cursor-pointer"
@@ -59,13 +61,13 @@ export function BioStoreCategoryTabs({
 
       {showSearch && (
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-on-surface-variant absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-on-surface-variant absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="ابحث في منتجات المتجر..."
-            className="w-full pr-8 pl-3 py-1.5 rounded-xl bg-surface-container/60 border border-outline-variant/30 text-xs text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary/60"
+            placeholder={t("bio.storeSearchPlaceholder")}
+            className="w-full ps-8 pe-3 py-1.5 rounded-xl bg-surface-container/60 border border-outline-variant/30 text-xs text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary/60"
           />
         </div>
       )}
@@ -86,7 +88,7 @@ export function BioStoreCategoryTabs({
                 }`}
                 style={isSelected ? { backgroundColor: accentColor } : undefined}
               >
-                {tab.label}
+                {t(`bio.storeTabs.${tab.id}`)}
               </button>
             );
           })}

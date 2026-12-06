@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslation } from "@/shared/i18n";
 
 interface ButtonAndRadiusPickerProps {
   buttonStyle: string;
@@ -10,27 +11,6 @@ interface ButtonAndRadiusPickerProps {
   onRadiusChange: (radius: string) => void;
   onShadowChange: (shadow: string) => void;
 }
-
-const BUTTON_STYLE_OPTIONS = [
-  { id: "filled", label: "ممتلئ (Filled)" },
-  { id: "glass", label: "إطار زجاجي (Glass)" },
-  { id: "soft", label: "ناعم (Soft)" },
-  { id: "outline", label: "مفرغ (Outline)" },
-];
-
-const RADIUS_OPTIONS = [
-  { id: "rounded-none", label: "حاد (0px)" },
-  { id: "rounded-md", label: "خفيف (6px)" },
-  { id: "rounded-xl", label: "مستدير (12px)" },
-  { id: "rounded-full", label: "بيضاوي (Full)" },
-];
-
-const SHADOW_OPTIONS = [
-  { id: "none", label: "بدون ظل (None)" },
-  { id: "soft", label: "ظل ناعم (Soft)" },
-  { id: "strong", label: "ظل قوي (Strong)" },
-  { id: "glow", label: "توهج نيون (Glow)" },
-];
 
 const normalizeRadius = (r: string): string => {
   if (r === "none") return "rounded-none";
@@ -48,7 +28,29 @@ export function ButtonAndRadiusPicker({
   onRadiusChange,
   onShadowChange,
 }: ButtonAndRadiusPickerProps) {
+  const { t } = useTranslation();
   const currentRadius = normalizeRadius(borderRadius);
+
+  const BUTTON_STYLE_OPTIONS = [
+    { id: "filled", label: t("appearance.btnFilled") },
+    { id: "glass", label: t("appearance.btnGlass") },
+    { id: "soft", label: t("appearance.btnSoft") },
+    { id: "outline", label: t("appearance.btnOutline") },
+  ];
+
+  const RADIUS_OPTIONS = [
+    { id: "rounded-none", label: t("appearance.radNone") },
+    { id: "rounded-md", label: t("appearance.radSm") },
+    { id: "rounded-xl", label: t("appearance.radXl") },
+    { id: "rounded-full", label: t("appearance.radFull") },
+  ];
+
+  const SHADOW_OPTIONS = [
+    { id: "none", label: t("appearance.shNone") },
+    { id: "soft", label: t("appearance.shSoft") },
+    { id: "strong", label: t("appearance.shStrong") },
+    { id: "glow", label: t("appearance.shGlow") },
+  ];
 
   return (
     <section className="bg-surface-container-low rounded-2xl p-6 shadow-xl border border-outline-variant/30 space-y-5">
@@ -58,15 +60,14 @@ export function ButtonAndRadiusPicker({
             <span className="material-symbols-outlined text-[20px]">animation</span>
           </span>
           <div>
-            <h3 className="font-bold text-on-surface text-base">تخصيص الأزرار والظلال</h3>
-            <p className="text-xs text-on-surface-variant">نمط عرض الزر وانحناء الحواف وعمق الظل</p>
+            <h3 className="font-bold text-on-surface text-base">{t("appearance.buttonsSectionTitle")}</h3>
+            <p className="text-xs text-on-surface-variant">{t("appearance.buttonsSectionSubtitle")}</p>
           </div>
         </div>
       </div>
 
-      {/* Button Style */}
       <div>
-        <label className="block text-xs font-semibold text-on-surface mb-2">نمط الأزرار (Button Style)</label>
+        <label className="block text-xs font-semibold text-on-surface mb-2">{t("appearance.buttonStyleLabel")}</label>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {BUTTON_STYLE_OPTIONS.map((st) => (
             <button
@@ -85,9 +86,8 @@ export function ButtonAndRadiusPicker({
         </div>
       </div>
 
-      {/* Corner Radius */}
       <div>
-        <label className="block text-xs font-semibold text-on-surface mb-2">نصف قطر الحواف (Corner Radius)</label>
+        <label className="block text-xs font-semibold text-on-surface mb-2">{t("appearance.cornerRadiusLabel")}</label>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {RADIUS_OPTIONS.map((rad) => (
             <button
@@ -106,9 +106,8 @@ export function ButtonAndRadiusPicker({
         </div>
       </div>
 
-      {/* Button Shadow */}
       <div>
-        <label className="block text-xs font-semibold text-on-surface mb-2">ظل الأزرار (Button Shadow)</label>
+        <label className="block text-xs font-semibold text-on-surface mb-2">{t("appearance.buttonShadowLabel")}</label>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {SHADOW_OPTIONS.map((sh) => (
             <button

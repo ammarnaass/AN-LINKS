@@ -2,13 +2,15 @@
 
 import React, { useState, useEffect } from "react";
 import { Mail, Send, RefreshCw } from "lucide-react";
-import { AppButton } from "@/shared/ui";
+import { AppButton, ConfirmActionModal } from "@/shared/ui";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 import { AdminNewsletterStatsCards, AdminNewsletterStats } from "./AdminNewsletterStatsCards";
 import { AdminSubscribersDirectory, AdminSubscriberItem } from "./AdminSubscribersDirectory";
 import { AdminSystemBroadcastModal } from "./AdminSystemBroadcastModal";
 import { AdminBroadcastHistoryTable, AdminBroadcastItem } from "./AdminBroadcastHistoryTable";
 
 export function AdminNewsletterTab() {
+  const { t, locale, direction } = useTranslation();
   const [stats, setStats] = useState<AdminNewsletterStats>({
     totalSubscribers: 0,
     activeSubscribers: 0,
@@ -23,6 +25,8 @@ export function AdminNewsletterTab() {
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSending, setIsSending] = useState(false);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -42,10 +46,10 @@ export function AdminNewsletterTab() {
         setPage(nextPage);
         setHasMoreSubscribers(Boolean(json.pagination?.hasMore));
       } else {
-        setErrorMsg(json.error || "تعذر تحميل بيانات النشرة البريدية");
+        setErrorMsg(json.error || t("admin.newsletter.loadError"));
       }
     } catch {
-      setErrorMsg("تعذر الاتصال بالخادم");
+      setErrorMsg(t("admin.newsletter.connectError"));
     } finally {
       setIsLoading(false);
       setIsLoadingMore(false);
@@ -54,6 +58,7 @@ export function AdminNewsletterTab() {
 
   useEffect(() => {
     fetchData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleSendBroadcast = async (data: { subject: string; content: string; targetAudience: string }) => {
@@ -71,10 +76,10 @@ export function AdminNewsletterTab() {
         setTimeout(() => setMessage(null), 4000);
         fetchData();
       } else {
-        setErrorMsg(json.error || "تعذر إرسال الحملة البريدية");
+        setErrorMsg(json.error || t("admin.newsletter.sendError"));
       }
     } catch {
-      setErrorMsg("تعذر الاتصال بالخادم أثناء إرسال الحملة");
+      setErrorMsg(t("admin.newsletter.sendNetworkError"));
     } finally {
       setIsSending(false);
     }
@@ -100,26 +105,35 @@ export function AdminNewsletterTab() {
         setTimeout(() => setMessage(null), 4000);
         fetchData();
       } else {
-        setErrorMsg(json.error || "تعذر استئناف الحملة البريدية");
+        setErrorMsg(json.error || t("admin.newsletter.resumeError"));
       }
     } catch {
-      setErrorMsg("تعذر الاتصال بالخادم أثناء الاستئناف");
+      setErrorMsg(t("admin.newsletter.resumeNetworkError"));
     } finally {
       setIsSending(false);
     }
   };
 
-  const handleDeleteSubscriber = async (subscriberId: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذا المشترك نهائياً؟")) return;
+  const confirmDeleteSubscriber = async () => {
+    if (!pendingDeleteId) return;
+    setIsDeleting(true);
     setErrorMsg(null);
-    const res = await fetch("/api/admin/newsletter", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "delete-subscriber", subscriberId }),
-    });
-    const json = await res.json().catch(() => ({}));
-    if (res.ok && json.success) fetchData();
-    else setErrorMsg(json.error || "تعذر حذف المشترك");
+    try {
+      const res = await fetch("/api/admin/newsletter", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete-subscriber", subscriberId: pendingDeleteId }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success) {
+        setPendingDeleteId(null);
+        fetchData();
+      } else {
+        setErrorMsg(json.error || t("admin.newsletter.deleteError"));
+      }
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const handleToggleStatus = async (subscriberId: string, currentStatus: string) => {
@@ -131,51 +145,44 @@ export function AdminNewsletterTab() {
     });
     const json = await res.json().catch(() => ({}));
     if (res.ok && json.success) fetchData();
-    else setErrorMsg(json.error || "تعذر تغيير حالة المشترك");
+    else setErrorMsg(json.error || t("admin.newsletter.toggleError"));
   };
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner */}
+    <div className={`space-y-6 ${getFontClass(locale)}`} dir={direction}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-surface-container-low border border-outline-variant/30">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
             <Mail className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-lg font-black text-on-surface">نظام إدارة النشرة البريدية وحملات المنصة</h2>
-            <p className="text-xs text-on-surface-variant mt-0.5">
-              مراقبة وإدارة مشتركي كافة صناع المحتوى وإرسال حملات مركزية للمنصة
-            </p>
+            <h2 className="text-lg font-black text-on-surface">{t("admin.newsletter.title")}</h2>
+            <p className="text-xs text-on-surface-variant mt-0.5">{t("admin.newsletter.subtitle")}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
           <AppButton variant="outline" size="sm" onClick={() => fetchData(1, false)} disabled={isLoading} leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />}>
-            تحديث
+            {t("admin.shell.refresh")}
           </AppButton>
           <AppButton variant="primary" size="sm" onClick={() => setIsModalOpen(true)} leftIcon={<Send className="w-3.5 h-3.5" />}>
-            إرسال حملة مركزية
+            {t("admin.newsletter.sendCampaignBtn")}
           </AppButton>
         </div>
       </div>
 
       {errorMsg && (
-        <div className="p-3.5 rounded-2xl bg-error/10 text-error border border-error/30 text-xs font-bold">
-          {errorMsg}
-        </div>
+        <div className="p-3.5 rounded-2xl bg-error/10 text-error border border-error/30 text-xs font-bold">{errorMsg}</div>
       )}
 
       {message && (
-        <div className="p-3.5 rounded-2xl bg-emerald-950/30 text-emerald-400 border border-emerald-500/30 text-xs font-bold">
-          {message}
-        </div>
+        <div className="p-3.5 rounded-2xl bg-emerald-950/30 text-emerald-400 border border-emerald-500/30 text-xs font-bold">{message}</div>
       )}
 
       <AdminNewsletterStatsCards stats={stats} />
       <AdminSubscribersDirectory
         subscribers={subscribers}
-        onDelete={handleDeleteSubscriber}
+        onDelete={(id) => setPendingDeleteId(id)}
         onToggleStatus={handleToggleStatus}
         hasMore={hasMoreSubscribers}
         isLoadingMore={isLoadingMore}
@@ -188,6 +195,15 @@ export function AdminNewsletterTab() {
       />
 
       <AdminSystemBroadcastModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} onSend={handleSendBroadcast} isSending={isSending} />
+
+      <ConfirmActionModal
+        isOpen={Boolean(pendingDeleteId)}
+        title={t("admin.newsletter.deleteConfirmTitle")}
+        confirmLabel={t("common.delete")}
+        isLoading={isDeleting}
+        onClose={() => setPendingDeleteId(null)}
+        onConfirm={confirmDeleteSubscriber}
+      />
     </div>
   );
 }

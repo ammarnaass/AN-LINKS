@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { X, Sparkles, Check } from "lucide-react";
+import { getFontClass, useTranslation } from "@/shared/i18n";
+import { useEscapeKey } from "@/shared/ui/modal-a11y";
 import { BADGE_AVAILABLE_ICONS, BadgeIconItem } from "../../constants/avatar-badge.constants";
 import { renderBadgeIconComponent } from "../../utils/avatar-frame.utils";
 
@@ -18,8 +20,11 @@ export function BadgeIconPickerModal({
   onSelect,
   onClose,
 }: BadgeIconPickerModalProps) {
+  const { t, locale, direction } = useTranslation();
+  const titleId = useId();
   const [filter, setFilter] = useState<string>("all");
 
+  useEscapeKey(isOpen, onClose);
   if (!isOpen) return null;
 
   const filteredIcons =
@@ -28,36 +33,42 @@ export function BadgeIconPickerModal({
       : BADGE_AVAILABLE_ICONS.filter((item) => item.category === filter);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 font-cairo" dir="rtl">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      dir={direction}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 ${getFontClass(locale)}`}
+    >
       <div className="relative w-full max-w-lg bg-surface-container-lowest rounded-3xl border border-outline-variant/30 shadow-2xl flex flex-col overflow-hidden max-h-[85vh]">
-        {/* Header */}
         <div className="px-5 py-4 border-b border-outline-variant/20 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-on-surface">اختر أيقونة الشارة</h3>
-              <p className="text-[11px] text-on-surface-variant">حدد الرمز التعبيري لشارة ملفك التعريفي</p>
+              <h3 id={titleId} className="text-sm font-bold text-on-surface">{t("appearance.badgeModalTitle")}</h3>
+              <p className="text-[11px] text-on-surface-variant">{t("appearance.badgeModalSubtitle")}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label={t("common.close")}
             className="p-1.5 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Categories Tabs */}
         <div className="px-5 pt-3 pb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-outline-variant/15 text-xs">
           {[
-            { id: "all", label: "الكل" },
-            { id: "verified", label: "التوثيق" },
-            { id: "royalty", label: "التميز والملكية" },
-            { id: "energy", label: "الطاقة والنشاط" },
-            { id: "special", label: "خاص ورموز" },
+            { id: "all", label: t("appearance.badgeCatAll") },
+            { id: "verified", label: t("appearance.badgeCatVerified") },
+            { id: "royalty", label: t("appearance.badgeCatRoyalty") },
+            { id: "energy", label: t("appearance.badgeCatEnergy") },
+            { id: "special", label: t("appearance.badgeCatSpecial") },
           ].map((cat) => (
             <button
               key={cat.id}
@@ -74,7 +85,6 @@ export function BadgeIconPickerModal({
           ))}
         </div>
 
-        {/* Icons Grid */}
         <div className="p-5 overflow-y-auto grid grid-cols-3 sm:grid-cols-4 gap-3">
           {filteredIcons.map((iconItem: BadgeIconItem) => {
             const isSelected = selectedIcon === iconItem.id;
@@ -96,7 +106,7 @@ export function BadgeIconPickerModal({
                   {renderBadgeIconComponent(iconItem.id, 20)}
                 </div>
                 <span className="text-[11px] font-semibold text-center truncate max-w-full">
-                  {iconItem.labelAr}
+                  {locale === "ar" ? iconItem.labelAr : iconItem.labelEn}
                 </span>
                 {isSelected && (
                   <span className="absolute top-1.5 start-1.5 w-4 h-4 rounded-full bg-primary text-on-primary flex items-center justify-center">

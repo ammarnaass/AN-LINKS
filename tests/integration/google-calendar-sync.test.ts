@@ -9,7 +9,7 @@ import {
   disconnectCalendarIntegration,
 } from "@/features/appointments/server/google-calendar.service";
 import { triggerCalendarSyncAsync } from "@/features/appointments/server/calendar-trigger.service";
-import { calculateAvailableSlots } from "@/features/appointments";
+import { calculateAvailableSlots } from "@/features/appointments/server";
 
 const TEST_ENC_KEY = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 

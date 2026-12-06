@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useMemo } from "react";
 import QRCode from "qrcode";
 import { Wifi, Copy, Check, ExternalLink, Globe, Laptop, AlertTriangle } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { AppCard, AppButton } from "@/shared/ui";
 import { NfcWriterHandoffSection } from "./NfcWriterHandoffSection";
 
@@ -13,6 +14,7 @@ interface NfcWriterBoxProps {
 type UrlMode = "prod" | "current";
 
 export function NfcWriterBox({ nfcTapUrl }: NfcWriterBoxProps) {
+  const { t } = useTranslation();
   const [webNfcSupported, setWebNfcSupported] = useState(false);
   const [nfcWriteState, setNfcWriteState] = useState<"idle" | "writing" | "done" | "error">("idle");
   const [nfcWriteMsg, setNfcWriteMsg] = useState<string | null>(null);
@@ -90,14 +92,14 @@ export function NfcWriterBox({ nfcTapUrl }: NfcWriterBoxProps) {
       setTimeout(() => setCopiedUrl(false), 2000);
     } catch {
       setCopiedUrl(false);
-      setCopyError("تعذر النسخ التلقائي — يرجى نسخ الرابط يدوياً من المربع.");
+      setCopyError(t("nfcStudio.writerCopyErr"));
     }
   };
 
   const handleWriteNfcTag = async () => {
     if (!webNfcSupported) return;
     setNfcWriteState("writing");
-    setNfcWriteMsg("قرّب شريحة NFC الفارغة من ظهر الهاتف الآن...");
+    setNfcWriteMsg(t("nfcStudio.writerWritingMsg"));
     try {
       const NdefCtor = (
         window as unknown as {
@@ -107,11 +109,11 @@ export function NfcWriterBox({ nfcTapUrl }: NfcWriterBoxProps) {
       const ndef = new NdefCtor();
       await ndef.write({ records: [{ recordType: "url", data: effectiveTapUrl }] });
       setNfcWriteState("done");
-      setNfcWriteMsg("تمت كتابة رابط بطاقتك على شريحة NFC بنجاح!");
+      setNfcWriteMsg(t("nfcStudio.writerDoneMsg"));
     } catch (err) {
       setNfcWriteState("error");
       setNfcWriteMsg(
-        err instanceof Error ? err.message : "تعذر الكتابة على الشريحة. تأكد من تفعيل NFC في الجهاز."
+        err instanceof Error ? err.message : t("nfcStudio.writerErrorMsg")
       );
     }
   };
@@ -121,7 +123,7 @@ export function NfcWriterBox({ nfcTapUrl }: NfcWriterBoxProps) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <Wifi className="w-4 h-4 text-primary rotate-90" />
-          <h3 className="text-sm font-bold text-on-surface">رابط البرمجة والكتابة على شريحة NFC</h3>
+          <h3 className="text-sm font-bold text-on-surface">{t("nfcStudio.writerTitle")}</h3>
         </div>
 
         <div className="inline-flex p-1 rounded-xl bg-surface-container border border-outline-variant/25 text-xs font-semibold">
@@ -133,10 +135,10 @@ export function NfcWriterBox({ nfcTapUrl }: NfcWriterBoxProps) {
                 ? "bg-primary text-on-primary shadow-sm"
                 : "text-on-surface-variant hover:text-on-surface"
             }`}
-            title="رابط الإنتاج الرسمي الجاهز لطباعة وبرمجة البطاقات"
+            title={t("nfcStudio.writerProdTitle")}
           >
             <Globe className="w-3 h-3" />
-            <span>النطاق الرسمي</span>
+            <span>{t("nfcStudio.writerProdLabel")}</span>
           </button>
           <button
             type="button"
@@ -146,10 +148,10 @@ export function NfcWriterBox({ nfcTapUrl }: NfcWriterBoxProps) {
                 ? "bg-primary text-on-primary shadow-sm"
                 : "text-on-surface-variant hover:text-on-surface"
             }`}
-            title="رابط المتصفح الحالي أو الشبكة المحلية للتجربة"
+            title={t("nfcStudio.writerCurrentTitle")}
           >
             <Laptop className="w-3 h-3" />
-            <span>المعاينة الحالية</span>
+            <span>{t("nfcStudio.writerCurrentLabel")}</span>
           </button>
         </div>
       </div>
@@ -157,9 +159,7 @@ export function NfcWriterBox({ nfcTapUrl }: NfcWriterBoxProps) {
       {isUnsafeLocalOrigin && (
         <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-semibold flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
-          <span>
-            تحذير: الرابط الحالي محلي ({effectiveTapUrl.split("/nfc")[0]}). لا تبرمج به شرائح فيزيائية دائمة قبل ضبط نطاق الإنتاج.
-          </span>
+          <span>{t("nfcStudio.writerUnsafeOrigin", { origin: effectiveTapUrl.split("/nfc")[0] })}</span>
         </div>
       )}
 
@@ -177,7 +177,7 @@ export function NfcWriterBox({ nfcTapUrl }: NfcWriterBoxProps) {
           onClick={() => void handleCopyTapUrl()}
           leftIcon={copiedUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
         >
-          {copiedUrl ? "تم النسخ" : "نسخ الرابط"}
+          {copiedUrl ? t("common.copied") : t("nfcStudio.writerCopyLink")}
         </AppButton>
         <a
           href={effectiveTapUrl}
@@ -186,16 +186,16 @@ export function NfcWriterBox({ nfcTapUrl }: NfcWriterBoxProps) {
           className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-container-high hover:bg-surface-container text-xs font-semibold text-on-surface transition"
         >
           <ExternalLink className="w-3.5 h-3.5" />
-          <span>اختبار</span>
+          <span>{t("nfcStudio.writerTestBtn")}</span>
         </a>
       </div>
 
       {copyError && <p className="text-[11px] text-error font-semibold">{copyError}</p>}
 
       <div className="flex items-center justify-between text-[11px] text-on-surface-variant px-1">
-        <span>حجم حزمة NDEF التقديري: <strong className="font-mono text-on-surface">{ndefByteSize} bytes</strong></span>
+        <span>{t("nfcStudio.writerNdefSize")} <strong className="font-mono text-on-surface">{ndefByteSize} bytes</strong></span>
         <span className={ndefByteSize > 137 ? "text-amber-400 font-bold" : "text-emerald-400"}>
-          {ndefByteSize > 137 ? "يتجاوز سعة NTAG213 (استخدم NTAG215)" : "متوافق مع NTAG213 / 215 / 216"}
+          {ndefByteSize > 137 ? t("nfcStudio.writerNdefWarn") : t("nfcStudio.writerNdefOk")}
         </span>
       </div>
 

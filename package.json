@@ -16,9 +16,6 @@
     "prisma:validate": "prisma validate",
     "postinstall": "prisma generate"
   },
-  "prisma": {
-    "seed": "node --experimental-strip-types prisma/seed.ts"
-  },
   "dependencies": {
     "@prisma/client": "^6.4.1",
     "bcryptjs": "^3.0.2",

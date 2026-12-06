@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Image from "next/image";
 import { Check, Copy } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { AvatarUploadField } from "@/features/appearance/components/AvatarUploadField";
 
 interface AvatarUploadCardProps {
@@ -17,6 +19,7 @@ export function AvatarUploadCard({
   avatarUrl,
   onAvatarChange,
 }: AvatarUploadCardProps) {
+  const { t } = useTranslation();
   const [copiedLink, setCopiedLink] = useState(false);
   const [hostLabel, setHostLabel] = useState("");
 
@@ -42,11 +45,11 @@ export function AvatarUploadCard({
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <span className="text-xs text-on-surface-variant uppercase tracking-wider font-semibold">
-            الهوية الشخصية
+            {t("settings.personalIdentityBadge")}
           </span>
           <span className="px-2 py-0.5 rounded-full bg-primary/20 text-primary text-xs flex items-center gap-1 font-semibold">
             <Check className="w-3.5 h-3.5" />
-            <span>حساب موثق</span>
+            <span>{t("settings.verifiedAccount")}</span>
           </span>
         </div>
 
@@ -59,9 +62,12 @@ export function AvatarUploadCard({
         ) : (
           <div className="flex flex-col items-center text-center space-y-2 pt-2">
             <div className="relative group cursor-pointer">
-              <img
+              <Image
+                unoptimized
+                width={112}
+                height={112}
                 src={avatarUrl || defaultAvatar}
-                alt={displayName || "المستخدم"}
+                alt={displayName || t("settings.userFallback")}
                 className="w-28 h-28 rounded-full object-cover shadow-2xl ring-2 ring-primary/40 group-hover:scale-105 transition"
               />
             </div>
@@ -69,14 +75,14 @@ export function AvatarUploadCard({
         )}
 
         <div className="text-center">
-          <h2 className="text-lg font-bold text-on-surface">{displayName || "صانع محتوى"}</h2>
+          <h2 className="text-lg font-bold text-on-surface">{displayName || t("settings.creatorFallback")}</h2>
           <p className="text-xs text-on-surface-variant font-mono" dir="ltr">
             @{username || "username"}
           </p>
         </div>
 
         <div className="p-3 rounded-xl bg-surface-container space-y-1 border border-outline-variant/20">
-          <span className="text-[11px] text-on-surface-variant">رابط صفحة البايو المباشرة</span>
+          <span className="text-[11px] text-on-surface-variant">{t("settings.directBioUrl")}</span>
           <div
             className="flex items-center justify-between gap-2 bg-surface-container-lowest px-3 py-2 rounded-lg font-mono text-xs text-primary"
             dir="ltr"
@@ -88,7 +94,8 @@ export function AvatarUploadCard({
               type="button"
               onClick={copyPublicUrl}
               className="p-1 hover:text-on-surface transition"
-              title="نسخ الرابط"
+              title={t("settings.copyLink")}
+              aria-label={t("settings.copyLink")}
             >
               {copiedLink ? (
                 <Check className="w-3.5 h-3.5 text-primary" />

@@ -12,7 +12,6 @@ vi.mock("next-auth", () => ({
 }));
 
 vi.mock("@/shared/db", () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mockPrisma: any = {
     currencyConfig: {
       findMany: vi.fn(),
@@ -41,7 +40,6 @@ vi.mock("@/shared/db", () => {
     user: {
       update: vi.fn(),
     },
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     $transaction: vi.fn(async (cb: (tx: any) => Promise<any>) => {
       return await cb(mockPrisma);
     }),

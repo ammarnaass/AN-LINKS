@@ -1,8 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
-import { AlertCircle, Video, Phone, MapPin } from "lucide-react";
+import React, { useId, useState } from "react";
+import { AlertCircle } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
+import { useEscapeKey } from "@/shared/ui/modal-a11y";
 import { ConsultationServiceItem, MeetingType } from "../types/appointments.types";
+import { ServiceMeetingFields } from "./ServiceMeetingFields";
 
 interface ServiceFormModalProps {
   initialService: ConsultationServiceItem | null;
@@ -17,6 +20,8 @@ export function ServiceFormModal({
   onClose,
   onSaved,
 }: ServiceFormModalProps) {
+  const { t, direction } = useTranslation();
+  const titleId = useId();
   const isEdit = Boolean(initialService);
   const [title, setTitle] = useState(initialService?.title || "");
   const [description, setDescription] = useState(initialService?.description || "");
@@ -31,6 +36,8 @@ export function ServiceFormModal({
   const [intakePrompt, setIntakePrompt] = useState(initialService?.intakePrompt || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEscapeKey(!isSubmitting, onClose);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,23 +66,32 @@ export function ServiceFormModal({
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        setError(json.error || "تعذر حفظ بيانات الخدمة");
+        setError(json.error || t("appointments.serviceSaveError"));
         return;
       }
       await onSaved();
       onClose();
     } catch {
-      setError("حدث خطأ أثناء الاتصال بالخادم");
+      setError(t("appointments.serviceNetworkError"));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      dir={direction}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isSubmitting) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto"
+    >
       <div className="w-full max-w-lg bg-surface-container rounded-3xl p-6 border border-outline-variant/30 shadow-2xl space-y-4 my-auto">
-        <h3 className="text-base font-bold text-on-surface">
-          {isEdit ? "تعديل باقة الاستشارة" : "إضافة باقة استشارة أو خدمة جديدة"}
+        <h3 id={titleId} className="text-base font-bold text-on-surface">
+          {isEdit ? t("appointments.editServiceTitle") : t("appointments.newServiceTitle")}
         </h3>
 
         {error && (
@@ -87,59 +103,56 @@ export function ServiceFormModal({
 
         <form onSubmit={handleSubmit} className="space-y-3 text-xs">
           <div>
-            <label className="block font-semibold text-on-surface mb-1">عنوان الجلسة أو الخدمة *</label>
+            <label className="block font-semibold text-on-surface mb-1">{t("appointments.serviceTitleLabel")}</label>
             <input
               type="text"
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="مثال: استشارة استراتيجية 1:1"
+              placeholder={t("appointments.serviceTitlePlaceholder")}
               className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-on-surface focus:outline-none focus:border-primary"
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-on-surface mb-1">وصف موجز للعميل</label>
+            <label className="block font-semibold text-on-surface mb-1">{t("appointments.serviceDescLabel")}</label>
             <textarea
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="ما النتائج التي سيحصل عليها العميل؟"
+              placeholder={t("appointments.serviceDescPlaceholder")}
               className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-on-surface focus:outline-none focus:border-primary"
             />
           </div>
 
           <div className="grid grid-cols-3 gap-2.5">
             <div>
-              <label className="block font-semibold text-on-surface mb-1">المدة</label>
+              <label className="block font-semibold text-on-surface mb-1">{t("appointments.durationLabel")}</label>
               <select
                 value={duration}
                 onChange={(e) => setDuration(Number(e.target.value))}
                 className="w-full px-2.5 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-on-surface"
               >
-                <option value={15}>15 د</option>
-                <option value={30}>30 د</option>
-                <option value={45}>45 د</option>
-                <option value={60}>60 د</option>
-                <option value={90}>90 د</option>
+                {[15, 30, 45, 60, 90].map((m) => (
+                  <option key={m} value={m}>{m} {t("appointments.minuteShort")}</option>
+                ))}
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-on-surface mb-1">فترة الراحة</label>
+              <label className="block font-semibold text-on-surface mb-1">{t("appointments.bufferLabel")}</label>
               <select
                 value={bufferMinutes}
                 onChange={(e) => setBufferMinutes(Number(e.target.value))}
                 className="w-full px-2.5 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-on-surface"
               >
-                <option value={0}>بدون راحة</option>
-                <option value={5}>5 د</option>
-                <option value={10}>10 د</option>
-                <option value={15}>15 د</option>
-                <option value={30}>30 د</option>
+                <option value={0}>{t("appointments.noBuffer")}</option>
+                {[5, 10, 15, 30].map((m) => (
+                  <option key={m} value={m}>{m} {t("appointments.minuteShort")}</option>
+                ))}
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-on-surface mb-1">السعر</label>
+              <label className="block font-semibold text-on-surface mb-1">{t("appointments.priceLabel")}</label>
               <div className="flex gap-1">
                 <input
                   type="number"
@@ -164,82 +177,30 @@ export function ServiceFormModal({
             </div>
           </div>
 
-          <div>
-            <label className="block font-semibold text-on-surface mb-1">طريقة انعقاد الجلسة</label>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { id: "ONLINE", label: "عن بُعد (فيديو)", icon: Video },
-                { id: "PHONE", label: "اتصال هاتفي", icon: Phone },
-                { id: "IN_PERSON", label: "لقاء حضوري", icon: MapPin },
-              ].map((m) => {
-                const Icon = m.icon;
-                const active = meetingType === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setMeetingType(m.id as MeetingType)}
-                    className={`p-2 rounded-xl border font-bold flex items-center justify-center gap-1.5 transition ${
-                      active
-                        ? "bg-primary/15 border-primary text-primary"
-                        : "bg-surface-container-high border-outline-variant/20 text-on-surface-variant"
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" /> <span>{m.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {meetingType !== "PHONE" && (
-            <div>
-              <label className="block font-semibold text-on-surface mb-1">
-                {meetingType === "ONLINE"
-                  ? "رابط الاجتماع الدائم (Zoom / Google Meet - اختياري)"
-                  : "عنوان المقر أو العيادة *"}
-              </label>
-              <input
-                type={meetingType === "ONLINE" ? "url" : "text"}
-                required={meetingType === "IN_PERSON"}
-                dir={meetingType === "ONLINE" ? "ltr" : "rtl"}
-                value={meetingLocation}
-                onChange={(e) => setMeetingLocation(e.target.value)}
-                placeholder={
-                  meetingType === "ONLINE"
-                    ? "https://meet.google.com/xxx-yyyy-zzz (يولّد تلقائياً إذا تُرك فارغاً)"
-                    : "مثال: حي العليا، طريق الملك فهد، الرياض"
-                }
-                className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-on-surface focus:outline-none focus:border-primary"
-              />
-            </div>
-          )}
-
-          <div>
-            <label className="block font-semibold text-on-surface mb-1">سؤال تمهيدي للعميل (اختياري)</label>
-            <input
-              type="text"
-              value={intakePrompt}
-              onChange={(e) => setIntakePrompt(e.target.value)}
-              placeholder="مثال: ما أبرز تحدٍّ تواجهه حالياً وتود مناقشته؟"
-              className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-on-surface focus:outline-none focus:border-primary"
-            />
-          </div>
+          <ServiceMeetingFields
+            meetingType={meetingType}
+            setMeetingType={setMeetingType}
+            meetingLocation={meetingLocation}
+            setMeetingLocation={setMeetingLocation}
+            intakePrompt={intakePrompt}
+            setIntakePrompt={setIntakePrompt}
+          />
 
           <div className="flex justify-end gap-2 pt-3 border-t border-outline-variant/20">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl font-semibold text-on-surface-variant hover:bg-surface-container-high"
+              disabled={isSubmitting}
+              className="px-4 py-2 rounded-xl font-semibold text-on-surface-variant hover:bg-surface-container-high cursor-pointer"
             >
-              إلغاء
+              {t("common.cancel")}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl font-bold bg-primary text-on-primary hover:bg-primary/90"
+              className="px-4 py-2 rounded-xl font-bold bg-primary text-on-primary hover:bg-primary/90 cursor-pointer"
             >
-              {isSubmitting ? "جاري الحفظ..." : isEdit ? "تحديث الباقة" : "حفظ الباقة"}
+              {isSubmitting ? t("common.saving") : isEdit ? t("appointments.updateServiceBtn") : t("appointments.saveServiceBtn")}
             </button>
           </div>
         </form>

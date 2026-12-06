@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import { AdminPlatformSettings } from "../types/admin.types";
 import { AppCard, AppButton, AppInput, AppBadge } from "@/shared/ui";
-import { Shield, Globe, Power, Check, Save, Lock, AlertTriangle } from "lucide-react";
+import { getFontClass, useTranslation } from "@/shared/i18n";
+import { Shield, Globe, Power, Check, Save } from "lucide-react";
 
 export interface AdminSettingsTabProps {
   settings: AdminPlatformSettings;
@@ -11,6 +12,7 @@ export interface AdminSettingsTabProps {
 }
 
 export function AdminSettingsTab({ settings, onUpdateSettings }: AdminSettingsTabProps) {
+  const { t, locale, direction } = useTranslation();
   const [formData, setFormData] = useState(settings);
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -31,12 +33,11 @@ export function AdminSettingsTab({ settings, onUpdateSettings }: AdminSettingsTa
   };
 
   return (
-    <form onSubmit={handleSave} className="space-y-6 font-cairo" dir="rtl">
-      {/* Top Action Header */}
+    <form onSubmit={handleSave} className={`space-y-6 ${getFontClass(locale)}`} dir={direction}>
       <div className="flex items-center justify-between p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30">
         <div>
-          <h3 className="text-base font-bold text-on-surface">إعدادات المنصة وسياسات التشغيل</h3>
-          <p className="text-xs text-on-surface-variant">تحكم بهوية النظام، وضع الصيانة، سياسة تسجيل الحسابات، وحدود الأمان</p>
+          <h3 className="text-base font-bold text-on-surface">{t("admin.settings.title")}</h3>
+          <p className="text-xs text-on-surface-variant">{t("admin.settings.subtitle")}</p>
         </div>
         <AppButton
           type="submit"
@@ -45,32 +46,31 @@ export function AdminSettingsTab({ settings, onUpdateSettings }: AdminSettingsTa
           isLoading={isSaving}
           leftIcon={savedSuccess ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
         >
-          {savedSuccess ? "تم حفظ الإعدادات بنجاح!" : "حفظ الإعدادات"}
+          {savedSuccess ? t("admin.settings.savedBtn") : t("admin.settings.saveBtn")}
         </AppButton>
       </div>
 
-      {/* Identity & Domains */}
       <AppCard className="p-6 bg-surface-container-low border-outline-variant/30 space-y-4">
         <div className="flex items-center gap-2">
           <Globe className="w-5 h-5 text-primary" />
-          <h4 className="font-bold text-sm text-on-surface">الهوية العامة والنطاقات</h4>
+          <h4 className="font-bold text-sm text-on-surface">{t("admin.settings.identityTitle")}</h4>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <AppInput
-            label="اسم المنصة"
+            label={t("admin.settings.siteNameLabel")}
             value={formData.siteName}
             onChange={(e) => setFormData({ ...formData, siteName: e.target.value })}
           />
           <AppInput
-            label="البريد الرسمي للدعم الفني"
+            label={t("admin.settings.supportEmailLabel")}
             type="email"
             value={formData.supportEmail}
             onChange={(e) => setFormData({ ...formData, supportEmail: e.target.value })}
             dir="ltr"
           />
           <AppInput
-            label="النطاق المعتمد للمنصة"
+            label={t("admin.settings.canonicalDomainLabel")}
             value={formData.canonicalDomain}
             onChange={(e) => setFormData({ ...formData, canonicalDomain: e.target.value })}
             dir="ltr"
@@ -78,18 +78,17 @@ export function AdminSettingsTab({ settings, onUpdateSettings }: AdminSettingsTa
         </div>
       </AppCard>
 
-      {/* Maintenance Mode & Operations */}
       <AppCard className="p-6 bg-surface-container-low border-outline-variant/30 space-y-5">
         <div className="flex items-center gap-2">
           <Power className="w-5 h-5 text-amber-400" />
-          <h4 className="font-bold text-sm text-on-surface">وضع الصيانة وسياسة التسجيل</h4>
+          <h4 className="font-bold text-sm text-on-surface">{t("admin.settings.maintenanceSection")}</h4>
         </div>
 
         <div className="space-y-4 divide-y divide-outline-variant/20">
           <div className="flex items-center justify-between pt-2">
             <div>
-              <p className="text-sm font-bold text-on-surface">وضع الصيانة (Maintenance Mode)</p>
-              <p className="text-xs text-on-surface-variant">إيقاف استقبال الزوار مؤقتاً لغير المشرفين لعرض رسالة صيانة مجدولة</p>
+              <p className="text-sm font-bold text-on-surface">{t("admin.settings.maintenanceTitle")}</p>
+              <p className="text-xs text-on-surface-variant">{t("admin.settings.maintenanceDesc")}</p>
             </div>
             <button
               type="button"
@@ -100,14 +99,14 @@ export function AdminSettingsTab({ settings, onUpdateSettings }: AdminSettingsTa
                   : "bg-surface-container text-on-surface-variant hover:text-on-surface"
               }`}
             >
-              {formData.maintenanceMode ? "وضع الصيانة مفعل (مغلق)" : "المنصة تعمل طبيعياً"}
+              {formData.maintenanceMode ? t("admin.settings.maintenanceOn") : t("admin.settings.maintenanceOff")}
             </button>
           </div>
 
           {formData.maintenanceMode && (
             <div className="pt-3">
               <AppInput
-                label="رسالة الصيانة المعروضة للزوار"
+                label={t("admin.settings.maintenanceMsgLabel")}
                 value={formData.maintenanceMessage}
                 onChange={(e) => setFormData({ ...formData, maintenanceMessage: e.target.value })}
               />
@@ -116,8 +115,8 @@ export function AdminSettingsTab({ settings, onUpdateSettings }: AdminSettingsTa
 
           <div className="flex items-center justify-between pt-4">
             <div>
-              <p className="text-sm font-bold text-on-surface">قبول تسجيل مستخدمين جدد</p>
-              <p className="text-xs text-on-surface-variant">السماح بإنشاء حسابات جديدة عبر صفحة التسجيل أو إغلاقها مؤقتاً</p>
+              <p className="text-sm font-bold text-on-surface">{t("admin.settings.registrationTitle")}</p>
+              <p className="text-xs text-on-surface-variant">{t("admin.settings.registrationDesc")}</p>
             </div>
             <button
               type="button"
@@ -128,34 +127,33 @@ export function AdminSettingsTab({ settings, onUpdateSettings }: AdminSettingsTa
                   : "bg-surface-container text-outline"
               }`}
             >
-              {formData.allowRegistration ? "التسجيل مفتوح" : "التسجيل مغلق"}
+              {formData.allowRegistration ? t("admin.settings.registrationOpen") : t("admin.settings.registrationClosed")}
             </button>
           </div>
         </div>
       </AppCard>
 
-      {/* Security Policies */}
       <AppCard className="p-6 bg-surface-container-low border-outline-variant/30 space-y-4">
         <div className="flex items-center gap-2">
           <Shield className="w-5 h-5 text-secondary" />
-          <h4 className="font-bold text-sm text-on-surface">سياسات الأمان والحماية</h4>
+          <h4 className="font-bold text-sm text-on-surface">{t("admin.settings.securityTitle")}</h4>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <AppInput
-            label="الحد الأقصى لمحاولات تسجيل الدخول الفاشلة (Rate Limit)"
+            label={t("admin.settings.rateLimitLabel")}
             type="number"
             value={formData.rateLimitMaxAttempts}
             onChange={(e) => setFormData({ ...formData, rateLimitMaxAttempts: Number(e.target.value) })}
           />
 
           <div className="flex flex-col justify-end">
-            <div className="p-3 rounded-xl bg-surface-container border border-outline-variant/30 flex items-center justify-between">
+            <div className="p-3 rounded-xl bg-surface-container border border-outline-variant/30 flex items-center justify-between gap-2">
               <div>
-                <p className="text-xs font-bold text-on-surface">حارس الروابط الذكي (Link Sentinel)</p>
-                <p className="text-[11px] text-on-surface-variant">فحص الروابط تلقائياً ضد مواقع الاحتيال</p>
+                <p className="text-xs font-bold text-on-surface">{t("admin.settings.sentinelTitle")}</p>
+                <p className="text-[11px] text-on-surface-variant">{t("admin.settings.sentinelDesc")}</p>
               </div>
-              <AppBadge variant="success" size="sm">مفعل 24/7</AppBadge>
+              <AppBadge variant="success" size="sm">{t("admin.settings.sentinelBadge")}</AppBadge>
             </div>
           </div>
         </div>

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Plus } from "lucide-react";
+import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import { LinkData } from "../types/links.types";
 
 interface LinkHealthBannerProps {
@@ -23,6 +24,8 @@ export function LinkHealthBanner({
   totalClicks,
   pinnedCount,
 }: LinkHealthBannerProps) {
+  const { t, locale } = useTranslation();
+  const intlLocale = toIntlLocale(locale);
   const total = links ? links.length : (totalCount ?? 0);
   const active = links ? links.filter((l) => l.isActive).length : (activeCount ?? total);
   const pinned = links ? links.filter((l) => l.isPinned).length : (pinnedCount ?? 0);
@@ -38,23 +41,23 @@ export function LinkHealthBanner({
         </div>
         <div className="flex flex-col">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-on-surface text-sm">إحصائيات ونشاط الروابط</span>
+            <span className="font-bold text-on-surface text-sm">{t("links.healthTitle")}</span>
             <span className="px-2 py-0.5 rounded-full bg-primary/15 text-primary text-xs font-semibold flex items-center gap-1 font-mono">
               <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-              <span>{active}/{total} نشطة</span>
+              <span>{t("links.activeOfTotal", { active, total })}</span>
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-xs text-on-surface-variant mt-1">
             <span className="flex items-center gap-1">
-              <span className="font-semibold text-on-surface font-mono">{clicks.toLocaleString("ar-SA")}</span>
-              <span>إجمالي النقرات</span>
+              <span className="font-semibold text-on-surface font-mono">{clicks.toLocaleString(intlLocale)}</span>
+              <span>{t("links.totalClicks")}</span>
             </span>
             {pinned > 0 && (
               <>
                 <span className="text-outline/40">•</span>
                 <span className="flex items-center gap-1 text-amber-500 font-semibold">
-                  <span className="font-mono">{pinned.toLocaleString("ar-SA")}</span>
-                  <span>مثبتة في الأعلى</span>
+                  <span className="font-mono">{pinned.toLocaleString(intlLocale)}</span>
+                  <span>{t("links.pinnedTop")}</span>
                 </span>
               </>
             )}
@@ -68,7 +71,7 @@ export function LinkHealthBanner({
         className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-primary-container text-on-primary font-bold text-sm shadow-[0_0_15px_rgba(16,185,129,0.3)] hover:bg-primary transition-all shrink-0"
       >
         <Plus className="w-4 h-4" />
-        <span>{isAdding ? "إلغاء الإضافة" : "إضافة رابط ذكي جديد"}</span>
+        <span>{isAdding ? t("links.cancelAdd") : t("links.addSmartLink")}</span>
       </button>
     </div>
   );

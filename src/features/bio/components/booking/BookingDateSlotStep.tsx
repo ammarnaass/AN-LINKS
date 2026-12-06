@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { ArrowRight, Calendar, Clock, Loader2, Globe, CalendarOff } from "lucide-react";
+import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import {
   ConsultationServiceItem,
   ConsultationSlot,
@@ -35,6 +36,8 @@ export function BookingDateSlotStep({
   isPreview = false,
   hideHeader = false,
 }: BookingDateSlotStepProps) {
+  const { locale, t } = useTranslation();
+  const intlLocale = toIntlLocale(locale);
   const [timezone, setTimezone] = useState(initialTimezone);
   const dates = useMemo(() => {
     const todayInZone = new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date());
@@ -57,7 +60,7 @@ export function BookingDateSlotStep({
         { slotDate: selectedDate, startTime: "10:00", endTime: "10:45", startDateTime: start, endDateTime: end, isAvailable: true },
         { slotDate: selectedDate, startTime: "13:00", endTime: "13:45", startDateTime: new Date(start.getTime() + 3 * 3600_000), endDateTime: new Date(end.getTime() + 3 * 3600_000), isAvailable: true },
       ]);
-      setGateways([{ code: "mada", nameAr: "مدى (معاينة)", nameEn: "Mada", category: "LOCAL", isTestMode: true, supportedCurrencies: [service.currency] }]);
+      setGateways([{ code: "mada", nameAr: "مدى (معاينة)", nameEn: "Mada (Preview)", category: "LOCAL", isTestMode: true, supportedCurrencies: [service.currency] }]);
       return;
     }
 
@@ -80,7 +83,7 @@ export function BookingDateSlotStep({
             if (data.creatorTimezone || data.timezone) setTimezone(data.creatorTimezone || data.timezone);
             if (Array.isArray(data.availableDaysMask)) setAvailableDaysMask(data.availableDaysMask);
             if (Array.isArray(data.blockedDates)) setBlockedDates(data.blockedDates);
-            setBlockReason(data.isBlockedDate ? data.blockReason || "عطلة مجدولة" : null);
+            setBlockReason(data.isBlockedDate ? data.blockReason || t("bio.bookingScheduledHoliday") : null);
             setGateways(Array.isArray(data.gateways) ? data.gateways : []);
           }
         }
@@ -92,7 +95,7 @@ export function BookingDateSlotStep({
     return () => {
       isMounted = false;
     };
-  }, [username, service.id, service.durationMinutes, service.currency, selectedDate, isPreview]);
+  }, [username, service.id, service.durationMinutes, service.currency, selectedDate, isPreview, t]);
 
   return (
     <div className="space-y-3">
@@ -103,17 +106,17 @@ export function BookingDateSlotStep({
             onClick={onBack}
             className="text-xs text-on-surface-variant hover:text-on-surface inline-flex items-center gap-1 font-semibold transition-colors cursor-pointer"
           >
-            <ArrowRight className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180" /> تغيير الباقة
+            <ArrowRight className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180" /> {t("bio.bookingChangeService")}
           </button>
           <span className="text-[11px] font-bold text-on-surface">
-            {service.title} ({service.durationMinutes} د)
+            {service.title} ({service.durationMinutes} {t("bio.bookingMinuteShort")})
           </span>
         </div>
       )}
 
       <div>
         <label className="text-[11px] font-semibold text-on-surface-variant mb-1.5 flex items-center gap-1">
-          <Calendar className="w-3.5 h-3.5" style={{ color: accentColor }} /> اختر تاريخ الموعد
+          <Calendar className="w-3.5 h-3.5" style={{ color: accentColor }} /> {t("bio.bookingSelectDate")}
         </label>
         <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
           {dates.map((dStr) => {
@@ -122,8 +125,8 @@ export function BookingDateSlotStep({
             const isSelected = selectedDate === dStr;
             const isHoliday = blockedDates.includes(dStr);
             const isDayClosed = availableDaysMask !== null && !availableDaysMask.includes(dayOfWeek);
-            const dayName = safeMidday.toLocaleDateString("ar-SA", { timeZone: "UTC", weekday: "short" });
-            const dayNum = safeMidday.toLocaleDateString("ar-SA", { timeZone: "UTC", day: "numeric" });
+            const dayName = safeMidday.toLocaleDateString(intlLocale, { timeZone: "UTC", weekday: "short" });
+            const dayNum = safeMidday.toLocaleDateString(intlLocale, { timeZone: "UTC", day: "numeric" });
 
             return (
               <button
@@ -140,7 +143,7 @@ export function BookingDateSlotStep({
               >
                 <span className="text-[10px] opacity-85">{dayName}</span>
                 <span className="text-sm font-black">{dayNum}</span>
-                {isHoliday && <span className="text-[9px] text-error font-bold">إجازة</span>}
+                {isHoliday && <span className="text-[9px] text-error font-bold">{t("bio.bookingHoliday")}</span>}
               </button>
             );
           })}
@@ -150,10 +153,11 @@ export function BookingDateSlotStep({
       <div>
         <div className="flex items-center justify-between mb-1.5 gap-2">
           <label className="text-[11px] font-semibold text-on-surface-variant flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5 text-amber-500" /> الفترات المتاحة
+            <Clock className="w-3.5 h-3.5 text-amber-500" /> {t("bio.bookingAvailableSlots")}
           </label>
           <span className="text-[10px] text-on-surface-variant flex items-center gap-1">
-            <Globe className="w-3 h-3" /> بتوقيت {timezone === "Asia/Riyadh" ? "الرياض (GMT+3)" : timezone}
+            <Globe className="w-3 h-3" /> {t("bio.bookingTimezonePrefix")}{" "}
+            {timezone === "Asia/Riyadh" ? t("bio.bookingRiyadhTz") : timezone}
           </span>
         </div>
 
@@ -164,14 +168,14 @@ export function BookingDateSlotStep({
         ) : blockReason ? (
           <div className="text-center py-4 px-3 text-xs text-error bg-error/10 rounded-xl border border-error/25 flex items-center justify-center gap-2">
             <CalendarOff className="w-4 h-4 shrink-0" />
-            <span>{blockReason} — يرجى اختيار يوم آخر</span>
+            <span>{t("bio.bookingBlockedDay", { reason: blockReason })}</span>
           </div>
         ) : slots.length === 0 ? (
           <p className="text-center py-4 px-3 text-xs text-on-surface-variant bg-surface-container-low/60 rounded-xl border border-outline-variant/20">
-            لا توجد فترات متاحة في هذا اليوم، يرجى اختيار تاريخ آخر.
+            {t("bio.bookingNoSlots")}
           </p>
         ) : (
-          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-48 overflow-y-auto pr-0.5">
+          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-48 overflow-y-auto pe-0.5">
             {slots.map((s, idx) => (
               <button
                 key={idx}

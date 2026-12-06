@@ -87,7 +87,7 @@ async function runConcurrencyTier(
         } else {
           failedRequests++;
         }
-      } catch (err) {
+      } catch {
         failedRequests++;
         statusCodes["network_err"] = (statusCodes["network_err"] || 0) + 1;
       }

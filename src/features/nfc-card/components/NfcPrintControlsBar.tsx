@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslation } from "@/shared/i18n";
 import { PrintPaperSize, PrintSide } from "../types/nfc-print.types";
 
 interface NfcPrintControlsBarProps {
@@ -25,10 +26,12 @@ export function NfcPrintControlsBar({
   includeBleed,
   onIncludeBleedChange,
 }: NfcPrintControlsBarProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-surface-container-low border border-outline-variant/20 text-xs print:hidden">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-bold text-on-surface">عرض الوجه:</span>
+        <span className="font-bold text-on-surface">{t("nfcStudio.printShowSide")}</span>
         {(["both", "front", "back"] as PrintSide[]).map((s) => (
           <button
             key={s}
@@ -40,14 +43,14 @@ export function NfcPrintControlsBar({
                 : "bg-surface-container text-on-surface-variant hover:text-on-surface"
             }`}
           >
-            {s === "both" ? "الوجهان معاً" : s === "front" ? "الأمامي" : "الخلفي"}
+            {s === "both" ? t("nfcStudio.sideBoth") : s === "front" ? t("nfcStudio.sideFront") : t("nfcStudio.sideBack")}
           </button>
         ))}
       </div>
 
       <div className="flex flex-wrap items-center gap-4">
         <label className="flex items-center gap-1.5 font-semibold text-on-surface-variant">
-          <span>الورق:</span>
+          <span>{t("nfcStudio.paperLabel")}</span>
           <select
             value={paperSize}
             onChange={(e) => onPaperSizeChange(e.target.value as PrintPaperSize)}
@@ -55,7 +58,7 @@ export function NfcPrintControlsBar({
           >
             <option value="A4">A4</option>
             <option value="Letter">Letter</option>
-            <option value="card-only">مقاس البطاقة فقط</option>
+            <option value="card-only">{t("nfcStudio.paperCardOnly")}</option>
           </select>
         </label>
 
@@ -66,7 +69,7 @@ export function NfcPrintControlsBar({
             onChange={(e) => onIncludeCropMarksChange(e.target.checked)}
             className="w-4 h-4 rounded text-primary border-outline-variant focus:ring-primary"
           />
-          <span className="font-semibold text-on-surface-variant">علامات القص</span>
+          <span className="font-semibold text-on-surface-variant">{t("nfcStudio.cropMarks")}</span>
         </label>
         <label className="flex items-center gap-2 cursor-pointer select-none">
           <input
@@ -75,7 +78,7 @@ export function NfcPrintControlsBar({
             onChange={(e) => onIncludeBleedChange(e.target.checked)}
             className="w-4 h-4 rounded text-primary border-outline-variant focus:ring-primary"
           />
-          <span className="font-semibold text-on-surface-variant">تسييل 3mm</span>
+          <span className="font-semibold text-on-surface-variant">{t("nfcStudio.bleed3mm")}</span>
         </label>
       </div>
     </div>

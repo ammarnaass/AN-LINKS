@@ -90,7 +90,6 @@ export function I18nProvider({ children, initialLocale = DEFAULT_LOCALE }: I18nP
       setLocale,
       t,
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [locale, t]
   );
 

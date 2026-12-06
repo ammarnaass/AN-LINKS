@@ -48,7 +48,7 @@ export function CardPatternOverlay({ pattern, accent, isVertical = false }: Card
 
   return (
     <div
-      className="pointer-events-none absolute -top-16 -left-16 w-48 h-48 rounded-full opacity-25 blur-2xl"
+      className="pointer-events-none absolute -top-16 -start-16 w-48 h-48 rounded-full opacity-25 blur-2xl"
       style={{ backgroundColor: accent }}
     />
   );

@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Globe, Lock, ShieldAlert } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { THEMES, BUTTON_STYLES, BUTTON_SHADOWS, BORDER_RADIUS_MAP } from "@/features/appearance";
 import { LinkItem } from "../types/bio.types";
 import { BioSectionHeader, BioYouTubeEmbed, BioSpotifyEmbed } from "./BioMediaEmbeds";
@@ -29,18 +31,20 @@ function LinkInner({
   link: LinkItem;
   highlightBadge?: string | null;
 }) {
+  const { t } = useTranslation();
+
   return (
     <>
       <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-primary-container/20 to-transparent opacity-40 group-hover:opacity-100 transition-opacity pointer-events-none" />
       <div className="relative flex items-center gap-3.5 min-w-0 z-10">
         <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-primary-container/80 text-on-primary-container flex items-center justify-center shadow-md group-hover:scale-110 transition-transform overflow-hidden">
           {link.thumbnailUrl ? (
-            <img src={link.thumbnailUrl} alt="" className="w-full h-full object-cover" />
+            <Image unoptimized width={40} height={40} src={link.thumbnailUrl} alt="" className="w-full h-full object-cover" />
           ) : (
             <Globe className="w-5 h-5" />
           )}
         </div>
-        <div className="flex flex-col text-right truncate">
+        <div className="flex flex-col text-start truncate">
           <div className="flex items-center gap-2 truncate">
             <span className="font-semibold text-sm sm:text-base text-on-surface group-hover:text-primary transition-colors truncate">
               {link.title}
@@ -51,12 +55,12 @@ function LinkInner({
               </span>
             )}
             {link.hasPin && (
-              <span title="محمي برمز PIN" className="text-amber-400 shrink-0">
+              <span title={t("bio.pinProtectedTitle")} className="text-amber-400 shrink-0">
                 <Lock className="w-3.5 h-3.5" />
               </span>
             )}
             {link.isSensitive && (
-              <span title="محتوى حساس +18" className="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400 text-[9px] font-bold shrink-0 flex items-center gap-0.5">
+              <span title={t("bio.sensitiveTitle")} className="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400 text-[9px] font-bold shrink-0 flex items-center gap-0.5">
                 <ShieldAlert className="w-2.5 h-2.5" />
                 <span>+18</span>
               </span>
@@ -69,8 +73,8 @@ function LinkInner({
           )}
         </div>
       </div>
-      <div className="relative z-10 w-8 h-8 rounded-full bg-surface-container/80 flex items-center justify-center text-primary group-hover:-translate-x-1 transition-transform shrink-0">
-        <ArrowLeft className="w-4 h-4" />
+      <div className="relative z-10 w-8 h-8 rounded-full bg-surface-container/80 flex items-center justify-center text-primary rtl:group-hover:-translate-x-1 ltr:group-hover:translate-x-1 transition-transform shrink-0">
+        <ArrowLeft className="w-4 h-4 ltr:rotate-180" />
       </div>
     </>
   );
@@ -154,7 +158,7 @@ export function LinkButton({
         <button
           type="button"
           onClick={() => setIsGateOpen(true)}
-          className={`block w-full text-right focus:outline-none focus:ring-2 focus:ring-primary ${resolvedRadius}`}
+          className={`block w-full text-start focus:outline-none focus:ring-2 focus:ring-primary ${resolvedRadius}`}
         >
           {content}
         </button>

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { useTranslation } from "@/shared/i18n";
 import { DigitalProductItem, StoreGatewayOption } from "../types/bio.types";
 import { type StoreReceiptBannerItem } from "./BioStoreReceiptBanner";
 import { BioStoreCategoryTabs } from "./BioStoreCategoryTabs";
@@ -19,6 +20,7 @@ interface BioDigitalStoreCardProps {
 }
 
 export function BioDigitalStoreCard({ username, products, storeGateways, accentColor = "#4edea3", isPreview = false }: BioDigitalStoreCardProps) {
+  const { t } = useTranslation();
   const [activeProductId, setActiveProductId] = useState<string | null>(null);
   const [buyerEmail, setBuyerEmail] = useState("");
   const [buyerPhone, setBuyerPhone] = useState("");
@@ -36,8 +38,9 @@ export function BioDigitalStoreCard({ username, products, storeGateways, accentC
   const [searchQuery, setSearchQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  const hasProducts = Boolean(products && products.length > 0);
   useEffect(() => {
-    if (isPreview || !products || products.length === 0) return;
+    if (isPreview || !hasProducts) return;
     let active = true;
     fetch("/api/currencies")
       .then((r) => (r.ok ? r.json() : null))
@@ -50,7 +53,7 @@ export function BioDigitalStoreCard({ username, products, storeGateways, accentC
     return () => {
       active = false;
     };
-  }, [isPreview, products.length]);
+  }, [isPreview, hasProducts]);
 
   const availableTypes = useMemo(() => new Set(products.map((p) => p.productType)), [products]);
   const filteredProducts = useMemo(
@@ -99,18 +102,18 @@ export function BioDigitalStoreCard({ username, products, storeGateways, accentC
     const res = await validateStoreCouponRequest(username, productId, couponCode);
     if (!res.ok) {
       setCouponDiscount(0);
-      setError(res.error || "كود الخصم غير صالح");
+      setError(res.error || t("bio.storeCouponInvalid"));
       return;
     }
     setCouponDiscount(res.discountAmount);
-    setCouponMessage(`تم تطبيق الكود ${res.code}: خصم ${res.discountAmount}`);
+    setCouponMessage(t("bio.storeCouponApplied", { code: res.code || couponCode, amount: res.discountAmount }));
   };
 
   const handleCheckout = async (e: React.FormEvent, product: DigitalProductItem) => {
     e.preventDefault();
     setError(null);
     if (isPreview) {
-      setReceipt({ productId: product.id, message: "وضع المعاينة: تمت المحاكاة بنجاح!" });
+      setReceipt({ productId: product.id, message: t("bio.storePreviewSuccess") });
       setActiveProductId(null);
       return;
     }
@@ -127,7 +130,7 @@ export function BioDigitalStoreCard({ username, products, storeGateways, accentC
         includeOrderBump,
       });
       if (!ok) {
-        setError(data.error || "تعذر إتمام العملية");
+        setError(data.error || t("bio.storeCheckoutError"));
         return;
       }
       if (data.pending && data.checkoutUrl && typeof window !== "undefined") {
@@ -146,7 +149,7 @@ export function BioDigitalStoreCard({ username, products, storeGateways, accentC
       setBuyerEmail("");
       setIncludeOrderBump(false);
     } catch {
-      setError("حدث خطأ في الاتصال");
+      setError(t("bio.storeConnectError"));
     } finally {
       setIsProcessing(false);
     }
@@ -167,7 +170,7 @@ export function BioDigitalStoreCard({ username, products, storeGateways, accentC
       />
 
       {filteredProducts.length === 0 && (
-        <p className="text-[11px] text-center text-on-surface-variant py-3">لا توجد منتجات مطابقة لبحثك</p>
+        <p className="text-[11px] text-center text-on-surface-variant py-3">{t("bio.storeNoMatch")}</p>
       )}
 
       {filteredProducts.map((product) => (

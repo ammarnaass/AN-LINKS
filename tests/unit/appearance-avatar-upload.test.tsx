@@ -29,7 +29,8 @@ describe("AvatarUploadField Component Tests", () => {
       />
     );
 
-    expect(html).toContain(`<img src="${testUrl}"`);
+    expect(html).toContain("<img");
+    expect(html).toContain(`src="${testUrl}"`);
     expect(html).toContain("سارة أحمد");
     expect(html).toContain("إزالة");
   });

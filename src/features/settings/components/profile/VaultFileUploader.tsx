@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Upload, Lock, Loader2, CheckCircle2 } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 export interface VaultUploadMeta {
   vaultAssetKey: string;
@@ -16,6 +17,7 @@ interface VaultFileUploaderProps {
 }
 
 export function VaultFileUploader({ value, onUploaded, onError }: VaultFileUploaderProps) {
+  const { t } = useTranslation();
   const [uploading, setUploading] = useState(false);
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -28,7 +30,7 @@ export function VaultFileUploader({ value, onUploaded, onError }: VaultFileUploa
       const res = await fetch("/api/products/vault/upload", { method: "POST", body: fd });
       const d = await res.json().catch(() => null);
       if (!res.ok || !d?.success) {
-        onError(d?.error || "فشل رفع الملف");
+        onError(d?.error || t("settings.vaultUploadFail"));
         return;
       }
       onUploaded({
@@ -37,7 +39,7 @@ export function VaultFileUploader({ value, onUploaded, onError }: VaultFileUploa
         vaultContentType: d.vaultContentType,
       });
     } catch {
-      onError("تعذر الاتصال بالخادم أثناء رفع الملف");
+      onError(t("settings.vaultUploadNetErr"));
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -48,7 +50,7 @@ export function VaultFileUploader({ value, onUploaded, onError }: VaultFileUploa
     <div className="flex items-center gap-2">
       <label className="px-3 py-2 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer shrink-0">
         {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-        <span>{uploading ? "جارٍ الرفع..." : "رفع للخزنة الآمنة"}</span>
+        <span>{uploading ? t("settings.vaultUploading") : t("settings.vaultUploadBtn")}</span>
         <input type="file" className="hidden" onChange={handleFile} />
       </label>
       {value && (

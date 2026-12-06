@@ -31,7 +31,7 @@ function BrokenLinkCard() {
 
   return (
     <div className="lg:col-span-7 bg-surface-container-low rounded-xl p-8 flex flex-col justify-between relative overflow-hidden group hover:bg-surface-container transition-all duration-300 shadow-md border border-white/5">
-      <div className="absolute top-0 right-0 w-80 h-80 bg-primary-container/10 rounded-full blur-[80px] pointer-events-none" />
+      <div className="absolute top-0 end-0 w-80 h-80 bg-primary-container/10 rounded-full blur-[80px] pointer-events-none" />
       <div className="flex flex-col gap-4 z-10">
         <div className="w-12 h-12 rounded-xl bg-primary-container/20 text-primary flex items-center justify-center">
           <span className="material-symbols-outlined text-[28px]">link_off</span>
@@ -69,7 +69,7 @@ function ArabicTypographyCard() {
 
   return (
     <div className="lg:col-span-5 bg-surface-container-low rounded-xl p-8 flex flex-col justify-between relative overflow-hidden group hover:bg-surface-container transition-all duration-300 shadow-md border border-white/5">
-      <div className="absolute bottom-0 left-0 w-60 h-60 bg-secondary-container/15 rounded-full blur-[70px] pointer-events-none" />
+      <div className="absolute bottom-0 start-0 w-60 h-60 bg-secondary-container/15 rounded-full blur-[70px] pointer-events-none" />
       <div className="flex flex-col gap-4 z-10">
         <div className="w-12 h-12 rounded-xl bg-secondary-container/30 text-secondary flex items-center justify-center">
           <span className="material-symbols-outlined text-[28px]">palette</span>

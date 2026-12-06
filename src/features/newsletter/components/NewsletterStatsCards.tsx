@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Users, UserCheck, UserX, Calendar } from "lucide-react";
+import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import { NewsletterStats } from "../types/newsletter.types";
 
 interface NewsletterStatsCardsProps {
@@ -9,9 +10,12 @@ interface NewsletterStatsCardsProps {
 }
 
 export function NewsletterStatsCards({ stats }: NewsletterStatsCardsProps) {
+  const { t, locale } = useTranslation();
+  const intlLocale = toIntlLocale(locale);
+
   const cards = [
     {
-      title: "إجمالي المشتركين",
+      title: t("newsletter.statsTotal"),
       value: stats.total,
       icon: Users,
       color: "text-primary",
@@ -19,7 +23,7 @@ export function NewsletterStatsCards({ stats }: NewsletterStatsCardsProps) {
       border: "border-primary/20",
     },
     {
-      title: "المشتركون النشطون",
+      title: t("newsletter.statsActive"),
       value: stats.active,
       icon: UserCheck,
       color: "text-emerald-400",
@@ -27,7 +31,7 @@ export function NewsletterStatsCards({ stats }: NewsletterStatsCardsProps) {
       border: "border-emerald-500/20",
     },
     {
-      title: "إلغاء الاشتراك",
+      title: t("newsletter.statsUnsubscribed"),
       value: stats.unsubscribed,
       icon: UserX,
       color: "text-amber-400",
@@ -35,7 +39,7 @@ export function NewsletterStatsCards({ stats }: NewsletterStatsCardsProps) {
       border: "border-amber-500/20",
     },
     {
-      title: "المسجلون هذا الشهر",
+      title: t("newsletter.statsThisMonth"),
       value: stats.thisMonth,
       icon: Calendar,
       color: "text-cyan-400",
@@ -64,7 +68,7 @@ export function NewsletterStatsCards({ stats }: NewsletterStatsCardsProps) {
               </div>
             </div>
             <div className="mt-3 text-2xl font-black text-on-surface">
-              {card.value.toLocaleString("ar-SA")}
+              {card.value.toLocaleString(intlLocale)}
             </div>
           </div>
         );

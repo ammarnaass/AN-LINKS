@@ -1,10 +1,17 @@
+import React from "react";
 import { Metadata } from "next";
+import { cookies } from "next/headers";
 import { AppointmentsStudio } from "@/features/appointments/components/AppointmentsStudio";
+import { LOCALE_COOKIE_NAME, getDictionary, normalizeLocale } from "@/shared/i18n";
 
-export const metadata: Metadata = {
-  title: "حجز المواعيد والاستشارات | AN LINKS",
-  description: "إدارة باقات الخدمات وحجوزات المواعيد وجدول العمل الأسبوعي",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const store = await cookies();
+  const locale = normalizeLocale(store.get(LOCALE_COOKIE_NAME)?.value);
+  const dict = getDictionary(locale);
+  return {
+    title: `${dict.dashboard.navBookings} | AN LINKS`,
+  };
+}
 
 export default function AppointmentsPage() {
   return (

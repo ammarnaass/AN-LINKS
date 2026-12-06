@@ -6,8 +6,12 @@ import { NfcCardStudio } from "@/features/nfc-card";
 import { NfcOrderModal } from "@/features/nfc-card/components/NfcOrderModal";
 import { NfcOrdersTrackerCard } from "@/features/nfc-card/components/NfcOrdersTrackerCard";
 import { NfcCarrierOption } from "@/features/nfc-card/types/nfc-orders.types";
+import { useTranslation } from "@/shared/i18n";
 
 export default function DashboardNfcCardPage() {
+  const { t } = useTranslation();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   const [cardId, setCardId] = useState<string | undefined>(undefined);
   const [isDirty, setIsDirty] = useState(false);
@@ -22,12 +26,12 @@ export default function DashboardNfcCardPage() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (params.get("order_paid")) {
-        setCheckoutBanner({ type: "success", text: "تم تأكيد دفع طلب بطاقة NFC بنجاح وجارٍ تجهيز الطباعة." });
+        setCheckoutBanner({ type: "success", text: tRef.current("dashboard.nfcOrderPaid") });
         params.delete("order_paid");
         const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}`;
         window.history.replaceState({}, "", nextUrl);
       } else if (params.get("order_cancelled")) {
-        setCheckoutBanner({ type: "error", text: "تم إلغاء عملية الدفع الخاصة بطلب البطاقة الفيزيائية." });
+        setCheckoutBanner({ type: "error", text: tRef.current("dashboard.nfcOrderCancelled") });
         params.delete("order_cancelled");
         const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}`;
         window.history.replaceState({}, "", nextUrl);
@@ -88,8 +92,8 @@ export default function DashboardNfcCardPage() {
             <Truck className="w-4 h-4 text-primary" />
             <span>
               {baseCardPrice !== null
-                ? `طلب بطاقة مطبوعة (${baseCardPrice} ر.س)`
-                : "طلب بطاقة مطبوعة"}
+                ? t("dashboard.orderPhysicalCardWithPrice", { price: baseCardPrice })
+                : t("dashboard.orderPhysicalCard")}
             </span>
           </button>
         }

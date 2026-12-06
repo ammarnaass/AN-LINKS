@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { AdminCouponItem, CreateCouponInput } from "../../../types/admin.types";
-import { AppButton } from "@/shared/ui";
+import { AppButton, ConfirmActionModal } from "@/shared/ui";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 import { CouponEditorModal } from "../modals/CouponEditorModal";
 import { Plus } from "lucide-react";
 import { CouponsTable } from "./coupons/CouponsTable";
@@ -18,18 +19,14 @@ export interface CouponsSubTabProps {
 }
 
 export function CouponsSubTab({
-  coupons,
-  availablePlanSlugs,
-  onCreateCoupon,
-  onToggleCoupon,
-  onDeleteCoupon,
-  isSaving = false,
-  onOpenCreateCoupon,
+  coupons, availablePlanSlugs, onCreateCoupon, onToggleCoupon, onDeleteCoupon, isSaving = false, onOpenCreateCoupon,
 }: CouponsSubTabProps) {
+  const { t, locale, direction } = useTranslation();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; code: string } | null>(null);
 
   const handleOpenCreate = () => {
     if (onOpenCreateCoupon) onOpenCreateCoupon();
@@ -51,26 +48,27 @@ export function CouponsSubTab({
     }
   };
 
-  const handleDelete = async (id: string, code: string) => {
-    if (confirm(`هل أنت متأكد من رغبتك في حذف كود الخصم "${code}"؟`)) {
-      setDeletingId(id);
-      try {
-        await onDeleteCoupon(id);
-      } finally {
-        setDeletingId(null);
-      }
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    const { id } = pendingDelete;
+    setDeletingId(id);
+    try {
+      await onDeleteCoupon(id);
+      setPendingDelete(null);
+    } finally {
+      setDeletingId(null);
     }
   };
 
   return (
-    <div className="space-y-6 font-cairo" dir="rtl">
+    <div className={`space-y-6 ${getFontClass(locale)}`} dir={direction}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-surface-container-low border border-outline-variant/30">
         <div>
-          <h3 className="text-base font-bold text-on-surface">إدارة أكواد الخصم والعروض الترويجية</h3>
-          <p className="text-xs text-on-surface-variant">إنشاء قسائم تخفيض بنسبة مئوية أو مبالغ ثابتة وضبط فترات الصلاحية وحدود الاستخدام</p>
+          <h3 className="text-base font-bold text-on-surface">{t("admin.financials.coupons.title")}</h3>
+          <p className="text-xs text-on-surface-variant">{t("admin.financials.coupons.subtitle")}</p>
         </div>
         <AppButton variant="primary" size="sm" onClick={handleOpenCreate} leftIcon={<Plus className="w-4 h-4" />}>
-          إنشاء كود خصم جديد
+          {t("admin.financials.coupons.createBtn")}
         </AppButton>
       </div>
 
@@ -81,7 +79,7 @@ export function CouponsSubTab({
         togglingId={togglingId}
         onToggle={handleToggle}
         deletingId={deletingId}
-        onDelete={handleDelete}
+        onDelete={(id, code) => setPendingDelete({ id, code })}
       />
 
       {!onOpenCreateCoupon && (
@@ -93,6 +91,15 @@ export function CouponsSubTab({
           isSaving={isSaving}
         />
       )}
+
+      <ConfirmActionModal
+        isOpen={Boolean(pendingDelete)}
+        title={t("admin.financials.coupons.deleteConfirmTitle").replace("{code}", pendingDelete?.code || "")}
+        confirmLabel={t("common.delete")}
+        isLoading={Boolean(pendingDelete && deletingId === pendingDelete.id)}
+        onClose={() => setPendingDelete(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

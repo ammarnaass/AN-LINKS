@@ -17,7 +17,6 @@ import * as publicPlatformsRoute from "@/app/api/platforms/route";
 import * as adminPlatformsRoute from "@/app/api/admin/platforms/route";
 import * as adminPlatformIdRoute from "@/app/api/admin/platforms/[id]/route";
 import * as adminLinksRoute from "@/app/api/admin/links/route";
-import * as adminLinkIdRoute from "@/app/api/admin/links/[id]/route";
 import * as adminLinksAnalyticsRoute from "@/app/api/admin/links/analytics/route";
 
 vi.mock("@/features/admin/server/admin.guard", () => ({
@@ -25,7 +24,6 @@ vi.mock("@/features/admin/server/admin.guard", () => ({
 }));
 
 vi.mock("@/shared/db", () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mockPrisma: any = {
     platform: {
       count: vi.fn(),

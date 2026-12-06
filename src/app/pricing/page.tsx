@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   LandingHeader,
   PricingHeader,
@@ -15,12 +15,17 @@ import {
 import { useTranslation } from "@/shared/i18n";
 import { LiveSubscriptionPlan } from "@/features/subscriptions/utils/pricing-calculator";
 
+interface LivePlanWithMeta extends LiveSubscriptionPlan {
+  descriptionAr?: string | null;
+  badgeAr?: string | null;
+}
+
 export default function PricingPage() {
   const { locale, direction } = useTranslation();
   const isAr = locale === "ar";
   const [isYearly, setIsYearly] = useState(true);
   const [selectedPlan, setSelectedPlan] = useState<PricingPlan | null>(null);
-  const [livePlans, setLivePlans] = useState<LiveSubscriptionPlan[]>([]);
+  const [livePlans, setLivePlans] = useState<LivePlanWithMeta[]>([]);
   const [activeCurrency, setActiveCurrency] = useState<{ code: string; symbol: string }>({
     code: isAr ? "SAR" : "USD",
     symbol: isAr ? "ر.س" : "$",
@@ -55,6 +60,26 @@ export default function PricingPage() {
     };
   }, []);
 
+  const displayPlans = useMemo(() => {
+    if (!livePlans.length) return PRICING_PLANS;
+    return livePlans.map((lp): PricingPlan => {
+      const staticMatch = PRICING_PLANS.find((p) => p.id === lp.slug);
+      if (staticMatch) return staticMatch;
+      return {
+        id: lp.slug,
+        name: (isAr ? lp.nameAr : lp.nameEn) || lp.nameAr || lp.slug,
+        tag: lp.badgeAr || "",
+        priceMonthly: lp.prices?.find((p) => p.currency === "USD" && p.billingCycle === "MONTHLY")?.amount ?? 0,
+        priceYearly: Math.round((lp.prices?.find((p) => p.currency === "USD" && p.billingCycle === "YEARLY")?.amount ?? 0) / 12),
+        prices: lp.prices,
+        description: lp.descriptionAr || "",
+        features: [],
+        ctaText: isAr ? "اختر الباقة" : "Choose Plan",
+        ctaLink: `/register?plan=${lp.slug}`,
+      };
+    });
+  }, [livePlans, isAr]);
+
   return (
     <div
       className="min-h-screen flex flex-col bg-surface text-on-surface selection:bg-primary-container selection:text-on-primary-container"
@@ -65,10 +90,10 @@ export default function PricingPage() {
       <main className="flex-1 pt-12 pb-20">
         <PricingHeader isYearly={isYearly} onToggleYearly={setIsYearly} />
 
-        {/* 3 Pricing Tiers Grid */}
+        {/* Pricing Tiers Grid */}
         <section className="max-w-7xl mx-auto px-4 sm:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-stretch">
-            {PRICING_PLANS.map((plan) => {
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 items-stretch">
+            {displayPlans.map((plan) => {
               const liveMatch = livePlans.find((lp) => lp.slug === plan.id);
               return (
                 <PricingCard

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Sparkles, Check, Plus } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 interface OrderBumpCalloutProps {
   headline: string;
@@ -22,6 +23,8 @@ export function OrderBumpCallout({
   isSelected,
   onToggle,
 }: OrderBumpCalloutProps) {
+  const { t } = useTranslation();
+
   return (
     <div
       onClick={() => onToggle(!isSelected)}
@@ -35,7 +38,7 @@ export function OrderBumpCallout({
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-amber-500 text-amber-950 shadow-sm animate-pulse">
             <Sparkles className="w-3 h-3" />
-            عرض إضافي خاص (Order Bump)
+            {t("bio.storeBumpBadge")}
           </span>
         </div>
         <div className="text-xs font-black text-amber-600 dark:text-amber-400">
@@ -56,7 +59,7 @@ export function OrderBumpCallout({
 
         <div className="space-y-1">
           <h5 className="text-xs font-bold text-on-surface leading-tight">
-            {headline || productTitle || "أضف هذا العرض المكمل لطلبك"}
+            {headline || productTitle || t("bio.storeBumpFallbackTitle")}
           </h5>
           {description && (
             <p className="text-[11px] text-on-surface-variant leading-relaxed">

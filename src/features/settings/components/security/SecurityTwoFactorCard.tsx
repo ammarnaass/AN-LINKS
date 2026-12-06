@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Lock } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 interface SecurityTwoFactorCardProps {
   isEnabled: boolean;
@@ -22,6 +23,7 @@ export function SecurityTwoFactorCard({
   onStartSetup,
   onDisable,
 }: SecurityTwoFactorCardProps) {
+  const { t } = useTranslation();
   const [showDisablePrompt, setShowDisablePrompt] = useState(false);
   const [password, setPassword] = useState("");
   const [isDisabling, setIsDisabling] = useState(false);
@@ -36,7 +38,7 @@ export function SecurityTwoFactorCard({
       setShowDisablePrompt(false);
       setPassword("");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "فشل التعطيل");
+      setError(err instanceof Error ? err.message : t("settings.security2faDisableErr"));
     } finally {
       setIsDisabling(false);
     }
@@ -51,20 +53,24 @@ export function SecurityTwoFactorCard({
               <Lock className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-on-surface text-base">المصادقة الثنائية (2FA)</h3>
+              <h3 className="font-bold text-on-surface text-base">{t("settings.security2faTitle")}</h3>
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                   isEnabled ? "bg-primary/20 text-primary" : "bg-surface-container-high text-on-surface-variant"
                 }`}
               >
-                {isLoading ? "جاري الفحص..." : isEnabled ? "مفعلة بنجاح" : "معطلة حالياً"}
+                {isLoading
+                  ? t("settings.security2faChecking")
+                  : isEnabled
+                    ? t("settings.security2faEnabled")
+                    : t("settings.security2faDisabled")}
               </span>
             </div>
           </div>
         </div>
 
         <p className="text-xs text-on-surface-variant leading-relaxed">
-          حماية إضافية لحسابك تتطلب إدخال رمز ديناميكي من تطبيق المصادقة في هاتفك عند كل تسجيل دخول.
+          {t("settings.security2faDesc")}
         </p>
 
         {feedback && (
@@ -87,8 +93,8 @@ export function SecurityTwoFactorCard({
               type={hasPassword ? "password" : "text"}
               placeholder={
                 hasPassword
-                  ? "أدخل كلمة المرور لتأكيد التعطيل"
-                  : "أدخل رمز التحقق الثنائي أو الرمز الاحتياطي"
+                  ? t("settings.security2faDisablePassPlaceholder")
+                  : t("settings.security2faDisableCodePlaceholder")
               }
               dir={hasPassword ? undefined : "ltr"}
               autoComplete={hasPassword ? "current-password" : "one-time-code"}
@@ -103,7 +109,7 @@ export function SecurityTwoFactorCard({
                 disabled={isDisabling}
                 className="px-3 py-1.5 rounded-lg bg-error text-on-error text-xs font-bold"
               >
-                {isDisabling ? "جاري التعطيل..." : "تأكيد التعطيل"}
+                {isDisabling ? t("settings.security2faDisabling") : t("settings.security2faConfirmDisable")}
               </button>
               <button
                 type="button"
@@ -114,7 +120,7 @@ export function SecurityTwoFactorCard({
                 }}
                 className="px-3 py-1.5 rounded-lg bg-surface-container text-xs text-on-surface"
               >
-                إلغاء
+                {t("common.cancel")}
               </button>
             </div>
           </form>
@@ -129,7 +135,7 @@ export function SecurityTwoFactorCard({
               onClick={() => setShowDisablePrompt(true)}
               className="px-4 py-2 rounded-xl bg-surface-container-high text-error text-xs font-semibold hover:bg-error/10 transition"
             >
-              تعطيل المصادقة الثنائية
+              {t("settings.security2faDisableBtn")}
             </button>
           ) : (
             <button
@@ -138,7 +144,7 @@ export function SecurityTwoFactorCard({
               disabled={isLoading || isStartingSetup}
               className="px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-semibold shadow hover:opacity-90 transition disabled:opacity-50"
             >
-              {isStartingSetup ? "جاري التجهيز..." : "تفعيل المصادقة الثنائية الآن"}
+              {isStartingSetup ? t("settings.security2faPreparing") : t("settings.security2faEnableNow")}
             </button>
           )}
         </div>

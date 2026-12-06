@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { ExternalLink, Link2, Globe, Sparkles, Lock, ShieldAlert } from "lucide-react";
+import Image from "next/image";
+import { ExternalLink, Globe, Lock, ShieldAlert } from "lucide-react";
 import {
   extractYouTubeEmbedUrl,
   extractSpotifyEmbedUrl,
@@ -127,7 +128,10 @@ export function PhoneInteractiveLink({
       >
         <div className="flex items-center gap-2.5 truncate pr-1">
           {link.thumbnailUrl ? (
-            <img
+            <Image
+              unoptimized
+              width={28}
+              height={28}
               src={link.thumbnailUrl}
               alt=""
               className="w-7 h-7 rounded-lg object-cover ring-1 ring-white/10 shrink-0"

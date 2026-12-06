@@ -1,32 +1,38 @@
+"use client";
+
 import React from "react";
-import { GLOBAL_ALTERNATIVES_COMPARISON } from "../constants/features-data";
+import { getFeaturesPageContent } from "../constants/i18n";
+import { useTranslation } from "@/shared/i18n";
 import { Sparkles, Trophy } from "lucide-react";
 
 export function AlternativeComparison() {
+  const { locale } = useTranslation();
+  const { comparison, comparisonRows } = getFeaturesPageContent(locale);
+
   return (
     <section className="py-20 max-w-5xl mx-auto px-4">
       <div className="text-center space-y-3 mb-12">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
           <Trophy className="w-3.5 h-3.5" />
-          <span>المقارنة الحقيقية</span>
+          <span>{comparison.badge}</span>
         </div>
         <h2 className="text-2xl sm:text-4xl font-extrabold text-on-surface">
-          لماذا يفضل المبدعون منصة «AN LINKS» على البدائل العالمية؟
+          {comparison.title}
         </h2>
         <p className="text-xs sm:text-sm text-on-surface-variant max-w-2xl mx-auto leading-relaxed">
-          فارق شاسع في تجربة الاستخدام، سرعة التصفح، والملائمة الحقيقية لاحتياجات صناع المحتوى ورواد الأعمال في الشرق الأوسط.
+          {comparison.subtitle}
         </p>
       </div>
 
       <div className="overflow-x-auto rounded-3xl border border-white/5 bg-surface-container/50 shadow-2xl">
-        <table className="w-full text-right border-collapse">
+        <table className="w-full text-start border-collapse">
           <thead>
             <tr className="border-b border-white/5 bg-surface-container-high text-xs sm:text-sm text-on-surface">
-              <th className="py-4 px-6 font-bold w-1/3">المعيار والميزة</th>
+              <th className="py-4 px-6 font-bold w-1/3">{comparison.colFeature}</th>
               <th className="py-4 px-4 font-bold text-center text-primary bg-primary/10 w-1/3">
                 <span className="flex items-center justify-center gap-1.5">
                   <Sparkles className="w-4 h-4" />
-                  <span>منصة AN LINKS</span>
+                  <span>{comparison.colAnLinks}</span>
                 </span>
               </th>
               <th className="py-4 px-4 font-bold text-center text-on-surface-variant w-1/6">Linktree</th>
@@ -34,7 +40,7 @@ export function AlternativeComparison() {
             </tr>
           </thead>
           <tbody>
-            {GLOBAL_ALTERNATIVES_COMPARISON.map((row, idx) => (
+            {comparisonRows.map((row, idx) => (
               <tr
                 key={idx}
                 className="border-b border-white/5 hover:bg-white/[0.02] text-xs transition-colors"
@@ -53,4 +59,3 @@ export function AlternativeComparison() {
     </section>
   );
 }
-

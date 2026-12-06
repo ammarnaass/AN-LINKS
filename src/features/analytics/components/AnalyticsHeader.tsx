@@ -2,6 +2,7 @@
 
 import React from "react";
 import { RefreshCw, Download } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 interface AnalyticsHeaderProps {
   range: 7 | 30;
@@ -10,6 +11,8 @@ interface AnalyticsHeaderProps {
 }
 
 export function AnalyticsHeader({ range, onRangeChange, onExportCsv }: AnalyticsHeaderProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-outline-variant/30">
       <div className="flex flex-col gap-1.5">
@@ -19,17 +22,15 @@ export function AnalyticsHeader({ range, onRangeChange, onExportCsv }: Analytics
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary" />
           </span>
           <span className="text-xs uppercase tracking-wider text-primary font-bold">
-            لوحة المراقبة الحية • تيار البيانات الفوري
+            {t("analytics.liveMonitor")}
           </span>
           <span className="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] border border-outline-variant/40 flex items-center gap-1">
             <RefreshCw className="w-3 h-3 text-primary animate-spin" />
-            <span>تحديث تلقائي</span>
+            <span>{t("analytics.autoRefresh")}</span>
           </span>
         </div>
-        <h1 className="text-2xl font-bold text-on-surface tracking-tight">الإحصاءات والتحليلات المتقدمة</h1>
-        <p className="text-xs text-on-surface-variant">
-          تحليل شامل لسلوك الزوار، أداء الروابط، ومصادر الزيارات لتعظيم التحويلات والتفاعل.
-        </p>
+        <h1 className="text-2xl font-bold text-on-surface tracking-tight">{t("analytics.headerTitle")}</h1>
+        <p className="text-xs text-on-surface-variant">{t("analytics.headerSubtitle")}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -41,7 +42,7 @@ export function AnalyticsHeader({ range, onRangeChange, onExportCsv }: Analytics
               range === 7 ? "bg-surface-container-high text-primary shadow-sm" : "text-on-surface-variant hover:text-on-surface"
             }`}
           >
-            آخر 7 أيام
+            {t("analytics.last7Days")}
           </button>
           <button
             type="button"
@@ -50,7 +51,7 @@ export function AnalyticsHeader({ range, onRangeChange, onExportCsv }: Analytics
               range === 30 ? "bg-surface-container-high text-primary shadow-sm" : "text-on-surface-variant hover:text-on-surface"
             }`}
           >
-            آخر 30 يوماً
+            {t("analytics.last30Days")}
           </button>
         </div>
 
@@ -60,10 +61,9 @@ export function AnalyticsHeader({ range, onRangeChange, onExportCsv }: Analytics
           className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-xs font-semibold border border-outline-variant/30 transition shadow-sm"
         >
           <Download className="w-3.5 h-3.5 text-primary" />
-          <span>تصدير CSV</span>
+          <span>{t("analytics.exportCsv")}</span>
         </button>
       </div>
     </div>
   );
 }
-

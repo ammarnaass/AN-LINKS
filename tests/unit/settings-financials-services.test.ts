@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { validateSaudiIban } from "@/features/settings/validators/settings.validator";
-import { detectBankFromIban, getBankByCode } from "@/features/settings/constants/saudi-banks";
+import { getBankByCode } from "@/features/settings/constants/saudi-banks";
 
 describe("Saudi IBAN & SAMA Bank Detection", () => {
   it("should detect Saudi bank by code", () => {

@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
-import { updateCreatorBookingStatus } from "@/features/appointments";
+import { updateCreatorBookingStatus } from "@/features/appointments/server";
 
 export async function GET(req: NextRequest) {
   const guard = await requireAdminSession();

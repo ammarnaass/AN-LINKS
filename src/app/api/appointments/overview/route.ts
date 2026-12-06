@@ -6,7 +6,7 @@ import {
   getCreatorServices,
   getCreatorAvailabilityConfig,
   getCreatorAppointmentQuota,
-} from "@/features/appointments";
+} from "@/features/appointments/server";
 
 export async function GET() {
   try {

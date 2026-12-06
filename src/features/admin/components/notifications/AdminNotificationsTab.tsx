@@ -2,19 +2,21 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { Bell, Plus, RefreshCw } from "lucide-react";
-import {
-  SystemNotificationItem,
-  NotificationPayload,
-} from "@/features/notifications";
+import { ConfirmActionModal } from "@/shared/ui";
+import { getFontClass, useTranslation } from "@/shared/i18n";
+import { SystemNotificationItem, NotificationPayload } from "@/features/notifications";
 import { NotificationStatsCards } from "./NotificationStatsCards";
 import { NotificationFormModal } from "./NotificationFormModal";
 import { NotificationTable } from "./NotificationTable";
 
 export function AdminNotificationsTab() {
+  const { t, locale, direction } = useTranslation();
   const [notifications, setNotifications] = useState<SystemNotificationItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<SystemNotificationItem | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -42,27 +44,31 @@ export function AdminNotificationsTab() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      if (!res.ok) throw new Error("تعذر تحديث الإشعار");
+      if (!res.ok) throw new Error(t("admin.notifications.updateError"));
     } else {
       const res = await fetch("/api/admin/notifications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      if (!res.ok) throw new Error("تعذر إنشاء الإشعار");
+      if (!res.ok) throw new Error(t("admin.notifications.createError"));
     }
     await fetchNotifications();
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذا الإشعار نهائياً؟")) return;
+  const confirmDelete = async () => {
+    if (!pendingDeleteId) return;
+    setIsDeleting(true);
     try {
-      const res = await fetch(`/api/admin/notifications/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/admin/notifications/${pendingDeleteId}`, { method: "DELETE" });
       if (res.ok) {
-        setNotifications((prev) => prev.filter((item) => item.id !== id));
+        setNotifications((prev) => prev.filter((item) => item.id !== pendingDeleteId));
+        setPendingDeleteId(null);
       }
     } catch (err) {
       console.error("Failed to delete notification:", err);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -83,19 +89,14 @@ export function AdminNotificationsTab() {
   };
 
   return (
-    <div className="space-y-6 font-cairo" dir="rtl">
-      {/* Top Header */}
+    <div className={`space-y-6 ${getFontClass(locale)}`} dir={direction}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-3xl bg-surface-container-low border border-outline-variant/30">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Bell className="w-5 h-5 text-primary" />
-            <h2 className="text-lg font-black text-on-surface">
-              نظام الإشعارات المباشرة والتنبيهات المستطيلة
-            </h2>
+            <h2 className="text-lg font-black text-on-surface">{t("admin.notifications.title")}</h2>
           </div>
-          <p className="text-xs text-on-surface-variant">
-            إدارة المودل العائم في يسار الموقع وتخصيص الألوان لكل نوع إشعار والجمهور المستهدف
-          </p>
+          <p className="text-xs text-on-surface-variant">{t("admin.notifications.subtitle")}</p>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -104,7 +105,7 @@ export function AdminNotificationsTab() {
             onClick={fetchNotifications}
             disabled={isLoading}
             className="p-2.5 rounded-xl border border-outline-variant/30 text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer transition-colors"
-            title="تحديث البيانات"
+            title={t("admin.shell.refreshData")}
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
           </button>
@@ -117,15 +118,13 @@ export function AdminNotificationsTab() {
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-on-primary text-xs font-bold shadow-md hover:brightness-110 active:scale-95 transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>إنشاء إشعار جديد</span>
+            <span>{t("admin.notifications.createBtn")}</span>
           </button>
         </div>
       </div>
 
-      {/* KPI Stats */}
       <NotificationStatsCards notifications={notifications} />
 
-      {/* Notifications Table */}
       <NotificationTable
         notifications={notifications}
         isLoading={isLoading}
@@ -133,11 +132,10 @@ export function AdminNotificationsTab() {
           setEditingItem(item);
           setIsModalOpen(true);
         }}
-        onDelete={handleDelete}
+        onDelete={(id) => setPendingDeleteId(id)}
         onToggleActive={handleToggleActive}
       />
 
-      {/* Modal */}
       {isModalOpen && (
         <NotificationFormModal
           initialData={editingItem}
@@ -148,6 +146,15 @@ export function AdminNotificationsTab() {
           }}
         />
       )}
+
+      <ConfirmActionModal
+        isOpen={Boolean(pendingDeleteId)}
+        title={t("admin.notifications.deleteConfirmTitle")}
+        confirmLabel={t("common.delete")}
+        isLoading={isDeleting}
+        onClose={() => setPendingDeleteId(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

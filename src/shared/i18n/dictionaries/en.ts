@@ -1,4 +1,21 @@
 import { enAuthExtra, enDashboardExtra, enPlan, enSettingsExtra } from "./en.extra";
+import { enPricingPage, enCheckout } from "./en.pricing";
+import { enAuthSecondary } from "./en.auth-secondary";
+import { enLegal } from "./en.legal";
+import { enBioExtra } from "./en.bio";
+import { enPortals } from "./en.portals";
+import { enAdminShell, enAdminCore } from "./en.admin";
+import { enAdminOps } from "./en.admin-ops";
+import { enAdminComms } from "./en.admin-comms";
+import { enAdminFin } from "./en.admin-fin";
+import { enDashboardPageExtra, enLinksExtra, enAnalytics, enNotifications } from "./en.dashboard";
+import { enAppearanceExtra } from "./en.appearance";
+import { enSettingsPage } from "./en.settings";
+import { enSettingsStore } from "./en.settings-store";
+import { enStudio } from "./en.studio";
+import { enNfcStudio } from "./en.nfc";
+import { enNewsletter } from "./en.newsletter";
+import { enAppointments } from "./en.appointments";
 
 export const en = {
   common: {
@@ -7,6 +24,7 @@ export const en = {
     save: "Save",
     saving: "Saving...",
     cancel: "Cancel",
+    confirm: "Confirm",
     delete: "Delete",
     edit: "Edit",
     loading: "Loading...",
@@ -82,6 +100,7 @@ export const en = {
     copyPageLink: "Copy Link",
     liveSimulator: "Live Phone Simulator",
     ...enDashboardExtra,
+    ...enDashboardPageExtra,
   },
   links: {
     addNew: "Add New Item",
@@ -97,6 +116,7 @@ export const en = {
     pinned: "Pinned",
     archived: "Archived",
     clicks: "{count} clicks",
+    ...enLinksExtra,
   },
   appearance: {
     title: "Appearance Customizer",
@@ -109,7 +129,10 @@ export const en = {
     solid: "Solid",
     glow: "Glow",
     outline: "Outline",
+    ...enAppearanceExtra,
   },
+  analytics: enAnalytics,
+  notifications: enNotifications,
   bio: {
     designedWith: "Designed with",
     reportContent: "Report inappropriate content",
@@ -122,6 +145,7 @@ export const en = {
     availableForCollab: "Available for collaboration",
     activeLinksCount: "Active links",
     socialPlatformsCount: "Social links",
+    ...enBioExtra,
   },
   plan: enPlan,
   notFound: {
@@ -136,6 +160,8 @@ export const en = {
     dangerZone: "Danger Zone",
     marketingPixels: "Marketing Pixels",
     ...enSettingsExtra,
+    ...enSettingsPage,
+    ...enSettingsStore,
   },
   banners: {
     cookieAriaLabel: "Cookie consent notice",
@@ -161,4 +187,20 @@ export const en = {
     globalLabel: "Explore features",
     feedLabel: "Buyer library & updates",
   },
+  pricingPage: enPricingPage,
+  checkout: enCheckout,
+  authSecondary: enAuthSecondary,
+  legal: enLegal,
+  portals: enPortals,
+  admin: {
+    shell: enAdminShell,
+    ...enAdminCore,
+    ...enAdminOps,
+    ...enAdminComms,
+    financials: enAdminFin,
+  },
+  ...enStudio,
+  nfcStudio: enNfcStudio,
+  newsletter: enNewsletter,
+  appointments: enAppointments,
 };

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpLeft, Globe, Lock, ShieldAlert } from "lucide-react";
 import { BORDER_RADIUS_MAP, BUTTON_SHADOWS, BUTTON_STYLES, THEMES } from "@/features/appearance";
@@ -103,7 +104,10 @@ export function BentoLinkCard({
       style={customStyle}
     >
       {link.thumbnailUrl && isTall && (
-        <img
+        <Image
+          unoptimized
+          width={320}
+          height={320}
           src={link.thumbnailUrl}
           alt=""
           className="absolute inset-0 w-full h-full object-cover opacity-20 group-hover:scale-105 transition-transform pointer-events-none"
@@ -112,7 +116,7 @@ export function BentoLinkCard({
       <div className="relative z-10 flex items-start justify-between gap-2">
         <div className="w-9 h-9 rounded-xl bg-primary-container/80 text-on-primary-container flex items-center justify-center overflow-hidden shadow">
           {link.thumbnailUrl ? (
-            <img src={link.thumbnailUrl} alt="" className="w-full h-full object-cover" />
+            <Image unoptimized width={36} height={36} src={link.thumbnailUrl} alt="" className="w-full h-full object-cover" />
           ) : (
             <Globe className="w-4 h-4" />
           )}
@@ -121,12 +125,12 @@ export function BentoLinkCard({
           {link.hasPin && <Lock className="w-3.5 h-3.5 text-amber-400" />}
           {link.isSensitive && <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />}
           <span className="w-7 h-7 rounded-full bg-surface-container/80 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-            <ArrowUpLeft className="w-3.5 h-3.5" />
+            <ArrowUpLeft className="w-3.5 h-3.5 ltr:rotate-90" />
           </span>
         </div>
       </div>
 
-      <div className="relative z-10 text-right mt-2">
+      <div className="relative z-10 text-start mt-2">
         <p className="font-bold text-xs sm:text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-2">
           {link.title}
         </p>
@@ -147,7 +151,7 @@ export function BentoLinkCard({
         <button
           type="button"
           onClick={() => setIsGateOpen(true)}
-          className={`${spanClass} w-full h-full text-right cursor-pointer`}
+          className={`${spanClass} w-full h-full text-start cursor-pointer`}
         >
           {inner}
         </button>

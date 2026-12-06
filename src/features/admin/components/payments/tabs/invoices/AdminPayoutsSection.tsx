@@ -2,8 +2,9 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { Banknote, CheckCircle2, XCircle, Loader2, RefreshCw, Zap } from "lucide-react";
-import { AppCard } from "@/shared/ui";
+import { AppCard, ConfirmActionModal } from "@/shared/ui";
 import { AppBadge } from "@/shared/ui/AppBadge";
+import { useTranslation } from "@/shared/i18n";
 
 interface AdminPayoutRow {
   id: string;
@@ -21,11 +22,18 @@ interface AdminPayoutRow {
   } | null;
 }
 
+type PendingPayoutModal = {
+  payoutId: string;
+  action: "TRANSFERRED" | "REJECT" | "SARIE_DISPATCH";
+} | null;
+
 export function AdminPayoutsSection() {
+  const { t } = useTranslation();
   const [requests, setRequests] = useState<AdminPayoutRow[]>([]);
   const [sarieEnabled, setSarieEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [pendingModal, setPendingModal] = useState<PendingPayoutModal>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const loadRequests = useCallback(async () => {
@@ -38,38 +46,39 @@ export function AdminPayoutsSection() {
         setRequests(json.requests || []);
         setSarieEnabled(Boolean(json.sarieEnabled));
       } else {
-        setActionError(json.error || "تعذر تحميل طلبات الصرف");
+        setActionError(json.error || t("admin.financials.invoices.payoutsLoadErr"));
       }
     } catch {
-      setActionError("تعذر الاتصال بالخادم");
+      setActionError(t("admin.nfc.networkError"));
     } finally {
       setLoading(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     loadRequests();
   }, [loadRequests]);
 
-  const handleAction = async (payoutId: string, action: "TRANSFERRED" | "REJECT" | "SARIE_DISPATCH") => {
+  const requestAction = (payoutId: string, action: "TRANSFERRED" | "REJECT" | "SARIE_DISPATCH") => {
     setActionError(null);
+    if (action === "SARIE_DISPATCH" && !sarieEnabled) {
+      setActionError(t("admin.financials.invoices.sarieProdBlocked"));
+      return;
+    }
+    setPendingModal({ payoutId, action });
+  };
+
+  const confirmPayoutAction = async (inputValue?: string) => {
+    if (!pendingModal) return;
+    const { payoutId, action } = pendingModal;
     let transferReference: string | undefined;
     let rejectionReason: string | undefined;
 
-    if (action === "SARIE_DISPATCH") {
-      if (!sarieEnabled) {
-        setActionError("التحويل الفوري عبر سريع (SARIE) معطّل في بيئة الإنتاج (Sandbox فقط)؛ استخدم الاعتماد اليدوي.");
-        return;
-      }
-      if (!confirm("تأكيد تنفيذ الصرف الفوري التجريبي (Sandbox SARIE)؟ هذا الإجراء يُقفل الطلب والعمولات المرتبطة به.")) return;
-    } else if (action === "TRANSFERRED") {
-      const enteredRef = window.prompt("أدخل مرجع الحوالة البنكية اليدوية (اختياري):", `MANUAL-${Date.now().toString().slice(-6)}`);
-      if (enteredRef === null) return;
-      transferReference = enteredRef.trim() || `MANUAL-${Date.now().toString().slice(-6)}`;
+    if (action === "TRANSFERRED") {
+      transferReference = inputValue?.trim() || `MANUAL-${Date.now().toString().slice(-6)}`;
     } else if (action === "REJECT") {
-      const enteredReason = window.prompt("سبب رفض طلب السحب (سيُعاد الرصيد لمحفظة المبدع):", "بيانات بنكية غير مكتملة");
-      if (enteredReason === null) return;
-      rejectionReason = enteredReason.trim() || "مرفوض إدارياً";
+      rejectionReason = inputValue?.trim() || t("admin.financials.invoices.rejectFallbackReason");
     }
 
     try {
@@ -77,41 +86,59 @@ export function AdminPayoutsSection() {
       const res = await fetch("/api/admin/payouts", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          payoutId,
-          action,
-          transferReference,
-          rejectionReason,
-        }),
+        body: JSON.stringify({ payoutId, action, transferReference, rejectionReason }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.success) {
-        setActionError(json.error || "تعذر تحديث حالة طلب الصرف");
+        setActionError(json.error || t("admin.financials.invoices.payoutUpdateErr"));
         return;
       }
+      setPendingModal(null);
       await loadRequests();
     } catch {
-      setActionError("فشل الاتصال بالخادم أثناء تنفيذ الإجراء");
+      setActionError(t("admin.financials.invoices.payoutConnectErr"));
     } finally {
       setBusyId(null);
     }
   };
+
+  const modalProps = pendingModal
+    ? pendingModal.action === "SARIE_DISPATCH"
+      ? {
+          title: t("admin.financials.invoices.sarieConfirmTitle"),
+          description: t("admin.financials.invoices.sarieConfirmDesc"),
+          variant: "primary" as const,
+        }
+      : pendingModal.action === "TRANSFERRED"
+        ? {
+            title: t("admin.financials.invoices.manualPromptTitle"),
+            inputLabel: t("admin.financials.invoices.manualPromptLabel"),
+            defaultValue: `MANUAL-${Date.now().toString().slice(-6)}`,
+            variant: "primary" as const,
+          }
+        : {
+            title: t("admin.financials.invoices.rejectPromptTitle"),
+            inputLabel: t("admin.financials.invoices.rejectPromptLabel"),
+            defaultValue: t("admin.financials.invoices.rejectDefaultReason"),
+            variant: "danger" as const,
+          }
+    : null;
 
   return (
     <AppCard className="p-5 bg-surface-container-low border-outline-variant/30 space-y-4">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap">
           <Banknote className="w-5 h-5 text-primary" />
-          <h3 className="text-sm font-black text-on-surface">تسوية وطلبات صرف أرباح المبدعين (Payouts)</h3>
+          <h3 className="text-sm font-black text-on-surface">{t("admin.financials.invoices.payoutsTitle")}</h3>
           <AppBadge variant={sarieEnabled ? "warning" : "neutral"} className="text-[10px]">
-            {sarieEnabled ? "SARIE: Sandbox / تجريبي" : "SARIE: معطّل بالإنتاج"}
+            {sarieEnabled ? t("admin.financials.invoices.sarieSandbox") : t("admin.financials.invoices.sarieProdDisabled")}
           </AppBadge>
         </div>
         <button
           type="button"
           onClick={loadRequests}
           className="p-1.5 rounded-lg bg-surface-container-high text-on-surface-variant hover:text-on-surface cursor-pointer"
-          title="تحديث طلبات الصرف"
+          title={t("admin.financials.invoices.payoutsRefreshTitle")}
         >
           <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
         </button>
@@ -126,7 +153,7 @@ export function AdminPayoutsSection() {
       {loading ? (
         <div className="py-6 flex justify-center"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>
       ) : requests.length === 0 ? (
-        <p className="text-xs text-on-surface-variant text-center py-4">لا توجد طلبات صرف معلقة أو مسجلة حالياً.</p>
+        <p className="text-xs text-on-surface-variant text-center py-4">{t("admin.financials.invoices.payoutsEmpty")}</p>
       ) : (
         <div className="space-y-2.5">
           {requests.map((r) => {
@@ -136,12 +163,14 @@ export function AdminPayoutsSection() {
               <div key={r.id} className="p-3.5 rounded-xl bg-surface-container/60 border border-outline-variant/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-on-surface">@{r.user?.username || "creator"}</span>
+                    <span className="font-bold text-on-surface" dir="ltr">@{r.user?.username || "creator"}</span>
                     <span className="font-mono font-black text-primary">{r.amount} {r.currency}</span>
                     <AppBadge variant={badge} className="text-[10px]">{r.status}</AppBadge>
                   </div>
                   <div className="text-[11px] text-on-surface-variant">
-                    {r.user?.payoutProfile ? `${r.user.payoutProfile.bankName} — ${r.user.payoutProfile.iban} (${r.user.payoutProfile.beneficiaryName})` : "بدون ملف بنكي"}
+                    {r.user?.payoutProfile
+                      ? `${r.user.payoutProfile.bankName} — ${r.user.payoutProfile.iban} (${r.user.payoutProfile.beneficiaryName})`
+                      : t("admin.financials.invoices.noBankProfile")}
                   </div>
                 </div>
                 {canAct && (
@@ -149,27 +178,28 @@ export function AdminPayoutsSection() {
                     <button
                       type="button"
                       disabled={busyId === r.id || !sarieEnabled}
-                      onClick={() => handleAction(r.id, "SARIE_DISPATCH")}
+                      onClick={() => requestAction(r.id, "SARIE_DISPATCH")}
                       className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold inline-flex items-center gap-1 cursor-pointer shadow-sm text-[11px]"
-                      title={sarieEnabled ? "صرف فوري تجريبي عبر شبكة سريع (Sandbox)" : "صرف سريع (SARIE) معطّل في الإنتاج حتى تفعيل الربط البنكي المباشر"}
+                      title={sarieEnabled ? t("admin.financials.invoices.sarieBtnActiveTitle") : t("admin.financials.invoices.sarieBtnDisabledTitle")}
                     >
-                      <Zap className="w-3.5 h-3.5" /> {sarieEnabled ? "صرف فوري (SARIE تجريبي)" : "SARIE (تجريبي معطّل)"}
+                      <Zap className="w-3.5 h-3.5" />
+                      {sarieEnabled ? t("admin.financials.invoices.sarieBtnActive") : t("admin.financials.invoices.sarieBtnDisabled")}
                     </button>
                     <button
                       type="button"
                       disabled={busyId === r.id}
-                      onClick={() => handleAction(r.id, "TRANSFERRED")}
+                      onClick={() => requestAction(r.id, "TRANSFERRED")}
                       className="px-2.5 py-1.5 rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest font-bold inline-flex items-center gap-1 cursor-pointer text-[11px]"
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5" /> اعتماد يدوي
+                      <CheckCircle2 className="w-3.5 h-3.5" /> {t("admin.financials.invoices.manualApproveBtn")}
                     </button>
                     <button
                       type="button"
                       disabled={busyId === r.id}
-                      onClick={() => handleAction(r.id, "REJECT")}
+                      onClick={() => requestAction(r.id, "REJECT")}
                       className="px-2.5 py-1.5 rounded-lg bg-error/10 text-error hover:bg-error/20 font-bold inline-flex items-center gap-1 cursor-pointer text-[11px]"
                     >
-                      <XCircle className="w-3.5 h-3.5" /> رفض
+                      <XCircle className="w-3.5 h-3.5" /> {t("admin.financials.invoices.rejectBtn")}
                     </button>
                   </div>
                 )}
@@ -177,6 +207,20 @@ export function AdminPayoutsSection() {
             );
           })}
         </div>
+      )}
+
+      {modalProps && (
+        <ConfirmActionModal
+          isOpen={Boolean(pendingModal)}
+          title={modalProps.title}
+          description={modalProps.description}
+          inputLabel={modalProps.inputLabel}
+          defaultValue={modalProps.defaultValue}
+          variant={modalProps.variant}
+          isLoading={Boolean(pendingModal && busyId === pendingModal.payoutId)}
+          onClose={() => setPendingModal(null)}
+          onConfirm={confirmPayoutAction}
+        />
       )}
     </AppCard>
   );

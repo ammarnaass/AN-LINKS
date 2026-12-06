@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveNfcScan } from "@/features/nfc-card/services/nfc-card.service";
 import { getNfcAppOrigin } from "@/features/nfc-card/services/nfc-scan.service";
-import { shouldCountClick } from "@/features/analytics";
+import { shouldCountClick } from "@/features/analytics/server";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { escapeHtml } from "@/shared/lib/html-escape";
 

@@ -2,8 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import { MessageCircle, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 export function WhatsAppSettingsCard() {
+  const { t, direction } = useTranslation();
   const [enabled, setEnabled] = useState(false);
   const [configured, setConfigured] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -18,12 +20,12 @@ export function WhatsAppSettingsCard() {
           setEnabled(Boolean(data.whatsappAlertsEnabled));
           setConfigured(Boolean(data.configured));
         } else {
-          setStatusMessage({ type: "error", text: data?.error || "تعذر تحميل إعدادات تنبيهات واتساب" });
+          setStatusMessage({ type: "error", text: data?.error || t("settings.waLoadErr") });
         }
       })
-      .catch(() => setStatusMessage({ type: "error", text: "تعذر الاتصال بالخادم أثناء تحميل إعدادات واتساب" }))
+      .catch(() => setStatusMessage({ type: "error", text: t("settings.waLoadNetErr") }))
       .finally(() => setLoading(false));
-  }, []);
+  }, [t]);
 
   async function handleToggle(nextValue: boolean) {
     setSaving(true);
@@ -39,32 +41,28 @@ export function WhatsAppSettingsCard() {
         setEnabled(Boolean(data.whatsappAlertsEnabled));
         setStatusMessage({
           type: "success",
-          text: data.whatsappAlertsEnabled
-            ? "تم تفعيل إشعارات WhatsApp Cloud لتأكيد الحجوزات والمبيعات"
-            : "تم إيقاف إشعارات واتساب التلقائية",
+          text: data.whatsappAlertsEnabled ? t("settings.waEnabledMsg") : t("settings.waDisabledMsg"),
         });
       } else {
-        setStatusMessage({ type: "error", text: data?.error || "تعذر حفظ إعدادات واتساب" });
+        setStatusMessage({ type: "error", text: data?.error || t("settings.waSaveErr") });
       }
     } catch {
-      setStatusMessage({ type: "error", text: "تعذر الاتصال بالخادم أثناء حفظ إعدادات واتساب" });
+      setStatusMessage({ type: "error", text: t("settings.waSaveNetErr") });
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <div className="rounded-2xl bg-surface-container-low border border-outline-variant/30 p-6 space-y-4" dir="rtl">
+    <div className="rounded-2xl bg-surface-container-low border border-outline-variant/30 p-6 space-y-4 text-start" dir={direction}>
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
             <MessageCircle className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-on-surface">تنبيهات WhatsApp Business Cloud</h3>
-            <p className="text-xs text-on-surface-variant mt-0.5 leading-relaxed">
-              أرسل تأكيدات الحجوزات وروابط تسليم المنتجات الرقمية للعملاء في السعودية والخليج عبر واتساب تلقائياً.
-            </p>
+            <h3 className="text-base font-bold text-on-surface">{t("settings.waTitle")}</h3>
+            <p className="text-xs text-on-surface-variant mt-0.5 leading-relaxed">{t("settings.waSubtitle")}</p>
           </div>
         </div>
 
@@ -83,16 +81,16 @@ export function WhatsAppSettingsCard() {
                 : "bg-surface text-on-surface border border-outline-variant/50 hover:border-primary"
             }`}
           >
-            {saving ? "جاري الحفظ..." : enabled ? "مفعّل ✓" : "تفعيل"}
+            {saving ? t("common.saving") : enabled ? t("settings.waEnabledBadge") : t("settings.waEnableBtn")}
           </button>
         )}
       </div>
 
       <div className="text-[11px] text-on-surface-variant flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-outline-variant/20">
         <span>
-          حالة بوابة Meta Graph API v21:{" "}
+          {t("settings.waGatewayStatus")}{" "}
           <strong className={configured ? "text-emerald-400" : "text-amber-400"}>
-            {configured ? "مهيأة في الخادم" : "تعمل في الوضع الآمن (بانتظار مفاتيح Meta في البيئة)"}
+            {configured ? t("settings.waConfigured") : t("settings.waSandboxMode")}
           </strong>
         </span>
         {statusMessage && (

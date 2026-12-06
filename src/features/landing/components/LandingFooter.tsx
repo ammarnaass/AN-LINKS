@@ -96,8 +96,8 @@ export function LandingFooter() {
               <Link className="hover:text-on-surface transition-colors" href="/#features">{footer.features}</Link>
               <Link className="hover:text-on-surface transition-colors" href="/#live-demos">{footer.templates}</Link>
               <Link className="hover:text-on-surface transition-colors" href="/#pricing">{footer.pricing}</Link>
-              <Link className="hover:text-on-surface transition-colors" href="/pricing">{footer.customDomains}</Link>
-              <Link className="hover:text-on-surface transition-colors" href="/features">{footer.analytics}</Link>
+              <Link className="hover:text-on-surface transition-colors" href="/features#custom-domain">{footer.customDomains}</Link>
+              <Link className="hover:text-on-surface transition-colors" href="/features#utm-analytics">{footer.analytics}</Link>
             </nav>
           </div>
 
@@ -105,10 +105,10 @@ export function LandingFooter() {
             <span className="text-sm font-semibold text-on-surface">{footer.resourcesTitle}</span>
             <nav className="flex flex-col gap-2 text-xs text-on-surface-variant">
               <Link className="hover:text-on-surface transition-colors" href="/#faq">{footer.faq}</Link>
-              <Link className="hover:text-on-surface transition-colors" href="/features">{footer.blog}</Link>
-              <Link className="hover:text-on-surface transition-colors" href="/features">{footer.guides}</Link>
-              <Link className="hover:text-on-surface transition-colors" href="/features">{footer.api}</Link>
-              <Link className="hover:text-on-surface transition-colors" href="/pricing">{footer.contact}</Link>
+              <Link className="hover:text-on-surface transition-colors" href="/features#bento-customization">{footer.blog}</Link>
+              <Link className="hover:text-on-surface transition-colors" href="/features#digital-commerce">{footer.guides}</Link>
+              <Link className="hover:text-on-surface transition-colors" href="/features#tracking-pixels">{footer.api}</Link>
+              <a className="hover:text-on-surface transition-colors" href="mailto:support@anlinks.dev">{footer.contact}</a>
             </nav>
           </div>
 

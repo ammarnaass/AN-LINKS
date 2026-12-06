@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   AnalyticsHeader,
   AnalyticsKpiCards,
@@ -14,8 +14,12 @@ import { UserAnalyticsSummary } from "@/features/analytics/types/analytics.types
 import { RevenueFunnelCard } from "@/features/analytics/components/RevenueFunnelCard";
 import { UtmClicksCard } from "@/features/analytics/components/UtmClicksCard";
 import { BarChart3 } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 export default function AnalyticsPage() {
+  const { t } = useTranslation();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [range, setRange] = useState<7 | 30>(7);
   const [analytics, setAnalytics] = useState<UserAnalyticsSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -30,11 +34,11 @@ export default function AnalyticsPage() {
         if (data?.success && data.analytics) {
           setAnalytics(data.analytics);
         } else {
-          setFetchError("تعذر تحميل بيانات التحليلات حالياً.");
+          setFetchError(tRef.current("analytics.fetchError"));
         }
       })
       .catch(() => {
-        setFetchError("تعذر الاتصال بالخادم أثناء جلب التحليلات.");
+        setFetchError(tRef.current("analytics.networkError"));
       })
       .finally(() => setIsLoading(false));
   }, [range]);
@@ -51,7 +55,7 @@ export default function AnalyticsPage() {
     id: l.id,
     rank: idx + 1,
     title: l.title,
-    badge: "رابط مخصص",
+    badge: t("analytics.customLinkBadge"),
     badgeColor: "bg-primary/10 text-primary",
     icon: "link",
     iconColor: "bg-primary/15 text-primary",
@@ -61,7 +65,7 @@ export default function AnalyticsPage() {
     barWidth: `${Math.min(100, Math.max(10, l.ctr))}%`,
     barColor: "bg-primary",
     clickShare: totalTopClicks > 0 ? `${Math.round((l.clicks / totalTopClicks) * 100)}%` : "0%",
-    tag: idx === 0 ? "الأعلى نقراً" : "نشط",
+    tag: idx === 0 ? t("analytics.topClickedTag") : t("analytics.activeTag"),
     tagColor: "text-primary",
   }));
 
@@ -103,7 +107,7 @@ export default function AnalyticsPage() {
         totalViews={totalViews}
         totalClicks={totalClicks}
         ctr={ctr}
-        topLinkTitle={topLinks[0]?.title || "لا توجد روابط نشطة"}
+        topLinkTitle={topLinks[0]?.title || t("analytics.noActiveLinks")}
         viewsGrowthPct={analytics?.viewsGrowthPct}
         clicksGrowthPct={analytics?.clicksGrowthPct}
         topLinkSharePct={analytics?.topLinkSharePct}
@@ -116,9 +120,9 @@ export default function AnalyticsPage() {
           <div className="w-12 h-12 rounded-2xl bg-primary-container/20 text-primary mx-auto flex items-center justify-center">
             <BarChart3 className="w-6 h-6" />
           </div>
-          <h3 className="font-bold text-on-surface text-base">لا توجد زيارات مسجلة بعد لصفحتك</h3>
+          <h3 className="font-bold text-on-surface text-base">{t("analytics.emptyTitle")}</h3>
           <p className="text-xs text-on-surface-variant max-w-md mx-auto">
-            قم بنسخ رابط صفحتك الشخصية ومشاركته في حساباتك على وسائل التواصل الاجتماعي لبدء جمع الزيارات ورصد تفاعل جمهورك.
+            {t("analytics.emptyDesc")}
           </p>
         </div>
       )}

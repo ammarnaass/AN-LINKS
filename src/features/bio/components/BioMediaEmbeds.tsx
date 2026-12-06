@@ -52,6 +52,7 @@ export function BioSpotifyEmbed({ title, url }: { title: string; url: string }) 
     <div className="w-full my-1.5 overflow-hidden rounded-2xl border border-white/10 shadow-xl bg-black/40">
       <iframe
         src={embedUrl}
+        title={title || "Spotify Embed"}
         width="100%"
         height="152"
         allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"

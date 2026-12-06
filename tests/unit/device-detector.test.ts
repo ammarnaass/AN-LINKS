@@ -3,7 +3,6 @@ import {
   parseUserAgent,
   detectDevice,
   detectOS,
-  detectBrowser,
 } from "@/shared/utils/device-detector";
 
 describe("Device Detector Utility", () => {
@@ -15,8 +14,6 @@ describe("Device Detector Utility", () => {
     "Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.144 Mobile Safari/537.36";
   const ANDROID_TABLET_UA =
     "Mozilla/5.0 (Linux; Android 13; SM-X900) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36";
-  const WINDOWS_CHROME_UA =
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
   const WINDOWS_EDGE_UA =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36 Edg/122.0.0.0";
   const MAC_SAFARI_UA =

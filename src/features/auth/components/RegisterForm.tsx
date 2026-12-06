@@ -19,7 +19,7 @@ export function RegisterForm({
 } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { t, direction } = useTranslation();
+  const { t, direction, locale } = useTranslation();
   const initialUsername = searchParams?.get("username") || "";
 
   const [formData, setFormData] = useState({
@@ -39,7 +39,7 @@ export function RegisterForm({
     }
   }, [searchParams]);
 
-  const usernameError = validateUsernameFormat(formData.username);
+  const usernameError = validateUsernameFormat(formData.username, { locale });
   const usernameAvailability = useUsernameAvailability(formData.username, usernameError);
   const resolvedUsernameError = formData.username
     ? usernameError ||
@@ -65,7 +65,7 @@ export function RegisterForm({
     e.preventDefault();
     setErrors([]);
 
-    const validation = validateRegistrationInput(formData);
+    const validation = validateRegistrationInput(formData, locale);
     if (!validation.valid) {
       setErrors(validation.errors);
       return;

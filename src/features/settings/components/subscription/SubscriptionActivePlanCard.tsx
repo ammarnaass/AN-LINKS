@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { toIntlLocale, useTranslation } from "@/shared/i18n";
+import { ConfirmActionModal } from "@/shared/ui";
 import { SubscriptionDTO } from "../../hooks/useSettingsSubscription";
 
 interface SubscriptionActivePlanCardProps {
@@ -14,7 +16,9 @@ export function SubscriptionActivePlanCard({
   sub,
   onCancel,
 }: SubscriptionActivePlanCardProps) {
+  const { t, locale } = useTranslation();
   const [isCancelling, setIsCancelling] = useState(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const isSubscribed = sub?.isSubscribed ?? false;
   const plan = sub?.plan;
 
@@ -22,10 +26,16 @@ export function SubscriptionActivePlanCard({
     setIsCancelling(true);
     try {
       await onCancel();
+      setIsConfirmOpen(false);
     } finally {
       setIsCancelling(false);
     }
   };
+
+  const planName =
+    locale === "ar"
+      ? plan?.nameAr || t("plan.freePlanName")
+      : plan?.nameEn || t("plan.freePlanName");
 
   return (
     <div className="bg-surface-container-low rounded-2xl p-6 lg:p-8 space-y-5 shadow-xl border border-outline-variant/30 flex flex-col justify-between">
@@ -37,32 +47,35 @@ export function SubscriptionActivePlanCard({
                 isSubscribed ? "bg-primary/20 text-primary" : "bg-surface-container-high text-on-surface-variant"
               }`}
             >
-              {isSubscribed ? "الخطة النشطة" : "الباقة الافتراضية"}
+              {isSubscribed ? t("settings.activePlanBadge") : t("settings.defaultPlanBadge")}
             </span>
             {plan?.badgeAr && (
               <span className="text-tertiary text-xs font-mono">{plan.badgeAr}</span>
             )}
           </div>
 
-          <h2 className="text-xl font-bold text-on-surface">{plan?.nameAr || "الباقة المجانية"}</h2>
+          <h2 className="text-xl font-bold text-on-surface">{planName}</h2>
 
           <p className="text-xs text-on-surface-variant">
             {isSubscribed && sub?.currentPeriodEnd ? (
               <>
-                تجديد الحساب القادم في{" "}
+                {t("settings.nextRenewalBefore")}{" "}
                 <strong className="text-on-surface font-mono">
-                  {new Date(sub.currentPeriodEnd).toLocaleDateString("ar-SA")}
+                  {new Date(sub.currentPeriodEnd).toLocaleDateString(toIntlLocale(locale))}
                 </strong>{" "}
-                مقابل <span className="font-mono text-primary font-bold">{sub.amountPaid.toFixed(2)} {sub.currency}</span>
+                {t("settings.nextRenewalPrice")}{" "}
+                <span className="font-mono text-primary font-bold">
+                  {sub.amountPaid.toFixed(2)} {sub.currency}
+                </span>
               </>
             ) : (
-              "حسابك يعمل حالياً على الباقة المجانية الأساسية بدون أي رسوم."
+              t("settings.freePlanNotice")
             )}
           </p>
 
           {sub?.cancelAtPeriodEnd && (
             <p className="text-xs text-secondary font-semibold pt-1">
-              ⚠️ تم جدولة إلغاء التجديد التلقائي بنهاية الفترة الحالية.
+              {t("settings.cancelScheduledNotice")}
             </p>
           )}
         </div>
@@ -71,8 +84,8 @@ export function SubscriptionActivePlanCard({
           href="/pricing"
           className="px-4 py-2 rounded-xl bg-surface-container-highest hover:bg-surface-container-high text-on-surface text-xs font-bold border border-white/5 flex items-center gap-1.5 transition-all shadow-md shrink-0"
         >
-          <span>ترقية الباقة</span>
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>{t("settings.upgradePlan")}</span>
+          <ArrowLeft className="w-3.5 h-3.5 ltr:rotate-180" />
         </Link>
       </div>
 
@@ -81,13 +94,23 @@ export function SubscriptionActivePlanCard({
           <button
             type="button"
             disabled={isCancelling}
-            onClick={() => void handleCancel()}
-            className="text-xs text-error hover:underline transition disabled:opacity-50"
+            onClick={() => setIsConfirmOpen(true)}
+            className="text-xs text-error hover:underline transition disabled:opacity-50 cursor-pointer"
           >
-            {isCancelling ? "جاري الإلغاء..." : "إلغاء التجديد التلقائي للاشتراك"}
+            {isCancelling ? t("settings.cancelling") : t("settings.cancelAutoRenew")}
           </button>
         </div>
       )}
+
+      <ConfirmActionModal
+        isOpen={isConfirmOpen}
+        title={t("settings.cancelSubConfirmTitle")}
+        description={t("settings.cancelSubConfirmDesc")}
+        confirmLabel={t("settings.cancelAutoRenew")}
+        isLoading={isCancelling}
+        onClose={() => setIsConfirmOpen(false)}
+        onConfirm={handleCancel}
+      />
     </div>
   );
 }

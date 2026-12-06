@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
+import { BOOKING_EMAIL_REGEX } from "@/features/appointments";
 import {
-  BOOKING_EMAIL_REGEX,
   dispatchBookingSideEffects,
   getCreatorAppointmentQuota,
   reserveSlotAtomic,
-} from "@/features/appointments";
+} from "@/features/appointments/server";
 import { createLivePspCheckoutSession } from "@/features/payments/services/psp-adapters.service";
 import { assertNoGoogleCalendarConflict } from "@/features/appointments/server/calendar-busy.helper";
 import { resolveMediaEntitlementSecret } from "@/features/bio/services/gated-media.service";

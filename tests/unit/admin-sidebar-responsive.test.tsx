@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AdminSidebar } from "@/features/admin/components/AdminSidebar";
-import { AdminSidebarPullHandle } from "@/features/admin/components/AdminSidebarPullHandle";
 
 vi.mock("next-auth/react", () => ({
   useSession: vi.fn(),
@@ -245,7 +244,7 @@ describe("AdminSidebar Responsive Unit Tests", () => {
       expect(html).toContain("8");
       expect(html).toContain("2");
       // Miniature badge positioning
-      expect(html).toContain("absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full text-[9px]");
+      expect(html).toContain("absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full text-[9px]");
     });
 
     it("displays expand toggle button with ChevronLeft when isCollapsed is true", () => {
@@ -285,7 +284,7 @@ describe("AdminSidebar Responsive Unit Tests", () => {
 
       // Mobile drawer should be rendered with expanded w-72 container
       expect(html).toContain("fixed inset-0 z-50 lg:hidden");
-      expect(html).toContain("fixed inset-y-0 right-0 w-72 bg-surface-container-lowest shadow-2xl z-10");
+      expect(html).toContain("fixed inset-y-0 start-0 w-72 bg-surface-container-lowest shadow-2xl z-10");
 
       // Mobile drawer MUST render full section headers and labels
       expect(html).toContain("إدارة النظام");
@@ -314,7 +313,7 @@ describe("AdminSidebar Responsive Unit Tests", () => {
       );
 
       expect(html).not.toContain("fixed inset-0 z-50 lg:hidden");
-      expect(html).not.toContain("slide-in-from-right");
+      expect(html).not.toContain("rtl:slide-in-from-right");
       expect(html).not.toContain('aria-label="إغلاق القائمة"');
     });
   });
@@ -329,7 +328,7 @@ describe("AdminSidebar Responsive Unit Tests", () => {
       // 1. AdminSidebarPullHandle attributes
       expect(html).toContain('role="button"');
       expect(html).toContain('aria-label="فتح القائمة الجانبية"');
-      expect(html).toContain("fixed right-0 top-1/2 -translate-y-1/2 z-40 lg:hidden");
+      expect(html).toContain("fixed start-0 top-1/2 -translate-y-1/2 z-40 lg:hidden");
 
       // 2. Mobile hamburger button in header
       expect(html).toContain('class="lg:hidden p-2 rounded-xl bg-surface-container');

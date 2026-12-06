@@ -3,7 +3,6 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   AdvancedColorPicker,
-  DEFAULT_COLOR_PALETTE,
 } from "@/features/appearance/components/AdvancedColorPicker";
 import { GradientBuilder } from "@/features/appearance/components/GradientBuilder";
 

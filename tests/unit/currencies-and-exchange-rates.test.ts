@@ -10,7 +10,6 @@ import {
   detectVisitorCurrency,
 } from "@/features/subscriptions/services/currency-detector.service";
 import {
-  getAdminCurrencies,
   updateAdminCurrency,
   createAdminCurrency,
 } from "@/features/admin/server/financials/currencies.service";

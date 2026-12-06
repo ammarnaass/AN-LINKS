@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { Send, X, AlertCircle, Loader2, MailCheck } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { BroadcastPayload } from "../types/newsletter.types";
 import { AppButton } from "@/shared/ui";
+import { useEscapeKey } from "@/shared/ui/modal-a11y";
 
 interface NewsletterBroadcastModalProps {
   isOpen: boolean;
@@ -20,19 +22,22 @@ export function NewsletterBroadcastModal({
   isSending,
   activeSubscribersCount,
 }: NewsletterBroadcastModalProps) {
+  const { t, direction } = useTranslation();
+  const titleId = useId();
   const [subject, setSubject] = useState("");
   const [content, setContent] = useState("");
   const [error, setError] = useState("");
 
+  useEscapeKey(isOpen && !isSending, onClose);
   if (!isOpen) return null;
 
   const handleSubmit = async (testOnly = false) => {
     if (!subject.trim()) {
-      setError("الرجاء كتابة عنوان للحملة البريدية");
+      setError(t("newsletter.broadcastSubjectRequired"));
       return;
     }
     if (!content.trim()) {
-      setError("الرجاء كتابة محتوى الرسالة");
+      setError(t("newsletter.broadcastContentRequired"));
       return;
     }
     setError("");
@@ -45,7 +50,16 @@ export function NewsletterBroadcastModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      dir={direction}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isSending) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn"
+    >
       <div className="w-full max-w-lg rounded-3xl bg-surface-container-low border border-outline-variant/30 shadow-2xl overflow-hidden flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-outline-variant/20">
@@ -54,16 +68,18 @@ export function NewsletterBroadcastModal({
               <Send className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-on-surface">
-                إرسال حملة بريدية للمشتركين
+              <h3 id={titleId} className="text-sm font-bold text-on-surface">
+                {t("newsletter.broadcastTitle")}
               </h3>
               <p className="text-[11px] text-on-surface-variant">
-                سيتم إرسال الرسالة إلى {activeSubscribersCount} مشترك نشط
+                {t("newsletter.broadcastSubtitle", { count: activeSubscribersCount })}
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label={t("common.close")}
             className="p-1.5 rounded-xl hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition"
           >
             <X className="w-5 h-5" />
@@ -81,26 +97,26 @@ export function NewsletterBroadcastModal({
 
           <div>
             <label className="block text-xs font-semibold text-on-surface mb-1.5">
-              عنوان الرسالة (الموضوع)
+              {t("newsletter.broadcastSubjectLabel")}
             </label>
             <input
               type="text"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="مثال: خصم حصري لمتابعي النشرة البريدية 🔥"
+              placeholder={t("newsletter.broadcastSubjectPlaceholder")}
               className="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-xl px-3.5 py-2.5 text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-primary transition"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-on-surface mb-1.5">
-              نص الرسالة
+              {t("newsletter.broadcastBodyLabel")}
             </label>
             <textarea
               rows={6}
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              placeholder="اكتب رسالتك هنا... كل سطر جديد سيتحول تلقائياً إلى فقرة منسقة في البريد."
+              placeholder={t("newsletter.broadcastBodyPlaceholder")}
               className="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-xl px-3.5 py-2.5 text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-primary transition resize-none"
             />
           </div>
@@ -116,7 +132,7 @@ export function NewsletterBroadcastModal({
             disabled={isSending}
             leftIcon={<MailCheck className="w-4 h-4 text-amber-400" />}
           >
-            إرسال تجربة إلى بريدي
+            {t("newsletter.broadcastTestBtn")}
           </AppButton>
 
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
@@ -127,7 +143,7 @@ export function NewsletterBroadcastModal({
               onClick={onClose}
               disabled={isSending}
             >
-              إلغاء
+              {t("common.cancel")}
             </AppButton>
             <AppButton
               type="button"
@@ -143,7 +159,7 @@ export function NewsletterBroadcastModal({
                 )
               }
             >
-              {isSending ? "جاري الإرسال..." : "إرسال الحملة الآن"}
+              {isSending ? t("newsletter.broadcastSending") : t("newsletter.broadcastSendBtn")}
             </AppButton>
           </div>
         </div>

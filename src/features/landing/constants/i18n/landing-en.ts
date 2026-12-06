@@ -101,11 +101,12 @@ export const landingEn: LandingI18nContent = {
   },
   pricing: {
     tag: "Transparent Pricing",
-    title: "Invest in Your Digital Brand with Zero Hidden Fees",
+    title: "Invest in Your Digital Brand with Clear, Transparent Pricing",
     subtitle: "Start free for life, and upgrade whenever you require advanced monetization and monitoring tools.",
     monthly: "Monthly billing",
     yearly: "Yearly billing",
-    save: "Save 20%",
+    save: "Save 2 months (~17%)",
+    vatDisclosure: "Prices exclude 15% VAT where applicable",
     tiers: pricingTiersEn,
   },
   testimonials: {

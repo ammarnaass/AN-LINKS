@@ -4,8 +4,6 @@ import {
   recordSession,
   getUserActiveSessions,
   revokeUserSession,
-  getAllPlatformSessions,
-  adminRevokeSession,
 } from "@/features/auth/server/session.service";
 import { GET as getUserSessions } from "@/app/api/auth/sessions/route";
 import { DELETE as deleteUserSession } from "@/app/api/auth/sessions/[id]/route";

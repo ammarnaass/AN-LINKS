@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import { Sparkles, MapPin } from "lucide-react";
 import { SocialIcons } from "../SocialIcons";
 import { resolveThemeStyles, BORDER_RADIUS_MAP, getAvatarFrameStyles } from "@/features/appearance";
@@ -144,11 +145,13 @@ export function PhoneScreenContent({
               style={frameStyles.containerStyle}
             >
               {avatarUrl ? (
-                <img
+                <Image
+                  unoptimized
+                  width={80}
+                  height={80}
                   src={avatarUrl}
                   alt={displayName || username || "المستخدم"}
                   className="w-full h-full object-cover"
-                  loading="lazy"
                 />
               ) : (
                 <div className="w-full h-full bg-primary/20 text-primary border border-primary/30 flex items-center justify-center font-bold text-2xl select-none">

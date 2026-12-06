@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { useTranslation } from "@/shared/i18n";
 
 export interface PlanDTO {
   id: string;
@@ -47,6 +48,7 @@ export interface InvoiceDTO {
 }
 
 export function useSettingsSubscription() {
+  const { t } = useTranslation();
   const [sub, setSub] = useState<SubscriptionDTO | null>(null);
   const [invoices, setInvoices] = useState<InvoiceDTO[]>([]);
   const [vatNumber, setVatNumber] = useState<string | null>(null);
@@ -58,13 +60,13 @@ export function useSettingsSubscription() {
   } | null>(null);
   const [selectedInvoice, setSelectedInvoice] = useState<InvoiceDTO | null>(null);
 
-  const loadData = () => {
+  const loadData = useCallback(() => {
     setIsLoading(true);
     fetch("/api/settings/subscription")
       .then(async (r) => {
         const res = await r.json().catch(() => null);
         if (!r.ok || !res?.success || !res?.data) {
-          setStatusMessage({ type: "error", text: res?.error || "تعذر تحميل بيانات الاشتراك والفواتير" });
+          setStatusMessage({ type: "error", text: res?.error || t("settings.subLoadError") });
           return;
         }
         setSub(res.data.subscription);
@@ -72,18 +74,15 @@ export function useSettingsSubscription() {
         setVatNumber(res.data.vatNumber ?? null);
         setSellerName(res.data.sellerName || undefined);
       })
-      .catch((err) => setStatusMessage({ type: "error", text: err?.message || "خطأ في الاتصال بالخادم" }))
+      .catch((err) => setStatusMessage({ type: "error", text: err?.message || t("settings.aiSaveNetworkErr") }))
       .finally(() => setIsLoading(false));
-  };
+  }, [t]);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
   const cancelSubscription = async () => {
-    if (!confirm("هل أنت متأكد من إلغاء التجديد التلقائي؟ ستستمر ميزات باقتك حتى نهاية الفترة.")) {
-      return;
-    }
     setStatusMessage(null);
     try {
       const res = await fetch("/api/settings/subscription", {
@@ -93,13 +92,13 @@ export function useSettingsSubscription() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {
-        setStatusMessage({ type: "error", text: data.error || "فشل إلغاء الاشتراك" });
+        setStatusMessage({ type: "error", text: data.error || t("settings.cancelSubFailed") });
         return;
       }
-      setStatusMessage({ type: "success", text: "تم إلغاء التجديد التلقائي بنجاح" });
+      setStatusMessage({ type: "success", text: t("settings.cancelSubSuccess") });
       loadData();
     } catch {
-      setStatusMessage({ type: "error", text: "تعذر الاتصال بالخادم أثناء إلغاء الاشتراك" });
+      setStatusMessage({ type: "error", text: t("settings.cancelSubNetworkError") });
     }
   };
 

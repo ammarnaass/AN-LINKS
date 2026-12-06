@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslation } from "@/shared/i18n";
 import { useSettingsPayouts } from "../hooks/useSettingsPayouts";
 import { PayoutBalanceCard } from "./payouts/PayoutBalanceCard";
 import { PayoutIbanForm } from "./payouts/PayoutIbanForm";
@@ -9,6 +10,7 @@ import { PayoutHistoryTable } from "./payouts/PayoutHistoryTable";
 import { AffiliateReferralCard } from "./payouts/AffiliateReferralCard";
 
 export function PayoutsTab() {
+  const { t } = useTranslation();
   const {
     profile,
     balance,
@@ -26,7 +28,7 @@ export function PayoutsTab() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center p-12 text-on-surface-variant text-sm">
-        جاري تحميل بيانات الأرباح والآيبان...
+        {t("settings.loadingPayouts")}
       </div>
     );
   }

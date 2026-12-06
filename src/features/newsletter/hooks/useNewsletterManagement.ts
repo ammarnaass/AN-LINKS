@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useTranslation } from "@/shared/i18n";
 import {
   NewsletterSettings,
   SubscriberItem,
@@ -11,6 +12,7 @@ import {
 import * as service from "../services/newsletter.service";
 
 export function useNewsletterManagement() {
+  const { t } = useTranslation();
   const [settings, setSettings] = useState<NewsletterSettings>({
     newsletterEnabled: true,
     newsletterTitle: "",
@@ -61,10 +63,10 @@ export function useNewsletterManagement() {
       setStats(res.stats);
     } catch {
       if (seq === subRequestSeqRef.current) {
-        showNotification("error", "تعذر تحميل قائمة المشتركين");
+        showNotification("error", t("newsletter.hookLoadSubsErr"));
       }
     }
-  }, [searchQuery, statusFilter, showNotification]);
+  }, [searchQuery, statusFilter, showNotification, t]);
 
   const loadBroadcasts = useCallback(async () => {
     const data = await service.fetchBroadcasts();
@@ -81,11 +83,11 @@ export function useNewsletterManagement() {
     try {
       await Promise.all([loadSettings(), loadSubscribers(), loadBroadcasts()]);
     } catch {
-      showNotification("error", "تعذر تحميل بيانات النشرة البريدية");
+      showNotification("error", t("newsletter.hookLoadAllErr"));
     } finally {
       setIsLoading(false);
     }
-  }, [loadSettings, loadSubscribers, loadBroadcasts, showNotification]);
+  }, [loadSettings, loadSubscribers, loadBroadcasts, showNotification, t]);
 
   useEffect(() => {
     void (async () => {
@@ -93,12 +95,12 @@ export function useNewsletterManagement() {
       try {
         await Promise.all([loadSettings(), loadBroadcasts()]);
       } catch {
-        showNotification("error", "تعذر تحميل إعدادات النشرة");
+        showNotification("error", t("newsletter.hookLoadSettingsErr"));
       } finally {
         setIsLoading(false);
       }
     })();
-  }, [loadSettings, loadBroadcasts, showNotification]);
+  }, [loadSettings, loadBroadcasts, showNotification, t]);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -114,12 +116,12 @@ export function useNewsletterManagement() {
       const res = await service.updateNewsletterSettings(toSave);
       if (res.success) {
         if (overrides) setSettings(toSave);
-        showNotification("success", "تم حفظ إعدادات النشرة بنجاح");
+        showNotification("success", t("newsletter.hookSaveSuccess"));
       } else {
-        showNotification("error", res.error || "فشل حفظ إعدادات النشرة");
+        showNotification("error", res.error || t("newsletter.hookSaveErr"));
       }
     } catch {
-      showNotification("error", "تعذر الاتصال بالخادم أثناء حفظ الإعدادات");
+      showNotification("error", t("newsletter.hookSaveNetErr"));
     } finally {
       setIsSavingSettings(false);
     }
@@ -129,15 +131,15 @@ export function useNewsletterManagement() {
     try {
       const res = await service.addSubscriber(email, name);
       if (res.success) {
-        showNotification("success", "تمت إضافة المشترك بنجاح");
+        showNotification("success", t("newsletter.hookAddSuccess"));
         setIsAddModalOpen(false);
         await loadSubscribers();
         return true;
       }
-      showNotification("error", res.error || "فشل إضافة المشترك");
+      showNotification("error", res.error || t("newsletter.hookAddErr"));
       return false;
     } catch {
-      showNotification("error", "تعذر الاتصال بالخادم أثناء إضافة المشترك");
+      showNotification("error", t("newsletter.hookAddNetErr"));
       return false;
     }
   };
@@ -147,13 +149,13 @@ export function useNewsletterManagement() {
       const nextStatus = sub.status === "ACTIVE" ? "UNSUBSCRIBED" : "ACTIVE";
       const res = await service.updateSubscriberStatus(sub.id, nextStatus);
       if (res.success) {
-        showNotification("success", `تم تحديث حالة ${sub.email}`);
+        showNotification("success", t("newsletter.hookToggleSuccess", { email: sub.email }));
         await loadSubscribers();
       } else {
-        showNotification("error", res.error || "فشل تحديث الحالة");
+        showNotification("error", res.error || t("newsletter.hookToggleErr"));
       }
     } catch {
-      showNotification("error", "تعذر الاتصال بالخادم أثناء تحديث الحالة");
+      showNotification("error", t("newsletter.hookToggleNetErr"));
     }
   };
 
@@ -161,13 +163,13 @@ export function useNewsletterManagement() {
     try {
       const res = await service.deleteSubscriber(id);
       if (res.success) {
-        showNotification("success", "تم حذف المشترك بنجاح");
+        showNotification("success", t("newsletter.hookDeleteSuccess"));
         await loadSubscribers();
       } else {
-        showNotification("error", res.error || "فشل حذف المشترك");
+        showNotification("error", res.error || t("newsletter.hookDeleteErr"));
       }
     } catch {
-      showNotification("error", "تعذر الاتصال بالخادم أثناء حذف المشترك");
+      showNotification("error", t("newsletter.hookDeleteNetErr"));
     }
   };
 
@@ -176,17 +178,17 @@ export function useNewsletterManagement() {
     try {
       const res = await service.sendBroadcast(payload);
       if (res.success) {
-        showNotification("success", res.message || "تم إرسال الحملة بنجاح");
+        showNotification("success", res.message || t("newsletter.hookSendSuccess"));
         if (!payload.testOnly) {
           setIsBroadcastModalOpen(false);
           await loadBroadcasts();
         }
         return true;
       }
-      showNotification("error", res.error || "فشل إرسال الحملة");
+      showNotification("error", res.error || t("newsletter.hookSendErr"));
       return false;
     } catch {
-      showNotification("error", "تعذر الاتصال بالخادم أثناء إرسال الحملة");
+      showNotification("error", t("newsletter.hookSendNetErr"));
       return false;
     } finally {
       setIsSendingBroadcast(false);

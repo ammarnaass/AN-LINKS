@@ -3,7 +3,7 @@ import {
   isSlotOverlapping,
   calculateAvailableSlots,
   generateMeetingUrl,
-} from "@/features/appointments";
+} from "@/features/appointments/server";
 
 describe("Appointments Engine & Meeting Link Unit Tests", () => {
   it("accurately detects time slot overlap", () => {

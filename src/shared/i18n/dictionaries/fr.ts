@@ -1,4 +1,21 @@
 import { frAuthExtra, frDashboardExtra, frPlan, frSettingsExtra } from "./fr.extra";
+import { frPricingPage, frCheckout } from "./fr.pricing";
+import { frAuthSecondary } from "./fr.auth-secondary";
+import { frLegal } from "./fr.legal";
+import { frBioExtra } from "./fr.bio";
+import { frPortals } from "./fr.portals";
+import { frAdminShell, frAdminCore } from "./fr.admin";
+import { frAdminOps } from "./fr.admin-ops";
+import { frAdminComms } from "./fr.admin-comms";
+import { frAdminFin } from "./fr.admin-fin";
+import { frDashboardPageExtra, frLinksExtra, frAnalytics, frNotifications } from "./fr.dashboard";
+import { frAppearanceExtra } from "./fr.appearance";
+import { frSettingsPage } from "./fr.settings";
+import { frSettingsStore } from "./fr.settings-store";
+import { frStudio } from "./fr.studio";
+import { frNfcStudio } from "./fr.nfc";
+import { frNewsletter } from "./fr.newsletter";
+import { frAppointments } from "./fr.appointments";
 
 export const fr = {
   common: {
@@ -7,6 +24,7 @@ export const fr = {
     save: "Enregistrer",
     saving: "Enregistrement...",
     cancel: "Annuler",
+    confirm: "Confirmer",
     delete: "Supprimer",
     edit: "Modifier",
     loading: "Chargement...",
@@ -82,6 +100,7 @@ export const fr = {
     copyPageLink: "Copier le lien",
     liveSimulator: "Simulateur Mobile",
     ...frDashboardExtra,
+    ...frDashboardPageExtra,
   },
   links: {
     addNew: "Ajouter un élément",
@@ -97,6 +116,7 @@ export const fr = {
     pinned: "Épinglé",
     archived: "Archivé",
     clicks: "{count} clics",
+    ...frLinksExtra,
   },
   appearance: {
     title: "Personnalisation",
@@ -109,7 +129,10 @@ export const fr = {
     solid: "Plein (Solid)",
     glow: "Lumineux (Glow)",
     outline: "Contour",
+    ...frAppearanceExtra,
   },
+  analytics: frAnalytics,
+  notifications: frNotifications,
   bio: {
     designedWith: "Créé avec",
     reportContent: "Signaler un contenu inapproprié",
@@ -122,6 +145,7 @@ export const fr = {
     availableForCollab: "Disponible pour collaborer",
     activeLinksCount: "Liens actifs",
     socialPlatformsCount: "Réseaux sociaux",
+    ...frBioExtra,
   },
   plan: frPlan,
   notFound: {
@@ -136,6 +160,8 @@ export const fr = {
     dangerZone: "Zone dangereuse",
     marketingPixels: "Pixels de suivi",
     ...frSettingsExtra,
+    ...frSettingsPage,
+    ...frSettingsStore,
   },
   banners: {
     cookieAriaLabel: "Avis sur les cookies",
@@ -161,4 +187,20 @@ export const fr = {
     globalLabel: "Découvrir les fonctionnalités",
     feedLabel: "Bibliothèque et mises à jour",
   },
+  pricingPage: frPricingPage,
+  checkout: frCheckout,
+  authSecondary: frAuthSecondary,
+  legal: frLegal,
+  portals: frPortals,
+  admin: {
+    shell: frAdminShell,
+    ...frAdminCore,
+    ...frAdminOps,
+    ...frAdminComms,
+    financials: frAdminFin,
+  },
+  ...frStudio,
+  nfcStudio: frNfcStudio,
+  newsletter: frNewsletter,
+  appointments: frAppointments,
 };

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Lock, Unlock, Play, ExternalLink, ShieldCheck } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 export interface BioGatedMediaCardProps {
   product: {
@@ -18,9 +19,9 @@ export interface BioGatedMediaCardProps {
 
 export function BioGatedMediaCard({
   product,
-  username,
   onOpenCheckout,
 }: BioGatedMediaCardProps) {
+  const { t } = useTranslation();
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -48,7 +49,7 @@ export function BioGatedMediaCard({
             setMediaUrl(data.mediaUrl);
           }
         })
-        .catch(() => { })
+        .catch(() => {})
         .finally(() => setIsLoading(false));
     };
 
@@ -76,13 +77,13 @@ export function BioGatedMediaCard({
               <Unlock className="w-4 h-4" />
             </div>
             <div>
-              <span className="text-xs font-bold text-emerald-400 block">تم فك القفل بنجاح</span>
+              <span className="text-xs font-bold text-emerald-400 block">{t("bio.gatedUnlockedTitle")}</span>
               <h4 className="text-sm font-bold text-on-surface">{product.title}</h4>
             </div>
           </div>
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md">
             <ShieldCheck className="w-3.5 h-3.5" />
-            مرخص لك
+            {t("bio.gatedLicensedBadge")}
           </span>
         </div>
 
@@ -101,7 +102,7 @@ export function BioGatedMediaCard({
               className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-primary text-on-primary hover:bg-primary/90 transition-all shadow-md"
             >
               <Play className="w-4 h-4" />
-              مشاهدة وتحميل المحتوى الحصري
+              {t("bio.gatedWatchDownload")}
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
           </div>
@@ -120,7 +121,7 @@ export function BioGatedMediaCard({
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="text-[10px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded">
-                محتوى مقفل
+                {t("bio.gatedLockedBadge")}
               </span>
               <span className="text-xs font-extrabold text-primary">
                 {product.price} {product.currency}
@@ -140,7 +141,7 @@ export function BioGatedMediaCard({
 
       <div className="mt-4 pt-3 border-t border-outline-variant/15 flex items-center justify-between">
         <span className="text-[11px] text-on-surface-variant">
-          يفتح فوراً بعد إتمام الدفع
+          {t("bio.gatedInstantUnlock")}
         </span>
         <button
           type="button"
@@ -148,7 +149,7 @@ export function BioGatedMediaCard({
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-primary text-on-primary hover:bg-primary/90 transition-all cursor-pointer shadow-sm hover:shadow"
         >
           <Lock className="w-3.5 h-3.5" />
-          شراء وفتح المحتوى
+          {t("bio.gatedBuyUnlock")}
         </button>
       </div>
     </div>

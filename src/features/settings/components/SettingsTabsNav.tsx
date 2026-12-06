@@ -1,23 +1,28 @@
 "use client";
 
 import React from "react";
+import { useTranslation } from "@/shared/i18n";
 import { SettingsTab } from "../types/settings.types";
 
 interface SettingsTabsNavProps {
   activeTab: SettingsTab;
-  onSelectTab: (tab: SettingsTab) => void;
+  onSelectTab?: (tab: SettingsTab) => void;
+  onChange?: (tab: SettingsTab) => void;
 }
 
-const SETTINGS_TABS: { id: SettingsTab; icon: string; label: string; isDanger?: boolean }[] = [
-  { id: "profile", icon: "badge", label: "الملف الشخصي والبيانات العامة" },
-  { id: "subscription", icon: "workspace_premium", label: "خطة الاشتراك والفواتير" },
-  { id: "payouts", icon: "account_balance_wallet", label: "تحصيل الأرباح وبوابات الدفع" },
-  { id: "ai-webhooks", icon: "smart_toy", label: "الذكاء الاصطناعي والأتمتة (AI & Webhooks)" },
-  { id: "security", icon: "shield_person", label: "الأمان وتسجيل الدخول" },
-  { id: "danger", icon: "crisis_alert", label: "منطقة الخطر", isDanger: true },
-];
+export function SettingsTabsNav({ activeTab, onSelectTab, onChange }: SettingsTabsNavProps) {
+  const handleSelect = onSelectTab || onChange;
+  const { t } = useTranslation();
 
-export function SettingsTabsNav({ activeTab, onSelectTab }: SettingsTabsNavProps) {
+  const SETTINGS_TABS: { id: SettingsTab; icon: string; label: string; isDanger?: boolean }[] = [
+    { id: "profile", icon: "badge", label: t("settings.tabProfile") },
+    { id: "subscription", icon: "workspace_premium", label: t("settings.tabSubscription") },
+    { id: "payouts", icon: "account_balance_wallet", label: t("settings.tabPayouts") },
+    { id: "ai-webhooks", icon: "smart_toy", label: t("settings.tabAiWebhooks") },
+    { id: "security", icon: "shield_person", label: t("settings.tabSecurity") },
+    { id: "danger", icon: "crisis_alert", label: t("settings.tabDanger"), isDanger: true },
+  ];
+
   return (
     <nav className="flex items-center gap-1.5 overflow-x-auto pb-1 bg-surface-container-lowest p-1.5 rounded-2xl border border-outline-variant/30">
       {SETTINGS_TABS.map((tab) => {
@@ -33,7 +38,7 @@ export function SettingsTabsNav({ activeTab, onSelectTab }: SettingsTabsNavProps
           <button
             key={tab.id}
             type="button"
-            onClick={() => onSelectTab(tab.id)}
+            onClick={() => handleSelect?.(tab.id)}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
               isActive ? activeClass : idleClass
             }`}

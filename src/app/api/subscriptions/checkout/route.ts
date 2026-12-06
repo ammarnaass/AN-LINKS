@@ -8,6 +8,7 @@ import { prisma } from "@/shared/db";
 import { processPaymentSuccess } from "@/features/subscriptions/services/webhook-lifecycle.service";
 import {
   UnavailableBillingCycleError,
+  buildSubscriptionClientReferenceId,
   computeSubscriptionPeriodEnd,
   normalizeBillingCycle,
   resolveSubscriptionCouponDiscount,
@@ -126,7 +127,7 @@ export async function POST(request: NextRequest) {
     const vat = computeVatBreakdown({ netSubtotal, currency, timestamp: now });
     const amountTotal = vat.amountTotal;
     const invoiceNumber = `INV-${Date.now()}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
-    const clientReferenceId = `tx_${gateway.code}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const clientReferenceId = buildSubscriptionClientReferenceId(gateway.code);
     let gatewayTxId = clientReferenceId;
     let liveCheckoutUrl: string | undefined;
 

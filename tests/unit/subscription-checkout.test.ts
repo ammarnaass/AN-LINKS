@@ -10,7 +10,6 @@ vi.mock("next-auth", () => ({
 }));
 
 vi.mock("@/shared/db", () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mockPrisma: any = {
     paymentGateway: { findFirst: vi.fn() },
     subscriptionPlan: { findUnique: vi.fn(), findFirst: vi.fn() },
@@ -24,7 +23,6 @@ vi.mock("@/shared/db", () => {
     },
     userSubscription: { upsert: vi.fn() },
     user: { update: vi.fn() },
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     $transaction: vi.fn(async (cb: (tx: any) => Promise<any>) => cb(mockPrisma)),
   };
   return { prisma: mockPrisma };

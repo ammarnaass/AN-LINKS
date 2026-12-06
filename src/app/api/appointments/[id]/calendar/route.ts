@@ -6,8 +6,8 @@ import {
   generateIcsCalendarEvent,
   generateGoogleCalendarUrl,
   generateOutlookCalendarUrl,
-  verifyManageToken,
 } from "@/features/appointments";
+import { verifyManageToken } from "@/features/appointments/server";
 
 export async function GET(
   req: NextRequest,

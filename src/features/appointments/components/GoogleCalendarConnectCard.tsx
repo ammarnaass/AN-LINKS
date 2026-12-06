@@ -2,12 +2,16 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { Calendar, CheckCircle2, AlertCircle, RefreshCw, Unlink, ExternalLink, Video, ShieldCheck } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
+import { ConfirmActionModal } from "@/shared/ui";
 import { CalendarIntegrationDTO } from "../types/calendar-sync.types";
 
 export function GoogleCalendarConnectCard() {
+  const { t } = useTranslation();
   const [integration, setIntegration] = useState<CalendarIntegrationDTO | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
+  const [confirmDisconnectOpen, setConfirmDisconnectOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fetchStatus = useCallback(async () => {
@@ -19,14 +23,14 @@ export function GoogleCalendarConnectCard() {
       if (res.ok && data.success) {
         setIntegration(data.status || data.integration || null);
       } else {
-        setError(data.error || "فشل جلب حالة الربط");
+        setError(data.error || t("appointments.gcalFetchError"));
       }
     } catch {
-      setError("تعذر الاتصال بالخادم");
+      setError(t("appointments.gcalNetError"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     fetchStatus();
@@ -41,31 +45,29 @@ export function GoogleCalendarConnectCard() {
       if (data.success && data.authUrl) {
         window.location.href = data.authUrl;
       } else {
-        setError(data.error || "فشل بدء جلسة الربط مع Google");
+        setError(data.error || t("appointments.gcalConnectError"));
         setActionLoading(false);
       }
     } catch {
-      setError("تعذر بدء الاتصال مع Google");
+      setError(t("appointments.gcalConnectNetError"));
       setActionLoading(false);
     }
   };
 
-  const handleDisconnect = async () => {
-    if (!confirm("هل أنت متأكد من رغبتك في إلغاء ربط حساب Google Calendar؟ ستتوقف المزامنة التلقائية.")) {
-      return;
-    }
+  const handleConfirmDisconnect = async () => {
     try {
       setActionLoading(true);
       setError(null);
       const res = await fetch("/api/appointments/calendar/disconnect", { method: "POST" });
       const data = await res.json();
       if (data.success) {
+        setConfirmDisconnectOpen(false);
         await fetchStatus();
       } else {
-        setError(data.error || "فشل إلغاء الربط");
+        setError(data.error || t("appointments.gcalDisconnectError"));
       }
     } catch {
-      setError("تعذر تنفيذ طلب إلغاء الربط");
+      setError(t("appointments.gcalDisconnectNetError"));
     } finally {
       setActionLoading(false);
     }
@@ -79,17 +81,15 @@ export function GoogleCalendarConnectCard() {
             <Calendar className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-base sm:text-lg font-bold text-on-surface">مزامنة تقويم Google (Google Calendar)</h3>
-            <p className="text-xs text-on-surface-variant mt-0.5">
-              مزامنة ثنائية الاتجاه لمنع التعارضات المزدوجة وتوليد اجتماعات Google Meet تلقائياً
-            </p>
+            <h3 className="text-base sm:text-lg font-bold text-on-surface">{t("appointments.gcalTitle")}</h3>
+            <p className="text-xs text-on-surface-variant mt-0.5">{t("appointments.gcalSubtitle")}</p>
           </div>
         </div>
 
         {integration?.isConnected && (
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-bold self-start sm:self-auto">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            متصل ونشط
+            {t("appointments.gcalConnectedBadge")}
           </div>
         )}
       </div>
@@ -104,31 +104,31 @@ export function GoogleCalendarConnectCard() {
       {loading ? (
         <div className="py-8 flex flex-col items-center justify-center gap-2 text-on-surface-variant text-xs">
           <RefreshCw className="w-5 h-5 animate-spin text-primary" />
-          <span>جارٍ فحص حالة الربط مع Google...</span>
+          <span>{t("appointments.gcalChecking")}</span>
         </div>
       ) : integration?.isConnected ? (
         <div className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="p-3.5 rounded-xl bg-surface-container-high border border-outline-variant/20 space-y-1">
-              <span className="text-[11px] text-on-surface-variant font-medium">البريد الإلكتروني المرتبط</span>
-              <p className="text-xs font-bold text-on-surface break-all">{integration.email || "حساب Google متصل"}</p>
+              <span className="text-[11px] text-on-surface-variant font-medium">{t("appointments.gcalLinkedEmail")}</span>
+              <p className="text-xs font-bold text-on-surface break-all">{integration.email || t("appointments.gcalAccountFallback")}</p>
             </div>
             <div className="p-3.5 rounded-xl bg-surface-container-high border border-outline-variant/20 space-y-1">
-              <span className="text-[11px] text-on-surface-variant font-medium">حالة فحص التعارض (FreeBusy)</span>
+              <span className="text-[11px] text-on-surface-variant font-medium">{t("appointments.gcalFreeBusyLabel")}</span>
               <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5" /> حجب الفترات المشغولة فورياً
+                <CheckCircle2 className="w-3.5 h-3.5" /> {t("appointments.gcalFreeBusyActive")}
               </p>
             </div>
           </div>
 
           <div className="p-4 rounded-xl bg-surface-container-low border border-outline-variant/20 space-y-2">
             <h4 className="text-xs font-bold text-on-surface flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-primary" /> ميزات المزامنة النشطة حالياً:
+              <ShieldCheck className="w-4 h-4 text-primary" /> {t("appointments.gcalActiveFeaturesTitle")}
             </h4>
             <ul className="text-xs text-on-surface-variant space-y-1.5 list-disc list-inside">
-              <li>يتم فحص أوقات انشغالك على Google وحجبها تلقائياً من مواعيدك المتاحة للجمهور.</li>
-              <li>يتم إنشاء حدث جديد في تقويمك عند تأكيد أي حجز استشارة.</li>
-              <li>يتم توليد رابط Google Meet تلقائياً وإدراجه في تفاصيل الموعد.</li>
+              <li>{t("appointments.gcalFeature1")}</li>
+              <li>{t("appointments.gcalFeature2")}</li>
+              <li>{t("appointments.gcalFeature3")}</li>
             </ul>
           </div>
 
@@ -136,16 +136,16 @@ export function GoogleCalendarConnectCard() {
             <button
               onClick={fetchStatus}
               disabled={actionLoading}
-              className="px-3.5 py-2 rounded-xl border border-outline-variant/30 text-xs font-medium text-on-surface hover:bg-surface-container-high transition-all flex items-center gap-1.5"
+              className="px-3.5 py-2 rounded-xl border border-outline-variant/30 text-xs font-medium text-on-surface hover:bg-surface-container-high transition-all flex items-center gap-1.5 cursor-pointer"
             >
-              <RefreshCw className="w-3.5 h-3.5" /> تحديث الحالة
+              <RefreshCw className="w-3.5 h-3.5" /> {t("appointments.gcalRefreshStatus")}
             </button>
             <button
-              onClick={handleDisconnect}
+              onClick={() => setConfirmDisconnectOpen(true)}
               disabled={actionLoading}
-              className="px-3.5 py-2 rounded-xl bg-error/10 hover:bg-error/20 border border-error/30 text-xs font-bold text-error transition-all flex items-center gap-1.5"
+              className="px-3.5 py-2 rounded-xl bg-error/10 hover:bg-error/20 border border-error/30 text-xs font-bold text-error transition-all flex items-center gap-1.5 cursor-pointer"
             >
-              <Unlink className="w-3.5 h-3.5" /> إلغاء الربط
+              <Unlink className="w-3.5 h-3.5" /> {t("appointments.gcalDisconnectBtn")}
             </button>
           </div>
         </div>
@@ -156,30 +156,24 @@ export function GoogleCalendarConnectCard() {
               <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
                 <Calendar className="w-4 h-4" />
               </div>
-              <h5 className="text-xs font-bold text-on-surface">منع التعارض المزدوج</h5>
-              <p className="text-[11px] text-on-surface-variant leading-relaxed">
-                أي موعد شخصي أو عائلي في تقويم Google يحجب تلقائياً الفترة المقابلة من صفحتك.
-              </p>
+              <h5 className="text-xs font-bold text-on-surface">{t("appointments.gcalFeat1Title")}</h5>
+              <p className="text-[11px] text-on-surface-variant leading-relaxed">{t("appointments.gcalFeat1Desc")}</p>
             </div>
 
             <div className="p-3.5 rounded-xl bg-surface-container-high border border-outline-variant/20 space-y-1.5">
               <div className="w-7 h-7 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-500">
                 <Video className="w-4 h-4" />
               </div>
-              <h5 className="text-xs font-bold text-on-surface">روابط Google Meet</h5>
-              <p className="text-[11px] text-on-surface-variant leading-relaxed">
-                توليد رابط فيديو رسمي في كل حجز مؤكد ومشاركته تلقائياً مع العميل دون تدخل يدوي.
-              </p>
+              <h5 className="text-xs font-bold text-on-surface">{t("appointments.gcalFeat2Title")}</h5>
+              <p className="text-[11px] text-on-surface-variant leading-relaxed">{t("appointments.gcalFeat2Desc")}</p>
             </div>
 
             <div className="p-3.5 rounded-xl bg-surface-container-high border border-outline-variant/20 space-y-1.5">
               <div className="w-7 h-7 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-500">
                 <ShieldCheck className="w-4 h-4" />
               </div>
-              <h5 className="text-xs font-bold text-on-surface">صلاحيات آمنة ومعتمدة</h5>
-              <p className="text-[11px] text-on-surface-variant leading-relaxed">
-                صلاحيات محدودة لقراءة أوقات الانشغال فقط وإنشاء مواعيد الاستشارات المعتمدة.
-              </p>
+              <h5 className="text-xs font-bold text-on-surface">{t("appointments.gcalFeat3Title")}</h5>
+              <p className="text-[11px] text-on-surface-variant leading-relaxed">{t("appointments.gcalFeat3Desc")}</p>
             </div>
           </div>
 
@@ -187,14 +181,24 @@ export function GoogleCalendarConnectCard() {
             <button
               onClick={handleConnect}
               disabled={actionLoading}
-              className="px-5 py-3 rounded-xl bg-primary text-on-primary text-xs sm:text-sm font-bold shadow-md hover:bg-primary/90 transition-all flex items-center gap-2"
+              className="px-5 py-3 rounded-xl bg-primary text-on-primary text-xs sm:text-sm font-bold shadow-md hover:bg-primary/90 transition-all flex items-center gap-2 cursor-pointer"
             >
               {actionLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <ExternalLink className="w-4 h-4" />}
-              <span>ربط حساب Google Calendar الآن</span>
+              <span>{t("appointments.gcalConnectNowBtn")}</span>
             </button>
           </div>
         </div>
       )}
+
+      <ConfirmActionModal
+        isOpen={confirmDisconnectOpen}
+        title={t("appointments.gcalDisconnectConfirmTitle")}
+        description={t("appointments.gcalDisconnectConfirmDesc")}
+        confirmLabel={t("appointments.gcalDisconnectBtn")}
+        isLoading={actionLoading}
+        onClose={() => setConfirmDisconnectOpen(false)}
+        onConfirm={handleConfirmDisconnect}
+      />
     </div>
   );
 }

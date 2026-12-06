@@ -1,44 +1,24 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LandingPricingTier, PricingBannerSectionProps } from "../types/landing.types";
 import { useTranslation } from "@/shared/i18n";
 import { getLandingContent } from "../constants/i18n";
 import { useCurrentUser } from "@/features/auth";
+import {
+  LivePlanCatalogItem,
+  formatTierPrice,
+  mergeLiveBannerTiers,
+} from "../utils/pricing-banner-helper";
 
-function PricingBannerHeader() {
-  const { locale } = useTranslation();
-  const content = getLandingContent(locale).pricing;
-
-  return (
-    <div className="flex flex-col items-center text-center gap-3 mb-10">
-      <span className="text-xs uppercase tracking-widest text-primary font-bold">
-        {content.tag}
-      </span>
-      <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-on-surface">
-        {content.title}
-      </h2>
-      <p className="text-sm text-on-surface-variant max-w-lg">
-        {content.subtitle}
-      </p>
-    </div>
-  );
-}
-
-function BillingToggle({
-  isYearly,
-  onToggle,
-}: {
-  isYearly: boolean;
-  onToggle: () => void;
-}) {
+function BillingToggle({ isYearly, onToggle }: { isYearly: boolean; onToggle: () => void }) {
   const { locale, direction } = useTranslation();
   const content = getLandingContent(locale).pricing;
   const isRtl = direction === "rtl";
 
   return (
-    <div className="flex items-center gap-4 bg-surface-container px-4 py-2 rounded-xl mb-12 border border-white/5">
+    <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 bg-surface-container px-4 py-2 rounded-xl mb-10 border border-white/5">
       <span className={`text-xs font-semibold ${!isYearly ? "text-on-surface" : "text-on-surface-variant"}`}>
         {content.monthly}
       </span>
@@ -66,66 +46,7 @@ function BillingToggle({
   );
 }
 
-function PricingTierCard({
-  tier,
-  isYearly,
-}: {
-  tier: LandingPricingTier;
-  isYearly: boolean;
-  onOpenAuth?: (mode: "login" | "signup" | "claim") => void;
-}) {
-  const price = isYearly ? tier.priceYearlyMonthlyEquiv : tier.priceMonthly;
-  const period = isYearly ? tier.periodYearly : tier.periodMonthly;
-
-  return (
-    <div
-      className={`flex flex-col justify-between p-8 rounded-xl shadow-md border ${
-        tier.isPopular
-          ? "bg-surface-container border-primary/50 shadow-[0_0_40px_rgba(16,185,129,0.25)] relative lg:-translate-y-2"
-          : "bg-surface-container-lowest border-white/5"
-      }`}
-    >
-      {tier.popularBadge && (
-        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-primary-container text-on-primary-container text-xs font-bold shadow-md">
-          {tier.popularBadge}
-        </div>
-      )}
-
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <h3 className="text-xl font-bold text-on-surface">{tier.name}</h3>
-          <p className="text-xs text-on-surface-variant">{tier.subtitle}</p>
-        </div>
-        <div className="flex items-baseline gap-2">
-          <span className={`text-4xl font-bold font-mono ${tier.isPopular ? "text-primary" : "text-on-surface"}`}>
-            {price}
-          </span>
-          <span className="text-xs text-on-surface-variant">{period}</span>
-        </div>
-        <div className="flex flex-col gap-3.5 pt-4">
-          {tier.features.map((feat, i) => (
-            <div key={i} className={`flex items-center gap-3 text-xs ${feat.included ? "text-on-surface" : "text-outline"}`}>
-              <span className={`material-symbols-outlined text-[20px] ${feat.included ? "text-primary" : "text-outline"}`}>
-                {feat.included ? "check_circle" : "block"}
-              </span>
-              <span className={feat.bold ? "font-bold text-primary" : ""}>{feat.text}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <PricingTierButton tier={tier} isYearly={isYearly} />
-    </div>
-  );
-}
-
-function PricingTierButton({
-  tier,
-  isYearly,
-}: {
-  tier: LandingPricingTier;
-  isYearly: boolean;
-}) {
+function PricingTierButton({ tier, isYearly }: { tier: LandingPricingTier; isYearly: boolean }) {
   const { isAuthenticated } = useCurrentUser();
   const { locale } = useTranslation();
   let router: ReturnType<typeof useRouter> | null = null;
@@ -145,32 +66,17 @@ function PricingTierButton({
       }
       return;
     }
-
     e.preventDefault();
     const checkoutUrl = `/checkout?plan=${tier.id}&billing=${isYearly ? "yearly" : "monthly"}`;
-    if (isAuthenticated) {
-      if (router?.push) {
-        router.push(checkoutUrl);
-      } else {
-        window.location.href = checkoutUrl;
-      }
-    } else {
-      if (router?.push) {
-        router.push(`/login?callbackUrl=${encodeURIComponent(checkoutUrl)}`);
-      } else {
-        window.location.href = `/login?callbackUrl=${encodeURIComponent(checkoutUrl)}`;
-      }
-    }
+    const target = isAuthenticated ? checkoutUrl : `/login?callbackUrl=${encodeURIComponent(checkoutUrl)}`;
+    if (router?.push) router.push(target);
+    else window.location.href = target;
   };
 
   const buttonText = isAuthenticated
     ? isFree
       ? ({ ar: "لوحة التحكم", en: "Dashboard", fr: "Tableau de bord" } as const)[locale]
-      : ({
-          ar: "الترقية والاشتراك الآن",
-          en: "Upgrade & Subscribe Now",
-          fr: "Passer à l'offre maintenant",
-        } as const)[locale]
+      : ({ ar: "الترقية والاشتراك الآن", en: "Upgrade & Subscribe Now", fr: "Passer à l'offre maintenant" } as const)[locale]
     : tier.ctaText;
 
   return (
@@ -188,26 +94,141 @@ function PricingTierButton({
   );
 }
 
-export function PricingBannerSection({ onOpenAuth }: PricingBannerSectionProps) {
+function PricingTierCard({
+  tier,
+  isYearly,
+  currencySymbol,
+  yearlyTotal,
+}: {
+  tier: LandingPricingTier;
+  isYearly: boolean;
+  currencySymbol: string;
+  yearlyTotal?: number;
+}) {
+  const { locale } = useTranslation();
+  const price = isYearly ? tier.priceYearlyMonthlyEquiv : tier.priceMonthly;
+  const period = isYearly ? tier.periodYearly : tier.periodMonthly;
+  const isPrefixSymbol = currencySymbol === "$";
+  const suffix = ({ ar: "/ شهر", en: "/mo", fr: "/mois" } as const)[locale];
+  const displayPrice =
+    tier.priceMonthly === 0 ? formatTierPrice(0, currencySymbol, isPrefixSymbol) : formatTierPrice(price, currencySymbol, isPrefixSymbol);
+  const annualNote =
+    isYearly && tier.priceMonthly > 0 && yearlyTotal !== undefined
+      ? `${formatTierPrice(yearlyTotal, currencySymbol, isPrefixSymbol)} / ${({ ar: "سنوياً", en: "yr", fr: "an" } as const)[locale]}`
+      : null;
+
+  return (
+    <div
+      className={`flex flex-col justify-between p-7 rounded-xl shadow-md border ${
+        tier.isPopular
+          ? "bg-surface-container border-primary/50 shadow-[0_0_40px_rgba(16,185,129,0.25)] relative xl:-translate-y-2"
+          : "bg-surface-container-lowest border-white/5"
+      }`}
+    >
+      {tier.popularBadge && (
+        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-primary-container text-on-primary-container text-xs font-bold shadow-md whitespace-nowrap">
+          {tier.popularBadge}
+        </div>
+      )}
+
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-1.5">
+          <h3 className="text-lg font-bold text-on-surface">{tier.name}</h3>
+          <p className="text-xs text-on-surface-variant min-h-[32px]">{tier.subtitle}</p>
+        </div>
+        <div className="flex flex-col gap-1">
+          <div className="flex items-baseline gap-2 flex-wrap">
+            <span className={`text-3xl font-bold font-mono ${tier.isPopular ? "text-primary" : "text-on-surface"}`}>
+              {displayPrice}
+            </span>
+            <span className="text-xs text-on-surface-variant">{tier.priceMonthly === 0 ? period : suffix}</span>
+          </div>
+          {annualNote && <span className="text-[11px] font-semibold text-primary">{annualNote}</span>}
+        </div>
+        <div className="flex flex-col gap-3 pt-3">
+          {tier.features.map((feat, i) => (
+            <div key={i} className={`flex items-start gap-2.5 text-xs ${feat.included ? "text-on-surface" : "text-outline"}`}>
+              <span className={`material-symbols-outlined text-[18px] shrink-0 ${feat.included ? "text-primary" : "text-outline"}`}>
+                {feat.included ? "check_circle" : "block"}
+              </span>
+              <span className={feat.bold ? "font-bold text-primary" : ""}>{feat.text}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <PricingTierButton tier={tier} isYearly={isYearly} />
+    </div>
+  );
+}
+
+export function PricingBannerSection(_props: PricingBannerSectionProps) {
+  void _props;
   const [isYearly, setIsYearly] = useState(false);
+  const [livePlans, setLivePlans] = useState<LivePlanCatalogItem[]>([]);
+  const [liveCurrency, setLiveCurrency] = useState<{ code: string; symbol: string } | null>(null);
   const { locale } = useTranslation();
   const content = getLandingContent(locale).pricing;
+
+  useEffect(() => {
+    if (typeof fetch !== "function") return;
+    let active = true;
+    fetch("/api/subscriptions/plans")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!active || !json?.success) return;
+        if (Array.isArray(json.plans)) setLivePlans(json.plans);
+        if (json.currency?.code) {
+          setLiveCurrency({
+            code: String(json.currency.code).toUpperCase(),
+            symbol: json.currency.symbol || String(json.currency.code),
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const effectiveCurrency = liveCurrency || (locale === "ar" ? { code: "SAR", symbol: "ر.س" } : { code: "USD", symbol: "$" });
+
+  const resolvedTiers = useMemo(
+    () =>
+      mergeLiveBannerTiers({
+        livePlans,
+        staticTiers: content.tiers,
+        currencyCode: effectiveCurrency.code,
+        currencySymbol: effectiveCurrency.symbol,
+        locale,
+      }),
+    [livePlans, content.tiers, effectiveCurrency.code, effectiveCurrency.symbol, locale]
+  );
 
   return (
     <section id="pricing" className="w-full py-24 px-6 lg:px-12 bg-surface-container-low">
       <div className="max-w-7xl mx-auto flex flex-col items-center">
-        <PricingBannerHeader />
+        <div className="flex flex-col items-center text-center gap-3 mb-10">
+          <span className="text-xs uppercase tracking-widest text-primary font-bold">{content.tag}</span>
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-on-surface">{content.title}</h2>
+          <p className="text-sm text-on-surface-variant max-w-lg">{content.subtitle}</p>
+        </div>
+
         <BillingToggle isYearly={isYearly} onToggle={() => setIsYearly(!isYearly)} />
-        <div className="w-full grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
-          {content.tiers.map((tier) => (
+
+        <div className="w-full grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 items-stretch">
+          {resolvedTiers.map(({ tier, yearlyTotal }) => (
             <PricingTierCard
               key={tier.id}
               tier={tier}
               isYearly={isYearly}
-              onOpenAuth={onOpenAuth}
+              currencySymbol={effectiveCurrency.symbol}
+              yearlyTotal={yearlyTotal}
             />
           ))}
         </div>
+
+        <p className="mt-8 text-xs text-on-surface-variant text-center">{content.vatDisclosure}</p>
       </div>
     </section>
   );

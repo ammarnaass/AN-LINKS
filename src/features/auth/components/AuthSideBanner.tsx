@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { CheckCircle2, ArrowLeft, Sparkles, ShoppingBag, Calendar } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 
@@ -26,7 +27,10 @@ export function AuthSideBanner() {
       <div className="relative z-10 my-8 p-6 rounded-2xl bg-surface-container-lowest/80 border border-white/5 shadow-2xl backdrop-blur-md space-y-5">
         <div className="flex items-center gap-4">
           <div className="relative">
-            <img
+            <Image
+              unoptimized
+              width={56}
+              height={56}
               src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
               alt={t("auth.sideBannerName")}
               className="w-14 h-14 rounded-full object-cover ring-2 ring-primary/40 shadow-lg"

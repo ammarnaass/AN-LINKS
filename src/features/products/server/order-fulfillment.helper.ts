@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { enqueueWebhookEvent } from "@/features/webhooks";
+import { enqueueWebhookEvent } from "@/features/webhooks/server";
 import {
   createEntitlementToken,
   resolveMediaEntitlementSecret,

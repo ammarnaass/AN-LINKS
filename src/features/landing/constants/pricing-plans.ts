@@ -32,6 +32,35 @@ export const PRICING_PLANS: PricingPlan[] = [
     ctaLink: "/register",
   },
   {
+    id: "creator",
+    name: "باقة صناع المحتوى",
+    tag: "مثالية للمبدعين",
+    priceMonthly: 8,
+    priceYearly: 7,
+    priceYearlyTotal: 80,
+    prices: [
+      { currency: "SAR", billingCycle: "MONTHLY", amount: 29, isActive: true },
+      { currency: "SAR", billingCycle: "YEARLY", amount: 290, isActive: true },
+      { currency: "USD", billingCycle: "MONTHLY", amount: 8, isActive: true },
+      { currency: "USD", billingCycle: "YEARLY", amount: 80, isActive: true },
+      { currency: "AED", billingCycle: "MONTHLY", amount: 29, isActive: true },
+      { currency: "AED", billingCycle: "YEARLY", amount: 290, isActive: true },
+      { currency: "EGP", billingCycle: "MONTHLY", amount: 390, isActive: true },
+      { currency: "EGP", billingCycle: "YEARLY", amount: 3900, isActive: true },
+    ],
+    description: "مثالية للمؤثرين والمبدعين وأصحاب المتاجر الرقمية الناشئة حتى 25 رابطاً.",
+    features: [
+      "حتى 25 رابطاً في الصفحة الرئيسية",
+      "إزالة علامة AN LINKS وربط دومين خاص",
+      "بيع المنتجات والاستشارات (عمولة منصة 0%)",
+      "تحليلات مفصلة + قوالب متقدمة",
+      "حجز المواعيد + AI Copilot",
+      "تخصيص كامل للألوان والخطوط",
+    ],
+    ctaText: "اختر باقة صناع المحتوى",
+    ctaLink: "/register?plan=creator",
+  },
+  {
     id: "pro",
     name: "صانع المحتوى المحترف",
     tag: "الخيار الأكثر شعبية",
@@ -117,17 +146,17 @@ export function calculatePrice(
 }
 
 export const COMPARISON_FEATURES: PricingComparisonRow[] = [
-  { category: "الروابط والمحتوى", feature: "عدد الروابط", free: "حتى 5 روابط", pro: "حتى 100 رابط", agency: "غير محدود" },
-  { category: "الروابط والمحتوى", feature: "فاحص الروابط التلقائي (Link Sentinel)", free: false, pro: true, agency: true },
-  { category: "الروابط والمحتوى", feature: "تضمين الوسائط التفاعلية (يوتيوب، سبوتيفاي)", free: true, pro: true, agency: true },
-  { category: "التجارة والتحويل", feature: "بيع المنتجات الرقمية والملفات", free: "عمولة 10%", pro: "عمولة منصة 0%", agency: "عمولة منصة 0%" },
-  { category: "التجارة والتحويل", feature: "حجز المواعيد والاستشارات 1:1", free: false, pro: true, agency: true },
-  { category: "الهوية والتخصيص", feature: "قوالب بينتو المضيئة", free: "قوالب أساسية", pro: "كافة القوالب", agency: "قوالب + CSS مخصص" },
-  { category: "الهوية والتخصيص", feature: "إزالة علامة روابط المائية", free: false, pro: true, agency: true },
-  { category: "الهوية والتخصيص", feature: "ربط نطاق خاص (yourdomain.com)", free: false, pro: true, agency: true },
-  { category: "التحليلات والأداء", feature: "تصفية روبوتات التواصل الاجتماعي", free: true, pro: true, agency: true },
-  { category: "التحليلات والأداء", feature: "تصدير البيانات بصيغة CSV", free: false, pro: true, agency: true },
-  { category: "الأتمتة والربط", feature: "خطافات الويب (Webhooks) + AI Copilot", free: false, pro: true, agency: true },
+  { category: "الروابط والمحتوى", feature: "عدد الروابط", free: "حتى 5 روابط", creator: "حتى 25 رابطاً", pro: "حتى 100 رابط", agency: "غير محدود" },
+  { category: "الروابط والمحتوى", feature: "فاحص الروابط التلقائي (Link Sentinel)", free: false, creator: false, pro: true, agency: true },
+  { category: "الروابط والمحتوى", feature: "تضمين الوسائط التفاعلية (يوتيوب، سبوتيفاي)", free: true, creator: true, pro: true, agency: true },
+  { category: "التجارة والتحويل", feature: "بيع المنتجات الرقمية والملفات", free: "عمولة 10%", creator: "عمولة منصة 0%", pro: "عمولة منصة 0%", agency: "عمولة منصة 0%" },
+  { category: "التجارة والتحويل", feature: "حجز المواعيد والاستشارات 1:1", free: false, creator: true, pro: true, agency: true },
+  { category: "الهوية والتخصيص", feature: "قوالب بينتو المضيئة", free: "قوالب أساسية", creator: "قوالب متقدمة", pro: "كافة القوالب", agency: "قوالب + CSS مخصص" },
+  { category: "الهوية والتخصيص", feature: "إزالة علامة روابط المائية", free: false, creator: true, pro: true, agency: true },
+  { category: "الهوية والتخصيص", feature: "ربط نطاق خاص (yourdomain.com)", free: false, creator: true, pro: true, agency: true },
+  { category: "التحليلات والأداء", feature: "تصفية روبوتات التواصل الاجتماعي", free: true, creator: true, pro: true, agency: true },
+  { category: "التحليلات والأداء", feature: "تصدير البيانات بصيغة CSV", free: false, creator: false, pro: true, agency: true },
+  { category: "الأتمتة والربط", feature: "خطافات الويب (Webhooks) + AI Copilot", free: false, creator: "AI Copilot", pro: true, agency: true },
 ];
 
 export const PRICING_FAQS: FaqItem[] = [
@@ -141,11 +170,10 @@ export const PRICING_FAQS: FaqItem[] = [
   },
   {
     question: "هل هناك خطط مدفوعة سنوية بتوفير مالي؟",
-    answer: "نعم، الاشتراك السنوي يمنحك توفيراً حتى شهرين مجاناً على باقات صناع المحتوى والمحترفين والوكالات.",
+    answer: "نعم، الاشتراك السنوي يمنحك شهرين مجاناً (~17% توفير) على باقات صناع المحتوى والمحترفين والوكالات.",
   },
   {
     question: "كيف أستلم أرباح بيع المنتجات الرقمية والاستشارات؟",
     answer: "يمكنك طلب سحب أرباحك مباشرة عبر لوحة التحكم إلى حسابك البنكي (IBAN) في السعودية أو دول الخليج، وتتم مراجعة ومعالجة الطلبات وفق معايير الأمان المالي المعتمدة.",
   },
 ];
-

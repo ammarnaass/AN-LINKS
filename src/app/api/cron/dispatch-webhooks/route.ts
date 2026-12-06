@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { processPendingOutboxBatch } from "@/features/webhooks";
+import { processPendingOutboxBatch } from "@/features/webhooks/server";
 import { settleEscrowCommissions } from "@/features/affiliate/server/affiliate.service";
-import { expireStalePendingBookings } from "@/features/appointments";
+import { expireStalePendingBookings } from "@/features/appointments/server";
 import { authorizeCronRequest, safeRun } from "@/shared/lib/cron-auth";
 
 export const maxDuration = 60;

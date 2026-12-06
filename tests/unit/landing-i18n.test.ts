@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { getLandingContent, getLandingTemplates } from "@/features/landing/constants/i18n";
-import { SUPPORTED_LOCALES, Locale } from "@/shared/i18n";
+import { Locale } from "@/shared/i18n";
 
 describe("Landing Page Multilingual i18n System", () => {
   const locales: Locale[] = ["ar", "en", "fr"];
@@ -48,9 +48,9 @@ describe("Landing Page Multilingual i18n System", () => {
         });
 
         // Pricing
-        expect(content.pricing.tiers).toHaveLength(3);
+        expect(content.pricing.tiers).toHaveLength(4);
         const tierIds = content.pricing.tiers.map((t) => t.id);
-        expect(tierIds).toEqual(["free", "pro", "agency"]);
+        expect(tierIds).toEqual(["free", "creator", "pro", "agency"]);
         content.pricing.tiers.forEach((t) => {
           expect(t.name).toBeTruthy();
           expect(t.subtitle).toBeTruthy();

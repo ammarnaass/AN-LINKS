@@ -298,8 +298,8 @@ describe("Phase 35 Login, Session & Security Hardening Suite", () => {
     const html = renderToStaticMarkup(React.createElement(NotificationToastContainer));
     expect(html).toContain("Top Right Alert");
     expect(html).toContain("Bottom Left Alert");
-    expect(html).toContain("sm:right-6");
-    expect(html).toContain("sm:left-6");
+    expect(html).toContain("sm:start-6");
+    expect(html).toContain("sm:end-6");
     expect(html).toContain("background-color:#112233");
   });
 

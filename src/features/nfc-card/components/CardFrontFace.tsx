@@ -1,7 +1,9 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { Wifi, ShieldAlert } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { NfcCardConfigDTO, NfcMaterialOption } from "../types/nfc.types";
 import { CardPatternOverlay } from "./CardPatternOverlay";
 
@@ -20,6 +22,7 @@ function getCardDisplayHost(nfcTapUrl: string): string {
 }
 
 export function CardFrontFace({ card, material, isVertical = false }: CardFrontFaceProps) {
+  const { t } = useTranslation();
   const initialLetter = (card.cardTitle || card.username || "A").slice(0, 1).toUpperCase();
   const displayHost = getCardDisplayHost(card.nfcTapUrl);
 
@@ -62,7 +65,10 @@ export function CardFrontFace({ card, material, isVertical = false }: CardFrontF
             style={{ borderColor: card.accentColor }}
           >
             {card.avatarUrl ? (
-              <img
+              <Image
+                unoptimized
+                width={56}
+                height={56}
                 src={card.avatarUrl}
                 alt={card.cardTitle || card.username}
                 className="w-full h-full object-cover"
@@ -93,7 +99,7 @@ export function CardFrontFace({ card, material, isVertical = false }: CardFrontF
         {!card.isEnabled && (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold text-[10px]">
             <ShieldAlert className="w-3 h-3" />
-            <span>موقوفة</span>
+            <span>{t("nfcStudio.cardDisabledBadge")}</span>
           </span>
         )}
       </div>

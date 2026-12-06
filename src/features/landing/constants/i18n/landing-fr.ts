@@ -101,11 +101,12 @@ export const landingFr: LandingI18nContent = {
   },
   pricing: {
     tag: "Tarifs Clairs et Transparents",
-    title: "Investissez dans votre présence digitale sans frais cachés",
+    title: "Investissez dans votre présence digitale en toute transparence",
     subtitle: "Commencez gratuitement à vie, puis évoluez vers des outils avancés dès que vos besoins grandissent.",
     monthly: "Facturation mensuelle",
     yearly: "Facturation annuelle",
-    save: "Économisez 20%",
+    save: "2 mois offerts (~17%)",
+    vatDisclosure: "Hors TVA (15 % si applicable)",
     tiers: pricingTiersFr,
   },
   testimonials: {

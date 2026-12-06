@@ -2,6 +2,7 @@
 
 import React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { AdminUsersPagination } from "../types/admin.types";
 
 export interface AdminUsersPaginationBarProps {
@@ -16,6 +17,7 @@ export function AdminUsersPaginationBar({
   isLoading = false,
   onPageChange,
 }: AdminUsersPaginationBarProps) {
+  const { t } = useTranslation();
   const safeTotalPages = Math.max(1, pagination.totalPages);
   const canPrev = pagination.page > 1 && !isLoading;
   const canNext = pagination.page < safeTotalPages && !isLoading;
@@ -23,7 +25,7 @@ export function AdminUsersPaginationBar({
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-surface-container-low border border-outline-variant/30 text-xs">
       <div className="text-on-surface-variant font-medium text-start">
-        إجمالي المستخدمين:{" "}
+        {t("admin.users.totalUsersLabel")}{" "}
         <span className="font-mono font-bold text-on-surface">{pagination.totalCount}</span>
       </div>
 
@@ -35,7 +37,7 @@ export function AdminUsersPaginationBar({
           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant/30 font-bold text-on-surface disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
         >
           <ChevronRight className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180" />
-          <span>السابق</span>
+          <span>{t("admin.users.prevPage")}</span>
         </button>
 
         <span className="px-2.5 py-1 rounded-lg bg-surface-container text-on-surface font-mono font-bold">
@@ -48,7 +50,7 @@ export function AdminUsersPaginationBar({
           onClick={() => onPageChange?.(pagination.page + 1)}
           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-surface-container hover:bg-surface-container-high border border-outline-variant/30 font-bold text-on-surface disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition"
         >
-          <span>التالي</span>
+          <span>{t("admin.users.nextPage")}</span>
           <ChevronLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180" />
         </button>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Shield, ChevronDown, User } from "lucide-react";
 import { useTranslation, getFontClass } from "@/shared/i18n";
@@ -80,7 +81,10 @@ export function UserNavDropdown() {
       >
         <div className="relative flex items-center justify-center shrink-0">
           {user.image && !imgError ? (
-            <img
+            <Image
+              unoptimized
+              width={32}
+              height={32}
               src={user.image}
               alt={displayName}
               onError={() => setImgError(true)}

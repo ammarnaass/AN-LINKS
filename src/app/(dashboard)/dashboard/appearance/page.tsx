@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { ThemeCustomizer, AppearanceHeader, MobilePhoneDrawer } from "@/features/appearance";
 import { usePreview, toPhoneMockupProps } from "@/features/dashboard";
 import { PhoneMockup } from "@/shared/ui/phone/PhoneMockup";
 import { Smartphone, ExternalLink } from "lucide-react";
 import { ProfileData } from "@/features/appearance/types/appearance.types";
+import { toIntlLocale, useTranslation } from "@/shared/i18n";
 
 export default function AppearancePage() {
+  const { t, locale } = useTranslation();
   const { preview, updateProfile } = usePreview();
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -21,7 +23,7 @@ export default function AppearancePage() {
   const abortControllerRef = useRef<AbortController | null>(null);
   const latestPayloadRef = useRef<Record<string, unknown> | null>(null);
 
-  const getAppearancePatchPayload = () => ({
+  const getAppearancePatchPayload = useCallback(() => ({
     themeKey: preview.themeKey, accentColor: preview.accentColor, buttonStyle: preview.buttonStyle,
     borderRadius: preview.borderRadius, font: preview.font, backgroundType: preview.backgroundType,
     customBackground: preview.customBackground, buttonShadow: preview.buttonShadow,
@@ -36,7 +38,13 @@ export default function AppearancePage() {
     badgeColor: preview.badgeColor,
     badgeIcon: preview.badgeIcon,
     layoutMode: preview.layoutMode,
-  });
+  }), [
+    preview.themeKey, preview.accentColor, preview.buttonStyle, preview.borderRadius, preview.font,
+    preview.backgroundType, preview.customBackground, preview.buttonShadow, preview.socialPosition,
+    preview.cardStyle, preview.bgOverlayOpacity, preview.avatarFrameShape, preview.avatarBorderWidth,
+    preview.avatarBorderColor, preview.badgeEnabled, preview.badgeShape, preview.badgeSize,
+    preview.badgeColor, preview.badgeIcon, preview.layoutMode,
+  ]);
 
   const getCustomizerProfile = (): ProfileData => ({
     displayName: preview.displayName,
@@ -45,7 +53,7 @@ export default function AppearancePage() {
     ...getAppearancePatchPayload(),
   });
 
-  const saveProfile = async (isManual = false) => {
+  const saveProfile = useCallback(async (isManual = false) => {
     if (abortControllerRef.current) abortControllerRef.current.abort();
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -59,23 +67,27 @@ export default function AppearancePage() {
         signal: controller.signal,
       });
       if (res.ok) {
-        const timeStr = new Date().toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" });
-        setLastAutoSaved(isManual ? `محفوظ ${timeStr}` : `محفوظ تلقائياً ${timeStr}`);
+        const timeStr = new Date().toLocaleTimeString(toIntlLocale(locale), { hour: "2-digit", minute: "2-digit" });
+        setLastAutoSaved(
+          isManual
+            ? t("appearance.savedAt", { time: timeStr })
+            : t("appearance.autoSavedAt", { time: timeStr })
+        );
         if (isManual) {
           setSavedSuccess(true);
           setTimeout(() => setSavedSuccess(false), 2500);
         }
       } else {
-        setSaveError("تعذر حفظ تغييرات المظهر، يرجى المحاولة مجدداً.");
+        setSaveError(t("appearance.saveError"));
       }
     } catch (err: unknown) {
       if (err instanceof Error && err.name !== "AbortError") {
-        setSaveError("تعذر الاتصال بالخادم أثناء حفظ المظهر.");
+        setSaveError(t("appearance.saveNetworkError"));
       }
     } finally {
       if (abortControllerRef.current === controller) setIsSaving(false);
     }
-  };
+  }, [getAppearancePatchPayload, locale, t]);
 
   latestPayloadRef.current = getAppearancePatchPayload();
 
@@ -95,7 +107,7 @@ export default function AppearancePage() {
     preview.buttonShadow, preview.socialPosition, preview.cardStyle, preview.bgOverlayOpacity,
     preview.avatarFrameShape, preview.avatarBorderWidth, preview.avatarBorderColor,
     preview.badgeEnabled, preview.badgeShape, preview.badgeSize, preview.badgeColor, preview.badgeIcon,
-    preview.layoutMode,
+    preview.layoutMode, saveProfile,
   ]);
 
   useEffect(() => {
@@ -170,11 +182,11 @@ export default function AppearancePage() {
             <div className="w-full max-w-[340px] mb-3 flex items-center justify-between px-2 text-xs">
               <div className="flex items-center gap-1.5 font-medium text-on-surface-variant">
                 <Smartphone className="w-4 h-4 text-primary" />
-                <span>المعاينة المباشرة</span>
+                <span>{t("appearance.livePreview")}</span>
                 <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
               </div>
               <a href={`/${preview.username}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary hover:underline font-semibold transition">
-                <span>زيارة الصفحة</span>
+                <span>{t("appearance.visitPage")}</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Users, Copy, Check, ShieldCheck, Clock, Percent } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { AffiliateSummaryDTO } from "../../hooks/useSettingsPayouts";
 
 interface AffiliateReferralCardProps {
@@ -9,6 +10,7 @@ interface AffiliateReferralCardProps {
 }
 
 export function AffiliateReferralCard({ affiliate }: AffiliateReferralCardProps) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
   const referralLink = affiliate?.referralLink || "";
@@ -21,7 +23,6 @@ export function AffiliateReferralCard({ affiliate }: AffiliateReferralCardProps)
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      // Fallback for older browsers or if clipboard permission is denied
       const textArea = document.createElement("textarea");
       textArea.value = referralLink;
       document.body.appendChild(textArea);
@@ -39,25 +40,23 @@ export function AffiliateReferralCard({ affiliate }: AffiliateReferralCardProps)
         <div>
           <div className="flex items-center gap-2">
             <Users className="w-5 h-5 text-primary" />
-            <h3 className="font-bold text-on-surface text-base">برنامج التسويق بالعمولة لصناع المحتوى</h3>
+            <h3 className="font-bold text-on-surface text-base">{t("settings.affiliateTitle")}</h3>
           </div>
-          <p className="text-xs text-on-surface-variant mt-1">
-            شارك رابطك الخاص واحصل على 20% عمولة متكررة شهرياً عن كل مشترك جديد
-          </p>
+          <p className="text-xs text-on-surface-variant mt-1">{t("settings.affiliateSubtitle")}</p>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-center">
           <span className="px-2.5 py-1 rounded-full bg-secondary/15 text-secondary text-xs font-bold font-mono">
-            كودك: {referralCode || "..."}
+            {t("settings.affiliateCodeBadge", { code: referralCode || "..." })}
           </span>
           <span className="px-2.5 py-1 rounded-full bg-primary/15 text-primary text-xs font-bold">
-            20% عمولة متكررة
+            {t("settings.affiliateRateBadge")}
           </span>
         </div>
       </div>
 
       <div className="space-y-2">
         <label className="text-xs font-semibold text-on-surface block">
-          رابط الإحالة المباشر الخاص بك
+          {t("settings.affiliateLinkLabel")}
         </label>
         <div className="flex items-center gap-2">
           <input
@@ -81,12 +80,12 @@ export function AffiliateReferralCard({ affiliate }: AffiliateReferralCardProps)
             {copied ? (
               <>
                 <Check className="w-4 h-4" />
-                <span>تم النسخ!</span>
+                <span>{t("common.copied")}</span>
               </>
             ) : (
               <>
                 <Copy className="w-4 h-4" />
-                <span>نسخ الرابط</span>
+                <span>{t("settings.affiliateCopyLink")}</span>
               </>
             )}
           </button>
@@ -96,51 +95,52 @@ export function AffiliateReferralCard({ affiliate }: AffiliateReferralCardProps)
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-3.5 rounded-xl bg-surface-container border border-outline-variant/20 space-y-1">
           <div className="flex items-center justify-between text-on-surface-variant text-[11px]">
-            <span>المشتركون المحالون</span>
+            <span>{t("settings.affiliateReferrals")}</span>
             <Users className="w-3.5 h-3.5 text-primary" />
           </div>
           <div className="text-xl font-black text-on-surface font-mono">
             {affiliate?.totalReferrals ?? 0}
           </div>
-          <span className="text-[10px] text-on-surface-variant block">مشترك مسجل</span>
+          <span className="text-[10px] text-on-surface-variant block">{t("settings.affiliateReferralsSub")}</span>
         </div>
 
         <div className="p-3.5 rounded-xl bg-surface-container border border-outline-variant/20 space-y-1">
           <div className="flex items-center justify-between text-on-surface-variant text-[11px]">
-            <span>نسبة العمولة</span>
+            <span>{t("settings.affiliateRate")}</span>
             <Percent className="w-3.5 h-3.5 text-secondary" />
           </div>
           <div className="text-xl font-black text-secondary font-mono">
             {affiliate?.commissionRate ?? 20}%
           </div>
-          <span className="text-[10px] text-on-surface-variant block">شهرياً مدى الحياة</span>
+          <span className="text-[10px] text-on-surface-variant block">{t("settings.affiliateRateSub")}</span>
         </div>
 
         <div className="p-3.5 rounded-xl bg-surface-container border border-outline-variant/20 space-y-1">
           <div className="flex items-center justify-between text-on-surface-variant text-[11px]">
-            <span>أرباح قيد الضمان</span>
+            <span>{t("settings.affiliateEscrow")}</span>
             <Clock className="w-3.5 h-3.5 text-amber-500" />
           </div>
           <div className="text-xl font-black text-amber-500 font-mono">
             {(affiliate?.escrowBalance ?? 0).toFixed(2)}
           </div>
-          <span className="text-[10px] text-on-surface-variant block">ضمان 30 يوماً</span>
+          <span className="text-[10px] text-on-surface-variant block">{t("settings.affiliateEscrowSub")}</span>
         </div>
 
         <div className="p-3.5 rounded-xl bg-surface-container border border-outline-variant/20 space-y-1">
           <div className="flex items-center justify-between text-on-surface-variant text-[11px]">
-            <span>أرباح معتمدة</span>
+            <span>{t("settings.affiliateCleared")}</span>
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
           </div>
           <div className="text-xl font-black text-emerald-500 font-mono">
             {(affiliate?.clearedBalance ?? 0).toFixed(2)}
           </div>
-          <span className="text-[10px] text-on-surface-variant block">جاهزة في رصيدك</span>
+          <span className="text-[10px] text-on-surface-variant block">{t("settings.affiliateClearedSub")}</span>
         </div>
       </div>
 
       <div className="p-3 rounded-xl bg-surface-container-high/40 border border-outline-variant/20 text-[11px] text-on-surface-variant leading-relaxed">
-        💡 <strong className="text-on-surface">آلية فترة الأمان والضمان:</strong> تخضع عمولات الاشتراكات الجديدة لفترة حجز أمان مدتها 30 يوماً للوقاية من طلبات استرجاع المبالغ البنكية، ثم يتم تحويلها تلقائياً إلى رصيدك المتاح للسحب والمطالبة عبر الحساب البنكي.
+        💡 <strong className="text-on-surface">{t("settings.affiliateNoticeLead")}</strong>{" "}
+        {t("settings.affiliateNoticeBody")}
       </div>
     </div>
   );

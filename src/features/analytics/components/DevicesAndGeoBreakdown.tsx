@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslation } from "@/shared/i18n";
 import { CountryItem } from "../types/analytics.types";
 
 interface DeviceItem {
@@ -17,14 +18,14 @@ interface DevicesAndGeoBreakdownProps {
 const DOT_COLORS = ["bg-primary", "bg-secondary", "bg-tertiary", "bg-amber-400"];
 
 export function DevicesAndGeoBreakdown({ countries, devices = [] }: DevicesAndGeoBreakdownProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div className="p-4 rounded-xl bg-surface-container-low shadow-xl border border-outline-variant/30 flex flex-col justify-between">
-        <span className="text-xs font-bold text-on-surface">الأجهزة المستخدمة</span>
+        <span className="text-xs font-bold text-on-surface">{t("analytics.devicesTitle")}</span>
         {devices.length === 0 ? (
-          <p className="text-[11px] text-on-surface-variant py-4">
-            لا توجد بيانات أجهزة مسجلة خلال هذه الفترة بعد.
-          </p>
+          <p className="text-[11px] text-on-surface-variant py-4">{t("analytics.noDevices")}</p>
         ) : (
           <div className="my-3 space-y-2">
             {devices.map((d, idx) => (
@@ -41,11 +42,9 @@ export function DevicesAndGeoBreakdown({ countries, devices = [] }: DevicesAndGe
       </div>
 
       <div className="p-4 rounded-xl bg-surface-container-low shadow-xl border border-outline-variant/30 flex flex-col justify-between">
-        <span className="text-xs font-bold text-on-surface">أعلى الدول زيارة</span>
+        <span className="text-xs font-bold text-on-surface">{t("analytics.countriesTitle")}</span>
         {countries.length === 0 ? (
-          <p className="text-[11px] text-on-surface-variant py-4">
-            لا توجد بيانات جغرافية مسجلة خلال هذه الفترة بعد.
-          </p>
+          <p className="text-[11px] text-on-surface-variant py-4">{t("analytics.noCountries")}</p>
         ) : (
           <div className="my-3 space-y-2">
             {countries.map((c) => (

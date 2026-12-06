@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { ShoppingBag, Package, Tag } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { CreatorOrdersStudio } from "./CreatorOrdersStudio";
 import { DigitalProductsCard } from "@/features/settings/components/profile/DigitalProductsCard";
 import { CreatorCouponsCard } from "@/features/settings/components/profile/CreatorCouponsCard";
@@ -10,13 +11,14 @@ import { TaxSettingsCard } from "@/features/settings/components/profile/TaxSetti
 
 type StoreTab = "orders" | "products" | "coupons";
 
-const TABS: { id: StoreTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: "orders", label: "الطلبات والمبيعات", icon: ShoppingBag },
-  { id: "products", label: "المنتجات والدورات", icon: Package },
-  { id: "coupons", label: "الكوبونات والضرائب", icon: Tag },
+const TAB_CONFIG: { id: StoreTab; labelKey: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: "orders", labelKey: "store.tabOrders", icon: ShoppingBag },
+  { id: "products", labelKey: "store.tabProducts", icon: Package },
+  { id: "coupons", labelKey: "store.tabCoupons", icon: Tag },
 ];
 
 export function StoreAndOrdersStudio() {
+  const { t, direction } = useTranslation();
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -45,13 +47,13 @@ export function StoreAndOrdersStudio() {
   };
 
   return (
-    <div className="space-y-6" dir="rtl">
+    <div className="space-y-6" dir={direction}>
       <nav
         role="tablist"
-        aria-label="أقسام المتجر والطلبات"
+        aria-label={t("store.navLabel")}
         className="flex flex-wrap items-center gap-1.5 bg-surface-container-lowest p-1.5 rounded-2xl border border-outline-variant/30"
       >
-        {TABS.map((tab) => {
+        {TAB_CONFIG.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
           return (
@@ -68,7 +70,7 @@ export function StoreAndOrdersStudio() {
               }`}
             >
               <Icon className="w-4 h-4" />
-              <span>{tab.label}</span>
+              <span>{t(tab.labelKey)}</span>
             </button>
           );
         })}

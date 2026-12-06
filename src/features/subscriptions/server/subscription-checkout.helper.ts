@@ -1,4 +1,11 @@
+import crypto from "node:crypto";
 import { prisma } from "@/shared/db";
+
+/** Generates a cryptographically random clientReferenceId for subscription checkout invoices. */
+export function buildSubscriptionClientReferenceId(gatewayCode: string): string {
+  const safeCode = gatewayCode.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "") || "gw";
+  return `tx_${safeCode}_${crypto.randomUUID()}`;
+}
 
 export type NormalizedBillingCycle = "MONTHLY" | "YEARLY" | "LIFETIME";
 

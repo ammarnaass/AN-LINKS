@@ -1,5 +1,8 @@
+"use client";
+
 import React from "react";
 import { AppCard, AppButton } from "@/shared/ui";
+import { useTranslation } from "@/shared/i18n";
 import { Search, Filter } from "lucide-react";
 
 export interface InvoicesFilterBarProps {
@@ -13,18 +16,15 @@ export interface InvoicesFilterBarProps {
   isLoading?: boolean;
 }
 
-const STATUS_OPTS = [
-  { v: "all", l: "جميع الحالات" }, { v: "PAID", l: "مدفوعة ومكتملة" }, { v: "PENDING", l: "معلقة / قيد الانتظار" }, { v: "REFUNDED", l: "مسترجعة (Refunded)" }, { v: "FAILED", l: "فاشلة / ملغاة" },
-];
-const GW_OPTS = [
-  { v: "all", l: "جميع بوابات الدفع" }, { v: "mada", l: "مدى (Mada)" }, { v: "apple_pay", l: "Apple Pay" }, { v: "visa_mastercard", l: "بطاقات فيزا وماستركارد" },
-  { v: "stc_pay", l: "STC Pay" }, { v: "tamara", l: "تمارا (Tamara)" }, { v: "tabby", l: "تابي (Tabby)" }, { v: "stripe", l: "Stripe" }, { v: "paypal", l: "PayPal" }, { v: "fawry", l: "فوري (Fawry)" },
-];
+const STATUS_KEYS = ["all", "PAID", "PENDING", "REFUNDED", "FAILED"] as const;
+const GW_KEYS = ["all", "mada", "apple_pay", "visa_mastercard", "stc_pay", "tamara", "tabby", "stripe", "paypal", "fawry"] as const;
 
 export function InvoicesFilterBar({
   searchTerm, onSearchTermChange, statusFilter, onStatusFilterChange,
   gatewayFilter, onGatewayFilterChange, onSubmit, isLoading = false,
 }: InvoicesFilterBarProps) {
+  const { t } = useTranslation();
+
   return (
     <AppCard className="p-4 bg-surface-container-low border-outline-variant/30 shadow-sm">
       <form onSubmit={onSubmit} className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
@@ -32,24 +32,26 @@ export function InvoicesFilterBar({
           <div className="relative flex-1">
             <input
               type="text"
-              placeholder="البحث برقم الفاتورة، اسم العميل أو بريده..."
+              placeholder={t("admin.financials.invoices.searchPlaceholder")}
               value={searchTerm}
               onChange={(e) => onSearchTermChange(e.target.value)}
-              className="w-full px-3.5 py-2 pl-9 rounded-xl border border-outline-variant/40 bg-surface-container text-on-surface text-xs outline-none focus:ring-1 focus:ring-primary"
+              className="w-full px-3.5 py-2 pe-9 rounded-xl border border-outline-variant/40 bg-surface-container text-on-surface text-xs outline-none focus:ring-1 focus:ring-primary"
             />
-            <Search className="w-4 h-4 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-on-surface-variant absolute end-3 top-1/2 -translate-y-1/2" />
           </div>
 
           <select value={statusFilter} onChange={(e) => onStatusFilterChange(e.target.value)} className="px-3 py-2 rounded-xl border border-outline-variant/40 bg-surface-container text-on-surface text-xs outline-none focus:ring-1 focus:ring-primary">
-            {STATUS_OPTS.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
+            {STATUS_KEYS.map((k) => <option key={k} value={k}>{t(`admin.financials.invoices.statuses.${k}`)}</option>)}
           </select>
 
           <select value={gatewayFilter} onChange={(e) => onGatewayFilterChange(e.target.value)} className="px-3 py-2 rounded-xl border border-outline-variant/40 bg-surface-container text-on-surface text-xs outline-none focus:ring-1 focus:ring-primary">
-            {GW_OPTS.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
+            {GW_KEYS.map((k) => <option key={k} value={k}>{t(`admin.financials.invoices.gateways.${k}`)}</option>)}
           </select>
         </div>
 
-        <AppButton type="submit" variant="primary" size="sm" isLoading={isLoading} leftIcon={<Filter className="w-3.5 h-3.5" />}>تصفية</AppButton>
+        <AppButton type="submit" variant="primary" size="sm" isLoading={isLoading} leftIcon={<Filter className="w-3.5 h-3.5" />}>
+          {t("admin.financials.invoices.filterBtn")}
+        </AppButton>
       </form>
     </AppCard>
   );

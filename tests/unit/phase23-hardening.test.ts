@@ -14,8 +14,8 @@ const { mockPrisma } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/db", () => ({ prisma: mockPrisma }));
-vi.mock("@/features/appointments", async (orig) => {
-  const actual = await orig<typeof import("@/features/appointments")>();
+vi.mock("@/features/appointments/server", async (orig) => {
+  const actual = await orig<typeof import("@/features/appointments/server")>();
   return {
     ...actual,
     getCreatorAppointmentQuota: vi.fn().mockResolvedValue({ allowPaidServices: true }),
@@ -35,7 +35,7 @@ import { processAutomatedPayout } from "@/features/settings/server/payout-gatewa
 import { POST as bioCheckoutPost } from "@/app/api/bio/[username]/checkout/route";
 import { POST as bookAppointmentPost } from "@/app/api/bio/[username]/appointments/book/route";
 import { GET as redirectGoGet } from "@/app/go/[id]/route";
-import * as appointmentsFeature from "@/features/appointments";
+import * as appointmentsFeature from "@/features/appointments/server";
 
 describe("Phase 23 Hardening Regression Suite", () => {
   const originalEnv = process.env;

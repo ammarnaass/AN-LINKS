@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Check, QrCode, Share2 } from "lucide-react";
-import { useTranslation } from "@/shared/i18n";
+import { toIntlLocale, useTranslation } from "@/shared/i18n";
 
 export interface ShareNavigatorLike {
   share?: (data: { title?: string; url?: string }) => Promise<void>;
@@ -125,7 +125,7 @@ export function ProfileStatsBar({ linksCount, socialsCount }: ProfileStatsBarPro
   const { t, locale } = useTranslation();
   if (linksCount === undefined && socialsCount === 0) return null;
 
-  const numLocale = locale === "ar" ? "ar-SA" : locale === "fr" ? "fr-FR" : "en-US";
+  const numLocale = toIntlLocale(locale);
 
   return (
     <div className="flex items-center justify-center gap-6 w-full bg-surface-container/60 rounded-xl p-2.5 mb-6 border border-outline-variant/25 text-center shadow-xs">

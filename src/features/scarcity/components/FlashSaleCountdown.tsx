@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useTranslation } from "@/shared/i18n";
 import { calculateRemainingTime } from "../utils/geo-pricing.utils";
 import { CountdownTimeRemaining } from "../types/scarcity.types";
 
@@ -13,10 +14,11 @@ interface FlashSaleCountdownProps {
 
 export function FlashSaleCountdown({
   endsAt,
-  label = "ينتهي العرض الخاص خلال:",
+  label,
   discountPercent,
   className = "",
 }: FlashSaleCountdownProps) {
+  const { t } = useTranslation();
   const [mounted, setMounted] = useState(false);
   const [time, setTime] = useState<CountdownTimeRemaining>({
     totalSeconds: 0,
@@ -41,6 +43,7 @@ export function FlashSaleCountdown({
   }
 
   const pad = (n: number) => String(n).padStart(2, "0");
+  const resolvedLabel = label || t("portals.scarcity.flashEndsIn");
 
   return (
     <div
@@ -49,15 +52,15 @@ export function FlashSaleCountdown({
     >
       <div className="flex items-center gap-2">
         <span className="flex h-2 w-2 rounded-full bg-rose-500 animate-ping" />
-        <span className="font-medium text-amber-950 dark:text-amber-100">{label}</span>
+        <span className="font-medium text-amber-950 dark:text-amber-100">{resolvedLabel}</span>
         {discountPercent ? (
           <span className="bg-rose-600 text-white font-bold px-2 py-0.5 rounded-full text-[10px]">
-            خصم {discountPercent}%
+            {t("portals.scarcity.discountBadge", { percent: discountPercent })}
           </span>
         ) : null}
       </div>
 
-      <div className="flex items-center gap-1.5 font-mono font-bold text-rose-600 dark:text-rose-400 direction-ltr">
+      <div className="flex items-center gap-1.5 font-mono font-bold text-rose-600 dark:text-rose-400" dir="ltr">
         <span className="bg-white/80 dark:bg-black/50 px-2 py-1 rounded shadow-sm">
           {pad(time.hours)}
         </span>

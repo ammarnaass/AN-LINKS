@@ -35,9 +35,9 @@ export interface BioPageContentProps {
 function BioAmbientGlows() {
   return (
     <>
-      <div className="absolute -top-32 right-1/4 w-80 h-80 rounded-full bg-primary/10 blur-[110px] pointer-events-none" />
-      <div className="absolute top-1/3 -left-20 w-72 h-72 rounded-full bg-tertiary/10 blur-[100px] pointer-events-none" />
-      <div className="absolute bottom-16 right-10 w-96 h-96 rounded-full bg-secondary/15 blur-[120px] pointer-events-none" />
+      <div className="absolute -top-32 end-1/4 w-80 h-80 rounded-full bg-primary/10 blur-[110px] pointer-events-none" />
+      <div className="absolute top-1/3 -start-20 w-72 h-72 rounded-full bg-tertiary/10 blur-[100px] pointer-events-none" />
+      <div className="absolute bottom-16 end-10 w-96 h-96 rounded-full bg-secondary/15 blur-[120px] pointer-events-none" />
     </>
   );
 }
@@ -73,6 +73,7 @@ function BioMainFrame({
   onOpenQr,
   onOpenReport,
 }: BioMainFrameProps) {
+  const { t } = useTranslation();
   const [isNfcVisit, setIsNfcVisit] = useState(false);
 
   useEffect(() => {
@@ -94,7 +95,7 @@ function BioMainFrame({
       {isNfcVisit && (
         <div className="mb-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold shadow-lg animate-in fade-in slide-in-from-top-3 duration-500">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>تم الوصول عبر تمرير بطاقة NFC الذكية ⚡</span>
+          <span>{t("bio.nfcVisitBanner")}</span>
         </div>
       )}
       <ProfileCard

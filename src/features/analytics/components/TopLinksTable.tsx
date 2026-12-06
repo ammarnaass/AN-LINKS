@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import { TopLinkPerformance } from "../types/analytics.types";
 
 interface TopLinksTableProps {
@@ -8,13 +9,16 @@ interface TopLinksTableProps {
 }
 
 export function TopLinksTable({ topLinks }: TopLinksTableProps) {
+  const { t, locale } = useTranslation();
+  const intlLocale = toIntlLocale(locale);
+
   return (
     <div className="rounded-2xl bg-surface-container-low p-6 shadow-xl border border-outline-variant/30 space-y-4">
       <div className="flex items-center justify-between pb-3 border-b border-outline-variant/20">
         <div className="flex items-center gap-2">
-          <h3 className="font-bold text-on-surface text-base">تفاصيل أداء الروابط الفردية</h3>
+          <h3 className="font-bold text-on-surface text-base">{t("analytics.topLinksTitle")}</h3>
           <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-semibold">
-            {topLinks.length} روابط نشطة
+            {t("analytics.activeLinksCount", { count: topLinks.length })}
           </span>
         </div>
       </div>
@@ -47,9 +51,9 @@ export function TopLinksTable({ topLinks }: TopLinksTableProps) {
               </div>
 
               <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                <div className="flex flex-col text-left">
+                <div className="flex flex-col text-end">
                   <span className="font-bold text-on-surface font-mono text-sm">
-                    {link.clicks.toLocaleString("ar-SA")} نقرة
+                    {t("analytics.clicksCount", { count: link.clicks.toLocaleString(intlLocale) })}
                   </span>
                   <span className="text-xs text-primary font-bold">CTR {link.ctr}</span>
                 </div>
@@ -61,8 +65,12 @@ export function TopLinksTable({ topLinks }: TopLinksTableProps) {
 
             <div className="flex items-center justify-between pt-2 border-t border-outline-variant/20 text-xs text-on-surface-variant">
               <div className="flex items-center gap-3">
-                <span>الحصة من النقرات: <strong className="text-on-surface">{link.clickShare}</strong></span>
-                <span>معدل النقر (CTR): <strong className="text-primary">{link.ctr}</strong></span>
+                <span>
+                  {t("analytics.clicksShare")} <strong className="text-on-surface">{link.clickShare}</strong>
+                </span>
+                <span>
+                  {t("analytics.ctrLabel")} <strong className="text-primary">{link.ctr}</strong>
+                </span>
               </div>
               <span className={`${link.tagColor} font-semibold flex items-center gap-0.5`}>
                 {link.tag}
@@ -74,4 +82,3 @@ export function TopLinksTable({ topLinks }: TopLinksTableProps) {
     </div>
   );
 }
-

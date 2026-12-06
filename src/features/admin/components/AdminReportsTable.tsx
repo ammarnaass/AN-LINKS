@@ -3,6 +3,7 @@
 import React from "react";
 import { AdminReportItem } from "../types/admin.types";
 import { AppBadge, AppButton } from "@/shared/ui";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 import { CheckCircle2, XCircle } from "lucide-react";
 
 export interface AdminReportsTableProps {
@@ -16,24 +17,27 @@ export function AdminReportsTable({
   onUpdateStatus,
   isUpdatingId,
 }: AdminReportsTableProps) {
+  const { t, locale, direction } = useTranslation();
+  const fontClass = getFontClass(locale);
+
   if (reports.length === 0) {
     return (
-      <div className="p-8 text-center text-sm text-on-surface-variant font-cairo">
-        لا توجد بلاغات مسجلة حالياً.
+      <div className={`p-8 text-center text-sm text-on-surface-variant ${fontClass}`} dir={direction}>
+        {t("admin.reports.empty")}
       </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto w-full font-cairo" dir="rtl">
-      <table className="w-full min-w-[640px] text-right text-xs">
+    <div className={`overflow-x-auto w-full ${fontClass}`} dir={direction}>
+      <table className="w-full min-w-[640px] text-start text-xs">
         <thead className="bg-surface-container/60 text-on-surface-variant border-b border-outline-variant/30">
           <tr>
-            <th className="py-3 px-4 font-bold">الحساب المبلغ عنه</th>
-            <th className="py-3 px-4 font-bold">السبب</th>
-            <th className="py-3 px-4 font-bold">التفاصيل</th>
-            <th className="py-3 px-4 font-bold">الحالة</th>
-            <th className="py-3 px-4 font-bold text-left">الإجراءات</th>
+            <th className="py-3 px-4 font-bold">{t("admin.reports.colAccount")}</th>
+            <th className="py-3 px-4 font-bold">{t("admin.reports.colReason")}</th>
+            <th className="py-3 px-4 font-bold">{t("admin.reports.colDetails")}</th>
+            <th className="py-3 px-4 font-bold">{t("admin.reports.colStatus")}</th>
+            <th className="py-3 px-4 font-bold text-end">{t("admin.reports.colActions")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-outline-variant/20">
@@ -50,14 +54,14 @@ export function AdminReportsTable({
               </td>
               <td className="py-3 px-4">
                 {r.status === "PENDING" ? (
-                  <AppBadge variant="warning" size="sm" dot>قيد الانتظار</AppBadge>
+                  <AppBadge variant="warning" size="sm" dot>{t("admin.reports.statusPending")}</AppBadge>
                 ) : r.status === "RESOLVED" ? (
-                  <AppBadge variant="success" size="sm">تم الحل</AppBadge>
+                  <AppBadge variant="success" size="sm">{t("admin.reports.statusResolved")}</AppBadge>
                 ) : (
-                  <AppBadge variant="neutral" size="sm">مستبعد</AppBadge>
+                  <AppBadge variant="neutral" size="sm">{t("admin.reports.statusDismissed")}</AppBadge>
                 )}
               </td>
-              <td className="py-3 px-4 text-left">
+              <td className="py-3 px-4 text-end">
                 {r.status === "PENDING" && (
                   <div className="flex items-center gap-1.5 justify-end">
                     <AppButton
@@ -67,7 +71,7 @@ export function AdminReportsTable({
                       onClick={() => onUpdateStatus(r.id, "RESOLVED")}
                       leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
                     >
-                      حل
+                      {t("admin.reports.resolveBtn")}
                     </AppButton>
                     <AppButton
                       variant="ghost"
@@ -76,7 +80,7 @@ export function AdminReportsTable({
                       onClick={() => onUpdateStatus(r.id, "DISMISSED")}
                       leftIcon={<XCircle className="w-3.5 h-3.5" />}
                     >
-                      تجاهل
+                      {t("admin.reports.dismissBtn")}
                     </AppButton>
                   </div>
                 )}
@@ -88,4 +92,3 @@ export function AdminReportsTable({
     </div>
   );
 }
-

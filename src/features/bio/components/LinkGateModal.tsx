@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import { Lock, ShieldAlert, X, Loader2, ArrowLeft } from "lucide-react";
+import { getFontClass, useTranslation } from "@/shared/i18n";
+import { useEscapeKey } from "../utils/modal-a11y";
 
 interface LinkGateModalProps {
   isOpen: boolean;
@@ -23,9 +25,12 @@ export function LinkGateModal({
   hasPin,
   isSensitive,
 }: LinkGateModalProps) {
+  const { locale, direction, t } = useTranslation();
   const [pin, setPin] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
+
+  useEscapeKey(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -40,7 +45,7 @@ export function LinkGateModal({
     }
 
     if (!pin.trim()) {
-      setError("يرجى إدخال رمز الدخول");
+      setError(t("bio.gatePinRequired"));
       return;
     }
 
@@ -53,26 +58,32 @@ export function LinkGateModal({
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setError(data.error || "رمز الدخول غير صحيح");
+        setError(data.error || t("bio.gatePinInvalid"));
         return;
       }
       window.open(data.redirectUrl, "_blank", "noopener,noreferrer");
       setPin("");
       onClose();
     } catch {
-      setError("تعذر الاتصال بالخادم");
+      setError(t("bio.gatePinError"));
     } finally {
       setIsVerifying(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fadeIn">
+    <div
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fadeIn ${getFontClass(locale)}`}
+      dir={direction}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-sm rounded-3xl bg-surface-container-high border border-white/10 p-6 shadow-2xl space-y-5 text-right"
-        dir="rtl"
+        aria-labelledby="link-gate-modal-title"
+        className="w-full max-w-sm rounded-3xl bg-surface-container-high border border-white/10 p-6 shadow-2xl space-y-5 text-start"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -80,8 +91,8 @@ export function LinkGateModal({
               {hasPin ? <Lock className="w-5 h-5" /> : <ShieldAlert className="w-5 h-5" />}
             </div>
             <div>
-              <h3 className="text-sm font-bold text-on-surface">
-                {hasPin ? "رابط محمي برمز سري (PIN)" : "تنبيه محتوى حساس (+18)"}
+              <h3 id="link-gate-modal-title" className="text-sm font-bold text-on-surface">
+                {hasPin ? t("bio.gatePinTitle") : t("bio.gateSensitiveTitle")}
               </h3>
               <p className="text-[11px] text-on-surface-variant truncate max-w-[200px]">{linkTitle}</p>
             </div>
@@ -89,7 +100,7 @@ export function LinkGateModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="إغلاق"
+            aria-label={t("common.close")}
             className="p-1.5 rounded-xl text-outline hover:text-on-surface hover:bg-white/5 transition"
           >
             <X className="w-4 h-4" />
@@ -99,13 +110,13 @@ export function LinkGateModal({
         <form onSubmit={handleConfirm} className="space-y-4">
           {isSensitive && (
             <p className="text-xs text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-2xl p-3 leading-relaxed">
-              قد يحتوي هذا الرابط الخارجي على محتوى مخصص للبالغين أو مواد حساسة. يرجى تأكيد رغبتك في المتابعة.
+              {t("bio.gateSensitiveNotice")}
             </p>
           )}
 
           {hasPin && (
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-on-surface">أدخل الرمز السري للفتح</label>
+              <label className="text-xs font-semibold text-on-surface">{t("bio.gatePinLabel")}</label>
               <input
                 type="password"
                 value={pin}
@@ -126,15 +137,19 @@ export function LinkGateModal({
               onClick={onClose}
               className="px-4 py-2 rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-white/5 transition"
             >
-              إلغاء
+              {t("common.cancel")}
             </button>
             <button
               type="submit"
               disabled={isVerifying}
               className="px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold flex items-center gap-1.5 hover:brightness-110 transition disabled:opacity-60"
             >
-              {isVerifying ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowLeft className="w-3.5 h-3.5" />}
-              <span>{hasPin ? "تحقق وفتح الرابط" : "أوافق، متابعة للرابط"}</span>
+              {isVerifying ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <ArrowLeft className="w-3.5 h-3.5 ltr:rotate-180" />
+              )}
+              <span>{hasPin ? t("bio.gateSubmitPin") : t("bio.gateSubmitSensitive")}</span>
             </button>
           </div>
         </form>

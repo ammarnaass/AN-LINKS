@@ -5,13 +5,10 @@ import {
   ar,
   en,
   fr,
-  getDictionary,
   isRtl,
   getDirection,
   getFontClass,
   normalizeLocale,
-  SUPPORTED_LOCALES,
-  DEFAULT_LOCALE,
 } from "@/shared/i18n";
 import { LanguageSwitcher } from "@/shared/ui/i18n/LanguageSwitcher";
 import { I18nProvider } from "@/shared/i18n/context/I18nProvider";

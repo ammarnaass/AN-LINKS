@@ -11,7 +11,7 @@ vi.mock("@/shared/lib/rate-limiter", () => ({ enforceRateLimitAsync: vi.fn().moc
 vi.mock("@/shared/lib/mailer", () => ({
   sendTransactionalEmail: vi.fn().mockResolvedValue({ sent: true, provider: "resend" }),
 }));
-vi.mock("@/features/webhooks", () => ({ enqueueWebhookEvent: vi.fn().mockResolvedValue([]) }));
+vi.mock("@/features/webhooks/server", () => ({ enqueueWebhookEvent: vi.fn().mockResolvedValue([]) }));
 vi.mock("@/features/notifications/server/web-push.service", () => ({
   notifyNewSale: vi.fn().mockResolvedValue(null),
   notifyNewBooking: vi.fn().mockResolvedValue(null),

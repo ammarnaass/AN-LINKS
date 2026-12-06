@@ -41,7 +41,7 @@ export function AppButton({
   ...props
 }: AppButtonProps) {
   const baseClasses =
-    "inline-flex items-center justify-center font-cairo font-medium transition-all duration-200 select-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-[0.98]";
+    "inline-flex items-center justify-center font-medium transition-all duration-200 select-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none active:scale-[0.98]";
 
   return (
     <button

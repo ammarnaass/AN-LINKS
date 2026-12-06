@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Mail, RefreshCw, Send, CheckCircle2, AlertCircle } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { useNewsletterManagement } from "../hooks/useNewsletterManagement";
 import { NewsletterStatsCards } from "./NewsletterStatsCards";
 import { NewsletterBioCardCustomizer } from "./NewsletterBioCardCustomizer";
@@ -12,6 +13,7 @@ import { NewsletterBroadcastModal } from "./NewsletterBroadcastModal";
 import { AppButton } from "@/shared/ui";
 
 export function NewsletterManagementStudio() {
+  const { t, direction } = useTranslation();
   const {
     settings,
     setSettings,
@@ -39,7 +41,7 @@ export function NewsletterManagementStudio() {
   } = useNewsletterManagement();
 
   return (
-    <div className="space-y-6">
+    <div dir={direction} className="space-y-6">
       {/* Top Studio Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl bg-surface-container-low border border-outline-variant/30">
         <div className="flex items-center gap-3">
@@ -48,14 +50,12 @@ export function NewsletterManagementStudio() {
           </div>
           <div>
             <h2 className="text-lg font-black text-on-surface flex items-center gap-2">
-              <span>استوديو إدارة النشرة البريدية والمشتركين</span>
+              <span>{t("newsletter.studioTitle")}</span>
               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/15 text-primary">
                 PRO
               </span>
             </h2>
-            <p className="text-xs text-on-surface-variant mt-0.5">
-              اجمع جهات الاتصال من صفحة البايو، أرسل حملاتك التسويقية، وقم بإدارة وتصدير قائمتك البريدية
-            </p>
+            <p className="text-xs text-on-surface-variant mt-0.5">{t("newsletter.studioSubtitle")}</p>
           </div>
         </div>
 
@@ -68,7 +68,7 @@ export function NewsletterManagementStudio() {
             disabled={isLoading}
             leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />}
           >
-            تحديث
+            {t("newsletter.refresh")}
           </AppButton>
           <AppButton
             type="button"
@@ -77,7 +77,7 @@ export function NewsletterManagementStudio() {
             onClick={() => setIsBroadcastModalOpen(true)}
             leftIcon={<Send className="w-3.5 h-3.5" />}
           >
-            إرسال حملة بريدية
+            {t("newsletter.sendBroadcast")}
           </AppButton>
         </div>
       </div>

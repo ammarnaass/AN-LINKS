@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Layers, Sparkles, Square, Box, Check } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { CardStyle } from "../types/appearance.types";
 
 interface CardStylePickerProps {
@@ -17,42 +18,43 @@ interface CardOption {
   previewClass: string;
 }
 
-const CARD_OPTIONS: CardOption[] = [
-  {
-    id: "glass",
-    label: "زجاجي شفاف (Glass)",
-    desc: "تأثير بلوري نصف شفاف مع ضبابية خلفية عصرية",
-    icon: Layers,
-    previewClass: "bg-surface-container-lowest/60 backdrop-blur-md border border-white/20 shadow-md",
-  },
-  {
-    id: "solid",
-    label: "مسمط معتم (Solid)",
-    desc: "سطح نقي معتم بلون ثابت يمنح تبايناً فائقاً",
-    icon: Square,
-    previewClass: "bg-surface-container-low border border-outline-variant/40 shadow-md",
-  },
-  {
-    id: "glow",
-    label: "نيون مشع (Glow)",
-    desc: "إطار متوهج بلون التمييز يجذب انتباه الزوار",
-    icon: Sparkles,
-    previewClass: "bg-surface-container-lowest/80 border border-primary/60 shadow-[0_0_15px_rgba(78,222,163,0.3)]",
-  },
-  {
-    id: "outline",
-    label: "مفرغ أنيق (Outline)",
-    desc: "تصميم انسيابي بخطوط محيطية خفيفة بدون تعتيم",
-    icon: Box,
-    previewClass: "bg-transparent border-2 border-outline-variant/60",
-  },
-];
-
 export function CardStylePicker({
   cardStyle = "glass",
   onCardStyleChange,
 }: CardStylePickerProps) {
+  const { t } = useTranslation();
   const currentStyle = cardStyle || "glass";
+
+  const CARD_OPTIONS: CardOption[] = [
+    {
+      id: "glass",
+      label: t("appearance.cardGlassTitle"),
+      desc: t("appearance.cardGlassDesc"),
+      icon: Layers,
+      previewClass: "bg-surface-container-lowest/60 backdrop-blur-md border border-white/20 shadow-md",
+    },
+    {
+      id: "solid",
+      label: t("appearance.cardSolidTitle"),
+      desc: t("appearance.cardSolidDesc"),
+      icon: Square,
+      previewClass: "bg-surface-container-low border border-outline-variant/40 shadow-md",
+    },
+    {
+      id: "glow",
+      label: t("appearance.cardGlowTitle"),
+      desc: t("appearance.cardGlowDesc"),
+      icon: Sparkles,
+      previewClass: "bg-surface-container-lowest/80 border border-primary/60 shadow-[0_0_15px_rgba(78,222,163,0.3)]",
+    },
+    {
+      id: "outline",
+      label: t("appearance.cardOutlineTitle"),
+      desc: t("appearance.cardOutlineDesc"),
+      icon: Box,
+      previewClass: "bg-transparent border-2 border-outline-variant/60",
+    },
+  ];
 
   return (
     <section className="bg-surface-container-low rounded-2xl p-6 shadow-xl border border-outline-variant/30 space-y-5">
@@ -62,10 +64,8 @@ export function CardStylePicker({
             <Layers className="w-5 h-5" />
           </span>
           <div>
-            <h3 className="font-bold text-on-surface text-base">نمط بطاقة الحاوية (Card Style)</h3>
-            <p className="text-xs text-on-surface-variant">
-              اختر المظهر العام للحاوية الزجاجية أو المسمطة المحيطة بملفك وروابطك
-            </p>
+            <h3 className="font-bold text-on-surface text-base">{t("appearance.cardStyleTitle")}</h3>
+            <p className="text-xs text-on-surface-variant">{t("appearance.cardStyleSubtitle")}</p>
           </div>
         </div>
       </div>
@@ -80,14 +80,14 @@ export function CardStylePicker({
               key={opt.id}
               type="button"
               onClick={() => onCardStyleChange(opt.id)}
-              className={`p-4 rounded-xl border text-right transition-all flex flex-col justify-between relative group ${
+              className={`p-4 rounded-xl border text-start transition-all flex flex-col justify-between relative group ${
                 isSelected
                   ? "bg-surface-container-high border-primary ring-2 ring-primary/40 shadow-lg"
                   : "bg-surface-container border-outline-variant/30 hover:border-white/20 text-on-surface-variant hover:text-on-surface"
               }`}
             >
               {isSelected && (
-                <span className="absolute top-3 left-3 w-5 h-5 rounded-full bg-primary text-on-primary flex items-center justify-center shadow">
+                <span className="absolute top-3 end-3 w-5 h-5 rounded-full bg-primary text-on-primary flex items-center justify-center shadow">
                   <Check className="w-3.5 h-3.5" />
                 </span>
               )}
@@ -108,7 +108,6 @@ export function CardStylePicker({
                 </div>
               </div>
 
-              {/* Visual preview strip */}
               <div
                 className={`w-full h-8 rounded-lg ${opt.previewClass} flex items-center justify-center px-3 mt-1 transition`}
               >

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { useTranslation } from "@/shared/i18n";
 import { getLandingContent } from "../constants/i18n";
 
@@ -9,7 +10,7 @@ function FloatingAnalyticsCard() {
   const content = getLandingContent(locale).phoneMockup;
 
   return (
-    <div className="hidden lg:flex absolute -left-6 top-12 z-20 flex-col gap-2 p-4 bg-surface-container-high/90 backdrop-blur-xl rounded-xl shadow-[0_16px_32px_rgba(0,0,0,0.6)] w-60 transform -rotate-2 hover:rotate-0 transition-transform duration-300 border border-white/5">
+    <div className="hidden lg:flex absolute -start-6 top-12 z-20 flex-col gap-2 p-4 bg-surface-container-high/90 backdrop-blur-xl rounded-xl shadow-[0_16px_32px_rgba(0,0,0,0.6)] w-60 transform -rotate-2 hover:rotate-0 transition-transform duration-300 border border-white/5">
       <div className="flex items-center justify-between">
         <span className="text-xs text-on-surface-variant font-semibold">{content.analyticsTitle}</span>
         <span className="inline-flex p-1 rounded-md bg-primary-container/15 text-primary">
@@ -33,7 +34,7 @@ function FloatingHealthCard() {
   const content = getLandingContent(locale).phoneMockup;
 
   return (
-    <div className="hidden lg:flex absolute -right-6 bottom-16 z-20 items-center gap-3.5 p-4 bg-surface-container-high/90 backdrop-blur-xl rounded-xl shadow-[0_16px_32px_rgba(0,0,0,0.6)] w-64 transform rotate-2 hover:rotate-0 transition-transform duration-300 border border-white/5">
+    <div className="hidden lg:flex absolute -end-6 bottom-16 z-20 items-center gap-3.5 p-4 bg-surface-container-high/90 backdrop-blur-xl rounded-xl shadow-[0_16px_32px_rgba(0,0,0,0.6)] w-64 transform rotate-2 hover:rotate-0 transition-transform duration-300 border border-white/5">
       <div className="w-10 h-10 rounded-lg bg-primary-container/20 flex items-center justify-center text-primary shrink-0">
         <span className="material-symbols-outlined text-[24px]">verified_user</span>
       </div>
@@ -53,7 +54,7 @@ function FloatingSaleCard() {
   const content = getLandingContent(locale).phoneMockup;
 
   return (
-    <div className="hidden lg:flex absolute -right-2 top-8 z-20 items-center gap-3 p-3.5 bg-surface-container-high/90 backdrop-blur-xl rounded-xl shadow-[0_16px_32px_rgba(0,0,0,0.6)] transform -rotate-1 hover:rotate-0 transition-transform duration-300 border border-white/5">
+    <div className="hidden lg:flex absolute -end-2 top-8 z-20 items-center gap-3 p-3.5 bg-surface-container-high/90 backdrop-blur-xl rounded-xl shadow-[0_16px_32px_rgba(0,0,0,0.6)] transform -rotate-1 hover:rotate-0 transition-transform duration-300 border border-white/5">
       <div className="w-9 h-9 rounded-lg bg-secondary-container/30 text-secondary flex items-center justify-center">
         <span className="material-symbols-outlined text-[20px]">shopping_bag</span>
       </div>
@@ -74,7 +75,10 @@ function PhoneBentoTiles() {
     <div className="w-full flex flex-col gap-3">
       <div className="w-full bg-surface-container-low rounded-xl p-3 flex flex-col gap-2 hover:bg-surface-container transition-colors cursor-pointer">
         <div className="relative w-full h-28 rounded-lg overflow-hidden bg-surface-container-high">
-          <img
+          <Image
+            unoptimized
+            width={320}
+            height={112}
             className="w-full h-full object-cover"
             alt="Studio content"
             src="https://lh3.googleusercontent.com/aida-public/AB6AXuAiHQG-5svtX-byGr_5cfpU0mSLy0pofVz155SvSQQH1UwfxOH314vLEALfTETuPcpFpVborvY04-gRQQ5j0UOWNybAKJm6nI4sMsXlKFvWuYNZAf3HzfMxMFFC--yeAENJu8o-r3sUcTxmvgr-VQz4gtN7NDci5-hRrqOjyquNEayOUDOWhju3b6VME6vbBRITTVzHkNhLqHCidvKyWx33-wgjG-43Bn8EAopprhsv"
@@ -147,7 +151,7 @@ export function PhoneMockup() {
       <FloatingSaleCard />
 
       <div className="relative w-[340px] sm:w-[375px] rounded-[44px] bg-surface-container-highest p-3 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)] border border-white/5">
-        <div className="absolute top-6 left-1/2 -translate-x-1/2 w-28 h-4 bg-surface-container-lowest rounded-full z-30 flex items-center justify-center gap-2">
+        <div className="absolute top-6 inset-x-0 mx-auto w-28 h-4 bg-surface-container-lowest rounded-full z-30 flex items-center justify-center gap-2">
           <div className="w-2 h-2 rounded-full bg-surface-variant" />
           <div className="w-8 h-1 rounded-full bg-surface-variant" />
         </div>
@@ -155,13 +159,16 @@ export function PhoneMockup() {
         <div className="w-full bg-surface-container-lowest rounded-[36px] overflow-hidden p-5 pt-12 flex flex-col items-center">
           <div className="relative mb-3">
             <div className="w-20 h-20 rounded-full p-1 bg-gradient-to-tr from-primary-container via-tertiary-container to-secondary-container shadow-md">
-              <img
+              <Image
+                unoptimized
+                width={80}
+                height={80}
                 className="w-full h-full rounded-full object-cover"
                 alt={content.creatorName}
                 src="https://lh3.googleusercontent.com/aida-public/AB6AXuBtCG1l8MU-TPAQrrs-GnIqgHe1fT59n-QyRn_tJngVy1VGTaGPHCFTyDM4lxxo3RY6_PHzL2lTNP0YnCgOgIYYDe9AUnxO17nl4M9EmqUHKpy3Iz9Oiubce8kfv2Yvf3c7nArj_M_wjENrNH2cBPWC1HZpp_zWn9sQk_yC_CYtusrDwFLQW8wRN18rjuuUZfcecQRUGAYZ8PoElkIx6bHGaYo6Z8LsXVHskw1Lostl"
               />
             </div>
-            <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+            <div className="absolute -bottom-1 -end-1 w-6 h-6 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
               <span className="material-symbols-outlined text-[14px]">check</span>
             </div>
           </div>

@@ -1,11 +1,23 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+
+vi.mock("next-auth/react", () => ({
+  SessionProvider: ({ children }: { children: React.ReactNode }) => children,
+  useSession: vi.fn().mockReturnValue({ data: null, status: "unauthenticated" }),
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/",
+}));
 import {
   LANDING_TEMPLATES,
   LANDING_TESTIMONIALS,
   LANDING_FAQS,
-  LANDING_PRICING_PLANS,
   LandingHeader,
   PartnersMarqueeSection,
   FeaturesSection,
@@ -15,6 +27,7 @@ import {
   FaqSection,
   GiantCtaSection,
 } from "@/features/landing";
+import { pricingTiersAr } from "@/features/landing/constants/i18n";
 
 describe("Stitch _9 Landing Page Exact Parity Test Suite", () => {
   it("should export exact 4 creator template categories", () => {
@@ -42,13 +55,15 @@ describe("Stitch _9 Landing Page Exact Parity Test Suite", () => {
     expect(LANDING_FAQS[3].question).toContain("كيف أستلم أرباح مبيعات");
   });
 
-  it("should export dedicated landing pricing tiers with 0, 49/41, 149/124 SAR", () => {
-    expect(LANDING_PRICING_PLANS).toHaveLength(3);
-    expect(LANDING_PRICING_PLANS[0].priceMonthly).toBe(0);
-    expect(LANDING_PRICING_PLANS[1].priceMonthly).toBe(49);
-    expect(LANDING_PRICING_PLANS[1].priceYearlyMonthlyEquiv).toBe(41);
-    expect(LANDING_PRICING_PLANS[2].priceMonthly).toBe(149);
-    expect(LANDING_PRICING_PLANS[2].priceYearlyMonthlyEquiv).toBe(124);
+  it("should export dedicated landing pricing tiers matching seeded SAR prices", () => {
+    expect(pricingTiersAr).toHaveLength(4);
+    expect(pricingTiersAr[0].priceMonthly).toBe(0);
+    expect(pricingTiersAr[1].priceMonthly).toBe(29);
+    expect(pricingTiersAr[1].priceYearlyMonthlyEquiv).toBe(24);
+    expect(pricingTiersAr[2].priceMonthly).toBe(49);
+    expect(pricingTiersAr[2].priceYearlyMonthlyEquiv).toBe(41);
+    expect(pricingTiersAr[3].priceMonthly).toBe(149);
+    expect(pricingTiersAr[3].priceYearlyMonthlyEquiv).toBe(124);
   });
 
   it("should render LandingHeader with all 5 anchor links matching _9", () => {
@@ -89,12 +104,13 @@ describe("Stitch _9 Landing Page Exact Parity Test Suite", () => {
     expect(html).toContain("شارك وتتبّع نموك");
   });
 
-  it("should render PricingBannerSection with 3 tiers and 20% discount badge", () => {
+  it("should render PricingBannerSection with 4 tiers and 2-month (~17%) savings badge", () => {
     const html = renderToStaticMarkup(React.createElement(PricingBannerSection));
     expect(html).toContain("الباقة المجانية");
+    expect(html).toContain("باقة صناع المحتوى");
     expect(html).toContain("باقة المحترفين (Pro)");
     expect(html).toContain("باقة الوكالات والشركات");
-    expect(html).toContain("وفر 20%");
+    expect(html).toContain("وفر شهرين (~17%)");
   });
 
   it("should render TestimonialsSection with 3 verified creators", () => {

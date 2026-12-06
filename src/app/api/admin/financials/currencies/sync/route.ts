@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
-import { syncAllCurrencyRates } from "@/features/subscriptions";
+import { syncAllCurrencyRates } from "@/features/subscriptions/server";
 
 export async function POST(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);

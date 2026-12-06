@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Palette, SlidersHorizontal, QrCode, Save, Check, AlertCircle, Printer } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { AppButton } from "@/shared/ui";
 import { NfcCardConfigDTO } from "../types/nfc.types";
 import { useNfcCardStudio } from "../hooks/useNfcCardStudio";
@@ -26,6 +27,7 @@ export function NfcCardStudio({
   onDirtyChange,
   registerSaveHandler,
 }: NfcCardStudioProps = {}) {
+  const { t, direction } = useTranslation();
   const [activeTab, setActiveTab] = useState<StudioTab>("design");
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
 
@@ -54,25 +56,23 @@ export function NfcCardStudio({
   if (!card) {
     return (
       <div className="p-6 rounded-2xl bg-error-container/20 border border-error/30 text-error text-sm">
-        {errorMsg || "تعذر تحميل استوديو بطاقة NFC"}
+        {errorMsg || t("nfcStudio.studioLoadError")}
       </div>
     );
   }
 
   const tabs: { key: StudioTab; label: string; icon: React.ReactNode }[] = [
-    { key: "design", label: "تصميم البطاقة", icon: <Palette className="w-4 h-4" /> },
-    { key: "settings", label: "إعدادات NFC والكتابة", icon: <SlidersHorizontal className="w-4 h-4" /> },
-    { key: "barcode", label: "كود QR والباركود", icon: <QrCode className="w-4 h-4" /> },
+    { key: "design", label: t("nfcStudio.tabDesign"), icon: <Palette className="w-4 h-4" /> },
+    { key: "settings", label: t("nfcStudio.tabSettings"), icon: <SlidersHorizontal className="w-4 h-4" /> },
+    { key: "barcode", label: t("nfcStudio.tabBarcode"), icon: <QrCode className="w-4 h-4" /> },
   ];
 
   return (
-    <div className="space-y-6">
+    <div dir={direction} className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <div>
-          <h2 className="text-xl font-black text-on-surface">استوديو بطاقة NFC والباركود</h2>
-          <p className="text-xs text-on-surface-variant mt-1">
-            صمّم بطاقتك الذكية، وبرمج شريحة NFC، وحمّل كود QR والباركود الخطي بجودة طباعة عالية
-          </p>
+          <h2 className="text-xl font-black text-on-surface">{t("nfcStudio.studioTitle")}</h2>
+          <p className="text-xs text-on-surface-variant mt-1">{t("nfcStudio.studioSubtitle")}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -85,7 +85,7 @@ export function NfcCardStudio({
             onClick={() => setIsPrintModalOpen(true)}
             leftIcon={<Printer className="w-4 h-4" />}
           >
-            طباعة وتصدير
+            {t("nfcStudio.printAndExport")}
           </AppButton>
 
           <AppButton
@@ -96,7 +96,7 @@ export function NfcCardStudio({
             onClick={() => void handleSave()}
             leftIcon={isSaved ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
           >
-            {isSaved ? "تم الحفظ!" : isDirty ? "حفظ التعديلات *" : "حفظ البطاقة"}
+            {isSaved ? t("nfcStudio.saved") : isDirty ? t("nfcStudio.saveDirty") : t("nfcStudio.saveCard")}
           </AppButton>
         </div>
       </div>

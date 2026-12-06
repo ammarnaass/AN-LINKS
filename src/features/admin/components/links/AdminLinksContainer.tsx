@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Layers, Link2, BarChart3 } from "lucide-react";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 import { PlatformsCatalogSubTab } from "./PlatformsCatalogSubTab";
 import { LinksModerationSubTab } from "./LinksModerationSubTab";
 import { PlatformAnalyticsSubTab } from "./PlatformAnalyticsSubTab";
@@ -15,6 +16,7 @@ export interface AdminLinksContainerProps {
 export function AdminLinksContainer({
   initialSubTab = "platforms",
 }: AdminLinksContainerProps) {
+  const { t, locale, direction } = useTranslation();
   const [activeSubTab, setActiveSubTab] = useState<LinksSubTabKey>(initialSubTab);
 
   const subTabs: Array<{
@@ -22,26 +24,13 @@ export function AdminLinksContainer({
     label: string;
     icon: React.ComponentType<{ className?: string }>;
   }> = [
-    {
-      key: "platforms",
-      label: "دليل المنصات",
-      icon: Layers,
-    },
-    {
-      key: "moderation",
-      label: "الإشراف على الروابط ومراجعتها",
-      icon: Link2,
-    },
-    {
-      key: "analytics",
-      label: "تحليلات المنصات",
-      icon: BarChart3,
-    },
+    { key: "platforms", label: t("admin.links.tabPlatforms"), icon: Layers },
+    { key: "moderation", label: t("admin.links.tabModeration"), icon: Link2 },
+    { key: "analytics", label: t("admin.links.tabAnalytics"), icon: BarChart3 },
   ];
 
   return (
-    <div className="space-y-6 font-cairo" dir="rtl">
-      {/* Sub-Tabs Navigation Pills */}
+    <div className={`space-y-6 ${getFontClass(locale)}`} dir={direction}>
       <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-surface-container-low border border-outline-variant/30 overflow-x-auto no-scrollbar">
         {subTabs.map((tab) => {
           const isActive = activeSubTab === tab.key;
@@ -64,7 +53,6 @@ export function AdminLinksContainer({
         })}
       </div>
 
-      {/* Active Sub-Tab View */}
       <div>
         {activeSubTab === "platforms" && <PlatformsCatalogSubTab />}
         {activeSubTab === "moderation" && <LinksModerationSubTab />}

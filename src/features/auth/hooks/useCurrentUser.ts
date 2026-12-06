@@ -43,6 +43,7 @@ export function clearAuthCache(): void {
  * Retained for API compatibility with callers; relies strictly on server-verified NextAuth session.
  */
 export function setAuthCache(_user: CurrentUserData): void {
+  void _user;
   clearAuthCache();
 }
 

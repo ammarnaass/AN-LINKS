@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Smartphone, QrCode } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { AppButton } from "@/shared/ui";
 
 interface NfcWriterHandoffSectionProps {
@@ -24,15 +25,15 @@ export function NfcWriterHandoffSection({
   onToggleMobileHandoffQr,
   onWriteNfcTag,
 }: NfcWriterHandoffSectionProps) {
+  const { t } = useTranslation();
+
   return (
     <>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-container border border-outline-variant/20">
         <div className="flex items-center gap-2.5 text-xs text-on-surface-variant">
           <Smartphone className="w-4 h-4 text-primary shrink-0" />
           <span>
-            {webNfcSupported
-              ? "متصفحك يدعم الكتابة المباشرة على شرائح NFC (Web NFC)."
-              : "للكتابة على الشريحة: استخدم Chrome على أندرويد (iOS لا يدعم الكتابة من المتصفح) أو انسخ الرابط لتطبيق NFC Tools."}
+            {webNfcSupported ? t("nfcStudio.writerSupported") : t("nfcStudio.writerUnsupported")}
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -44,7 +45,7 @@ export function NfcWriterHandoffSection({
               onClick={onToggleMobileHandoffQr}
               leftIcon={<QrCode className="w-3.5 h-3.5" />}
             >
-              فتح على أندرويد
+              {t("nfcStudio.writerOpenAndroid")}
             </AppButton>
           )}
           <AppButton
@@ -54,7 +55,7 @@ export function NfcWriterHandoffSection({
             disabled={!webNfcSupported || nfcWriteState === "writing"}
             onClick={onWriteNfcTag}
           >
-            {nfcWriteState === "writing" ? "جاري الانتظار..." : "كتابة على الشريحة"}
+            {nfcWriteState === "writing" ? t("nfcStudio.writerWaiting") : t("nfcStudio.writerWriteBtn")}
           </AppButton>
         </div>
       </div>
@@ -62,10 +63,10 @@ export function NfcWriterHandoffSection({
       {showMobileHandoffQr && handoffQrUrl && (
         <div className="p-4 rounded-xl bg-surface-container border border-outline-variant/25 flex items-center gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={handoffQrUrl} alt="QR لفتح الاستوديو على أندرويد" className="w-20 h-20 rounded-lg bg-white p-1" />
+          <img src={handoffQrUrl} alt={t("nfcStudio.writerAndroidQrAlt")} className="w-20 h-20 rounded-lg bg-white p-1" />
           <div className="text-xs text-on-surface-variant space-y-1">
-            <div className="font-bold text-on-surface">امسح الكود بهاتف أندرويد</div>
-            <p>سيفتح هذا الاستوديو مباشرة داخل Chrome على أندرويد لتتمكن من برمجة الشريحة عبر Web NFC.</p>
+            <div className="font-bold text-on-surface">{t("nfcStudio.writerAndroidTitle")}</div>
+            <p>{t("nfcStudio.writerAndroidDesc")}</p>
           </div>
         </div>
       )}

@@ -1,20 +1,26 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Sparkles, Bot, Check } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { ALLOWED_AI_TONES, AiTone } from "../../validators/ai-settings.validator";
 import { AiCopilotPlayground } from "./AiCopilotPlayground";
 
-const TONE_LABELS: Record<AiTone, string> = {
-  professional: "احترافي ومحفز",
-  creative: "إبداعي وجريء",
-  direct: "مباشر وموجز",
-  technical: "تقني ودقيق",
-};
-
 export function AiCopilotSettingsCard() {
+  const { t } = useTranslation();
+  const defaultNiche = t("settings.aiDefaultNiche");
+  const defaultPlan = t("settings.aiDefaultPlan");
+
+  const TONE_LABELS: Record<AiTone, string> = {
+    professional: t("settings.aiToneProfessional"),
+    creative: t("settings.aiToneCreative"),
+    direct: t("settings.aiToneDirect"),
+    technical: t("settings.aiToneTechnical"),
+  };
+
   const [tone, setTone] = useState<AiTone>("professional");
-  const [niche, setNiche] = useState("صانع محتوى محترف");
+  const [niche, setNiche] = useState(defaultNiche);
+  const nicheLoadedRef = useRef(false);
   const [autoSuggestTitle, setAutoSuggestTitle] = useState(true);
   const [totalGenerations, setTotalGenerations] = useState(0);
   const [quotaInfo, setQuotaInfo] = useState<{
@@ -26,7 +32,7 @@ export function AiCopilotSettingsCard() {
   }>({
     model: "Gemini 2.5 Flash",
     allowed: false,
-    planName: "الباقة الحالية",
+    planName: defaultPlan,
     dailyUsed: 0,
     dailyLimit: 0,
   });
@@ -34,16 +40,21 @@ export function AiCopilotSettingsCard() {
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
+    if (!nicheLoadedRef.current) setNiche(defaultNiche);
+  }, [defaultNiche]);
+
+  useEffect(() => {
     fetch("/api/settings/ai")
       .then(async (r) => {
         const json = await r.json().catch(() => null);
         if (!r.ok || !json?.success) {
-          setMessage({ type: "error", text: json?.error || "تعذر تحميل إعدادات الذكاء الاصطناعي" });
+          setMessage({ type: "error", text: json?.error || t("settings.aiLoadErr") });
           return;
         }
         if (json.data) {
+          nicheLoadedRef.current = true;
           setTone(json.data.tone || "professional");
-          setNiche(json.data.niche || "صانع محتوى محترف");
+          setNiche(json.data.niche || defaultNiche);
           setAutoSuggestTitle(json.data.autoSuggestTitle !== false);
           setTotalGenerations(json.data.totalGenerations ?? 0);
         }
@@ -51,16 +62,16 @@ export function AiCopilotSettingsCard() {
           setQuotaInfo({
             model: json.quota.model || "Gemini 2.5 Flash",
             allowed: Boolean(json.quota.allowed),
-            planName: json.quota.planName || "الباقة الحالية",
+            planName: json.quota.planName || defaultPlan,
             dailyUsed: Number(json.quota.dailyUsed ?? 0),
             dailyLimit: Number(json.quota.dailyLimit ?? 0),
           });
         }
       })
       .catch(() => {
-        setMessage({ type: "error", text: "تعذر الاتصال بالخادم أثناء تحميل إعدادات الـ AI" });
+        setMessage({ type: "error", text: t("settings.aiLoadNetworkErr") });
       });
-  }, []);
+  }, [t, defaultNiche, defaultPlan]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,12 +85,12 @@ export function AiCopilotSettingsCard() {
       });
       const json = await res.json().catch(() => null);
       if (res.ok && json?.success) {
-        setMessage({ type: "success", text: json.message || "تم الحفظ بنجاح" });
+        setMessage({ type: "success", text: json.message || t("settings.aiSaveSuccess") });
       } else {
-        setMessage({ type: "error", text: json?.error || "فشل الحفظ" });
+        setMessage({ type: "error", text: json?.error || t("settings.aiSaveFailed") });
       }
     } catch {
-      setMessage({ type: "error", text: "حدث خطأ أثناء الاتصال بالخادم" });
+      setMessage({ type: "error", text: t("settings.aiSaveNetworkErr") });
     } finally {
       setSaving(false);
     }
@@ -93,8 +104,10 @@ export function AiCopilotSettingsCard() {
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-on-surface">مساعد الذكاء الاصطناعي (AI Copilot)</h3>
-            <p className="text-xs text-on-surface-variant">تخصيص النبرة وصياغة الروابط والبايو بنموذج {quotaInfo.model}</p>
+            <h3 className="text-base font-bold text-on-surface">{t("settings.aiTitle")}</h3>
+            <p className="text-xs text-on-surface-variant">
+              {t("settings.aiSubtitle", { model: quotaInfo.model })}
+            </p>
           </div>
         </div>
       </div>
@@ -103,20 +116,29 @@ export function AiCopilotSettingsCard() {
         <div className="space-y-1">
           <span className="text-[11px] text-on-surface-variant flex items-center gap-1 font-medium">
             <Bot className="w-3.5 h-3.5 text-primary" />
-            <span>إجمالي التوليدات</span>
+            <span>{t("settings.aiTotalGens")}</span>
           </span>
-          <p className="text-base font-bold text-on-surface font-mono">{totalGenerations} طلب</p>
+          <p className="text-base font-bold text-on-surface font-mono">
+            {t("settings.aiRequestsCount", { count: totalGenerations })}
+          </p>
         </div>
         <div className="space-y-1">
-          <span className="text-[11px] text-on-surface-variant font-medium">نموذج الذكاء الاصطناعي</span>
+          <span className="text-[11px] text-on-surface-variant font-medium">{t("settings.aiModelLabel")}</span>
           <p className="text-sm font-bold text-primary font-mono">{quotaInfo.model}</p>
         </div>
         <div className="space-y-1">
-          <span className="text-[11px] text-on-surface-variant font-medium">حالة الحصة اليومية</span>
+          <span className="text-[11px] text-on-surface-variant font-medium">{t("settings.aiQuotaStatus")}</span>
           <p className={`text-sm font-bold ${quotaInfo.allowed ? "text-emerald-400" : "text-amber-400"}`}>
             {quotaInfo.allowed
-              ? `مفعل (${quotaInfo.dailyUsed}/${quotaInfo.dailyLimit || "∞"} · ${quotaInfo.planName})`
-              : `يتطلب ترقية أو انتهت الحصة (${quotaInfo.dailyUsed}/${quotaInfo.dailyLimit})`}
+              ? t("settings.aiQuotaEnabled", {
+                  used: quotaInfo.dailyUsed,
+                  limit: quotaInfo.dailyLimit || "∞",
+                  plan: quotaInfo.planName,
+                })
+              : t("settings.aiQuotaUpgrade", {
+                  used: quotaInfo.dailyUsed,
+                  limit: quotaInfo.dailyLimit,
+                })}
           </p>
         </div>
       </div>
@@ -129,32 +151,35 @@ export function AiCopilotSettingsCard() {
 
       <form onSubmit={handleSave} className="space-y-4">
         <div className="space-y-2">
-          <label className="text-xs font-medium text-on-surface-variant">نبرة صياغة المحتوى المفضلة (Tone):</label>
+          <label className="text-xs font-medium text-on-surface-variant">{t("settings.aiToneLabel")}</label>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-            {ALLOWED_AI_TONES.map((t) => (
+            {ALLOWED_AI_TONES.map((toneKey) => (
               <button
-                key={t}
+                key={toneKey}
                 type="button"
-                onClick={() => setTone(t)}
+                onClick={() => setTone(toneKey)}
                 className={`p-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-between ${
-                  tone === t
+                  tone === toneKey
                     ? "bg-primary text-on-primary border-primary shadow-sm"
                     : "bg-surface-container text-on-surface border-outline-variant/30 hover:bg-surface-container-high"
                 }`}
               >
-                <span>{TONE_LABELS[t]}</span>
-                {tone === t && <Check className="w-3.5 h-3.5" />}
+                <span>{TONE_LABELS[toneKey]}</span>
+                {tone === toneKey && <Check className="w-3.5 h-3.5" />}
               </button>
             ))}
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-on-surface-variant">مجال صناعة المحتوى الافتراضي (Niche):</label>
+          <label className="text-xs font-medium text-on-surface-variant">{t("settings.aiNicheLabel")}</label>
           <input
             type="text"
             value={niche}
-            onChange={(e) => setNiche(e.target.value)}
+            onChange={(e) => {
+              nicheLoadedRef.current = true;
+              setNiche(e.target.value);
+            }}
             className="w-full bg-surface-container px-3.5 py-2.5 rounded-xl border border-outline-variant/30 text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
             required
           />
@@ -167,7 +192,7 @@ export function AiCopilotSettingsCard() {
             onChange={(e) => setAutoSuggestTitle(e.target.checked)}
             className="rounded text-primary focus:ring-primary/40"
           />
-          <span className="text-on-surface font-medium">تفعيل الاقتراح التلقائي لعنوان الرابط عند إضافته</span>
+          <span className="text-on-surface font-medium">{t("settings.aiAutoSuggestLabel")}</span>
         </label>
 
         <AiCopilotPlayground
@@ -183,7 +208,7 @@ export function AiCopilotSettingsCard() {
             disabled={saving}
             className="px-5 py-2 rounded-xl bg-primary text-on-primary font-bold text-xs shadow hover:opacity-90 disabled:opacity-50 transition"
           >
-            {saving ? "جاري الحفظ..." : "حفظ تفضيلات الـ AI"}
+            {saving ? t("common.saving") : t("settings.aiSaveBtn")}
           </button>
         </div>
       </form>

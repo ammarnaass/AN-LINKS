@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
-import { enqueueWebhookEvent } from "@/features/webhooks";
+import { enqueueWebhookEvent } from "@/features/webhooks/server";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
 import { runInBackground } from "@/shared/lib/background-task";
 import {

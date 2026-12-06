@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useId, useMemo, useState } from "react";
 import { Printer, Download, X, FileCode, CheckCircle2, AlertCircle } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { AppButton } from "@/shared/ui";
+import { useEscapeKey } from "@/shared/ui/modal-a11y";
 import { NfcCardConfigDTO, NFC_CARD_MATERIALS, NFC_CARD_SHAPES } from "../types/nfc.types";
 import { PrintPaperSize, PrintSide } from "../types/nfc-print.types";
 import { generateCode128Svg } from "../utils/code128";
@@ -26,6 +28,8 @@ export function NfcPrintModal({
   onClose,
   isDirty = false,
 }: NfcPrintModalProps) {
+  const { t, direction } = useTranslation();
+  const titleId = useId();
   const [side, setSide] = useState<PrintSide>("both");
   const [paperSize, setPaperSize] = useState<PrintPaperSize>("A4");
   const [includeCropMarks, setIncludeCropMarks] = useState(true);
@@ -33,6 +37,8 @@ export function NfcPrintModal({
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccess, setExportSuccess] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+
+  useEscapeKey(isOpen, onClose);
 
   const material = useMemo(
     () => NFC_CARD_MATERIALS.find((m) => m.key === card.material) || NFC_CARD_MATERIALS[0],
@@ -60,10 +66,11 @@ export function NfcPrintModal({
 
   const isVertical = card.orientation === "vertical";
   const dimensionSummary = isVertical ? "53.98mm × 85.60mm" : "85.6mm × 53.98mm";
+  const bleedSuffix = t("nfcStudio.bleedSuffix");
   const bleedPixelSummary = includeBleed
     ? isVertical
-      ? "709 × 1082 px (مع تسييل 3mm)"
-      : "1082 × 709 px (مع تسييل 3mm)"
+      ? `709 × 1082 px${bleedSuffix}`
+      : `1082 × 709 px${bleedSuffix}`
     : isVertical
       ? "638 × 1011 px"
       : "1011 × 638 px";
@@ -80,7 +87,7 @@ export function NfcPrintModal({
         includeCropMarks,
       });
       if (!result.ok) {
-        setExportError(result.error || "تعذر تصدير التصميم");
+        setExportError(result.error || t("nfcStudio.exportFailed"));
         return;
       }
       setExportSuccess(true);
@@ -94,6 +101,11 @@ export function NfcPrintModal({
     <div
       role="dialog"
       aria-modal="true"
+      aria-labelledby={titleId}
+      dir={direction}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md overflow-y-auto print:bg-white print:p-0 print:block"
     >
       <div className="relative w-full max-w-4xl bg-surface-container-lowest rounded-3xl border border-outline-variant/30 shadow-2xl p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto print:border-0 print:shadow-none print:max-h-none print:p-0">
@@ -103,18 +115,18 @@ export function NfcPrintModal({
               <Printer className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-black text-on-surface">
-                استوديو الطباعة والتنزيل عالي الدقة (CR80)
+              <h3 id={titleId} className="text-base sm:text-lg font-black text-on-surface">
+                {t("nfcStudio.printModalTitle")}
               </h3>
               <p className="text-xs text-on-surface-variant">
-                أبعاد قياسية للمطابع: {dimensionSummary} · دقة 300 DPI ({bleedPixelSummary})
+                {t("nfcStudio.printModalSubtitle", { dims: dimensionSummary, pixels: bleedPixelSummary })}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="إغلاق نافذة الطباعة"
+            aria-label={t("nfcStudio.closePrintAria")}
             className="p-2 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -124,7 +136,7 @@ export function NfcPrintModal({
         {isDirty && (
           <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold flex items-center gap-2 print:hidden">
             <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>لديك تعديلات غير محفوظة؛ سيتم تصدير التصميم الظاهر حالياً، وتذكّر حفظ التعديلات لمزامنتها مع البطاقة.</span>
+            <span>{t("nfcStudio.dirtyPrintWarn")}</span>
           </div>
         )}
 
@@ -169,7 +181,7 @@ export function NfcPrintModal({
               leftIcon={<Printer className="w-4 h-4" />}
               onClick={triggerCardPrint}
             >
-              طباعة البطاقة الآن
+              {t("nfcStudio.printNowBtn")}
             </AppButton>
 
             <AppButton
@@ -182,7 +194,7 @@ export function NfcPrintModal({
               }
               onClick={() => void handleExport("png")}
             >
-              {exportSuccess ? "تم التنزيل بنجاح!" : "تنزيل PNG (300 DPI)"}
+              {exportSuccess ? t("nfcStudio.exportSuccessBtn") : t("nfcStudio.downloadPng300Btn")}
             </AppButton>
 
             <AppButton
@@ -193,12 +205,12 @@ export function NfcPrintModal({
               leftIcon={<FileCode className="w-4 h-4" />}
               onClick={() => void handleExport("svg")}
             >
-              تصدير SVG متجهي
+              {t("nfcStudio.exportVectorSvgBtn")}
             </AppButton>
           </div>
 
           <AppButton type="button" variant="outline" size="md" onClick={onClose}>
-            إغلاق
+            {t("common.close")}
           </AppButton>
         </div>
       </div>

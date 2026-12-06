@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
   validateWebhookUrl,
-  isPrivateOrLocalIp,
 } from "@/features/webhooks/validators/webhooks.validator";
 import {
   createWebhookSignature,

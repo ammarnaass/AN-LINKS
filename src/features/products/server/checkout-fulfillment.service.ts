@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
-import { enqueueWebhookEvent } from "@/features/webhooks";
+import { enqueueWebhookEvent } from "@/features/webhooks/server";
 import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate.service";
 import { notifyNewSale } from "@/features/notifications/server/web-push.service";
 import { sendWhatsAppMessage } from "@/features/notifications/server/whatsapp-cloud.service";

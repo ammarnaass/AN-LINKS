@@ -2,10 +2,12 @@
 
 import React, { useState, useEffect } from "react";
 import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { SocialItem, PlatformDTO } from "../types/links.types";
-import { SOCIAL_ICON_MAP, GenericLinkIcon } from "@/shared/ui";
+import { SOCIAL_ICON_MAP, GenericLinkIcon, ConfirmActionModal } from "@/shared/ui";
 import { sanitizeUrl } from "@/shared/utils";
 import { DEFAULT_NETWORKS, type NetworkConfig } from "../constants/default-networks";
+import { DEFAULT_PLATFORM_PATTERNS } from "../services/platform-detector";
 
 interface SocialLinksEditorProps {
   socials: SocialItem[];
@@ -14,19 +16,18 @@ interface SocialLinksEditorProps {
 }
 
 export function SocialLinksEditor({ socials, onSocialsChange, maxSocials = 20 }: SocialLinksEditorProps) {
+  const { t, locale } = useTranslation();
   const [networks, setNetworks] = useState<NetworkConfig[]>(DEFAULT_NETWORKS);
   const [selectedNetwork, setSelectedNetwork] = useState(DEFAULT_NETWORKS[0].id);
   const [networkUrl, setNetworkUrl] = useState("");
   const [urlError, setUrlError] = useState<string | null>(null);
   const [isReordering, setIsReordering] = useState(false);
+  const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
     fetch("/api/platforms")
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to fetch");
-        return res.json();
-      })
+      .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((json: { success?: boolean; platforms?: PlatformDTO[] } | PlatformDTO[]) => {
         const list = Array.isArray(json) ? json : Array.isArray(json?.platforms) ? json.platforms : [];
         if (!active || list.length === 0) return;
@@ -34,20 +35,21 @@ export function SocialLinksEditor({ socials, onSocialsChange, maxSocials = 20 }:
           list.map((p) => ({
             id: p.slug,
             dbId: p.id,
-            name: p.nameAr,
+            name: locale === "ar" ? p.nameAr : p.nameEn || p.slug,
             placeholder: p.urlPlaceholder || `https://${p.slug}.com/...`,
             brandColor: p.brandColor,
           }))
         );
       })
-      .catch(() => {
-        // Fallback gracefully to default networks
-      });
+      .catch(() => {});
+    return () => { active = false; };
+  }, [locale]);
 
-    return () => {
-      active = false;
-    };
-  }, []);
+  const getNetName = (net: NetworkConfig) => {
+    if (locale === "ar") return net.name;
+    const match = DEFAULT_PLATFORM_PATTERNS.find((p) => p.slug === net.id);
+    return match?.nameEn || net.id;
+  };
 
   const handleSelectNetwork = (netId: string) => {
     setSelectedNetwork(netId);
@@ -60,33 +62,28 @@ export function SocialLinksEditor({ socials, onSocialsChange, maxSocials = 20 }:
     e.preventDefault();
     setUrlError(null);
     if (!networkUrl.trim()) {
-      setUrlError("يرجى إدخال رابط المنصة أولاً");
+      setUrlError(t("links.enterSocialUrl"));
       return;
     }
 
     const check = sanitizeUrl(networkUrl);
     if (!check.valid || !check.normalizedUrl) {
-      setUrlError(check.error || "رابط منصة التواصل غير صالح");
+      setUrlError(check.error || t("links.invalidSocialUrl"));
       return;
     }
     const cleanUrl = check.normalizedUrl;
 
-    const existingIndex = socials.findIndex(
-      (s) => s.network.toLowerCase() === selectedNetwork.toLowerCase()
-    );
-
+    const existingIndex = socials.findIndex((s) => s.network.toLowerCase() === selectedNetwork.toLowerCase());
     const currentNet = networks.find((n) => n.id === selectedNetwork);
 
     if (existingIndex >= 0) {
       const updated = socials.map((item, idx) =>
-        idx === existingIndex
-          ? { ...item, url: cleanUrl, platformId: currentNet?.dbId ?? item.platformId ?? null }
-          : item
+        idx === existingIndex ? { ...item, url: cleanUrl, platformId: currentNet?.dbId ?? item.platformId ?? null } : item
       );
       onSocialsChange(updated);
     } else {
       if (socials.length >= maxSocials) {
-        setUrlError(`وصلت إلى الحد الأقصى لروابط التواصل (${maxSocials})`);
+        setUrlError(t("links.maxSocialsReached", { max: maxSocials }));
         return;
       }
       const newSocial: SocialItem = {
@@ -113,6 +110,7 @@ export function SocialLinksEditor({ socials, onSocialsChange, maxSocials = 20 }:
   };
 
   const currentNetObj = networks.find((n) => n.id === selectedNetwork) || networks[0];
+  const currentNetName = getNetName(currentNetObj);
 
   return (
     <div className="space-y-4">
@@ -120,9 +118,9 @@ export function SocialLinksEditor({ socials, onSocialsChange, maxSocials = 20 }:
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-primary text-[20px]">hub</span>
-            <h3 className="font-bold text-on-surface text-base">شبكات التواصل والمنصات</h3>
+            <h3 className="font-bold text-on-surface text-base">{t("links.socialsTitle")}</h3>
             <span className="px-2 py-0.5 rounded-full bg-surface-container-highest text-on-surface-variant text-xs">
-              {`${socials.length} منصات متصلة (الحد ${maxSocials})`}
+              {t("links.socialsCount", { count: socials.length, max: maxSocials })}
             </span>
           </div>
           <button
@@ -131,21 +129,24 @@ export function SocialLinksEditor({ socials, onSocialsChange, maxSocials = 20 }:
             className="flex items-center gap-1 text-on-surface-variant hover:text-primary text-xs transition-colors"
           >
             <span className="material-symbols-outlined text-[16px]">tune</span>
-            <span>{isReordering ? "حفظ الترتيب" : "ترتيب الأيقونات"}</span>
+            <span>{isReordering ? t("links.saveOrder") : t("links.reorderIcons")}</span>
           </button>
         </div>
 
         {isReordering && socials.length > 0 && (
           <div className="space-y-1.5 pt-2 border-t border-outline-variant/20">
-            {socials.map((s, idx) => (
-              <div key={s.id} className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-surface-container text-xs">
-                <span className="font-semibold">{networks.find((n) => n.id === s.network)?.name || s.network}</span>
-                <div className="flex items-center gap-1">
-                  <button type="button" onClick={() => handleMoveSocial(idx, "up")} disabled={idx === 0} className="p-1 rounded hover:bg-surface-container-high disabled:opacity-30" aria-label="لأعلى"><ArrowUp className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={() => handleMoveSocial(idx, "down")} disabled={idx === socials.length - 1} className="p-1 rounded hover:bg-surface-container-high disabled:opacity-30" aria-label="لأسفل"><ArrowDown className="w-3.5 h-3.5" /></button>
+            {socials.map((s, idx) => {
+              const matched = networks.find((n) => n.id === s.network);
+              return (
+                <div key={s.id} className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-surface-container text-xs">
+                  <span className="font-semibold">{matched ? getNetName(matched) : s.network}</span>
+                  <div className="flex items-center gap-1">
+                    <button type="button" onClick={() => handleMoveSocial(idx, "up")} disabled={idx === 0} className="p-1 rounded hover:bg-surface-container-high disabled:opacity-30" aria-label={t("links.moveUpShort")}><ArrowUp className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={() => handleMoveSocial(idx, "down")} disabled={idx === socials.length - 1} className="p-1 rounded hover:bg-surface-container-high disabled:opacity-30" aria-label={t("links.moveDownShort")}><ArrowDown className="w-3.5 h-3.5" /></button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
@@ -154,7 +155,6 @@ export function SocialLinksEditor({ socials, onSocialsChange, maxSocials = 20 }:
             const isConnected = socials.some((s) => s.network.toLowerCase() === net.id.toLowerCase());
             const isSelected = selectedNetwork.toLowerCase() === net.id.toLowerCase();
             const Icon = SOCIAL_ICON_MAP[net.id.toLowerCase()] || GenericLinkIcon;
-
             return (
               <button
                 key={net.id}
@@ -167,22 +167,14 @@ export function SocialLinksEditor({ socials, onSocialsChange, maxSocials = 20 }:
                 }`}
               >
                 <div
-                  className={`w-9 h-9 rounded-full flex items-center justify-center mb-1.5 transition-transform ${
-                    isSelected ? "scale-110" : ""
-                  }`}
+                  className={`w-9 h-9 rounded-full flex items-center justify-center mb-1.5 transition-transform ${isSelected ? "scale-110" : ""}`}
                   style={net.brandColor ? { color: net.brandColor } : undefined}
                 >
                   <Icon className="w-5 h-5" />
                 </div>
-                <span className="text-xs font-medium text-on-surface truncate w-full text-center">
-                  {net.name}
-                </span>
-                <span
-                  className={`text-[10px] mt-0.5 font-semibold ${
-                    isConnected ? "text-primary" : "text-on-surface-variant/50"
-                  }`}
-                >
-                  {isConnected ? "نشط ✓" : "+ إضافة"}
+                <span className="text-xs font-medium text-on-surface truncate w-full text-center">{getNetName(net)}</span>
+                <span className={`text-[10px] mt-0.5 font-semibold ${isConnected ? "text-primary" : "text-on-surface-variant/50"}`}>
+                  {isConnected ? t("links.socialActive") : t("links.socialAdd")}
                 </span>
               </button>
             );
@@ -190,27 +182,20 @@ export function SocialLinksEditor({ socials, onSocialsChange, maxSocials = 20 }:
         </div>
       </div>
 
-      <form
-        onSubmit={handleAddSocial}
-        className="rounded-xl bg-surface-container p-4 border border-outline-variant/30 shadow-md space-y-3"
-      >
+      <form onSubmit={handleAddSocial} className="rounded-xl bg-surface-container p-4 border border-outline-variant/30 shadow-md space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold text-on-surface flex items-center gap-1.5">
             <span className="material-symbols-outlined text-primary text-[18px]">edit_link</span>
-            <span>تحديث رابط: {currentNetObj.name}</span>
+            <span>{t("links.updateSocial", { name: currentNetName })}</span>
           </span>
           {socials.some((s) => s.network.toLowerCase() === selectedNetwork.toLowerCase()) && (
             <button
               type="button"
-              onClick={() => {
-                if (!window.confirm(`هل تريد إزالة رابط ${currentNetObj.name}؟`)) return;
-                const item = socials.find((s) => s.network.toLowerCase() === selectedNetwork.toLowerCase());
-                if (item) handleDelete(item.id);
-              }}
-              className="text-xs text-error hover:underline flex items-center gap-1"
+              onClick={() => setConfirmRemoveOpen(true)}
+              className="text-xs text-error hover:underline flex items-center gap-1 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>إزالة المنصة</span>
+              <span>{t("links.removeSocial")}</span>
             </button>
           )}
         </div>
@@ -222,22 +207,29 @@ export function SocialLinksEditor({ socials, onSocialsChange, maxSocials = 20 }:
             type="text"
             placeholder={currentNetObj.placeholder}
             value={networkUrl}
-            onChange={(e) => {
-              setNetworkUrl(e.target.value);
-              setUrlError(null);
-            }}
+            onChange={(e) => { setNetworkUrl(e.target.value); setUrlError(null); }}
             dir="ltr"
-            className="flex-1 px-3.5 py-2.5 rounded-xl bg-surface-container-high border border-outline-variant/40 text-on-surface placeholder-on-surface-variant/40 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary text-right"
+            className="flex-1 px-3.5 py-2.5 rounded-xl bg-surface-container-high border border-outline-variant/40 text-on-surface placeholder-on-surface-variant/40 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary text-start"
           />
-          <button
-            type="submit"
-            className="px-5 py-2.5 bg-primary-container hover:bg-primary text-on-primary font-bold rounded-xl text-sm transition shadow-md shrink-0 flex items-center justify-center gap-1.5"
-          >
+          <button type="submit" className="px-5 py-2.5 bg-primary-container hover:bg-primary text-on-primary font-bold rounded-xl text-sm transition shadow-md shrink-0 flex items-center justify-center gap-1.5">
             <Plus className="w-4 h-4" />
-            <span>حفظ المنصة</span>
+            <span>{t("links.saveSocial")}</span>
           </button>
         </div>
       </form>
+
+      <ConfirmActionModal
+        isOpen={confirmRemoveOpen}
+        title={t("links.removeSocialConfirmTitle")}
+        description={t("links.removeSocialConfirmDesc", { name: currentNetName })}
+        confirmLabel={t("links.removeSocial")}
+        onClose={() => setConfirmRemoveOpen(false)}
+        onConfirm={() => {
+          const item = socials.find((s) => s.network.toLowerCase() === selectedNetwork.toLowerCase());
+          if (item) handleDelete(item.id);
+          setConfirmRemoveOpen(false);
+        }}
+      />
     </div>
   );
 }

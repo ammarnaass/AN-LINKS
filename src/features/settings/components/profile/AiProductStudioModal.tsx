@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { Sparkles, X, Loader2, BookOpen, CheckCircle2 } from "lucide-react";
+import { getFontClass, useTranslation } from "@/shared/i18n";
+import { useEscapeKey } from "@/shared/ui/modal-a11y";
 import { ProductBlueprintDTO } from "@/features/ai/types/ai-product-copilot.types";
 
 interface AiProductStudioModalProps {
@@ -11,6 +13,8 @@ interface AiProductStudioModalProps {
 }
 
 export function AiProductStudioModal({ isOpen, onClose, onPublished }: AiProductStudioModalProps) {
+  const { t, locale, direction } = useTranslation();
+  const titleId = useId();
   const [topic, setTopic] = useState("");
   const [targetAudience, setTargetAudience] = useState("");
   const [customPrice, setCustomPrice] = useState("");
@@ -19,6 +23,7 @@ export function AiProductStudioModal({ isOpen, onClose, onPublished }: AiProduct
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEscapeKey(isOpen && !loading && !publishing, onClose);
   if (!isOpen) return null;
 
   const handleGenerate = async (e: React.FormEvent) => {
@@ -33,13 +38,13 @@ export function AiProductStudioModal({ isOpen, onClose, onPublished }: AiProduct
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setError(data.error || "تعذر توليد المخطط");
+        setError(data.error || t("settings.aiStudioGenErr"));
         return;
       }
       setBlueprint(data.blueprint);
       setCustomPrice(String(data.blueprint.suggestedPrice || 149));
     } catch {
-      setError("حدث خطأ في الاتصال بالخادم");
+      setError(t("settings.aiSaveNetworkErr"));
     } finally {
       setLoading(false);
     }
@@ -61,7 +66,7 @@ export function AiProductStudioModal({ isOpen, onClose, onPublished }: AiProduct
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setError(data.error || "تعذر نشر المنتج");
+        setError(data.error || t("settings.aiStudioPubErr"));
         return;
       }
       onPublished({
@@ -75,16 +80,29 @@ export function AiProductStudioModal({ isOpen, onClose, onPublished }: AiProduct
       setTopic("");
       onClose();
     } catch {
-      setError("تعذر الاتصال بالخادم عند النشر");
+      setError(t("settings.aiStudioPubNetErr"));
     } finally {
       setPublishing(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" dir="rtl">
-      <div className="w-full max-w-2xl rounded-3xl bg-surface-container border border-outline-variant/30 p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto relative">
-        <button type="button" onClick={onClose} className="absolute top-4 left-4 p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      dir={direction}
+      onClick={(e) => e.target === e.currentTarget && !loading && !publishing && onClose()}
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm ${getFontClass(locale)}`}
+    >
+      <div className="w-full max-w-2xl rounded-3xl bg-surface-container border border-outline-variant/30 p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto relative text-start">
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={loading || publishing}
+          aria-label={t("common.close")}
+          className="absolute top-4 end-4 p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface cursor-pointer"
+        >
           <X className="w-5 h-5" />
         </button>
 
@@ -93,8 +111,8 @@ export function AiProductStudioModal({ isOpen, onClose, onPublished }: AiProduct
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-black text-on-surface">استوديو المنتجات الذكي (AI Product Co-Pilot)</h3>
-            <p className="text-xs text-on-surface-variant">أدخل فكرة الكتاب أو الدليل الرقمي ليجهزه الذكاء الاصطناعي وينشره بنقرة</p>
+            <h3 id={titleId} className="text-base font-black text-on-surface">{t("settings.aiStudioTitle")}</h3>
+            <p className="text-xs text-on-surface-variant">{t("settings.aiStudioSubtitle")}</p>
           </div>
         </div>
 
@@ -106,7 +124,7 @@ export function AiProductStudioModal({ isOpen, onClose, onPublished }: AiProduct
             required
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
-            placeholder="موضوع الدليل أو الكتاب (مثال: دليل التسويق العقاري بالمحتوى 2026)"
+            placeholder={t("settings.aiStudioTopicPlaceholder")}
             className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-on-surface"
           />
           <div className="flex flex-col sm:flex-row gap-2">
@@ -114,7 +132,7 @@ export function AiProductStudioModal({ isOpen, onClose, onPublished }: AiProduct
               type="text"
               value={targetAudience}
               onChange={(e) => setTargetAudience(e.target.value)}
-              placeholder="الجمهور المستهدف (اختياري)..."
+              placeholder={t("settings.aiStudioAudiencePlaceholder")}
               className="flex-1 px-3.5 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-on-surface"
             />
             <button
@@ -123,7 +141,7 @@ export function AiProductStudioModal({ isOpen, onClose, onPublished }: AiProduct
               className="px-4 py-2 rounded-xl bg-primary text-on-primary font-bold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-              <span>توليد المحتوى</span>
+              <span>{t("settings.aiStudioGenerateBtn")}</span>
             </button>
           </div>
         </form>
@@ -136,7 +154,7 @@ export function AiProductStudioModal({ isOpen, onClose, onPublished }: AiProduct
                 <p className="text-on-surface-variant mt-0.5">{blueprint.subtitle}</p>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-on-surface-variant">السعر (SAR):</span>
+                <span className="text-on-surface-variant">{t("settings.aiStudioPriceLabel")}</span>
                 <input
                   type="number"
                   min={1}
@@ -152,7 +170,7 @@ export function AiProductStudioModal({ isOpen, onClose, onPublished }: AiProduct
                 <div key={ch.chapterNumber} className="p-3 rounded-xl bg-surface-container border border-outline-variant/20 space-y-1">
                   <div className="font-bold text-on-surface flex items-center gap-1.5">
                     <BookOpen className="w-3.5 h-3.5 text-primary" />
-                    <span>الفصل {ch.chapterNumber}: {ch.title}</span>
+                    <span>{t("settings.aiStudioChapterLabel", { num: ch.chapterNumber, title: ch.title })}</span>
                   </div>
                   <p className="text-[11px] text-on-surface-variant">{ch.summary}</p>
                 </div>
@@ -166,7 +184,7 @@ export function AiProductStudioModal({ isOpen, onClose, onPublished }: AiProduct
               className="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black flex items-center justify-center gap-1.5 hover:brightness-110 cursor-pointer"
             >
               {publishing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-              <span>نشر المنتج وإتاحة الدليل الرقمي فوراً في متجري</span>
+              <span>{t("settings.aiStudioPublishBtn")}</span>
             </button>
           </div>
         )}

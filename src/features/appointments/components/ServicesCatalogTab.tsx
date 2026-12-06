@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { Plus, Trash2, Clock, DollarSign, Sparkles, Pencil, Power, Crown, Video, Phone, MapPin } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
+import { ConfirmActionModal } from "@/shared/ui";
 import { ConsultationServiceItem } from "../types/appointments.types";
 import { AppBadge } from "@/shared/ui/AppBadge";
 import { ServiceFormModal } from "./ServiceFormModal";
@@ -19,8 +21,11 @@ interface ServicesCatalogTabProps {
 }
 
 export function ServicesCatalogTab({ services, quota, onRefresh }: ServicesCatalogTabProps) {
+  const { t } = useTranslation();
   const [editingService, setEditingService] = useState<ConsultationServiceItem | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const canCreateMore = services.length < quota.maxServices;
@@ -37,28 +42,30 @@ export function ServicesCatalogTab({ services, quota, onRefresh }: ServicesCatal
         await onRefresh();
       } else {
         const d = await res.json().catch(() => null);
-        setActionError(d?.error || "تعذر تحديث حالة الخدمة");
+        setActionError(d?.error || t("appointments.toggleServiceError"));
       }
     } catch {
-      setActionError("تعذر الاتصال بالخادم أثناء تحديث الخدمة");
+      setActionError(t("appointments.toggleServiceNetError"));
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذه الباقة؟ (إذا ارتبطت بحجوزات سابقة سيتم أرشفتها لحفظ السجل المالي)")) {
-      return;
-    }
+  const handleConfirmDelete = async () => {
+    if (!deletingId) return;
+    setIsDeleting(true);
     setActionError(null);
     try {
-      const res = await fetch(`/api/appointments/services/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/appointments/services/${deletingId}`, { method: "DELETE" });
       if (res.ok) {
+        setDeletingId(null);
         await onRefresh();
       } else {
         const d = await res.json().catch(() => null);
-        setActionError(d?.error || "تعذر حذف الخدمة");
+        setActionError(d?.error || t("appointments.deleteServiceError"));
       }
     } catch {
-      setActionError("تعذر الاتصال بالخادم أثناء حذف الخدمة");
+      setActionError(t("appointments.deleteServiceNetError"));
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -76,37 +83,41 @@ export function ServicesCatalogTab({ services, quota, onRefresh }: ServicesCatal
           <div className="flex items-center gap-2.5 text-on-surface">
             <Crown className="w-5 h-5 text-amber-500 shrink-0" />
             <div>
-              <span className="font-bold block">الباقة المجانية تتيح باقة استشارة تجريبية مجانية واحدة فقط</span>
-              <span className="text-on-surface-variant">قم بالترقية لتفعيل الاستشارات المدفوعة وبوابات مدى وApple Pay وتخفيض عمولة المنصة إلى {quota.storeCommissionRate}% فأقل.</span>
+              <span className="font-bold block">{t("appointments.freePlanNoticeTitle")}</span>
+              <span className="text-on-surface-variant">{t("appointments.freePlanNoticeDesc", { rate: quota.storeCommissionRate })}</span>
             </div>
           </div>
           <Link
             href="/pricing"
             className="px-3.5 py-2 rounded-xl bg-primary text-on-primary font-bold whitespace-nowrap self-start sm:self-auto"
           >
-            ترقية الباقة
+            {t("appointments.upgradePlanBtn")}
           </Link>
         </div>
       )}
 
       <div className="flex justify-between items-center gap-3 flex-wrap">
         <p className="text-xs text-on-surface-variant font-medium">
-          باقاتك الاستشارية ({services.length} / {quota.allowAppointments ? "غير محدود" : quota.maxServices}) • عمولة المنصة الحالية: {quota.storeCommissionRate}%
+          {t("appointments.servicesQuotaLine", {
+            count: services.length,
+            max: quota.allowAppointments ? t("appointments.unlimitedLabel") : quota.maxServices,
+            rate: quota.storeCommissionRate,
+          })}
         </p>
         <button
           onClick={() => setIsCreating(true)}
           disabled={!canCreateMore}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-50 transition-all shadow-sm"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-50 transition-all shadow-sm cursor-pointer"
         >
-          <Plus className="w-4 h-4" /> باقة استشارة جديدة
+          <Plus className="w-4 h-4" /> {t("appointments.newServiceBtn")}
         </button>
       </div>
 
       {services.length === 0 ? (
         <div className="p-12 text-center rounded-2xl border border-dashed border-outline-variant/30 bg-surface-container/20">
           <Sparkles className="w-10 h-10 text-primary/40 mx-auto mb-2" />
-          <p className="text-sm font-bold text-on-surface mb-1">لا توجد باقات خدمات مفعلة حالياً</p>
-          <p className="text-xs text-on-surface-variant">أنشئ أول جلسة استشارية وحدد نوع الاجتماع وفترة الراحة وسعرها</p>
+          <p className="text-sm font-bold text-on-surface mb-1">{t("appointments.noServicesTitle")}</p>
+          <p className="text-xs text-on-surface-variant">{t("appointments.noServicesDesc")}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
@@ -119,7 +130,7 @@ export function ServicesCatalogTab({ services, quota, onRefresh }: ServicesCatal
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <h4 className="font-bold text-sm text-on-surface truncate">{s.title}</h4>
                   <AppBadge variant={s.isActive ? "success" : "neutral"} className="text-[10px] shrink-0">
-                    {s.isActive ? "نشطة" : "متوقفة"}
+                    {s.isActive ? t("appointments.serviceActive") : t("appointments.servicePaused")}
                   </AppBadge>
                 </div>
                 {s.description && (
@@ -127,40 +138,40 @@ export function ServicesCatalogTab({ services, quota, onRefresh }: ServicesCatal
                 )}
                 <div className="flex items-center flex-wrap gap-2.5 text-xs text-on-surface-variant mt-2">
                   <span className="flex items-center gap-1 font-medium">
-                    <Clock className="w-3.5 h-3.5 text-primary" /> {s.durationMinutes} د
+                    <Clock className="w-3.5 h-3.5 text-primary" /> {s.durationMinutes} {t("appointments.minuteShort")}
                   </span>
                   <span className="flex items-center gap-1 font-bold text-on-surface">
                     <DollarSign className="w-3.5 h-3.5 text-amber-500" />
-                    {s.price === 0 ? "مجاناً" : `${s.price} ${s.currency}`}
+                    {s.price === 0 ? t("appointments.freeLabel") : `${s.price} ${s.currency}`}
                   </span>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface-container-high text-[10px] font-semibold">
                     {renderMeetingIcon(s.meetingType)}
-                    {s.meetingType === "PHONE" ? "هاتفي" : s.meetingType === "IN_PERSON" ? "حضوري" : "أونلاين"}
+                    {s.meetingType === "PHONE" ? t("appointments.tagPhone") : s.meetingType === "IN_PERSON" ? t("appointments.tagInPerson") : t("appointments.tagOnline")}
                   </span>
                   {(s.bufferMinutes ?? 0) > 0 && (
-                    <span className="text-[10px] text-on-surface-variant">راحة {s.bufferMinutes}د</span>
+                    <span className="text-[10px] text-on-surface-variant">{t("appointments.bufferPrefix")} {s.bufferMinutes}{t("appointments.minuteShort")}</span>
                   )}
                 </div>
               </div>
               <div className="mt-4 pt-3 border-t border-outline-variant/15 flex items-center justify-between gap-2">
                 <button
                   onClick={() => handleToggleActive(s)}
-                  className="px-2.5 py-1 rounded-lg text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-lg text-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition flex items-center gap-1 cursor-pointer"
                 >
-                  <Power className="w-3.5 h-3.5" /> {s.isActive ? "إيقاف مؤقت" : "تفعيل"}
+                  <Power className="w-3.5 h-3.5" /> {s.isActive ? t("appointments.pauseBtn") : t("appointments.activateBtn")}
                 </button>
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => setEditingService(s)}
-                    className="p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-primary/10 transition text-xs flex items-center gap-1"
+                    className="p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-primary/10 transition text-xs flex items-center gap-1 cursor-pointer"
                   >
-                    <Pencil className="w-3.5 h-3.5" /> تعديل
+                    <Pencil className="w-3.5 h-3.5" /> {t("common.edit")}
                   </button>
                   <button
-                    onClick={() => handleDelete(s.id)}
-                    className="p-1.5 rounded-lg text-on-surface-variant hover:text-error hover:bg-error/10 transition text-xs flex items-center gap-1"
+                    onClick={() => setDeletingId(s.id)}
+                    className="p-1.5 rounded-lg text-on-surface-variant hover:text-error hover:bg-error/10 transition text-xs flex items-center gap-1 cursor-pointer"
                   >
-                    <Trash2 className="w-3.5 h-3.5" /> حذف
+                    <Trash2 className="w-3.5 h-3.5" /> {t("common.delete")}
                   </button>
                 </div>
               </div>
@@ -168,6 +179,16 @@ export function ServicesCatalogTab({ services, quota, onRefresh }: ServicesCatal
           ))}
         </div>
       )}
+
+      <ConfirmActionModal
+        isOpen={Boolean(deletingId)}
+        title={t("appointments.deleteServiceConfirmTitle")}
+        description={t("appointments.deleteServiceConfirmDesc")}
+        confirmLabel={t("common.delete")}
+        isLoading={isDeleting}
+        onClose={() => setDeletingId(null)}
+        onConfirm={handleConfirmDelete}
+      />
 
       {(isCreating || editingService) && (
         <ServiceFormModal

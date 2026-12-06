@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Calendar, AlertCircle } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import {
   ConsultationServiceItem, ConsultationSlot, PublicGatewayOption,
 } from "@/features/appointments/types/appointments.types";
@@ -18,6 +19,16 @@ interface BioBookingCardProps {
   isPreview?: boolean;
 }
 
+type ConfirmedData = {
+  booking: {
+    id: string; clientName: string; startTime: string | Date;
+    meetingType?: string | null; meetingLocation?: string | null; meetingUrl?: string | null;
+    amountPaid?: number; currency?: string;
+  };
+  calendarUrls: { google?: string; outlook?: string; ics?: string };
+  manageUrl?: string;
+};
+
 export function BioBookingCard({
   username,
   services,
@@ -25,6 +36,7 @@ export function BioBookingCard({
   accentColor = "#4edea3",
   isPreview = false,
 }: BioBookingCardProps) {
+  const { t } = useTranslation();
   const [step, setStep] = useState<"service" | "date_slot" | "client_form" | "confirmed">("service");
   const [selectedService, setSelectedService] = useState<ConsultationServiceItem | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<ConsultationSlot | null>(null);
@@ -32,15 +44,6 @@ export function BioBookingCard({
   const [gateways, setGateways] = useState<PublicGatewayOption[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  type ConfirmedData = {
-    booking: {
-      id: string; clientName: string; startTime: string | Date;
-      meetingType?: string | null; meetingLocation?: string | null; meetingUrl?: string | null;
-      amountPaid?: number; currency?: string;
-    };
-    calendarUrls: { google?: string; outlook?: string; ics?: string };
-    manageUrl?: string;
-  };
   const [confirmedData, setConfirmedData] = useState<ConfirmedData | null>(null);
 
   useEffect(() => {
@@ -94,12 +97,8 @@ export function BioBookingCard({
   };
 
   const handleSubmitBooking = async (clientData: {
-    clientName: string;
-    clientEmail: string;
-    clientPhone?: string;
-    clientNotes?: string;
-    clientTimezone: string;
-    gatewayCode?: string;
+    clientName: string; clientEmail: string; clientPhone?: string;
+    clientNotes?: string; clientTimezone: string; gatewayCode?: string;
   }) => {
     if (!selectedService || !selectedSlot) return;
     setError(null);
@@ -138,7 +137,7 @@ export function BioBookingCard({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setError(data.error || "تعذر إتمام الحجز حالياً");
+        setError(data.error || t("bio.bookingFailed"));
         return;
       }
       if (data.pending && data.checkoutUrl && typeof window !== "undefined") {
@@ -146,11 +145,7 @@ export function BioBookingCard({
           try {
             window.sessionStorage.setItem(
               `anlinks_pending_booking_${data.claimRef}`,
-              JSON.stringify({
-                email: clientData.clientEmail.trim().toLowerCase(),
-                calendarUrls: data.calendarUrls,
-                manageUrl: data.manageUrl,
-              })
+              JSON.stringify({ email: clientData.clientEmail.trim().toLowerCase(), calendarUrls: data.calendarUrls, manageUrl: data.manageUrl })
             );
           } catch {}
         }
@@ -158,14 +153,10 @@ export function BioBookingCard({
         return;
       }
 
-      setConfirmedData({
-        booking: data.booking,
-        calendarUrls: data.calendarUrls,
-        manageUrl: data.manageUrl,
-      });
+      setConfirmedData({ booking: data.booking, calendarUrls: data.calendarUrls, manageUrl: data.manageUrl });
       setStep("confirmed");
     } catch {
-      setError("حدث خطأ أثناء حجز الموعد، يرجى المحاولة لاحقاً");
+      setError(t("bio.bookingError"));
     } finally {
       setIsSubmitting(false);
     }
@@ -180,7 +171,7 @@ export function BioBookingCard({
   };
 
   return (
-    <div className="w-full my-3 p-4 sm:p-5 rounded-2xl bg-surface-container/50 border border-outline-variant/30 backdrop-blur-md shadow-lg text-right text-on-surface">
+    <div className="w-full my-3 p-4 sm:p-5 rounded-2xl bg-surface-container/50 border border-outline-variant/30 backdrop-blur-md shadow-lg text-start text-on-surface">
       <div className="flex items-center gap-2 mb-3">
         <div
           className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
@@ -189,8 +180,8 @@ export function BioBookingCard({
           <Calendar className="w-4 h-4" />
         </div>
         <div>
-          <h3 className="text-xs sm:text-sm font-black text-on-surface">حجز موعد أو استشارة مباشرة</h3>
-          <p className="text-[11px] text-on-surface-variant">اختر الباقة والوقت المناسب بالمنطقة الزمنية للمبدع</p>
+          <h3 className="text-xs sm:text-sm font-black text-on-surface">{t("bio.bookingTitle")}</h3>
+          <p className="text-[11px] text-on-surface-variant">{t("bio.bookingSubtitle")}</p>
         </div>
       </div>
 
@@ -202,47 +193,27 @@ export function BioBookingCard({
       )}
 
       {step === "service" && (
-        <BookingServiceStep
-          services={services}
-          onSelectService={handleSelectService}
-          accentColor={effectiveAccent}
-        />
+        <BookingServiceStep services={services} onSelectService={handleSelectService} accentColor={effectiveAccent} />
       )}
 
       {step === "date_slot" && selectedService && (
         <BookingDateSlotStep
-          username={username}
-          service={selectedService}
-          creatorTimezone={resolvedTimezone}
-          onBack={() => setStep("service")}
-          onSelectSlot={handleSelectSlot}
-          accentColor={effectiveAccent}
-          isPreview={isPreview}
+          username={username} service={selectedService} creatorTimezone={resolvedTimezone}
+          onBack={() => setStep("service")} onSelectSlot={handleSelectSlot} accentColor={effectiveAccent} isPreview={isPreview}
         />
       )}
 
       {step === "client_form" && selectedService && selectedSlot && (
         <BookingClientForm
-          service={selectedService}
-          slot={selectedSlot}
-          creatorTimezone={resolvedTimezone}
-          gateways={gateways}
-          onBack={() => setStep("date_slot")}
-          onSubmit={handleSubmitBooking}
-          isSubmitting={isSubmitting}
-          accentColor={effectiveAccent}
-          isPreview={isPreview}
+          service={selectedService} slot={selectedSlot} creatorTimezone={resolvedTimezone} gateways={gateways}
+          onBack={() => setStep("date_slot")} onSubmit={handleSubmitBooking} isSubmitting={isSubmitting} accentColor={effectiveAccent} isPreview={isPreview}
         />
       )}
 
       {step === "confirmed" && confirmedData && (
         <BookingConfirmationStep
-          booking={confirmedData.booking}
-          calendarUrls={confirmedData.calendarUrls}
-          manageUrl={confirmedData.manageUrl}
-          creatorTimezone={resolvedTimezone}
-          onReset={handleReset}
-          accentColor={effectiveAccent}
+          booking={confirmedData.booking} calendarUrls={confirmedData.calendarUrls} manageUrl={confirmedData.manageUrl}
+          creatorTimezone={resolvedTimezone} onReset={handleReset} accentColor={effectiveAccent}
         />
       )}
     </div>

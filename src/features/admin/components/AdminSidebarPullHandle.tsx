@@ -2,6 +2,7 @@
 
 import React, { useRef } from "react";
 import { ChevronLeft } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 export interface AdminSidebarPullHandleProps {
   isOpen: boolean;
@@ -11,17 +12,16 @@ export interface AdminSidebarPullHandleProps {
 
 /**
  * Mobile edge pull handle component for the admin sidebar drawer.
- * Positioned on the right screen edge (RTL) for single-hand mobile gestures.
- * Auto-hides when the mobile sidebar drawer is open or on desktop screens (lg:hidden).
+ * Uses logical CSS (`start-0`, `rounded-e-xl`) for both RTL and LTR mobile gestures.
  */
 export function AdminSidebarPullHandle({
   isOpen,
   onOpen,
   className = "",
 }: AdminSidebarPullHandleProps) {
+  const { t, direction } = useTranslation();
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  // If mobile drawer is already open, auto-hide the pull handle to prevent visual obstruction
   if (isOpen) {
     return null;
   }
@@ -54,13 +54,12 @@ export function AdminSidebarPullHandle({
     const deltaY = touch.clientY - touchStartRef.current.y;
     touchStartRef.current = null;
 
-    // Axis constraint: ignore predominantly vertical scrolling gestures
     if (Math.abs(deltaY) > Math.abs(deltaX)) {
       return;
     }
 
-    // RTL swipe detection (swiping from right edge inwards to the left)
-    if (deltaX < -25) {
+    const inwardTriggered = direction === "ltr" ? deltaX > 25 : deltaX < -25;
+    if (inwardTriggered) {
       onOpen();
     }
   };
@@ -70,7 +69,7 @@ export function AdminSidebarPullHandle({
   };
 
   const baseClasses =
-    "fixed right-0 top-1/2 -translate-y-1/2 z-40 lg:hidden flex items-center justify-center w-6 h-14 bg-primary text-on-primary rounded-l-xl shadow-lg border-l border-y border-outline-variant/30 cursor-pointer select-none transition-all active:scale-95 hover:w-7";
+    "fixed start-0 top-1/2 -translate-y-1/2 z-40 lg:hidden flex items-center justify-center w-6 h-14 bg-primary text-on-primary rounded-e-xl shadow-lg border-e border-y border-outline-variant/30 cursor-pointer select-none transition-all active:scale-95 hover:w-7";
 
   const resolvedClassName = className ? `${baseClasses} ${className}` : baseClasses;
 
@@ -78,8 +77,8 @@ export function AdminSidebarPullHandle({
     <div
       role="button"
       tabIndex={0}
-      aria-label="فتح القائمة الجانبية"
-      title="فتح القائمة الجانبية"
+      aria-label={t("admin.shell.openMenu")}
+      title={t("admin.shell.openMenu")}
       className={resolvedClassName}
       onClick={onOpen}
       onKeyDown={handleKeyDown}
@@ -87,10 +86,9 @@ export function AdminSidebarPullHandle({
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchCancel}
     >
-      <ChevronLeft className="w-4 h-4 text-on-primary" aria-hidden="true" />
+      <ChevronLeft className="w-4 h-4 text-on-primary ltr:rotate-180" aria-hidden="true" />
     </div>
   );
 }
 
 export default AdminSidebarPullHandle;
-

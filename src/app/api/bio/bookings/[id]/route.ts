@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
+import { normalizeTimezone } from "@/features/appointments";
 import {
   cancelBookingAtomic,
   dispatchBookingSideEffects,
-  normalizeTimezone,
   rescheduleBookingAtomic,
   verifyManageToken,
-} from "@/features/appointments";
+} from "@/features/appointments/server";
 
 function extractToken(req: NextRequest, bodyToken?: string): string {
   return (

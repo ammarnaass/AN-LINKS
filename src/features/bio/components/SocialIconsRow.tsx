@@ -1,5 +1,8 @@
+"use client";
+
 import React from "react";
 import { getSocialIcon } from "@/shared/ui";
+import { useTranslation } from "@/shared/i18n";
 import { SocialItem } from "../types/bio.types";
 
 export interface SocialIconsRowProps {
@@ -15,6 +18,8 @@ export function SocialIconsRow({
   socialIconClass = "",
   className = "flex flex-wrap items-center justify-center gap-2.5 mb-6",
 }: SocialIconsRowProps) {
+  const { t } = useTranslation();
+
   if (!socials || socials.length === 0) return null;
 
   return (
@@ -41,7 +46,7 @@ export function SocialIconsRow({
             href={social.url}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`زيارة ${social.network}`}
+            aria-label={t("bio.visitSocial", { network: social.network })}
           >
             {content}
           </a>

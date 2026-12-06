@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 import { ProfileData } from "@/features/bio";
+import { useTranslation } from "@/shared/i18n";
 import { LinkData, SocialItem } from "../types/links.types";
-import { ExternalLink, Smartphone, QrCode, Globe, RotateCw } from "lucide-react";
+import { ExternalLink, Smartphone, QrCode, RotateCw } from "lucide-react";
 import { PhoneMockup, PhoneFinish, PhonePreviewMode } from "@/shared/ui/phone/PhoneMockup";
 import { mapLinksToPhonePreview } from "@/features/dashboard/context/PreviewContext";
 import { QrShareModal } from "@/features/bio";
@@ -17,6 +18,7 @@ interface MobilePreviewProps {
 }
 
 export function MobilePreview({ profile, username, links, socials, servicesCount = 0 }: MobilePreviewProps) {
+  const { t } = useTranslation();
   const [finish, setFinish] = useState<PhoneFinish>("titanium");
   const [mode, setMode] = useState<PhonePreviewMode>("simulator");
   const [refreshKey, setRefreshKey] = useState(0);
@@ -25,25 +27,22 @@ export function MobilePreview({ profile, username, links, socials, servicesCount
   const publicUrl = `/${username}`;
 
   const FINISH_OPTIONS: Array<{ id: PhoneFinish; label: string; color: string }> = [
-    { id: "titanium", label: "تيتانيوم", color: "bg-[#455063]" },
-    { id: "obsidian", label: "أسود فلكي", color: "bg-[#1e232e]" },
-    { id: "gold", label: "ذهبي", color: "bg-[#6b5835]" },
+    { id: "titanium", label: t("links.titanium"), color: "bg-[#455063]" },
+    { id: "obsidian", label: t("links.obsidian"), color: "bg-[#1e232e]" },
+    { id: "gold", label: t("links.gold"), color: "bg-[#6b5835]" },
   ];
 
   return (
     <div className="flex flex-col items-center sticky top-20 select-none">
-      {/* Upper Control Strip */}
       <div className="w-full max-w-[340px] mb-3 flex flex-col gap-2 px-1 text-xs">
-        {/* Row 1: Status & Actions */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5 font-bold text-on-surface">
             <Smartphone className="w-4 h-4 text-primary" />
-            <span>معاينة الهاتف</span>
+            <span>{t("links.phonePreview")}</span>
             <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
           </div>
 
           <div className="flex items-center gap-1.5">
-            {/* Mode Switcher Pill */}
             <div className="bg-surface-container-high/80 p-0.5 rounded-lg border border-outline-variant/30 flex items-center text-[10px] font-semibold">
               <button
                 type="button"
@@ -53,9 +52,9 @@ export function MobilePreview({ profile, username, links, socials, servicesCount
                     ? "bg-primary text-on-primary shadow-xs"
                     : "text-on-surface-variant hover:text-on-surface"
                 }`}
-                title="محاكي تفاعلي فائق السرعة"
+                title={t("links.modeInteractiveHint")}
               >
-                تفاعلي
+                {t("links.modeInteractive")}
               </button>
               <button
                 type="button"
@@ -65,40 +64,37 @@ export function MobilePreview({ profile, username, links, socials, servicesCount
                     ? "bg-primary text-on-primary shadow-xs"
                     : "text-on-surface-variant hover:text-on-surface"
                 }`}
-                title="متصفح ويب حقيقي Iframe"
+                title={t("links.modeWebviewHint")}
               >
-                ويب حقيقي
+                {t("links.modeWebview")}
               </button>
             </div>
 
-            {/* QR Scanner Modal Trigger */}
             <button
               type="button"
               onClick={() => setIsQrOpen(true)}
               className="p-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container text-on-surface-variant hover:text-primary transition-colors cursor-pointer"
-              title="مسح الباركود بكاميرا هاتفك الحقيقي"
-              aria-label="عرض رمز QR"
+              title={t("links.scanQrHint")}
+              aria-label={t("links.showQrLabel")}
             >
               <QrCode className="w-3.5 h-3.5" />
             </button>
 
-            {/* Reload Preview */}
             <button
               type="button"
               onClick={() => setRefreshKey((k) => k + 1)}
               className="p-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container text-on-surface-variant hover:text-primary transition-colors cursor-pointer"
-              title="إعادة تحميل المعاينة"
-              aria-label="تحديث المعاينة"
+              title={t("links.reloadPreview")}
+              aria-label={t("links.reloadPreviewLabel")}
             >
               <RotateCw className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
 
-        {/* Row 2: Chassis Finish Color Dots */}
         <div className="flex items-center justify-between text-[11px] text-on-surface-variant px-0.5">
           <div className="flex items-center gap-1.5">
-            <span className="text-[10px] text-outline">لون الهيكل:</span>
+            <span className="text-[10px] text-outline">{t("links.chassisFinish")}</span>
             <div className="flex items-center gap-1.5">
               {FINISH_OPTIONS.map((opt) => (
                 <button
@@ -121,13 +117,12 @@ export function MobilePreview({ profile, username, links, socials, servicesCount
             rel="noopener noreferrer"
             className="flex items-center gap-1 text-[11px] text-primary hover:text-primary-fixed font-semibold transition"
           >
-            <span>زيارة الرابط</span>
+            <span>{t("links.visitLink")}</span>
             <ExternalLink className="w-3 h-3" />
           </a>
         </div>
       </div>
 
-      {/* Ultra-Realistic Phone Mockup */}
       <PhoneMockup
         key={mode === "simulator" ? `sim-${refreshKey}` : undefined}
         showFloatingCards={false}
@@ -168,7 +163,6 @@ export function MobilePreview({ profile, username, links, socials, servicesCount
         }))}
       />
 
-      {/* QR Code Real Phone Scanner Modal */}
       <QrShareModal
         isOpen={isQrOpen}
         onClose={() => setIsQrOpen(false)}

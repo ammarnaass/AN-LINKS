@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Check, Clock, Save, Globe } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import {
   AvailabilityRuleInput,
   AvailabilityExceptionItem,
@@ -17,7 +18,7 @@ interface AvailabilityRulesTabProps {
   onRefresh: () => Promise<void>;
 }
 
-const DAY_NAMES = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const DAY_KEYS = [0, 1, 2, 3, 4, 5, 6];
 
 function normalizeRules(input: AvailabilityRuleInput[]): AvailabilityRuleInput[] {
   return Array.from({ length: 7 }, (_, i) => {
@@ -41,6 +42,7 @@ export function AvailabilityRulesTab({
   onSave,
   onRefresh,
 }: AvailabilityRulesTabProps) {
+  const { t, locale } = useTranslation();
   const [rules, setRules] = useState<AvailabilityRuleInput[]>(() => normalizeRules(initialRules));
   const [timezone, setTimezone] = useState(initialTimezone || "Asia/Riyadh");
   const [isSaving, setIsSaving] = useState(false);
@@ -78,10 +80,8 @@ export function AvailabilityRulesTab({
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <h4 className="text-sm font-bold text-on-surface">جدول ساعات العمل والمنطقة الزمنية</h4>
-          <p className="text-xs text-on-surface-variant">
-            يُحوّل النظام تلقائياً ساعات عملك لأي زائر حول العالم مع احترام التوقيت الصيفي والشتوي.
-          </p>
+          <h4 className="text-sm font-bold text-on-surface">{t("appointments.availTitle")}</h4>
+          <p className="text-xs text-on-surface-variant">{t("appointments.availSubtitle")}</p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
@@ -94,7 +94,7 @@ export function AvailabilityRulesTab({
             >
               {SUPPORTED_TIMEZONES.map((tz) => (
                 <option key={tz.value} value={tz.value} className="bg-surface-container">
-                  {tz.labelAr}
+                  {locale === "fr" ? tz.labelFr : locale === "en" ? tz.labelEn : tz.labelAr}
                 </option>
               ))}
             </select>
@@ -103,15 +103,15 @@ export function AvailabilityRulesTab({
           <button
             onClick={handleSave}
             disabled={isSaving}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-primary text-on-primary hover:bg-primary/90 transition-all shadow-sm"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-primary text-on-primary hover:bg-primary/90 transition-all shadow-sm cursor-pointer"
           >
             {savedSuccess ? (
               <>
-                <Check className="w-4 h-4" /> تم الحفظ
+                <Check className="w-4 h-4" /> {t("appointments.savedBtn")}
               </>
             ) : (
               <>
-                <Save className="w-4 h-4" /> {isSaving ? "جاري الحفظ..." : "حفظ الجدول"}
+                <Save className="w-4 h-4" /> {isSaving ? t("common.saving") : t("appointments.saveScheduleBtn")}
               </>
             )}
           </button>
@@ -138,14 +138,14 @@ export function AvailabilityRulesTab({
                 htmlFor={`day-${rule.dayOfWeek}`}
                 className="text-xs sm:text-sm font-bold text-on-surface cursor-pointer"
               >
-                {DAY_NAMES[rule.dayOfWeek]}
+                {t(`appointments.days.${DAY_KEYS[rule.dayOfWeek]}`)}
               </label>
             </div>
 
             {rule.isActive ? (
               <div className="flex items-center gap-2 text-xs flex-wrap">
                 <span className="text-on-surface-variant flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-primary" /> من:
+                  <Clock className="w-3.5 h-3.5 text-primary" /> {t("appointments.fromLabel")}
                 </span>
                 <input
                   type="time"
@@ -153,27 +153,26 @@ export function AvailabilityRulesTab({
                   onChange={(e) => updateRule(rule.dayOfWeek, "startTime", e.target.value)}
                   className="px-2.5 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant/30 text-on-surface font-mono"
                 />
-                <span className="text-on-surface-variant">إلى:</span>
+                <span className="text-on-surface-variant">{t("appointments.toLabel")}</span>
                 <input
                   type="time"
                   value={rule.endTime}
                   onChange={(e) => updateRule(rule.dayOfWeek, "endTime", e.target.value)}
                   className="px-2.5 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant/30 text-on-surface font-mono"
                 />
-                <span className="text-on-surface-variant mr-1">فاصل:</span>
+                <span className="text-on-surface-variant me-1">{t("appointments.slotLabel")}</span>
                 <select
                   value={rule.slotMinutes}
                   onChange={(e) => updateRule(rule.dayOfWeek, "slotMinutes", Number(e.target.value))}
                   className="px-2 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant/30 text-on-surface"
                 >
-                  <option value={15}>15 د</option>
-                  <option value={30}>30 د</option>
-                  <option value={45}>45 د</option>
-                  <option value={60}>60 د</option>
+                  {[15, 30, 45, 60].map((m) => (
+                    <option key={m} value={m}>{m} {t("appointments.minuteShort")}</option>
+                  ))}
                 </select>
               </div>
             ) : (
-              <span className="text-xs text-on-surface-variant/70 italic">مغلق (يوم راحة)</span>
+              <span className="text-xs text-on-surface-variant/70 italic">{t("appointments.dayOffLabel")}</span>
             )}
           </div>
         ))}

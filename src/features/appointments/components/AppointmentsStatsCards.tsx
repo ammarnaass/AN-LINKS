@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Calendar, CheckCircle, Clock, Wallet } from "lucide-react";
+import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import { BookingOverviewStats } from "../types/appointments.types";
 
 interface AppointmentsStatsCardsProps {
@@ -9,11 +10,13 @@ interface AppointmentsStatsCardsProps {
 }
 
 export function AppointmentsStatsCards({ stats }: AppointmentsStatsCardsProps) {
+  const { t, locale } = useTranslation();
+  const numLocale = locale === "ar" ? "en-US" : toIntlLocale(locale);
   const netValue = stats.netRevenue !== undefined ? stats.netRevenue : stats.totalRevenue;
 
   const cards = [
     {
-      label: "إجمالي المواعيد",
+      label: t("appointments.statTotal"),
       value: stats.totalBookings,
       sub: null,
       icon: Calendar,
@@ -21,7 +24,7 @@ export function AppointmentsStatsCards({ stats }: AppointmentsStatsCardsProps) {
       bg: "bg-primary/10 border-primary/20",
     },
     {
-      label: "المواعيد القادمة المؤكدة",
+      label: t("appointments.statUpcoming"),
       value: stats.upcomingConfirmed,
       sub: null,
       icon: Clock,
@@ -29,7 +32,7 @@ export function AppointmentsStatsCards({ stats }: AppointmentsStatsCardsProps) {
       bg: "bg-amber-500/10 border-amber-500/20",
     },
     {
-      label: "الجلسات المكتملة",
+      label: t("appointments.statCompleted"),
       value: stats.completedBookings,
       sub: null,
       icon: CheckCircle,
@@ -37,9 +40,9 @@ export function AppointmentsStatsCards({ stats }: AppointmentsStatsCardsProps) {
       bg: "bg-emerald-500/10 border-emerald-500/20",
     },
     {
-      label: "إجمالي العوائد",
-      value: `${stats.totalRevenue.toLocaleString()} ${stats.currency}`,
-      sub: `الصافي: ${netValue.toLocaleString()} ${stats.currency}`,
+      label: t("appointments.statRevenue"),
+      value: `${stats.totalRevenue.toLocaleString(numLocale)} ${stats.currency}`,
+      sub: `${t("appointments.statNetPrefix")} ${netValue.toLocaleString(numLocale)} ${stats.currency}`,
       icon: Wallet,
       color: "text-sky-500",
       bg: "bg-sky-500/10 border-sky-500/20",

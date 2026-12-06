@@ -89,7 +89,6 @@ describe("Modular Phone Mockup Suite (SSR Node Compatibility)", () => {
         links: [{ id: "1", title: "رابط رقم 1", url: "https://example.com", isActive: true }],
       })
     );
-    const topSocialIdx = topHtml.indexOf("x.com");
     const topLinkIdx = topHtml.indexOf("رابط رقم 1");
     // When top, social icon markup appears before link title in DOM
     const topSvgIdx = topHtml.indexOf("w-3.5 h-3.5");

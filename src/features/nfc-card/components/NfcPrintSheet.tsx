@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslation } from "@/shared/i18n";
 import { NfcCardConfigDTO, NfcMaterialOption, NfcCardShapeOption } from "../types/nfc.types";
 import { PrintPaperSize, PrintSide } from "../types/nfc-print.types";
 import { CardFrontFace } from "./CardFrontFace";
@@ -29,6 +30,7 @@ export function NfcPrintSheet({
   includeBleed,
   paperSize = "A4",
 }: NfcPrintSheetProps) {
+  const { t } = useTranslation();
   const isVertical = card.orientation === "vertical";
   const isCustom = card.material === "custom";
 
@@ -54,14 +56,14 @@ export function NfcPrintSheet({
     if (!includeCropMarks) return null;
     return (
       <div className="pointer-events-none absolute -inset-3 block" aria-hidden="true">
-        <div className="absolute top-0 left-3 w-3 h-[0.5px] bg-slate-900" />
-        <div className="absolute top-3 left-0 h-3 w-[0.5px] bg-slate-900" />
-        <div className="absolute top-0 right-3 w-3 h-[0.5px] bg-slate-900" />
-        <div className="absolute top-3 right-0 h-3 w-[0.5px] bg-slate-900" />
-        <div className="absolute bottom-0 left-3 w-3 h-[0.5px] bg-slate-900" />
-        <div className="absolute bottom-3 left-0 h-3 w-[0.5px] bg-slate-900" />
-        <div className="absolute bottom-0 right-3 w-3 h-[0.5px] bg-slate-900" />
-        <div className="absolute bottom-3 right-0 h-3 w-[0.5px] bg-slate-900" />
+        <div className="absolute top-0 start-3 w-3 h-[0.5px] bg-slate-900" />
+        <div className="absolute top-3 start-0 h-3 w-[0.5px] bg-slate-900" />
+        <div className="absolute top-0 end-3 w-3 h-[0.5px] bg-slate-900" />
+        <div className="absolute top-3 end-0 h-3 w-[0.5px] bg-slate-900" />
+        <div className="absolute bottom-0 start-3 w-3 h-[0.5px] bg-slate-900" />
+        <div className="absolute bottom-3 start-0 h-3 w-[0.5px] bg-slate-900" />
+        <div className="absolute bottom-0 end-3 w-3 h-[0.5px] bg-slate-900" />
+        <div className="absolute bottom-3 end-0 h-3 w-[0.5px] bg-slate-900" />
       </div>
     );
   };
@@ -88,7 +90,7 @@ export function NfcPrintSheet({
             </div>
           </div>
           <div className="text-center text-[10px] font-mono text-slate-500 mt-2 print:hidden">
-            الوجه الأمامي (CR80: {dimensionLabel})
+            {t("nfcStudio.sheetFrontLabel", { dims: dimensionLabel })}
           </div>
         </div>
       )}
@@ -116,7 +118,7 @@ export function NfcPrintSheet({
             </div>
           </div>
           <div className="text-center text-[10px] font-mono text-slate-500 mt-2 print:hidden">
-            الوجه الخلفي (رمز QR وباركود خطي)
+            {t("nfcStudio.sheetBackLabel")}
           </div>
         </div>
       )}

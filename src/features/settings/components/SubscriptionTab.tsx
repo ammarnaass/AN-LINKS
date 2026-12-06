@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslation } from "@/shared/i18n";
 import { useSettingsSubscription } from "../hooks/useSettingsSubscription";
 import { SubscriptionActivePlanCard } from "./subscription/SubscriptionActivePlanCard";
 import { SubscriptionQuotasGrid } from "./subscription/SubscriptionQuotasGrid";
@@ -8,6 +9,7 @@ import { SubscriptionInvoicesTable } from "./subscription/SubscriptionInvoicesTa
 import { InvoicePrintModal } from "./subscription/InvoicePrintModal";
 
 export function SubscriptionTab() {
+  const { t } = useTranslation();
   const {
     sub,
     invoices,
@@ -23,7 +25,7 @@ export function SubscriptionTab() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center p-12 text-on-surface-variant text-sm">
-        جاري تحميل تفاصيل الاشتراك والحصص...
+        {t("settings.loadingSubscription")}
       </div>
     );
   }

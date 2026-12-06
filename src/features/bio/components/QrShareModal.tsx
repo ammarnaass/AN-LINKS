@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import QRCode from "qrcode";
 import { X, Check, Copy, Share2 } from "lucide-react";
 import { TwitterXIcon, WhatsappIcon, TelegramIcon } from "@/shared/ui";
-import { useTranslation } from "@/shared/i18n";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "../utils/modal-a11y";
 
 interface QrShareModalProps {
@@ -20,7 +20,7 @@ export function QrShareModal({
   username,
   displayName,
 }: QrShareModalProps) {
-  const { direction, t } = useTranslation();
+  const { locale, direction, t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
 
@@ -58,11 +58,11 @@ export function QrShareModal({
       .catch(() => {});
   };
 
-  const shareText = encodeURIComponent(`تصفح روابط ${displayName} عبر منصة AN LINKS:\n${pageUrl}`);
+  const shareText = encodeURIComponent(t("bio.qrShareText", { name: displayName, url: pageUrl }));
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-fade-in"
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-fade-in ${getFontClass(locale)}`}
       dir={direction}
     >
       <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
@@ -79,7 +79,7 @@ export function QrShareModal({
               <Share2 className="w-4 h-4" />
             </div>
             <h2 id="qr-share-modal-title" className="text-base font-bold text-on-surface">
-              رمز QR والمشاركة
+              {t("bio.qrTitle")}
             </h2>
           </div>
           <button
@@ -97,7 +97,7 @@ export function QrShareModal({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={qrDataUrl}
-              alt={`رمز QR لصفحة @${username}`}
+              alt={t("bio.qrAlt", { username })}
               className="w-40 h-40 object-contain"
             />
           ) : (
@@ -138,7 +138,7 @@ export function QrShareModal({
 
         <div className="space-y-2">
           <span className="text-xs text-on-surface-variant font-medium block text-start">
-            مشاركة سريعة عبر:
+            {t("bio.qrQuickShare")}
           </span>
           <div className="grid grid-cols-3 gap-2">
             <a
@@ -148,7 +148,7 @@ export function QrShareModal({
               className="flex items-center justify-center gap-1.5 p-2 rounded-xl bg-surface-container hover:bg-surface-bright text-xs font-medium text-emerald-400 transition"
             >
               <WhatsappIcon className="w-4 h-4" />
-              <span>واتساب</span>
+              <span>{t("bio.qrWhatsapp")}</span>
             </a>
             <a
               href={`https://twitter.com/intent/tweet?text=${shareText}`}
@@ -157,7 +157,7 @@ export function QrShareModal({
               className="flex items-center justify-center gap-1.5 p-2 rounded-xl bg-surface-container hover:bg-surface-bright text-xs font-medium text-on-surface transition"
             >
               <TwitterXIcon className="w-3.5 h-3.5" />
-              <span>إكس</span>
+              <span>{t("bio.qrX")}</span>
             </a>
             <a
               href={`https://t.me/share/url?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent(displayName)}`}
@@ -166,7 +166,7 @@ export function QrShareModal({
               className="flex items-center justify-center gap-1.5 p-2 rounded-xl bg-surface-container hover:bg-surface-bright text-xs font-medium text-sky-400 transition"
             >
               <TelegramIcon className="w-4 h-4" />
-              <span>تلغرام</span>
+              <span>{t("bio.qrTelegram")}</span>
             </a>
           </div>
         </div>

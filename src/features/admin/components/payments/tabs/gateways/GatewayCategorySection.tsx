@@ -1,4 +1,7 @@
+"use client";
+
 import React from "react";
+import { useTranslation } from "@/shared/i18n";
 import { AdminGatewayDetails } from "../../../../types/admin.types";
 import { GatewayCard } from "./GatewayCard";
 
@@ -16,6 +19,8 @@ export interface GatewayCategorySectionProps {
 export function GatewayCategorySection({
   title, description, icon, iconBgClass, gateways, togglingId, onToggleGateway, onOpenConfig,
 }: GatewayCategorySectionProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -26,7 +31,9 @@ export function GatewayCategorySection({
             <p className="text-xs text-on-surface-variant">{description}</p>
           </div>
         </div>
-        <span className="text-xs font-mono text-on-surface-variant">{gateways.length} بوابات</span>
+        <span className="text-xs font-mono text-on-surface-variant">
+          {t("admin.financials.gateways.countLabel").replace("{count}", String(gateways.length))}
+        </span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

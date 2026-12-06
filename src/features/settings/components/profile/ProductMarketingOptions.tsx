@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Sparkles, Flame } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 export interface MarketingFormState {
   isScarcityActive: boolean;
@@ -26,6 +27,8 @@ export function ProductMarketingOptions({
   onChange,
   existingProducts,
 }: ProductMarketingOptionsProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="sm:col-span-12 p-3 rounded-2xl bg-surface-container-lowest/70 border border-outline-variant/25 space-y-3 text-xs">
       <div className="flex flex-wrap items-center gap-4">
@@ -37,7 +40,7 @@ export function ProductMarketingOptions({
             className="rounded text-primary"
           />
           <Flame className="w-3.5 h-3.5 text-amber-500" />
-          <span>تفعيل الندرة والعرض الخاطف (Flash Sale)</span>
+          <span>{t("settings.optScarcity")}</span>
         </label>
 
         {existingProducts.length > 0 && (
@@ -49,7 +52,7 @@ export function ProductMarketingOptions({
               className="rounded text-primary"
             />
             <Sparkles className="w-3.5 h-3.5 text-primary" />
-            <span>عرض إضافي بالسلة (1-Click Order Bump)</span>
+            <span>{t("settings.optOrderBump")}</span>
           </label>
         )}
 
@@ -60,7 +63,7 @@ export function ProductMarketingOptions({
             onChange={(e) => onChange({ ...state, pppEnabled: e.target.checked })}
             className="rounded text-primary"
           />
-          <span>تسعير القوة الشرائية الإقليمية (PPP)</span>
+          <span>{t("settings.optPpp")}</span>
         </label>
       </div>
 
@@ -70,7 +73,7 @@ export function ProductMarketingOptions({
             type="number"
             min={1}
             step="0.01"
-            placeholder="سعر العرض الخاطف (SAR)"
+            placeholder={t("settings.optFlashPrice")}
             value={state.flashSalePrice}
             onChange={(e) => onChange({ ...state, flashSalePrice: e.target.value })}
             className="px-3 py-1.5 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface font-mono"
@@ -78,7 +81,7 @@ export function ProductMarketingOptions({
           <input
             type="number"
             min={1}
-            placeholder="مدة العرض بالساعات (مثلاً 24)"
+            placeholder={t("settings.optFlashHours")}
             value={state.flashSaleHours}
             onChange={(e) => onChange({ ...state, flashSaleHours: e.target.value })}
             className="px-3 py-1.5 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface font-mono"
@@ -86,7 +89,7 @@ export function ProductMarketingOptions({
           <input
             type="number"
             min={1}
-            placeholder="الحد الأقصى للنسخ (Stock Limit)"
+            placeholder={t("settings.optStockLimit")}
             value={state.stockLimit}
             onChange={(e) => onChange({ ...state, stockLimit: e.target.value })}
             className="px-3 py-1.5 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface font-mono"
@@ -101,7 +104,7 @@ export function ProductMarketingOptions({
             onChange={(e) => onChange({ ...state, orderBumpProductId: e.target.value })}
             className="px-3 py-1.5 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface"
           >
-            <option value="">اختر المنتج المكمل...</option>
+            <option value="">{t("settings.optBumpSelect")}</option>
             {existingProducts.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.title} ({p.price} SAR)
@@ -112,14 +115,14 @@ export function ProductMarketingOptions({
             type="number"
             min={1}
             step="0.01"
-            placeholder="سعر العرض الإضافي"
+            placeholder={t("settings.optBumpPrice")}
             value={state.bumpPrice}
             onChange={(e) => onChange({ ...state, bumpPrice: e.target.value })}
             className="px-3 py-1.5 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface font-mono"
           />
           <input
             type="text"
-            placeholder="عنوان مغري للعرض الإضافي..."
+            placeholder={t("settings.optBumpHeadline")}
             value={state.bumpHeadline}
             onChange={(e) => onChange({ ...state, bumpHeadline: e.target.value })}
             className="px-3 py-1.5 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface"

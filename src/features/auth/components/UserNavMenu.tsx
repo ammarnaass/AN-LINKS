@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
 import {
@@ -46,7 +47,10 @@ export function UserNavMenu({ user, isAdmin, onClose }: UserNavMenuProps) {
         <div className="flex items-center gap-3">
           <div className="relative shrink-0">
             {user.image && !imgError ? (
-              <img
+              <Image
+                unoptimized
+                width={40}
+                height={40}
                 src={user.image}
                 alt={displayName}
                 onError={() => setImgError(true)}

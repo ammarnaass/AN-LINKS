@@ -2,24 +2,10 @@
 
 import React from "react";
 import {
-  LayoutDashboard,
-  BarChart3,
-  Users,
-  ShieldCheck,
-  Package,
-  CreditCard,
-  Settings,
-  AlertTriangle,
-  Link2,
-  Sliders,
-  Coins,
-  Tag,
-  Receipt,
-  KeyRound,
-  Bell,
-  Mail,
-  Calendar,
+  LayoutDashboard, Users, ShieldCheck, Package, CreditCard, Settings,
+  AlertTriangle, Link2, Sliders, Coins, Tag, Receipt, KeyRound, Bell, Mail, Calendar,
 } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { AdminTabKey } from "../../types/admin.types";
 
 export interface AdminSidebarNavListProps {
@@ -54,27 +40,29 @@ export function AdminSidebarNavList({
   linksCount = 0,
   plansCount = 0,
 }: AdminSidebarNavListProps) {
+  const { t } = useTranslation();
+
   const systemItems: NavItemConfig[] = [
-    { key: "analytics", label: "لوحة التحكم الرئيسية (الإحصائيات والنمو)", icon: <LayoutDashboard className="w-4 h-4 shrink-0" /> },
-    { key: "users", label: "المستخدمين", icon: <Users className="w-4 h-4 shrink-0" />, badge: usersCount > 0 ? usersCount : undefined },
-    { key: "sessions", label: "الجلسات النشطة", icon: <ShieldCheck className="w-4 h-4 shrink-0" />, badge: sessionsCount > 0 ? sessionsCount : undefined },
-    { key: "links", label: "إدارة الروابط والمنصات", icon: <Link2 className="w-4 h-4 shrink-0" />, badge: linksCount > 0 ? linksCount : undefined },
-    { key: "settings", label: "إعدادات المنصة", icon: <Settings className="w-4 h-4 shrink-0" /> },
-    { key: "auth_providers", label: "إعدادات الدخول (OAuth)", icon: <KeyRound className="w-4 h-4 shrink-0" /> },
-    { key: "notifications", label: "نظام الإشعارات", icon: <Bell className="w-4 h-4 shrink-0" /> },
-    { key: "newsletter", label: "النشرة البريدية وحملات المنصة", icon: <Mail className="w-4 h-4 shrink-0" /> },
-    { key: "reports", label: "البلاغات والاعتدال", icon: <AlertTriangle className="w-4 h-4 shrink-0" />, badge: pendingReportsCount > 0 ? pendingReportsCount : undefined, badgeColor: "bg-error text-white font-bold" },
+    { key: "analytics", label: t("admin.shell.navLabels.analytics"), icon: <LayoutDashboard className="w-4 h-4 shrink-0" /> },
+    { key: "users", label: t("admin.shell.navLabels.users"), icon: <Users className="w-4 h-4 shrink-0" />, badge: usersCount > 0 ? usersCount : undefined },
+    { key: "sessions", label: t("admin.shell.navLabels.sessions"), icon: <ShieldCheck className="w-4 h-4 shrink-0" />, badge: sessionsCount > 0 ? sessionsCount : undefined },
+    { key: "links", label: t("admin.shell.navLabels.links"), icon: <Link2 className="w-4 h-4 shrink-0" />, badge: linksCount > 0 ? linksCount : undefined },
+    { key: "settings", label: t("admin.shell.navLabels.settings"), icon: <Settings className="w-4 h-4 shrink-0" /> },
+    { key: "auth_providers", label: t("admin.shell.navLabels.auth_providers"), icon: <KeyRound className="w-4 h-4 shrink-0" /> },
+    { key: "notifications", label: t("admin.shell.navLabels.notifications"), icon: <Bell className="w-4 h-4 shrink-0" /> },
+    { key: "newsletter", label: t("admin.shell.navLabels.newsletter"), icon: <Mail className="w-4 h-4 shrink-0" /> },
+    { key: "reports", label: t("admin.shell.navLabels.reports"), icon: <AlertTriangle className="w-4 h-4 shrink-0" />, badge: pendingReportsCount > 0 ? pendingReportsCount : undefined, badgeColor: "bg-error text-white font-bold" },
   ];
 
   const financialItems: NavItemConfig[] = [
-    { key: "gateways", label: "بوابات الدفع", icon: <CreditCard className="w-4 h-4 shrink-0" /> },
-    { key: "subscriptions", label: "خطط وباقات الاشتراكات", icon: <Package className="w-4 h-4 shrink-0" />, badge: plansCount > 0 ? plansCount : undefined, matches: ["subscriptions", "plans"] },
-    { key: "quotas", label: "الصلاحيات والمحددات", icon: <Sliders className="w-4 h-4 shrink-0" /> },
-    { key: "currencies", label: "العملات وأسعار الصرف", icon: <Coins className="w-4 h-4 shrink-0" /> },
-    { key: "coupons", label: "أكواد وقسائم الخصم", icon: <Tag className="w-4 h-4 shrink-0" /> },
-    { key: "bookings", label: "الحجوزات والمواعيد", icon: <Calendar className="w-4 h-4 shrink-0" /> },
-    { key: "nfc_orders", label: "طلبات بطاقات NFC", icon: <Package className="w-4 h-4 shrink-0" /> },
-    { key: "payments", label: "العمليات المالية والفواتير", icon: <Receipt className="w-4 h-4 shrink-0" />, matches: ["payments", "transactions"] },
+    { key: "gateways", label: t("admin.shell.navLabels.gateways"), icon: <CreditCard className="w-4 h-4 shrink-0" /> },
+    { key: "subscriptions", label: t("admin.shell.navLabels.subscriptions"), icon: <Package className="w-4 h-4 shrink-0" />, badge: plansCount > 0 ? plansCount : undefined, matches: ["subscriptions", "plans"] },
+    { key: "quotas", label: t("admin.shell.navLabels.quotas"), icon: <Sliders className="w-4 h-4 shrink-0" /> },
+    { key: "currencies", label: t("admin.shell.navLabels.currencies"), icon: <Coins className="w-4 h-4 shrink-0" /> },
+    { key: "coupons", label: t("admin.shell.navLabels.coupons"), icon: <Tag className="w-4 h-4 shrink-0" /> },
+    { key: "bookings", label: t("admin.shell.navLabels.bookings"), icon: <Calendar className="w-4 h-4 shrink-0" /> },
+    { key: "nfc_orders", label: t("admin.shell.navLabels.nfc_orders"), icon: <Package className="w-4 h-4 shrink-0" /> },
+    { key: "payments", label: t("admin.shell.navLabels.payments"), icon: <Receipt className="w-4 h-4 shrink-0" />, matches: ["payments", "transactions"] },
   ];
 
   const renderSection = (title: string, items: NavItemConfig[]) => (
@@ -110,7 +98,7 @@ export function AdminSidebarNavList({
             </div>
             {item.badge !== undefined &&
               (isCollapsedView ? (
-                <span className={`absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full text-[9px] font-mono font-bold flex items-center justify-center ${item.badgeColor || "bg-primary text-on-primary"}`}>
+                <span className={`absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full text-[9px] font-mono font-bold flex items-center justify-center ${item.badgeColor || "bg-primary text-on-primary"}`}>
                   {item.badge}
                 </span>
               ) : (
@@ -126,8 +114,8 @@ export function AdminSidebarNavList({
 
   return (
     <nav className={`flex-1 ${isCollapsedView ? "p-2" : "p-3"} space-y-3 overflow-y-auto`}>
-      {renderSection("إدارة النظام", systemItems)}
-      {renderSection("المنظومة المالية والاشتراكات", financialItems)}
+      {renderSection(t("admin.shell.sectionSystem"), systemItems)}
+      {renderSection(t("admin.shell.sectionFinancial"), financialItems)}
     </nav>
   );
 }

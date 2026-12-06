@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useTranslation } from "@/shared/i18n";
 import { LinkData } from "../types/links.types";
 import { LinkHealthBanner } from "./LinkHealthBanner";
 import { AddLinkForm } from "./AddLinkForm";
@@ -24,6 +25,7 @@ export function LinkEditor({
   onDeleteLink,
   filter = "all",
 }: LinkEditorProps) {
+  const { t } = useTranslation();
   const [isAdding, setIsAdding] = useState(false);
   const [draggedId, setDraggedId] = useState<string | null>(null);
 
@@ -102,14 +104,16 @@ export function LinkEditor({
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-primary text-[20px]">reorder</span>
-            <h3 className="font-bold text-on-surface text-sm">قائمة الروابط ({filteredLinks.length})</h3>
+            <h3 className="font-bold text-on-surface text-sm">
+              {t("links.listTitle", { count: filteredLinks.length })}
+            </h3>
           </div>
-          <span className="text-xs text-on-surface-variant">اسحب أو استخدم الأسهم لإعادة الترتيب</span>
+          <span className="text-xs text-on-surface-variant">{t("links.reorderHint")}</span>
         </div>
 
         {filteredLinks.length === 0 ? (
           <div className="text-center py-12 rounded-xl bg-surface-container-low border border-outline-variant/20">
-            <p className="text-sm text-on-surface-variant">لا توجد روابط في هذا القسم حالياً.</p>
+            <p className="text-sm text-on-surface-variant">{t("links.emptySection")}</p>
           </div>
         ) : (
           filteredLinks.map((link, idx) => (
@@ -131,4 +135,3 @@ export function LinkEditor({
     </div>
   );
 }
-

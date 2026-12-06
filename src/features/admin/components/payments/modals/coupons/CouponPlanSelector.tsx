@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslation } from "@/shared/i18n";
 
 export interface PlanSlugItem {
   slug: string;
@@ -22,10 +23,12 @@ export interface CouponPlanSelectorProps {
 export function CouponPlanSelector({
   availablePlanSlugs, selectedPlanSlugs, onTogglePlanSlug,
 }: CouponPlanSelectorProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="space-y-1.5 pt-1">
       <label className="block text-xs font-semibold text-on-surface">
-        الباقات المشمولة بالخصم (اختياري، اتركه غير محدد لتطبيقه على كل الباقات)
+        {t("admin.financials.coupons.plansLabel")}
       </label>
       <div className="flex flex-wrap gap-2 pt-1">
         {availablePlanSlugs.map((p) => {

@@ -10,7 +10,7 @@ vi.mock("@/shared/lib/rate-limiter", () => ({
   enforceRateLimitAsync: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock("@/features/analytics", () => ({
+vi.mock("@/features/analytics/server", () => ({
   recordPageView: vi.fn().mockResolvedValue(undefined),
   shouldCountClick: vi.fn().mockReturnValue(true),
 }));

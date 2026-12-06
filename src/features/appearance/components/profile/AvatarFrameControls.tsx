@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Check } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import {
   AVATAR_FRAME_SHAPES,
   AVATAR_BORDER_WIDTHS,
@@ -28,6 +28,7 @@ export function AvatarFrameControls({
   onWidthChange,
   onColorChange,
 }: AvatarFrameControlsProps) {
+  const { t, locale } = useTranslation();
   const currentShape = shape || "circle";
   const currentWidth = borderWidth || "2";
 
@@ -35,7 +36,7 @@ export function AvatarFrameControls({
     <div className="space-y-4 pt-3 border-t border-outline-variant/20">
       <div>
         <label className="block text-xs font-bold text-on-surface mb-2">
-          شكل إطار الصورة الشخصية
+          {t("appearance.avatarFrameShape")}
         </label>
         <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
           {AVATAR_FRAME_SHAPES.map((s) => {
@@ -57,7 +58,9 @@ export function AvatarFrameControls({
                   }`}
                   style={s.clipPath ? { clipPath: s.clipPath } : undefined}
                 />
-                <span className="text-[11px] truncate">{s.labelAr}</span>
+                <span className="text-[11px] truncate">
+                  {locale === "ar" ? s.labelAr : s.labelEn}
+                </span>
               </button>
             );
           })}
@@ -67,7 +70,7 @@ export function AvatarFrameControls({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
         <div>
           <label className="block text-xs font-bold text-on-surface mb-2">
-            سمك الخط المحيط بالصورة (Stroke Width)
+            {t("appearance.avatarStrokeWidth")}
           </label>
           <div className="grid grid-cols-5 gap-1.5">
             {AVATAR_BORDER_WIDTHS.map((w) => {
@@ -94,7 +97,7 @@ export function AvatarFrameControls({
           <AdvancedColorPicker
             value={borderColor || accentColor}
             onChange={onColorChange}
-            label="لون إطار الصورة (Border Color)"
+            label={t("appearance.avatarBorderColor")}
           />
         </div>
       </div>

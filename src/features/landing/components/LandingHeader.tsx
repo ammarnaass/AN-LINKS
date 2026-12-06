@@ -12,6 +12,7 @@ import { LandingMobileDrawer } from "./LandingMobileDrawer";
 import { LANDING_SECTION_LINKS } from "../constants/landing-navigation";
 
 export function LandingHeader({ onOpenAuth }: LandingHeaderProps = {}) {
+  void onOpenAuth;
   const { isAuthenticated, isLoading, isAdmin } = useCurrentUser();
   const { t } = useTranslation();
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);

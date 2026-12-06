@@ -33,7 +33,7 @@ vi.mock("@/shared/db", () => ({
   },
 }));
 
-vi.mock("@/features/webhooks", () => ({
+vi.mock("@/features/webhooks/server", () => ({
   enqueueWebhookEvent: vi.fn().mockResolvedValue(undefined),
 }));
 

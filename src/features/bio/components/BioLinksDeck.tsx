@@ -24,7 +24,7 @@ export function BioLinksDeck({
 
   if (links.length === 0) {
     return (
-      <nav aria-label={`روابط ${profile.displayName}`} className="w-full my-4">
+      <nav aria-label={t("bio.linksNavLabel", { name: profile.displayName })} className="w-full my-4">
         <div className="text-center py-6 px-4 rounded-xl bg-surface-container-low border border-dashed border-outline-variant/40">
           <p className="text-xs text-on-surface-variant font-medium">{t("bio.noLinksYet")}</p>
         </div>
@@ -34,7 +34,7 @@ export function BioLinksDeck({
 
   return (
     <nav
-      aria-label={`روابط ${profile.displayName}`}
+      aria-label={t("bio.linksNavLabel", { name: profile.displayName })}
       data-layout-mode={isBento2d ? "BENTO_2D" : "LIST"}
       className={
         isBento2d

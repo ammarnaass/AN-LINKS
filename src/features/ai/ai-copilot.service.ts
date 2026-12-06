@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { assertSafeWebhookUrl } from "@/features/webhooks/validators/webhooks.validator";
+import { safePinnedWebhookGet } from "@/features/webhooks/services/ssrf-fetch.service";
 
 const DAILY_AI_LIMITS: Record<string, number> = {
   free: 0,
@@ -86,16 +86,15 @@ export async function recordAiUsage(userId: string, estimatedTokens = 350) {
 
 export async function extractOpenGraphMetadata(targetUrl: string): Promise<{ title?: string; description?: string }> {
   if (process.env.NODE_ENV === "test") return {};
-  const ssrf = await assertSafeWebhookUrl(targetUrl);
-  if (!ssrf.ok) return {};
   try {
-    const res = await fetch(targetUrl, {
-      redirect: "manual",
-      signal: AbortSignal.timeout(2500),
+    const res = await safePinnedWebhookGet({
+      url: targetUrl,
+      timeoutMs: 2500,
+      maxBytes: 48_000,
       headers: { "User-Agent": "ANLinks-MetadataBot/1.0" },
     });
-    if (!res.ok) return {};
-    const html = (await res.text()).slice(0, 48_000);
+    if (!res.ok || !res.body) return {};
+    const html = res.body;
     const ogTitle =
       html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']{2,140})["']/i)?.[1] ||
       html.match(/<title[^>]*>([^<]{2,140})<\/title>/i)?.[1];
