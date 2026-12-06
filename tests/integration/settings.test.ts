@@ -3,7 +3,6 @@ import {
   validateSettingsProfile,
   validatePasswordChange,
   validateSaudiIban,
-  ProfileSettingsInput,
 } from "@/features/settings";
 
 describe("Account & Security Settings Logic", () => {

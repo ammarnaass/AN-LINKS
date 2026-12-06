@@ -5,7 +5,7 @@ import {
   updatePlatformSettings,
   getPlatformAnalyticsData,
   toggleUserRole,
-} from "@/features/admin";
+} from "@/features/admin/server";
 
 describe("Admin Enterprise Suite Integration (v3.1.0)", () => {
   it("1. should fetch platform analytics data including MRR, SVG chart points, and top creators", async () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Image from "next/image";
 import { Check, Copy } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { AvatarUploadField } from "@/features/appearance/components/AvatarUploadField";
@@ -61,7 +62,10 @@ export function AvatarUploadCard({
         ) : (
           <div className="flex flex-col items-center text-center space-y-2 pt-2">
             <div className="relative group cursor-pointer">
-              <img
+              <Image
+                unoptimized
+                width={112}
+                height={112}
                 src={avatarUrl || defaultAvatar}
                 alt={displayName || t("settings.userFallback")}
                 className="w-28 h-28 rounded-full object-cover shadow-2xl ring-2 ring-primary/40 group-hover:scale-105 transition"

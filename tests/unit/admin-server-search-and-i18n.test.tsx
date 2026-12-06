@@ -191,7 +191,6 @@ describe("Task 4A: Shared ConfirmActionModal, Server-Side Admin Users Search & F
     vi.stubGlobal("fetch", fetchMock);
 
     const { useAdminConsole } = await import("@/features/admin/hooks/useAdminConsole");
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const internals = (React as any).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
     const prevH = internals.H;
     const states: unknown[] = [];

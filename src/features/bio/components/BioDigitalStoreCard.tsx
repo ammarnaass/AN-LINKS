@@ -38,8 +38,9 @@ export function BioDigitalStoreCard({ username, products, storeGateways, accentC
   const [searchQuery, setSearchQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  const hasProducts = Boolean(products && products.length > 0);
   useEffect(() => {
-    if (isPreview || !products || products.length === 0) return;
+    if (isPreview || !hasProducts) return;
     let active = true;
     fetch("/api/currencies")
       .then((r) => (r.ok ? r.json() : null))
@@ -52,7 +53,7 @@ export function BioDigitalStoreCard({ username, products, storeGateways, accentC
     return () => {
       active = false;
     };
-  }, [isPreview, products.length]);
+  }, [isPreview, hasProducts]);
 
   const availableTypes = useMemo(() => new Set(products.map((p) => p.productType)), [products]);
   const filteredProducts = useMemo(

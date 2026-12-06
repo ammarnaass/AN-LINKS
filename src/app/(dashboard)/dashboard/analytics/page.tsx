@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   AnalyticsHeader,
   AnalyticsKpiCards,
@@ -18,6 +18,8 @@ import { useTranslation } from "@/shared/i18n";
 
 export default function AnalyticsPage() {
   const { t } = useTranslation();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [range, setRange] = useState<7 | 30>(7);
   const [analytics, setAnalytics] = useState<UserAnalyticsSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -32,11 +34,11 @@ export default function AnalyticsPage() {
         if (data?.success && data.analytics) {
           setAnalytics(data.analytics);
         } else {
-          setFetchError(t("analytics.fetchError"));
+          setFetchError(tRef.current("analytics.fetchError"));
         }
       })
       .catch(() => {
-        setFetchError(t("analytics.networkError"));
+        setFetchError(tRef.current("analytics.networkError"));
       })
       .finally(() => setIsLoading(false));
   }, [range]);

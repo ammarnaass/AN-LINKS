@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { useTranslation } from "@/shared/i18n";
 import { getLandingContent } from "../constants/i18n";
 
@@ -74,7 +75,10 @@ function PhoneBentoTiles() {
     <div className="w-full flex flex-col gap-3">
       <div className="w-full bg-surface-container-low rounded-xl p-3 flex flex-col gap-2 hover:bg-surface-container transition-colors cursor-pointer">
         <div className="relative w-full h-28 rounded-lg overflow-hidden bg-surface-container-high">
-          <img
+          <Image
+            unoptimized
+            width={320}
+            height={112}
             className="w-full h-full object-cover"
             alt="Studio content"
             src="https://lh3.googleusercontent.com/aida-public/AB6AXuAiHQG-5svtX-byGr_5cfpU0mSLy0pofVz155SvSQQH1UwfxOH314vLEALfTETuPcpFpVborvY04-gRQQ5j0UOWNybAKJm6nI4sMsXlKFvWuYNZAf3HzfMxMFFC--yeAENJu8o-r3sUcTxmvgr-VQz4gtN7NDci5-hRrqOjyquNEayOUDOWhju3b6VME6vbBRITTVzHkNhLqHCidvKyWx33-wgjG-43Bn8EAopprhsv"
@@ -155,7 +159,10 @@ export function PhoneMockup() {
         <div className="w-full bg-surface-container-lowest rounded-[36px] overflow-hidden p-5 pt-12 flex flex-col items-center">
           <div className="relative mb-3">
             <div className="w-20 h-20 rounded-full p-1 bg-gradient-to-tr from-primary-container via-tertiary-container to-secondary-container shadow-md">
-              <img
+              <Image
+                unoptimized
+                width={80}
+                height={80}
                 className="w-full h-full rounded-full object-cover"
                 alt={content.creatorName}
                 src="https://lh3.googleusercontent.com/aida-public/AB6AXuBtCG1l8MU-TPAQrrs-GnIqgHe1fT59n-QyRn_tJngVy1VGTaGPHCFTyDM4lxxo3RY6_PHzL2lTNP0YnCgOgIYYDe9AUnxO17nl4M9EmqUHKpy3Iz9Oiubce8kfv2Yvf3c7nArj_M_wjENrNH2cBPWC1HZpp_zWn9sQk_yC_CYtusrDwFLQW8wRN18rjuuUZfcecQRUGAYZ8PoElkIx6bHGaYo6Z8LsXVHskw1Lostl"

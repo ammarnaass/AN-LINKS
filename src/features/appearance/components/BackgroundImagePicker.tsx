@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import Image from "next/image";
 import { Upload, Trash2, LinkIcon, Loader2, Sparkles } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { MAX_IMAGE_FILE_SIZE, MAX_IMAGE_FILE_SIZE_MB } from "@/shared/constants/upload";
@@ -210,7 +211,7 @@ export function BackgroundImagePicker({
                   isSelected ? "ring-2 ring-primary border-primary shadow-lg scale-[1.02]" : "border-white/10 hover:border-white/30"
                 }`}
               >
-                <img src={preset.url} alt={preset.label} className="w-full h-full object-cover group-hover:scale-110 transition duration-300" />
+                <Image unoptimized width={240} height={80} src={preset.url} alt={preset.label} className="w-full h-full object-cover group-hover:scale-110 transition duration-300" />
                 <div className="absolute inset-0 bg-black/40 flex items-end p-2">
                   <span className="text-[11px] font-bold text-white drop-shadow">{preset.label}</span>
                 </div>

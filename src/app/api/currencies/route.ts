@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
-import { detectVisitorCurrency } from "@/features/subscriptions";
+import { detectVisitorCurrency } from "@/features/subscriptions/server";
 
 export async function GET(request: NextRequest) {
   try {

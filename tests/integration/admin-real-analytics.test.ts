@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { getPlatformAnalyticsData } from "@/features/admin";
+import { getPlatformAnalyticsData } from "@/features/admin/server";
 import * as adminDefaults from "@/features/admin/services/admin.defaults";
 
 describe("Admin Real Analytics & Mock Purge (Task 5)", () => {

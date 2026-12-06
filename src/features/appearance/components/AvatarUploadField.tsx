@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from "react";
+import Image from "next/image";
 import { Upload, Trash2, Link as LinkIcon, Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { MAX_IMAGE_FILE_SIZE, MAX_IMAGE_FILE_SIZE_MB } from "@/shared/constants/upload";
@@ -97,7 +98,10 @@ export function AvatarUploadField({
           title={t("appearance.clickToChangeAvatar")}
         >
           {avatarUrl ? (
-            <img
+            <Image
+              unoptimized
+              width={80}
+              height={80}
               src={avatarUrl}
               alt={displayName || t("appearance.userAvatarAlt")}
               className="w-20 h-20 rounded-full object-cover shadow-[0_0_24px_rgba(78,222,163,0.25)] ring-2 ring-primary/40 group-hover:opacity-85 transition"

@@ -7,7 +7,7 @@ import {
   processPaymentSuccess,
   processPaymentFailure,
   processSubscriptionCancellation,
-} from "@/features/subscriptions";
+} from "@/features/subscriptions/server";
 import {
   classifyWebhookEventKind,
   extractWebhookAmountCurrency,

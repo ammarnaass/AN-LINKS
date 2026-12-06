@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { useTranslation } from "@/shared/i18n";
 import { THEMES } from "@/features/appearance";
 import { MapPin } from "lucide-react";
@@ -73,7 +74,10 @@ function ProfileAvatar({
         style={containerStyle}
       >
         {avatarUrl ? (
-          <img
+          <Image
+            unoptimized
+            width={112}
+            height={112}
             src={avatarUrl}
             alt={displayName}
             className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500"

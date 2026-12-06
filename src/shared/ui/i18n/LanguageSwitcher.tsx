@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { Globe, Check } from "lucide-react";
-import { useTranslation, Locale, LOCALES_LIST } from "@/shared/i18n";
+import { useTranslation, Locale } from "@/shared/i18n";
 
 export interface LanguageSwitcherProps {
   variant?: "dropdown" | "minimal" | "pills";

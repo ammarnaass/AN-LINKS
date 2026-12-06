@@ -7,7 +7,7 @@ import {
   saveCreatorAvailability,
   addCreatorAvailabilityException,
   deleteCreatorAvailabilityException,
-} from "@/features/appointments";
+} from "@/features/appointments/server";
 
 export async function GET() {
   try {

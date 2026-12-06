@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { ThemeCustomizer, AppearanceHeader, MobilePhoneDrawer } from "@/features/appearance";
 import { usePreview, toPhoneMockupProps } from "@/features/dashboard";
 import { PhoneMockup } from "@/shared/ui/phone/PhoneMockup";
@@ -23,7 +23,7 @@ export default function AppearancePage() {
   const abortControllerRef = useRef<AbortController | null>(null);
   const latestPayloadRef = useRef<Record<string, unknown> | null>(null);
 
-  const getAppearancePatchPayload = () => ({
+  const getAppearancePatchPayload = useCallback(() => ({
     themeKey: preview.themeKey, accentColor: preview.accentColor, buttonStyle: preview.buttonStyle,
     borderRadius: preview.borderRadius, font: preview.font, backgroundType: preview.backgroundType,
     customBackground: preview.customBackground, buttonShadow: preview.buttonShadow,
@@ -38,7 +38,13 @@ export default function AppearancePage() {
     badgeColor: preview.badgeColor,
     badgeIcon: preview.badgeIcon,
     layoutMode: preview.layoutMode,
-  });
+  }), [
+    preview.themeKey, preview.accentColor, preview.buttonStyle, preview.borderRadius, preview.font,
+    preview.backgroundType, preview.customBackground, preview.buttonShadow, preview.socialPosition,
+    preview.cardStyle, preview.bgOverlayOpacity, preview.avatarFrameShape, preview.avatarBorderWidth,
+    preview.avatarBorderColor, preview.badgeEnabled, preview.badgeShape, preview.badgeSize,
+    preview.badgeColor, preview.badgeIcon, preview.layoutMode,
+  ]);
 
   const getCustomizerProfile = (): ProfileData => ({
     displayName: preview.displayName,
@@ -47,7 +53,7 @@ export default function AppearancePage() {
     ...getAppearancePatchPayload(),
   });
 
-  const saveProfile = async (isManual = false) => {
+  const saveProfile = useCallback(async (isManual = false) => {
     if (abortControllerRef.current) abortControllerRef.current.abort();
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -81,7 +87,7 @@ export default function AppearancePage() {
     } finally {
       if (abortControllerRef.current === controller) setIsSaving(false);
     }
-  };
+  }, [getAppearancePatchPayload, locale, t]);
 
   latestPayloadRef.current = getAppearancePatchPayload();
 
@@ -101,7 +107,7 @@ export default function AppearancePage() {
     preview.buttonShadow, preview.socialPosition, preview.cardStyle, preview.bgOverlayOpacity,
     preview.avatarFrameShape, preview.avatarBorderWidth, preview.avatarBorderColor,
     preview.badgeEnabled, preview.badgeShape, preview.badgeSize, preview.badgeColor, preview.badgeIcon,
-    preview.layoutMode,
+    preview.layoutMode, saveProfile,
   ]);
 
   useEffect(() => {

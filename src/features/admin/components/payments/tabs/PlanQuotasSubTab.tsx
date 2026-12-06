@@ -40,7 +40,7 @@ export function PlanQuotasSubTab({ plans, onSaveQuotas, isSaving = false }: Plan
       setSavedSuccess(false);
       setErrorMessage(null);
     }
-  }, [currentPlan?.id]);
+  }, [currentPlan]);
 
   useEffect(() => {
     if (!selectedPlanId && plans.length > 0) setSelectedPlanId(plans[0].id);

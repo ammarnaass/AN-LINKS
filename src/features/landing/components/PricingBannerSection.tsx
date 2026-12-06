@@ -163,6 +163,7 @@ function PricingTierCard({
 }
 
 export function PricingBannerSection(_props: PricingBannerSectionProps) {
+  void _props;
   const [isYearly, setIsYearly] = useState(false);
   const [livePlans, setLivePlans] = useState<LivePlanCatalogItem[]>([]);
   const [liveCurrency, setLiveCurrency] = useState<{ code: string; symbol: string } | null>(null);

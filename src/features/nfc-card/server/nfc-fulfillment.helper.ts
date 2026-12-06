@@ -72,6 +72,7 @@ export function resolveCarrierInfo(carrierCode: unknown): NfcCarrierOption {
 
 /** @deprecated Tracking numbers must come from an explicit carrier/admin input; never synthesize fake IDs. */
 export function generateTrackingNumber(_carrierCode: NfcCarrier): string {
+  void _carrierCode;
   return "";
 }
 

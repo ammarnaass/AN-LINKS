@@ -3,7 +3,7 @@ import {
   calculateCTR,
   generateDateRange,
   aggregateTimeSeries,
-} from "@/features/analytics";
+} from "@/features/analytics/server";
 
 describe("Analytics Aggregation & CTR Calculations", () => {
   it("should calculate CTR percentage accurately", () => {

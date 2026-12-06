@@ -15,7 +15,6 @@ import {
   toggleAdminCoupon,
   deleteAdminCoupon,
   getAdminTransactions,
-  logFinancialAudit,
   refundAdminInvoice,
 } from "@/features/admin/server/admin-financials.service";
 import * as financialsBarrel from "@/features/admin/server/financials";
@@ -39,7 +38,6 @@ vi.mock("@/features/admin/server/admin.guard", () => ({
 }));
 
 vi.mock("@/shared/db", () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mockPrisma: any = {
     paymentGateway: {
       count: vi.fn(),
@@ -86,7 +84,6 @@ vi.mock("@/shared/db", () => {
       create: vi.fn(),
       findMany: vi.fn(),
     },
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     $transaction: vi.fn(async (cb: (tx: any) => Promise<any>) => {
       return await cb(mockPrisma);
     }),
@@ -120,7 +117,6 @@ describe("Admin Financials Service", () => {
       vi.mocked(prisma.financialInvoice.count).mockResolvedValueOnce(150);
       vi.mocked(prisma.financialInvoice.aggregate).mockResolvedValueOnce({
         _sum: { amountTotal: 28500.5 },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any);
 
       const overview = await getFinancialOverview();
@@ -153,7 +149,6 @@ describe("Admin Financials Service", () => {
       vi.mocked(prisma.financialInvoice.count).mockResolvedValue(0);
       vi.mocked(prisma.financialInvoice.aggregate).mockResolvedValueOnce({
         _sum: { amountTotal: null },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any);
 
       const overview = await getFinancialOverview();
@@ -1154,7 +1149,6 @@ describe("Admin Financials Service", () => {
       vi.mocked(prisma.financialInvoice.count).mockResolvedValue(10);
       vi.mocked(prisma.financialInvoice.aggregate).mockResolvedValueOnce({
         _sum: { amountTotal: 1200 },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any);
 
       const res = await overviewRoute.GET();

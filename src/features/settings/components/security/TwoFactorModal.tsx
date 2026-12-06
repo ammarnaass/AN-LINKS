@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useId } from "react";
+import Image from "next/image";
 import { Check, Copy, X } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
@@ -89,7 +90,7 @@ export function TwoFactorModal({
         {error && <div className="p-3 rounded-xl bg-error/10 text-error text-xs font-semibold">{error}</div>}
 
         <div className="flex flex-col sm:flex-row items-center gap-4 bg-surface-container-low p-4 rounded-xl border border-outline-variant/20">
-          <img src={qrCodeDataUrl} alt="QR Code" className="w-32 h-32 rounded-lg bg-white p-1 shadow" />
+          <Image unoptimized width={128} height={128} src={qrCodeDataUrl} alt="QR Code" className="w-32 h-32 rounded-lg bg-white p-1 shadow" />
           <div className="space-y-1.5 text-xs text-on-surface-variant flex-1 text-start">
             <p className="font-semibold text-on-surface">{t("settings.security2faScanTitle")}</p>
             <p>{t("settings.security2faAppsList")}</p>

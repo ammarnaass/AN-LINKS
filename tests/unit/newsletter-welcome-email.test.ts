@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { POST } from "@/app/api/bio/[username]/subscribe/route";
 import { prisma } from "@/shared/db";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
-import { enqueueWebhookEvent } from "@/features/webhooks";
+import { enqueueWebhookEvent } from "@/features/webhooks/server";
 
 // Mock dependencies
 vi.mock("@/shared/db", () => ({
@@ -27,7 +27,7 @@ vi.mock("@/shared/lib/mailer", () => ({
   sendTransactionalEmail: vi.fn().mockResolvedValue({ sent: true, provider: "console" }),
 }));
 
-vi.mock("@/features/webhooks", () => ({
+vi.mock("@/features/webhooks/server", () => ({
   enqueueWebhookEvent: vi.fn().mockResolvedValue([]),
 }));
 

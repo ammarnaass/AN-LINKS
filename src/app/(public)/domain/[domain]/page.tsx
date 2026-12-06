@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
 import {
-  getPublicProfileByDomain,
   generateProfileMetadata,
   BioPageContent,
   ProfileJsonLd,
 } from "@/features/bio";
+import { getPublicProfileByDomain } from "@/features/bio/server";
 import type { Metadata } from "next";
 
 interface PageProps {

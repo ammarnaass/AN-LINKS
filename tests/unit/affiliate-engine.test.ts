@@ -4,7 +4,6 @@ import {
   normalizeAffiliateCode,
   getOrCreateAffiliateProgram,
   createAffiliateLink,
-  getAffiliateLinksForUser,
   resolveAffiliateDestinationUrl,
   recordAffiliateClick,
   recordAffiliateConversionIfAttributed,

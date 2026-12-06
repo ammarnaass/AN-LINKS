@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useId, useState } from "react";
+import Image from "next/image";
 import { X, Printer } from "lucide-react";
 import QRCode from "qrcode";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
@@ -138,7 +139,7 @@ export function InvoicePrintModal({
               </span>
             </div>
             {qrDataUrl && (
-              <img src={qrDataUrl} alt="ZATCA Phase 1 QR" className="w-20 h-20 border border-neutral-200 rounded p-1" />
+              <Image unoptimized width={80} height={80} src={qrDataUrl} alt="ZATCA Phase 1 QR" className="w-20 h-20 border border-neutral-200 rounded p-1" />
             )}
           </div>
         </div>

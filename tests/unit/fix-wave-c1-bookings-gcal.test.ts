@@ -95,7 +95,7 @@ import { GET as clientBookingGet, PATCH as clientBookingPatch } from "@/app/api/
 import { PATCH as creatorBookingPatch } from "@/app/api/appointments/bookings/[id]/route";
 import { POST as bookAppointmentPost } from "@/app/api/bio/[username]/appointments/book/route";
 import { POST as paymentsWebhookPost } from "@/app/api/payments/webhook/[gateway]/route";
-import { cancelBookingAtomic, rescheduleBookingAtomic } from "@/features/appointments/server/booking-lifecycle.service";
+import { cancelBookingAtomic } from "@/features/appointments/server/booking-lifecycle.service";
 import { getCreatorBookingsOverview } from "@/features/appointments/server/bookings.service";
 import { confirmPendingBookingAtomic } from "@/features/appointments/server/booking-capture.service";
 import { reserveSlotAtomic } from "@/features/appointments/server/slot-locker.service";

@@ -61,24 +61,28 @@ export function useNfcCardStudio({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const qrScanUrl = card?.qrScanUrl;
+  const qrForeground = card?.qrForeground;
+  const qrBackground = card?.qrBackground;
+
   useEffect(() => {
-    if (!card) return;
-    const key = `${card.qrScanUrl}|${card.qrForeground}|${card.qrBackground}`;
+    if (!qrScanUrl || !qrForeground || !qrBackground) return;
+    const key = `${qrScanUrl}|${qrForeground}|${qrBackground}`;
     if (key === serverQrKeyRef.current) return;
 
     let active = true;
     Promise.all([
-      QRCode.toString(card.qrScanUrl, {
+      QRCode.toString(qrScanUrl, {
         type: "svg",
         margin: 1,
         width: 240,
-        color: { dark: card.qrForeground, light: card.qrBackground },
+        color: { dark: qrForeground, light: qrBackground },
         errorCorrectionLevel: "Q",
       }),
-      QRCode.toDataURL(card.qrScanUrl, {
+      QRCode.toDataURL(qrScanUrl, {
         margin: 2,
         width: 512,
-        color: { dark: card.qrForeground, light: card.qrBackground },
+        color: { dark: qrForeground, light: qrBackground },
         errorCorrectionLevel: "Q",
       }),
     ])
@@ -92,7 +96,7 @@ export function useNfcCardStudio({
     return () => {
       active = false;
     };
-  }, [card?.qrScanUrl, card?.qrForeground, card?.qrBackground]);
+  }, [qrScanUrl, qrForeground, qrBackground]);
 
   const handlePatch = (patch: UpdateNfcCardInput) => {
     setErrorMsg(null);

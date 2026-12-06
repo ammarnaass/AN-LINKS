@@ -185,6 +185,7 @@ export async function getAdminPlatformAnalytics(): Promise<AdminPlatformAnalytic
   const totalClicks = Math.max(linkClickCount, sumClicks._sum.clicksCount || 0);
   const totalDeviceClicks = deviceGroups.reduce((acc, curr) => acc + curr._count._all, 0);
   const totalCountryClicks = countryGroups.reduce((acc, curr) => acc + curr._count._all, 0);
+  const countryDenominator = Math.max(linkClickCount, totalCountryClicks);
 
   return {
     totalLinks,
@@ -206,7 +207,7 @@ export async function getAdminPlatformAnalytics(): Promise<AdminPlatformAnalytic
     countryBreakdown: countryGroups.map((g) => ({
       country: g.country || "UNKNOWN",
       count: g._count._all,
-      percentage: totalCountryClicks > 0 ? Math.round((g._count._all / totalCountryClicks) * 1000) / 10 : 0,
+      percentage: countryDenominator > 0 ? Math.round((g._count._all / countryDenominator) * 1000) / 10 : 0,
     })),
     topLinks: topLinks.map((l) => ({
       id: l.id,

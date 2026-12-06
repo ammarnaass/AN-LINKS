@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
-  calculateAvailableSlots,
   getUtcBoundsForCreatorDate,
   isValidCalendarDateStr,
   normalizeTimezone,
 } from "@/features/appointments";
+import { calculateAvailableSlots } from "@/features/appointments/server";
 import { fetchGoogleCalendarBusySlots } from "@/features/appointments/server/google-calendar.service";
 
 export async function GET(

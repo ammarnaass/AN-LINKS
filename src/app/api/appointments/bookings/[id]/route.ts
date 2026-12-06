@@ -3,11 +3,11 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { prisma } from "@/shared/db";
+import { normalizeTimezone } from "@/features/appointments";
 import {
   updateCreatorBookingStatus,
   dispatchBookingSideEffects,
-  normalizeTimezone,
-} from "@/features/appointments";
+} from "@/features/appointments/server";
 
 export async function PATCH(
   req: NextRequest,

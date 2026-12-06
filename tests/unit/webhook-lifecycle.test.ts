@@ -4,10 +4,9 @@ import * as webhookRoute from "@/app/api/subscriptions/webhooks/[gateway]/route"
 import {
   processPaymentFailure,
   processSubscriptionCancellation,
-} from "@/features/subscriptions";
+} from "@/features/subscriptions/server";
 
 vi.mock("@/shared/db", () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mockPrisma: any = {
     paymentGateway: { findUnique: vi.fn() },
     financialInvoice: {
@@ -22,7 +21,6 @@ vi.mock("@/shared/db", () => {
     user: { update: vi.fn() },
     subscriptionPlan: { findUnique: vi.fn() },
     promotionCoupon: { updateMany: vi.fn() },
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     $transaction: vi.fn(async (cb: (tx: any) => Promise<any>) => {
       return await cb(mockPrisma);
     }),

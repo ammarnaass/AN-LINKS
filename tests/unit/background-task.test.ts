@@ -32,7 +32,7 @@ vi.mock("@/features/links/server/link-ab.service", () => ({
   recordVariantClickTx: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock("@/features/webhooks", () => ({
+vi.mock("@/features/webhooks/server", () => ({
   enqueueWebhookEvent: vi.fn().mockResolvedValue([]),
 }));
 
@@ -56,7 +56,7 @@ import { runInBackground } from "@/shared/lib/background-task";
 import { prisma } from "@/shared/db";
 import { recordLinkClick } from "@/features/analytics/services/tracking.service";
 import { recordVariantClickTx } from "@/features/links/server/link-ab.service";
-import { enqueueWebhookEvent } from "@/features/webhooks";
+import { enqueueWebhookEvent } from "@/features/webhooks/server";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
 import { notifyNewSale } from "@/features/notifications/server/web-push.service";
 import { sendWhatsAppMessage } from "@/features/notifications/server/whatsapp-cloud.service";

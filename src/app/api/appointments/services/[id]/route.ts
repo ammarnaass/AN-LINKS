@@ -5,7 +5,7 @@ import { enforceSameOrigin } from "@/shared/lib/request-security";
 import {
   updateCreatorService,
   deleteOrArchiveCreatorService,
-} from "@/features/appointments";
+} from "@/features/appointments/server";
 
 export async function PATCH(
   req: NextRequest,

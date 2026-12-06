@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
-import { enqueueWebhookEvent } from "@/features/webhooks";
+import { enqueueWebhookEvent } from "@/features/webhooks/server";
 
 interface RouteParams {
   params: Promise<{ username: string }>;

@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { prisma } from "@/shared/db";
 import { hashEnrollmentToken } from "./course-enrollment.service";
-import { enqueueWebhookEvent } from "@/features/webhooks";
+import { enqueueWebhookEvent } from "@/features/webhooks/server";
 
 /** Issues or returns a persisted verifiable certificate when 100% of course lessons are complete. */
 export async function issueCourseCertificate(

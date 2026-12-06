@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Wifi, Battery, Sparkles } from "lucide-react";
+import { Wifi, Battery } from "lucide-react";
 
 export function PhoneDynamicIsland() {
   const [timeStr, setTimeStr] = useState("9:41");

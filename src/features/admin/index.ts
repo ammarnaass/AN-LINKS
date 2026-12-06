@@ -2,7 +2,6 @@ export * from "./types/admin.types";
 export * from "./constants/admin-tabs";
 export * from "./constants/admin-financial-slices";
 export * from "./services/admin.defaults";
-export * from "./services/admin.service";
 export * from "./services/admin-financials.client";
 export * from "./hooks/useAdminFinancials";
 export * from "./hooks/useAdminSidebar";

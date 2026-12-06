@@ -1,36 +1,11 @@
 import { prisma } from "@/shared/db";
-import { ProfileMetadataInput } from "../types/bio.types";
 import { isLinkWithinSchedule } from "../utils/link-schedule";
+import {
+  generateProfileMetadata,
+  filterActiveLinks,
+} from "../utils/profile-metadata.utils";
 
-export function generateProfileMetadata(input: ProfileMetadataInput) {
-  const title = `${input.displayName} (@${input.username}) | AN LINKS`;
-  const description = input.bio || `صفحة الروابط الرسمية لـ ${input.displayName}`;
-  const ogUrl = `/api/og/${encodeURIComponent(input.username.toLowerCase().trim())}`;
-  const images = input.avatarUrl ? [ogUrl, input.avatarUrl] : [ogUrl];
-
-  return {
-    title,
-    description,
-    openGraph: {
-      title,
-      description,
-      images,
-      type: "profile",
-    },
-    twitter: {
-      card: "summary_large_image" as const,
-      title,
-      description,
-      images,
-    },
-  };
-}
-
-export function filterActiveLinks<T extends { isActive: boolean; position: number }>(links: T[]): T[] {
-  return links
-    .filter((link) => link.isActive)
-    .sort((a, b) => a.position - b.position);
-}
+export { generateProfileMetadata, filterActiveLinks };
 
 export async function getPublicProfileData(username: string) {
   const cleanUsername = username.toLowerCase().trim();

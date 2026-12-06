@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Globe, Lock, ShieldAlert } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
@@ -38,7 +39,7 @@ function LinkInner({
       <div className="relative flex items-center gap-3.5 min-w-0 z-10">
         <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-primary-container/80 text-on-primary-container flex items-center justify-center shadow-md group-hover:scale-110 transition-transform overflow-hidden">
           {link.thumbnailUrl ? (
-            <img src={link.thumbnailUrl} alt="" className="w-full h-full object-cover" />
+            <Image unoptimized width={40} height={40} src={link.thumbnailUrl} alt="" className="w-full h-full object-cover" />
           ) : (
             <Globe className="w-5 h-5" />
           )}

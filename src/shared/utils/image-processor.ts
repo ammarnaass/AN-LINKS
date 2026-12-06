@@ -71,7 +71,7 @@ export async function validateAndProcessImage(
       valid: true,
       buffer: processedBuffer,
     };
-  } catch (err) {
+  } catch {
     return {
       valid: false,
       error: "فشلت معالجة الصورة. يرجى التأكد من سلامة الملف",

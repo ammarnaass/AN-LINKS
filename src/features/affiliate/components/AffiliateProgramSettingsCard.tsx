@@ -7,7 +7,6 @@ import { CreatorAffiliateProgramDTO } from "../types/creator-affiliate.types";
 
 export function AffiliateProgramSettingsCard() {
   const { t, direction } = useTranslation();
-  const [program, setProgram] = useState<CreatorAffiliateProgramDTO | null>(null);
   const [isEnabled, setIsEnabled] = useState(true);
   const [rate, setRate] = useState("20");
   const [cookieDays, setCookieDays] = useState("30");
@@ -23,10 +22,10 @@ export function AffiliateProgramSettingsCard() {
         const d = await r.json().catch(() => null);
         if (!active) return;
         if (r.ok && d?.success && d.program) {
-          setProgram(d.program);
-          setIsEnabled(Boolean(d.program.isEnabled));
-          setRate(String(d.program.defaultCommissionRate ?? 20));
-          setCookieDays(String(d.program.cookieDurationDays ?? 30));
+          const loadedProgram = d.program as CreatorAffiliateProgramDTO;
+          setIsEnabled(Boolean(loadedProgram.isEnabled));
+          setRate(String(loadedProgram.defaultCommissionRate ?? 20));
+          setCookieDays(String(loadedProgram.cookieDurationDays ?? 30));
         } else {
           setError(d?.error || t("affiliate.loadProgramError"));
         }
@@ -59,7 +58,6 @@ export function AffiliateProgramSettingsCard() {
       });
       const d = await res.json().catch(() => null);
       if (res.ok && d?.success) {
-        setProgram(d.program);
         setMsg(t("affiliate.saveProgramSuccess"));
       } else {
         setError(d?.error || t("affiliate.saveProgramError"));

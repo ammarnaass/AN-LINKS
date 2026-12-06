@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { useTranslation } from "@/shared/i18n";
 import { getLandingContent } from "../constants/i18n";
 
@@ -42,7 +43,7 @@ export function TestimonialsSection() {
 
               <div className="flex items-center gap-3 mt-6 pt-4 border-t border-surface-container-high">
                 <div className="w-12 h-12 rounded-full overflow-hidden shrink-0">
-                  <img className="w-full h-full object-cover" alt={t.name} src={t.avatarUrl} />
+                  <Image unoptimized width={48} height={48} className="w-full h-full object-cover" alt={t.name} src={t.avatarUrl} />
                 </div>
                 <div className="flex flex-col">
                   <span className="text-sm font-bold text-on-surface">{t.name}</span>

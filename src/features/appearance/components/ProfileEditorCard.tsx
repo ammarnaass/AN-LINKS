@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { ProfileData } from "../types/appearance.types";
@@ -42,7 +43,10 @@ export function ProfileEditorCard({ profile, currentTheme, onChange }: ProfileEd
 
       <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-surface-container-lowest/70 border border-outline-variant/25">
         {profile.avatarUrl ? (
-          <img
+          <Image
+            unoptimized
+            width={48}
+            height={48}
             src={profile.avatarUrl}
             alt={profile.displayName}
             className="w-12 h-12 rounded-full object-cover ring-2 ring-primary/30 shrink-0"

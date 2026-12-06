@@ -7,7 +7,6 @@ import {
 } from "@/features/admin/components/AdminSidebarPullHandle";
 
 const clientInternals =
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (React as any).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
 
 /**

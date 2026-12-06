@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { Wifi, ShieldAlert } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { NfcCardConfigDTO, NfcMaterialOption } from "../types/nfc.types";
@@ -64,7 +65,10 @@ export function CardFrontFace({ card, material, isVertical = false }: CardFrontF
             style={{ borderColor: card.accentColor }}
           >
             {card.avatarUrl ? (
-              <img
+              <Image
+                unoptimized
+                width={56}
+                height={56}
                 src={card.avatarUrl}
                 alt={card.cardTitle || card.username}
                 className="w-full h-full object-cover"

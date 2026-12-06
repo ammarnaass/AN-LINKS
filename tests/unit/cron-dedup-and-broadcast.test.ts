@@ -3,9 +3,9 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/shared/db";
 import { getServerSession } from "next-auth";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
-import { processPendingOutboxBatch } from "@/features/webhooks";
+import { processPendingOutboxBatch } from "@/features/webhooks/server";
 import { settleEscrowCommissions } from "@/features/affiliate/server/affiliate.service";
-import { expireStalePendingBookings } from "@/features/appointments";
+import { expireStalePendingBookings } from "@/features/appointments/server";
 import {
   processPendingDripSequences,
   processAllCreatorsAbandonedRecovery,
@@ -34,7 +34,7 @@ vi.mock("@/features/notifications/server/whatsapp-cloud.service", () => ({
   sendWhatsAppMessage: vi.fn().mockResolvedValue({ sent: true }),
 }));
 
-vi.mock("@/features/webhooks", () => ({
+vi.mock("@/features/webhooks/server", () => ({
   processPendingOutboxBatch: vi.fn().mockResolvedValue({ processed: 2 }),
 }));
 
@@ -42,7 +42,7 @@ vi.mock("@/features/affiliate/server/affiliate.service", () => ({
   settleEscrowCommissions: vi.fn().mockResolvedValue(1),
 }));
 
-vi.mock("@/features/appointments", () => ({
+vi.mock("@/features/appointments/server", () => ({
   expireStalePendingBookings: vi.fn().mockResolvedValue(3),
 }));
 

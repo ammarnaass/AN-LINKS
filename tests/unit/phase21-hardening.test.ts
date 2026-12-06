@@ -13,7 +13,7 @@ vi.mock("@/shared/lib/mailer", () => ({
   sendTransactionalEmail: vi.fn().mockResolvedValue({ sent: true }),
 }));
 
-vi.mock("@/features/webhooks", () => ({
+vi.mock("@/features/webhooks/server", () => ({
   enqueueWebhookEvent: vi.fn().mockResolvedValue(undefined),
 }));
 

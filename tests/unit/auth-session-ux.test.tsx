@@ -43,7 +43,6 @@ function findEl(node: React.ReactNode, pred: (el: React.ReactElement<Record<stri
 }
 
 function createHookRunner<P>(Comp: (props: P) => React.ReactElement | null, props: P) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const internals = (React as any).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
   const states: unknown[] = [];
   const effects: Array<{ deps?: unknown[] }> = [];

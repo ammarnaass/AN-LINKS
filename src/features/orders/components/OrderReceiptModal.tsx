@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useId, useState } from "react";
+import Image from "next/image";
 import { Receipt, X, Loader2, Printer } from "lucide-react";
 import QRCode from "qrcode";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
@@ -142,7 +143,10 @@ export function OrderReceiptModal({
                   <p className="font-mono text-[10px] break-all text-on-surface-variant" dir="ltr">{receipt.zatcaQr}</p>
                 </div>
                 {qrDataUrl && (
-                  <img
+                  <Image
+                    unoptimized
+                    width={96}
+                    height={96}
                     src={qrDataUrl}
                     alt="ZATCA Phase 1 QR"
                     className="w-24 h-24 rounded-lg bg-white p-1 shrink-0 border border-outline-variant/30"

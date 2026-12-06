@@ -86,7 +86,7 @@ self.addEventListener("push", (event) => {
     };
 
     event.waitUntil(self.registration.showNotification(title, options));
-  } catch (err) {
+  } catch {
     const text = event.data.text();
     event.waitUntil(
       self.registration.showNotification("AN LINKS", {

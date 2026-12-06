@@ -8,7 +8,7 @@ import {
   setCustomDomain,
   verifyCustomDomain,
   removeCustomDomain,
-} from "@/features/domains";
+} from "@/features/domains/server";
 
 export async function GET() {
   try {

@@ -12,7 +12,7 @@ import { prisma } from "@/shared/db";
 const mockEnqueueWebhookEvent = vi.fn().mockResolvedValue([]);
 const mockProvisionCourseEnrollment = vi.fn();
 
-vi.mock("@/features/webhooks", () => ({
+vi.mock("@/features/webhooks/server", () => ({
   enqueueWebhookEvent: (...args: any[]) => mockEnqueueWebhookEvent(...args),
 }));
 

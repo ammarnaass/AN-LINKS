@@ -10,6 +10,8 @@ import { useTranslation } from "@/shared/i18n";
 
 export default function DashboardNfcCardPage() {
   const { t } = useTranslation();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   const [cardId, setCardId] = useState<string | undefined>(undefined);
   const [isDirty, setIsDirty] = useState(false);
@@ -24,12 +26,12 @@ export default function DashboardNfcCardPage() {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (params.get("order_paid")) {
-        setCheckoutBanner({ type: "success", text: t("dashboard.nfcOrderPaid") });
+        setCheckoutBanner({ type: "success", text: tRef.current("dashboard.nfcOrderPaid") });
         params.delete("order_paid");
         const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}`;
         window.history.replaceState({}, "", nextUrl);
       } else if (params.get("order_cancelled")) {
-        setCheckoutBanner({ type: "error", text: t("dashboard.nfcOrderCancelled") });
+        setCheckoutBanner({ type: "error", text: tRef.current("dashboard.nfcOrderCancelled") });
         params.delete("order_cancelled");
         const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}`;
         window.history.replaceState({}, "", nextUrl);

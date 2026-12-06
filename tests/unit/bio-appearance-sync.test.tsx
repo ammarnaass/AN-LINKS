@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { BioPageContent, ProfileCard, LinkButton, SocialIconsRow } from "@/features/bio";
+import { BioPageContent, ProfileCard, LinkButton } from "@/features/bio";
 import { THEMES } from "@/features/appearance";
 
 describe("Task 5: Bio Page & Appearance Synchronization Suite", () => {

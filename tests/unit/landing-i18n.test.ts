@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { getLandingContent, getLandingTemplates } from "@/features/landing/constants/i18n";
-import { SUPPORTED_LOCALES, Locale } from "@/shared/i18n";
+import { Locale } from "@/shared/i18n";
 
 describe("Landing Page Multilingual i18n System", () => {
   const locales: Locale[] = ["ar", "en", "fr"];

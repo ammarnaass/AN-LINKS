@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { confirmPendingBookingAtomic } from "@/features/appointments";
+import { confirmPendingBookingAtomic } from "@/features/appointments/server";
 import {
   createEntitlementToken,
   resolveMediaEntitlementSecret,
