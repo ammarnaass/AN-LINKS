@@ -1,22 +1,24 @@
 export interface TimezoneOption {
   value: string;
   labelAr: string;
+  labelEn: string;
+  labelFr: string;
 }
 
 export const SUPPORTED_TIMEZONES: TimezoneOption[] = [
-  { value: "Asia/Riyadh", labelAr: "الرياض / مكة المكرمة (GMT+3)" },
-  { value: "Asia/Dubai", labelAr: "دبي / أبوظبي (GMT+4)" },
-  { value: "Asia/Kuwait", labelAr: "الكويت (GMT+3)" },
-  { value: "Asia/Qatar", labelAr: "الدوحة (GMT+3)" },
-  { value: "Asia/Bahrain", labelAr: "المنامة (GMT+3)" },
-  { value: "Asia/Muscat", labelAr: "مسقط (GMT+4)" },
-  { value: "Asia/Amman", labelAr: "عمّان (GMT+3)" },
-  { value: "Africa/Cairo", labelAr: "القاهرة" },
-  { value: "Africa/Casablanca", labelAr: "الدار البيضاء" },
-  { value: "Africa/Algiers", labelAr: "الجزائر (GMT+1)" },
-  { value: "Europe/London", labelAr: "لندن (GMT/BST)" },
-  { value: "America/New_York", labelAr: "نيويورك (EST/EDT)" },
-  { value: "UTC", labelAr: "التوقيت العالمي (UTC)" },
+  { value: "Asia/Riyadh", labelAr: "الرياض / مكة المكرمة (GMT+3)", labelEn: "Riyadh / Makkah (GMT+3)", labelFr: "Riyad / La Mecque (GMT+3)" },
+  { value: "Asia/Dubai", labelAr: "دبي / أبوظبي (GMT+4)", labelEn: "Dubai / Abu Dhabi (GMT+4)", labelFr: "Dubaï / Abou Dabi (GMT+4)" },
+  { value: "Asia/Kuwait", labelAr: "الكويت (GMT+3)", labelEn: "Kuwait (GMT+3)", labelFr: "Koweït (GMT+3)" },
+  { value: "Asia/Qatar", labelAr: "الدوحة (GMT+3)", labelEn: "Doha (GMT+3)", labelFr: "Doha (GMT+3)" },
+  { value: "Asia/Bahrain", labelAr: "المنامة (GMT+3)", labelEn: "Manama (GMT+3)", labelFr: "Manama (GMT+3)" },
+  { value: "Asia/Muscat", labelAr: "مسقط (GMT+4)", labelEn: "Muscat (GMT+4)", labelFr: "Mascate (GMT+4)" },
+  { value: "Asia/Amman", labelAr: "عمّان (GMT+3)", labelEn: "Amman (GMT+3)", labelFr: "Amman (GMT+3)" },
+  { value: "Africa/Cairo", labelAr: "القاهرة", labelEn: "Cairo", labelFr: "Le Caire" },
+  { value: "Africa/Casablanca", labelAr: "الدار البيضاء", labelEn: "Casablanca", labelFr: "Casablanca" },
+  { value: "Africa/Algiers", labelAr: "الجزائر (GMT+1)", labelEn: "Algiers (GMT+1)", labelFr: "Alger (GMT+1)" },
+  { value: "Europe/London", labelAr: "لندن (GMT/BST)", labelEn: "London (GMT/BST)", labelFr: "Londres (GMT/BST)" },
+  { value: "America/New_York", labelAr: "نيويورك (EST/EDT)", labelEn: "New York (EST/EDT)", labelFr: "New York (EST/EDT)" },
+  { value: "UTC", labelAr: "التوقيت العالمي (UTC)", labelEn: "Coordinated Universal Time (UTC)", labelFr: "Temps universel (UTC)" },
 ];
 
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;

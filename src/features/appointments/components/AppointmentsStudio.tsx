@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { Calendar, Layers, Clock, RefreshCw } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import {
   BookingOverviewStats,
   ConsultationServiceItem,
@@ -15,6 +16,7 @@ import { AvailabilityRulesTab } from "./AvailabilityRulesTab";
 import { GoogleCalendarConnectCard } from "./GoogleCalendarConnectCard";
 
 export function AppointmentsStudio() {
+  const { t, direction } = useTranslation();
   const [activeTab, setActiveTab] = useState<"bookings" | "services" | "availability" | "calendar">("bookings");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -53,14 +55,14 @@ export function AppointmentsStudio() {
         setExceptions(data.exceptions || []);
         if (data.quota) setQuota(data.quota);
       } else {
-        setError(data?.error || "تعذر تحميل بيانات استوديو المواعيد");
+        setError(data?.error || t("appointments.loadError"));
       }
     } catch {
-      setError("تعذر الاتصال بالخادم أثناء تحميل المواعيد");
+      setError(t("appointments.loadNetError"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     fetchOverview();
@@ -82,10 +84,10 @@ export function AppointmentsStudio() {
       if (res.ok && data?.success !== false) {
         await fetchOverview();
       } else {
-        setError(data?.error || "تعذر تحديث حالة الحجز");
+        setError(data?.error || t("appointments.updateStatusError"));
       }
     } catch {
-      setError("خطأ في الاتصال بالخادم أثناء تحديث الحجز");
+      setError(t("appointments.updateStatusNetError"));
     }
   };
 
@@ -105,31 +107,30 @@ export function AppointmentsStudio() {
         await fetchOverview();
         return true;
       } else {
-        setError(data?.error || "تعذر حفظ أوقات العمل والتوافر");
+        setError(data?.error || t("appointments.saveAvailError"));
         return false;
       }
     } catch {
-      setError("خطأ في الاتصال بالخادم أثناء حفظ أوقات العمل");
+      setError(t("appointments.saveAvailNetError"));
       return false;
     }
   };
 
   return (
-    <div className="space-y-6">
+    <div dir={direction} className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-black text-on-surface tracking-tight">
-            استوديو تجارة الخدمات وحجز المواعيد
+            {t("appointments.studioTitle")}
           </h1>
-          <p className="text-xs text-on-surface-variant mt-1">
-            أدر باقات الاستشارات، أوقات العمل، الإجازات الاستثنائية، والمدفوعات المباشرة من مكان واحد.
-          </p>
+          <p className="text-xs text-on-surface-variant mt-1">{t("appointments.studioSubtitle")}</p>
         </div>
         <button
           onClick={fetchOverview}
           disabled={loading}
           className="p-2 rounded-xl border border-outline-variant/30 text-on-surface-variant hover:text-on-surface hover:bg-surface-container self-start sm:self-auto transition-all"
-          title="تحديث البيانات"
+          title={t("appointments.refreshTitle")}
+          aria-label={t("appointments.refreshTitle")}
         >
           <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin text-primary" : ""}`} />
         </button>
@@ -145,10 +146,10 @@ export function AppointmentsStudio() {
 
       <div className="border-b border-outline-variant/20 flex gap-2 overflow-x-auto">
         {[
-          { id: "bookings", label: "سجل المواعيد المحجوزة", icon: Calendar },
-          { id: "services", label: "باقات الخدمات والاستشارات", icon: Layers },
-          { id: "availability", label: "أوقات العمل والإجازات", icon: Clock },
-          { id: "calendar", label: "مزامنة Google Calendar", icon: RefreshCw },
+          { id: "bookings", label: t("appointments.tabBookings"), icon: Calendar },
+          { id: "services", label: t("appointments.tabServices"), icon: Layers },
+          { id: "availability", label: t("appointments.tabAvailability"), icon: Clock },
+          { id: "calendar", label: t("appointments.tabCalendar"), icon: RefreshCw },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslation } from "@/shared/i18n";
 import { NfcCardConfigDTO, NfcMaterialOption } from "../types/nfc.types";
 import { CardPatternOverlay } from "./CardPatternOverlay";
 
@@ -19,6 +20,8 @@ export function CardBackFace({
   barcodeSvg,
   isVertical = false,
 }: CardBackFaceProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="relative w-full h-full flex flex-col justify-between p-5 select-none overflow-hidden">
       <CardPatternOverlay pattern={card.cardPattern} accent={card.accentColor} isVertical={isVertical} />
@@ -26,7 +29,7 @@ export function CardBackFace({
       {/* Top Header */}
       <div className="relative z-10 flex items-center justify-between text-[10px] opacity-80">
         <span className="font-mono font-bold" dir="ltr">{card.cardCode}</span>
-        <span>امسح الكود أو قرّب البطاقة</span>
+        <span>{t("nfcStudio.backScanPrompt")}</span>
       </div>
 
       {/* QR & Barcode Section */}
@@ -54,7 +57,7 @@ export function CardBackFace({
 
         {!card.showQrOnBack && !card.showBarcodeOnBack && (
           <div className={`text-xs text-center w-full ${material.mutedClass}`}>
-            تم إخفاء رمز QR والباركود من الوجه الخلفي
+            {t("nfcStudio.backHiddenMsg")}
           </div>
         )}
       </div>

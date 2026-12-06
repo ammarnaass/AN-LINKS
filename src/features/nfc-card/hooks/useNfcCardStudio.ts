@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef, useCallback } from "react";
 import QRCode from "qrcode";
+import { useTranslation } from "@/shared/i18n";
 import { NfcCardConfigDTO, UpdateNfcCardInput } from "../types/nfc.types";
 
 interface UseNfcCardStudioOptions {
@@ -16,6 +17,7 @@ export function useNfcCardStudio({
   onDirtyChange,
   registerSaveHandler,
 }: UseNfcCardStudioOptions) {
+  const { t } = useTranslation();
   const [card, setCard] = useState<NfcCardConfigDTO | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -51,10 +53,10 @@ export function useNfcCardStudio({
           serverQrKeyRef.current = `${data.card.qrScanUrl}|${data.card.qrForeground}|${data.card.qrBackground}`;
           onCardLoaded?.(data.card);
         } else {
-          setErrorMsg("تعذر تحميل بيانات بطاقة NFC");
+          setErrorMsg(t("nfcStudio.loadError"));
         }
       })
-      .catch(() => setErrorMsg("تعذر الاتصال بالخادم"))
+      .catch(() => setErrorMsg(t("nfcStudio.networkError")))
       .finally(() => setIsLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -134,7 +136,7 @@ export function useNfcCardStudio({
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setErrorMsg(data.error || "فشل حفظ بيانات بطاقة NFC");
+        setErrorMsg(data.error || t("nfcStudio.saveFailed"));
         return false;
       }
       setCard(data.card);
@@ -147,12 +149,12 @@ export function useNfcCardStudio({
       setTimeout(() => setIsSaved(false), 2500);
       return true;
     } catch {
-      setErrorMsg("حدث خطأ في الاتصال أثناء الحفظ");
+      setErrorMsg(t("nfcStudio.saveNetworkError"));
       return false;
     } finally {
       setIsSaving(false);
     }
-  }, [card, onCardLoaded]);
+  }, [card, onCardLoaded, t]);
 
   useEffect(() => {
     registerSaveHandler?.(handleSave);

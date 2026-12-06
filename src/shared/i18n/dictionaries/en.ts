@@ -12,6 +12,10 @@ import { enDashboardPageExtra, enLinksExtra, enAnalytics, enNotifications } from
 import { enAppearanceExtra } from "./en.appearance";
 import { enSettingsPage } from "./en.settings";
 import { enSettingsStore } from "./en.settings-store";
+import { enStudio } from "./en.studio";
+import { enNfcStudio } from "./en.nfc";
+import { enNewsletter } from "./en.newsletter";
+import { enAppointments } from "./en.appointments";
 
 export const en = {
   common: {
@@ -195,4 +199,8 @@ export const en = {
     ...enAdminComms,
     financials: enAdminFin,
   },
+  ...enStudio,
+  nfcStudio: enNfcStudio,
+  newsletter: enNewsletter,
+  appointments: enAppointments,
 };

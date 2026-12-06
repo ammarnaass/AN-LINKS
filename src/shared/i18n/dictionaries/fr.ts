@@ -12,6 +12,10 @@ import { frDashboardPageExtra, frLinksExtra, frAnalytics, frNotifications } from
 import { frAppearanceExtra } from "./fr.appearance";
 import { frSettingsPage } from "./fr.settings";
 import { frSettingsStore } from "./fr.settings-store";
+import { frStudio } from "./fr.studio";
+import { frNfcStudio } from "./fr.nfc";
+import { frNewsletter } from "./fr.newsletter";
+import { frAppointments } from "./fr.appointments";
 
 export const fr = {
   common: {
@@ -195,4 +199,8 @@ export const fr = {
     ...frAdminComms,
     financials: frAdminFin,
   },
+  ...frStudio,
+  nfcStudio: frNfcStudio,
+  newsletter: frNewsletter,
+  appointments: frAppointments,
 };

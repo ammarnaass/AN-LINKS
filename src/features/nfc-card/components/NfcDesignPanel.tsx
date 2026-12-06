@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Palette, Layout, Sparkles, Shapes } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { AppCard, AppInput } from "@/shared/ui";
 import {
   NFC_CARD_MATERIALS,
@@ -20,32 +21,34 @@ interface NfcDesignPanelProps {
 }
 
 export function NfcDesignPanel({ card, onPatch }: NfcDesignPanelProps) {
+  const { t } = useTranslation();
+
   const toggles: { key: keyof UpdateNfcCardInput; label: string; checked: boolean }[] = [
-    { key: "showAvatar", label: "إظهار الصورة الشخصية", checked: card.showAvatar },
-    { key: "showNfcIcon", label: "إظهار أيقونة موجات NFC", checked: card.showNfcIcon },
-    { key: "showQrOnBack", label: "إظهار رمز QR على الوجه الخلفي", checked: card.showQrOnBack },
-    { key: "showBarcodeOnBack", label: "إظهار الباركود الخطي على الوجه الخلفي", checked: card.showBarcodeOnBack },
+    { key: "showAvatar", label: t("nfcStudio.toggleAvatar"), checked: card.showAvatar },
+    { key: "showNfcIcon", label: t("nfcStudio.toggleNfcIcon"), checked: card.showNfcIcon },
+    { key: "showQrOnBack", label: t("nfcStudio.toggleQrBack"), checked: card.showQrOnBack },
+    { key: "showBarcodeOnBack", label: t("nfcStudio.toggleBarcodeBack"), checked: card.showBarcodeOnBack },
   ];
 
   return (
     <AppCard className="p-5 sm:p-6 bg-surface-container-low border-outline-variant/25 space-y-6">
       <div className="flex items-center gap-2.5">
         <Palette className="w-4 h-4 text-primary" />
-        <h3 className="text-sm font-bold text-on-surface">تصميم ومظهر بطاقة NFC</h3>
+        <h3 className="text-sm font-bold text-on-surface">{t("nfcStudio.designTitle")}</h3>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <AppInput
-          label="الاسم المطبوع على البطاقة"
+          label={t("nfcStudio.cardNameLabel")}
           value={card.cardTitle}
           onChange={(e) => onPatch({ cardTitle: e.target.value })}
-          placeholder="مثال: فيصل السيف"
+          placeholder={t("nfcStudio.cardNamePlaceholder")}
         />
         <AppInput
-          label="المسمى الوظيفي / السطر الفرعي"
+          label={t("nfcStudio.cardSubtitleLabel")}
           value={card.cardSubtitle}
           onChange={(e) => onPatch({ cardSubtitle: e.target.value })}
-          placeholder="مثال: صانع محتوى تقني"
+          placeholder={t("nfcStudio.cardSubtitlePlaceholder")}
         />
       </div>
 
@@ -53,7 +56,7 @@ export function NfcDesignPanel({ card, onPatch }: NfcDesignPanelProps) {
       <div className="space-y-3">
         <label className="text-xs font-bold text-on-surface flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5 text-primary" />
-          <span>خامة ولون خلفية البطاقة</span>
+          <span>{t("nfcStudio.materialLabel")}</span>
         </label>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           {NFC_CARD_MATERIALS.map((mat) => {
@@ -63,7 +66,7 @@ export function NfcDesignPanel({ card, onPatch }: NfcDesignPanelProps) {
                 key={mat.key}
                 type="button"
                 onClick={() => onPatch({ material: mat.key })}
-                className={`p-3 rounded-xl border text-right flex items-center gap-2.5 transition cursor-pointer ${
+                className={`p-3 rounded-xl border text-start flex items-center gap-2.5 transition cursor-pointer ${
                   active
                     ? "border-primary bg-primary/10 text-on-surface shadow-sm"
                     : "border-outline-variant/25 bg-surface-container hover:border-outline-variant/50 text-on-surface-variant"
@@ -73,7 +76,7 @@ export function NfcDesignPanel({ card, onPatch }: NfcDesignPanelProps) {
                   className="w-5 h-5 rounded-full border border-white/20 shrink-0"
                   style={{ background: mat.previewSwatch }}
                 />
-                <span className="text-xs font-semibold truncate">{mat.labelAr}</span>
+                <span className="text-xs font-semibold truncate">{t(`nfcStudio.materials.${mat.key}`)}</span>
               </button>
             );
           })}
@@ -93,7 +96,7 @@ export function NfcDesignPanel({ card, onPatch }: NfcDesignPanelProps) {
         <div className="space-y-2">
           <label className="text-xs font-bold text-on-surface flex items-center gap-1.5">
             <Shapes className="w-3.5 h-3.5 text-primary" />
-            <span>شكل وزوايا البطاقة</span>
+            <span>{t("nfcStudio.shapeLabel")}</span>
           </label>
           <div className="grid grid-cols-3 gap-2">
             {NFC_CARD_SHAPES.map((item) => (
@@ -107,7 +110,7 @@ export function NfcDesignPanel({ card, onPatch }: NfcDesignPanelProps) {
                     : "border-outline-variant/25 bg-surface-container text-on-surface-variant"
                 }`}
               >
-                {item.labelAr}
+                {t(`nfcStudio.shapes.${item.key}`)}
               </button>
             ))}
           </div>
@@ -116,12 +119,12 @@ export function NfcDesignPanel({ card, onPatch }: NfcDesignPanelProps) {
         <div className="space-y-2">
           <label className="text-xs font-bold text-on-surface flex items-center gap-1.5">
             <Layout className="w-3.5 h-3.5 text-primary" />
-            <span>اتجاه البطاقة</span>
+            <span>{t("nfcStudio.orientationLabel")}</span>
           </label>
           <div className="grid grid-cols-2 gap-2">
             {[
-              { key: "horizontal" as const, label: "أفقي (CR80)" },
-              { key: "vertical" as const, label: "عمودي (طولي)" },
+              { key: "horizontal" as const, label: t("nfcStudio.orientHorizontal") },
+              { key: "vertical" as const, label: t("nfcStudio.orientVertical") },
             ].map((item) => (
               <button
                 key={item.key}
@@ -143,7 +146,7 @@ export function NfcDesignPanel({ card, onPatch }: NfcDesignPanelProps) {
       {/* Surface Pattern & Accent Color */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div className="space-y-2">
-          <label className="text-xs font-bold text-on-surface">نمط وتفاصيل الوجه</label>
+          <label className="text-xs font-bold text-on-surface">{t("nfcStudio.patternLabel")}</label>
           <div className="flex flex-wrap gap-1.5">
             {NFC_CARD_PATTERNS.map((p) => (
               <button
@@ -156,20 +159,20 @@ export function NfcDesignPanel({ card, onPatch }: NfcDesignPanelProps) {
                     : "border-outline-variant/25 bg-surface-container text-on-surface-variant"
                 }`}
               >
-                {p.labelAr}
+                {t(`nfcStudio.patterns.${p.key}`)}
               </button>
             ))}
           </div>
         </div>
 
         <div className="space-y-2">
-          <label className="text-xs font-bold text-on-surface">اللون المميز (Accent)</label>
+          <label className="text-xs font-bold text-on-surface">{t("nfcStudio.accentLabel")}</label>
           <div className="flex flex-wrap items-center gap-2">
             {ACCENT_SWATCHES.map((hex) => (
               <button
                 key={hex}
                 type="button"
-                aria-label={`اختيار اللون ${hex}`}
+                aria-label={t("nfcStudio.pickColorAria", { hex })}
                 onClick={() => onPatch({ accentColor: hex })}
                 className={`w-7 h-7 rounded-full border-2 transition cursor-pointer ${
                   card.accentColor.toLowerCase() === hex.toLowerCase()
@@ -183,7 +186,7 @@ export function NfcDesignPanel({ card, onPatch }: NfcDesignPanelProps) {
               type="color"
               value={card.accentColor}
               onChange={(e) => onPatch({ accentColor: e.target.value })}
-              aria-label="اختيار لون مخصص"
+              aria-label={t("nfcStudio.customColorAria")}
               className="w-8 h-7 rounded cursor-pointer bg-transparent border-0"
             />
           </div>

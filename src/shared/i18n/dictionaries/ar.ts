@@ -12,6 +12,10 @@ import { arDashboardPageExtra, arLinksExtra, arAnalytics, arNotifications } from
 import { arAppearanceExtra } from "./ar.appearance";
 import { arSettingsPage } from "./ar.settings";
 import { arSettingsStore } from "./ar.settings-store";
+import { arStudio } from "./ar.studio";
+import { arNfcStudio } from "./ar.nfc";
+import { arNewsletter } from "./ar.newsletter";
+import { arAppointments } from "./ar.appointments";
 
 export const ar = {
   common: {
@@ -195,4 +199,8 @@ export const ar = {
     ...arAdminComms,
     financials: arAdminFin,
   },
+  ...arStudio,
+  nfcStudio: arNfcStudio,
+  newsletter: arNewsletter,
+  appointments: arAppointments,
 };

@@ -2,41 +2,47 @@
 
 import React from "react";
 import { Users, Sparkles, Tag, DollarSign } from "lucide-react";
+import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import type { CrmSummaryStats } from "../types/crm.types";
 
 export function CrmSummaryGrid({ summary }: { summary: CrmSummaryStats }) {
+  const { t, locale } = useTranslation();
+  const intlLocale = toIntlLocale(locale);
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div className="rounded-2xl bg-surface-container-low border border-outline-variant/30 p-5">
         <div className="flex items-center justify-between text-xs text-on-surface-variant">
-          <span>إجمالي الجمهور الموحد</span>
+          <span>{t("crm.totalAudience")}</span>
           <Users className="w-4 h-4 text-primary" />
         </div>
-        <p className="text-2xl font-bold text-on-surface mt-2">{summary.totalCustomers.toLocaleString("ar-SA")}</p>
+        <p className="text-2xl font-bold text-on-surface mt-2">{summary.totalCustomers.toLocaleString(intlLocale)}</p>
       </div>
 
       <div className="rounded-2xl bg-surface-container-low border border-outline-variant/30 p-5">
         <div className="flex items-center justify-between text-xs text-on-surface-variant">
-          <span>القيمة الدائمة (LTV)</span>
+          <span>{t("crm.lifetimeValue")}</span>
           <DollarSign className="w-4 h-4 text-emerald-400" />
         </div>
-        <p className="text-2xl font-bold text-emerald-400 mt-2">{summary.totalLtv.toFixed(2)} ر.س</p>
+        <p className="text-2xl font-bold text-emerald-400 mt-2">
+          {summary.totalLtv.toFixed(2)} {t("crm.currencyUnit")}
+        </p>
       </div>
 
       <div className="rounded-2xl bg-surface-container-low border border-outline-variant/30 p-5">
         <div className="flex items-center justify-between text-xs text-on-surface-variant">
-          <span>عملاء VIP</span>
+          <span>{t("crm.vipCustomers")}</span>
           <Sparkles className="w-4 h-4 text-amber-400" />
         </div>
-        <p className="text-2xl font-bold text-on-surface mt-2">{summary.vipCount.toLocaleString("ar-SA")}</p>
+        <p className="text-2xl font-bold text-on-surface mt-2">{summary.vipCount.toLocaleString(intlLocale)}</p>
       </div>
 
       <div className="rounded-2xl bg-surface-container-low border border-outline-variant/30 p-5">
         <div className="flex items-center justify-between text-xs text-on-surface-variant">
-          <span>عملاء متكررون</span>
+          <span>{t("crm.repeatBuyers")}</span>
           <Tag className="w-4 h-4 text-primary" />
         </div>
-        <p className="text-2xl font-bold text-on-surface mt-2">{summary.repeatBuyers.toLocaleString("ar-SA")}</p>
+        <p className="text-2xl font-bold text-on-surface mt-2">{summary.repeatBuyers.toLocaleString(intlLocale)}</p>
       </div>
     </div>
   );

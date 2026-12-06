@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { RotateCw, Box, Layers } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import {
   NFC_CARD_MATERIALS,
   NFC_CARD_SHAPES,
@@ -18,6 +19,7 @@ interface NfcCardPreviewProps {
 }
 
 export function NfcCardPreview({ card, liveQrSvg }: NfcCardPreviewProps) {
+  const { t } = useTranslation();
   const [face, setFace] = useState<"front" | "back">("front");
   const [viewMode, setViewMode] = useState<"2d" | "3d">("3d");
 
@@ -59,7 +61,7 @@ export function NfcCardPreview({ card, liveQrSvg }: NfcCardPreviewProps) {
             }`}
           >
             <Box className="w-3.5 h-3.5" />
-            <span>عرض 3D</span>
+            <span>{t("nfcStudio.view3d")}</span>
           </button>
 
           <button
@@ -72,7 +74,7 @@ export function NfcCardPreview({ card, liveQrSvg }: NfcCardPreviewProps) {
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>معاينة 2D</span>
+            <span>{t("nfcStudio.view2d")}</span>
           </button>
         </div>
 
@@ -83,7 +85,7 @@ export function NfcCardPreview({ card, liveQrSvg }: NfcCardPreviewProps) {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-high hover:bg-surface-container text-xs font-semibold text-on-surface-variant hover:text-on-surface transition cursor-pointer"
           >
             <RotateCw className="w-3.5 h-3.5" />
-            <span>{face === "front" ? "قلب للخلف" : "قلب للأمام"}</span>
+            <span>{face === "front" ? t("nfcStudio.flipToBack") : t("nfcStudio.flipToFront")}</span>
           </button>
         )}
       </div>

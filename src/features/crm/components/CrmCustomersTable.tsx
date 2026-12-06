@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Mail, Phone } from "lucide-react";
+import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import type { AudienceCustomerDTO } from "../types/crm.types";
 
 interface CrmCustomersTableProps {
@@ -25,23 +26,26 @@ export function CrmCustomersTable({
   onAddTag,
   onRemoveTag,
 }: CrmCustomersTableProps) {
+  const { t, locale } = useTranslation();
+  const intlLocale = toIntlLocale(locale);
+
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-right text-sm">
+      <table className="w-full text-start text-sm">
         <thead className="border-b border-outline-variant/30 text-xs text-on-surface-variant">
           <tr>
-            <th className="py-3 px-3">العميل</th>
-            <th className="py-3 px-3">الإنفاق (LTV)</th>
-            <th className="py-3 px-3">الطلبات / الحجوزات</th>
-            <th className="py-3 px-3">الوسوم (Tags)</th>
-            <th className="py-3 px-3">آخر تفاعل</th>
+            <th className="py-3 px-3">{t("crm.colCustomer")}</th>
+            <th className="py-3 px-3">{t("crm.colLtv")}</th>
+            <th className="py-3 px-3">{t("crm.colActivity")}</th>
+            <th className="py-3 px-3">{t("crm.colTags")}</th>
+            <th className="py-3 px-3">{t("crm.colLastInteraction")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-outline-variant/20">
           {customers.map((c) => (
             <tr key={c.id} className="hover:bg-surface/40">
               <td className="py-3 px-3">
-                <div className="font-semibold text-on-surface">{c.name || "عميل بدون اسم"}</div>
+                <div className="font-semibold text-on-surface">{c.name || t("crm.unnamedCustomer")}</div>
                 <div className="flex items-center gap-3 text-xs text-on-surface-variant mt-0.5">
                   <span className="inline-flex items-center gap-1" dir="ltr">
                     <Mail className="w-3 h-3" /> {c.email}
@@ -57,7 +61,7 @@ export function CrmCustomersTable({
                 {c.totalSpent.toFixed(2)} SAR
               </td>
               <td className="py-3 px-3 text-xs text-on-surface-variant">
-                {c.ordersCount} طلبات • {c.bookingsCount} حجوزات
+                {t("crm.activitySummary", { orders: c.ordersCount, bookings: c.bookingsCount })}
               </td>
               <td className="py-3 px-3">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -66,7 +70,7 @@ export function CrmCustomersTable({
                       key={tag}
                       type="button"
                       onClick={() => onRemoveTag(c, tag)}
-                      title="انقر لإزالة الوسم"
+                      title={t("crm.removeTagTitle")}
                       className="px-2 py-0.5 rounded-lg bg-primary/15 text-primary text-[11px] font-semibold hover:bg-rose-500/15 hover:text-rose-400 transition"
                     >
                       {tag} ×
@@ -84,7 +88,7 @@ export function CrmCustomersTable({
                             onAddTag(c);
                           }
                         }}
-                        placeholder="وسم..."
+                        placeholder={t("crm.tagPlaceholder")}
                         className="w-20 px-2 py-0.5 text-xs rounded-lg bg-surface border border-primary/50"
                       />
                       <button
@@ -93,7 +97,7 @@ export function CrmCustomersTable({
                         onClick={() => onAddTag(c)}
                         className="px-2 py-0.5 rounded-lg bg-primary text-on-primary text-[11px] disabled:opacity-50"
                       >
-                        حفظ
+                        {t("common.save")}
                       </button>
                     </div>
                   ) : (
@@ -102,13 +106,13 @@ export function CrmCustomersTable({
                       onClick={() => onStartEdit(c.id)}
                       className="px-2 py-0.5 rounded-lg border border-dashed border-outline-variant/60 text-[11px] text-on-surface-variant hover:border-primary"
                     >
-                      + وسم
+                      {t("crm.addTagBtn")}
                     </button>
                   )}
                 </div>
               </td>
               <td className="py-3 px-3 text-xs text-on-surface-variant">
-                {new Date(c.lastInteractionAt).toLocaleDateString("ar-SA")}
+                {new Date(c.lastInteractionAt).toLocaleDateString(intlLocale)}
               </td>
             </tr>
           ))}

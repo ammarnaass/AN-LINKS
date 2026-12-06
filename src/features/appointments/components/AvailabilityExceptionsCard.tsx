@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { CalendarOff, Plus, Trash2 } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { AvailabilityExceptionItem } from "../types/appointments.types";
 
 interface AvailabilityExceptionsCardProps {
@@ -13,6 +14,7 @@ export function AvailabilityExceptionsCard({
   exceptions,
   onRefresh,
 }: AvailabilityExceptionsCardProps) {
+  const { t } = useTranslation();
   const [date, setDate] = useState("");
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
@@ -35,10 +37,10 @@ export function AvailabilityExceptionsCard({
         await onRefresh();
       } else {
         const d = await res.json().catch(() => null);
-        setError(d?.error || "تعذر إضافة الإجازة الاستثنائية");
+        setError(d?.error || t("appointments.excAddError"));
       }
     } catch {
-      setError("تعذر الاتصال بالخادم أثناء إضافة الإجازة");
+      setError(t("appointments.excAddNetError"));
     } finally {
       setSaving(false);
     }
@@ -54,10 +56,10 @@ export function AvailabilityExceptionsCard({
         await onRefresh();
       } else {
         const d = await res.json().catch(() => null);
-        setError(d?.error || "تعذر حذف الإجازة الاستثنائية");
+        setError(d?.error || t("appointments.excDelError"));
       }
     } catch {
-      setError("تعذر الاتصال بالخادم أثناء حذف الإجازة");
+      setError(t("appointments.excDelNetError"));
     }
   };
 
@@ -67,12 +69,8 @@ export function AvailabilityExceptionsCard({
       <div className="flex items-center gap-2">
         <CalendarOff className="w-4 h-4 text-error shrink-0" />
         <div>
-          <h4 className="text-xs sm:text-sm font-bold text-on-surface">
-            أيام الإجازات والعطل الاستثنائية (Blackout Dates)
-          </h4>
-          <p className="text-[11px] text-on-surface-variant">
-            أغلق أي يوم محدد (سفر، إجازة، مناسبة) دون تعطيل جدولك الأسبوعي المتكرر.
-          </p>
+          <h4 className="text-xs sm:text-sm font-bold text-on-surface">{t("appointments.excTitle")}</h4>
+          <p className="text-[11px] text-on-surface-variant">{t("appointments.excSubtitle")}</p>
         </div>
       </div>
 
@@ -88,15 +86,15 @@ export function AvailabilityExceptionsCard({
           type="text"
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          placeholder="السبب (اختياري، مثل: إجازة عيد الفطر)"
+          placeholder={t("appointments.excReasonPlaceholder")}
           className="sm:col-span-5 px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-on-surface"
         />
         <button
           type="submit"
           disabled={saving}
-          className="sm:col-span-3 px-3 py-2 rounded-xl bg-surface-container-highest hover:bg-primary hover:text-on-primary text-on-surface font-bold transition flex items-center justify-center gap-1"
+          className="sm:col-span-3 px-3 py-2 rounded-xl bg-surface-container-highest hover:bg-primary hover:text-on-primary text-on-surface font-bold transition flex items-center justify-center gap-1 cursor-pointer"
         >
-          <Plus className="w-3.5 h-3.5" /> {saving ? "..." : "إغلاق اليوم"}
+          <Plus className="w-3.5 h-3.5" /> {saving ? "..." : t("appointments.excBlockDayBtn")}
         </button>
       </form>
 
@@ -112,8 +110,9 @@ export function AvailabilityExceptionsCard({
               <button
                 type="button"
                 onClick={() => handleDelete(ex.id)}
-                className="text-error/70 hover:text-error p-0.5"
-                title="إزالة الإجازة"
+                className="text-error/70 hover:text-error p-0.5 cursor-pointer"
+                title={t("appointments.excRemoveTitle")}
+                aria-label={t("appointments.excRemoveTitle")}
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>

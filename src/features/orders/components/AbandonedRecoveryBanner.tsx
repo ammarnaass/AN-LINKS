@@ -2,8 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import { RotateCcw, Send, Loader2, CheckCircle2 } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 export function AbandonedRecoveryBanner() {
+  const { t } = useTranslation();
   const [eligibleCount, setEligibleCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -17,13 +19,13 @@ export function AbandonedRecoveryBanner() {
         const d = await r.json().catch(() => null);
         if (!active) return;
         if (!r.ok || !d?.success) {
-          setErrorMsg(d?.error || "تعذر فحص السلات المتروكة");
+          setErrorMsg(d?.error || t("store.recoveryCheckError"));
           return;
         }
         setEligibleCount(Number(d.recoverableCount) || 0);
       })
       .catch(() => {
-        if (active) setErrorMsg("تعذر الاتصال بالخادم لفحص السلات المتروكة");
+        if (active) setErrorMsg(t("store.recoveryCheckNetworkError"));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -31,7 +33,7 @@ export function AbandonedRecoveryBanner() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [t]);
 
   async function handleRunRecovery() {
     setSending(true);
@@ -43,16 +45,16 @@ export function AbandonedRecoveryBanner() {
       if (res.ok && d?.success) {
         const sent = Number(d.sentCount) || 0;
         if (sent === 0) {
-          setErrorMsg("لم يتم إرسال أي تذكيرات صالحة حالياً؛ يرجى مراجعة بيانات المشترين.");
+          setErrorMsg(t("store.recoveryNoneValid"));
         } else {
-          setMessage(`تم إرسال ${sent} تذكير استعادة عبر البريد/واتساب بنجاح`);
+          setMessage(t("store.recoverySentSuccess", { count: sent }));
           setEligibleCount(0);
         }
       } else {
-        setErrorMsg(d?.error || "تعذر إرسال تذكيرات السلة المتروكة");
+        setErrorMsg(d?.error || t("store.recoverySendError"));
       }
     } catch {
-      setErrorMsg("خطأ في الاتصال بالخادم أثناء إرسال التذكير");
+      setErrorMsg(t("store.recoverySendNetworkError"));
     } finally {
       setSending(false);
     }
@@ -72,7 +74,7 @@ export function AbandonedRecoveryBanner() {
           </span>
         ) : (
           <span className="text-on-surface font-semibold">
-            يوجد <strong>{eligibleCount}</strong> طلب معلق (سلة متروكة) لم يكتمل دفعها منذ أكثر من 30 دقيقة.
+            {t("store.recoveryPendingBefore")} <strong>{eligibleCount}</strong> {t("store.recoveryPendingAfter")}
           </span>
         )}
       </div>
@@ -84,7 +86,7 @@ export function AbandonedRecoveryBanner() {
           className="px-4 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
         >
           {sending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-          <span>إرسال تذكير استعادة</span>
+          <span>{t("store.recoverySendBtn")}</span>
         </button>
       )}
     </div>

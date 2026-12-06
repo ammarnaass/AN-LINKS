@@ -2,12 +2,14 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Search, Loader2, Download } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import type { AudienceCustomerDTO, CrmSummaryStats } from "../types/crm.types";
 import { escapeCsvCell } from "@/shared/utils/csv";
 import { CrmSummaryGrid } from "./CrmSummaryGrid";
 import { CrmCustomersTable } from "./CrmCustomersTable";
 
 export function AudienceCrmStudio() {
+  const { t, direction } = useTranslation();
   const [customers, setCustomers] = useState<AudienceCustomerDTO[]>([]);
   const [summary, setSummary] = useState<CrmSummaryStats>({
     totalCustomers: 0,
@@ -36,14 +38,14 @@ export function AudienceCrmStudio() {
         setCustomers(data.customers || []);
         if (data.summary) setSummary(data.summary);
       } else {
-        setError(data?.error || "تعذر تحميل سجل الجمهور");
+        setError(data?.error || t("crm.loadFailed"));
       }
     } catch {
-      setError("خطأ في الاتصال بالخادم أثناء تحميل سجل العملاء");
+      setError(t("crm.loadNetworkError"));
     } finally {
       setLoading(false);
     }
-  }, [query, tagFilter]);
+  }, [query, tagFilter, t]);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -72,10 +74,10 @@ export function AudienceCrmStudio() {
         setNewTagInput("");
         setEditingId(null);
       } else {
-        setError(d?.error || "تعذر إضافة الوسم للعميل");
+        setError(d?.error || t("crm.addTagFailed"));
       }
     } catch {
-      setError("خطأ في الاتصال بالخادم أثناء إضافة الوسم");
+      setError(t("crm.addTagNetworkError"));
     } finally {
       setUpdatingCustomerId(null);
     }
@@ -98,10 +100,10 @@ export function AudienceCrmStudio() {
           prev.map((c) => (c.id === customer.id ? { ...c, tags: nextTags } : c))
         );
       } else {
-        setError(d?.error || "تعذر إزالة الوسم");
+        setError(d?.error || t("crm.removeTagFailed"));
       }
     } catch {
-      setError("خطأ في الاتصال بالخادم أثناء حذف الوسم");
+      setError(t("crm.removeTagNetworkError"));
     } finally {
       setUpdatingCustomerId(null);
     }
@@ -109,7 +111,15 @@ export function AudienceCrmStudio() {
 
   const handleExportCsv = () => {
     if (customers.length === 0) return;
-    const header = ["الاسم", "البريد الإلكتروني", "الجوال", "إجمالي الإنفاق", "الطلبات", "الحجوزات", "الوسوم"];
+    const header = [
+      t("crm.csvName"),
+      t("crm.csvEmail"),
+      t("crm.csvPhone"),
+      t("crm.csvSpent"),
+      t("crm.csvOrders"),
+      t("crm.csvBookings"),
+      t("crm.csvTags"),
+    ];
     const lines = [
       header.map(escapeCsvCell).join(","),
       ...customers.map((c) =>
@@ -129,38 +139,44 @@ export function AudienceCrmStudio() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const presetTags = ["", "مشتري-منتج", "حجز-موعد", "مشترك-نشرة", "VIP"];
+  const presetTags = [
+    { value: "", label: t("crm.filterAll") },
+    { value: "مشتري-منتج", label: t("crm.tagProductBuyer") },
+    { value: "حجز-موعد", label: t("crm.tagAppointment") },
+    { value: "مشترك-نشرة", label: t("crm.tagNewsletter") },
+    { value: "VIP", label: t("crm.tagVip") },
+  ];
 
   return (
-    <div className="space-y-6" dir="rtl">
+    <div className="space-y-6" dir={direction}>
       <CrmSummaryGrid summary={summary} />
 
       <div className="rounded-2xl bg-surface-container-low border border-outline-variant/30 p-5 space-y-4">
         <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-on-surface-variant absolute right-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-on-surface-variant absolute start-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="ابحث بالاسم أو البريد أو الجوال..."
-              className="w-full pr-9 pl-4 py-2 rounded-xl bg-surface border border-outline-variant/40 text-sm text-on-surface focus:outline-none focus:border-primary"
+              placeholder={t("crm.searchPlaceholder")}
+              className="w-full ps-9 pe-4 py-2 rounded-xl bg-surface border border-outline-variant/40 text-sm text-on-surface focus:outline-none focus:border-primary"
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {presetTags.map((t) => (
+            {presetTags.map((tag) => (
               <button
-                key={t || "all"}
+                key={tag.value || "all"}
                 type="button"
-                onClick={() => setTagFilter(t)}
+                onClick={() => setTagFilter(tag.value)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
-                  tagFilter === t
+                  tagFilter === tag.value
                     ? "bg-primary text-on-primary"
                     : "bg-surface text-on-surface-variant border border-outline-variant/40 hover:border-primary/40"
                 }`}
               >
-                {t || "الكل"}
+                {tag.label}
               </button>
             ))}
             <button
@@ -170,7 +186,7 @@ export function AudienceCrmStudio() {
               className="px-3 py-1.5 rounded-xl bg-surface-container border border-outline-variant/40 text-xs font-bold text-on-surface hover:border-primary/40 disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5 text-primary" />
-              <span>تصدير CSV</span>
+              <span>{t("crm.exportCsv")}</span>
             </button>
           </div>
         </div>
@@ -184,11 +200,11 @@ export function AudienceCrmStudio() {
         {loading ? (
           <div className="py-12 flex items-center justify-center text-on-surface-variant gap-2 text-sm">
             <Loader2 className="w-4 h-4 animate-spin" />
-            <span>جاري تحميل سجل العملاء...</span>
+            <span>{t("crm.loadingCustomers")}</span>
           </div>
         ) : customers.length === 0 ? (
           <div className="py-12 text-center text-sm text-on-surface-variant">
-            لا توجد سجلات عملاء مطابقة للبحث الحالي. سيمتلئ هذا السجل تلقائياً عند كل عملية شراء أو حجز أو اشتراك بريدي.
+            {t("crm.emptyCustomers")}
           </div>
         ) : (
           <CrmCustomersTable
