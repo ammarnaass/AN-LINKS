@@ -2,6 +2,7 @@
 
 import React from "react";
 import { CheckCircle2, Download } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 export interface StoreReceiptBannerItem {
   productId: string;
@@ -12,6 +13,8 @@ export interface StoreReceiptBannerItem {
 }
 
 export function BioStoreReceiptBanner({ receipt }: { receipt: StoreReceiptBannerItem }) {
+  const { t } = useTranslation();
+
   return (
     <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-xs space-y-2">
       <div className="flex items-center justify-between gap-2">
@@ -27,16 +30,18 @@ export function BioStoreReceiptBanner({ receipt }: { receipt: StoreReceiptBanner
             className="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-[11px] flex items-center gap-1 shrink-0"
           >
             <Download className="w-3 h-3" />
-            <span>تحميل</span>
+            <span>{t("bio.storeDownloadBtn")}</span>
           </a>
         )}
       </div>
       {receipt.bumpItems?.map((b) =>
         b.deliveryUrl ? (
           <div key={b.orderId} className="flex items-center justify-between gap-2 pt-1 border-t border-emerald-500/15">
-            <span className="text-[11px] font-semibold">عرض إضافي: {b.productTitle}</span>
+            <span className="text-[11px] font-semibold">
+              {t("bio.storeBumpItemLabel", { title: b.productTitle })}
+            </span>
             <a href={b.deliveryUrl} target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold text-[10px]">
-              تحميل
+              {t("bio.storeDownloadBtn")}
             </a>
           </div>
         ) : null
@@ -46,7 +51,7 @@ export function BioStoreReceiptBanner({ receipt }: { receipt: StoreReceiptBanner
           <div key={item.productId} className="flex items-center justify-between gap-2 pt-1 border-t border-emerald-500/15">
             <span className="text-[11px] font-semibold">📦 {item.productTitle}</span>
             <a href={item.accessUrl} target="_blank" rel="noopener noreferrer" className="px-2 py-0.5 rounded bg-emerald-400 text-slate-950 font-bold text-[10px]">
-              فتح / تحميل
+              {t("bio.storeOpenDownloadBtn")}
             </a>
           </div>
         ) : null

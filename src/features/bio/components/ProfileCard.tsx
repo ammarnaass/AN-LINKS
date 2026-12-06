@@ -1,4 +1,7 @@
+"use client";
+
 import React from "react";
+import { useTranslation } from "@/shared/i18n";
 import { THEMES } from "@/features/appearance";
 import { MapPin } from "lucide-react";
 import { SocialItem } from "../types/bio.types";
@@ -192,9 +195,11 @@ export function ProfileCard({
   onOpenQr,
   onOpenShare,
 }: ProfileCardProps) {
+  const { locale } = useTranslation();
   const { primaryText, secondaryText, iconClass } =
     resolveProfileTheme(themeKey, textPrimaryClass, textSecondaryClass, socialIconClass);
-  const initialLetter = (displayName?.trim()?.charAt(0) || username?.trim()?.charAt(0) || "ر").toUpperCase();
+  const fallbackInitial = locale === "ar" ? "ر" : "A";
+  const initialLetter = (displayName?.trim()?.charAt(0) || username?.trim()?.charAt(0) || fallbackInitial).toUpperCase();
 
   return (
     <div className="flex flex-col items-center text-center w-full">

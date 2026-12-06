@@ -93,7 +93,8 @@ export function convertAndFormatPrice(
   amount: number,
   fromCurrency = "SAR",
   toCurrency = "SAR",
-  rateMap: Record<string, GeoCurrencyRate> = GCC_EXCHANGE_RATES
+  rateMap: Record<string, GeoCurrencyRate> = GCC_EXCHANGE_RATES,
+  intlLocale = "ar-SA"
 ): ConvertedPriceResult {
   const from = rateMap[fromCurrency.toUpperCase()] || GCC_EXCHANGE_RATES[fromCurrency.toUpperCase()] || GCC_EXCHANGE_RATES.SAR;
   const to = rateMap[toCurrency.toUpperCase()] || GCC_EXCHANGE_RATES[toCurrency.toUpperCase()] || GCC_EXCHANGE_RATES.SAR;
@@ -103,7 +104,7 @@ export function convertAndFormatPrice(
   const convertedAmount = Math.round(amountInSar * to.sarRate * 100) / 100;
 
   const isEstimated = to.code !== from.code;
-  const formattedText = `${convertedAmount.toLocaleString("ar-SA")} ${to.symbol}`;
+  const formattedText = `${convertedAmount.toLocaleString(intlLocale)} ${to.symbol}`;
 
   return {
     originalPrice: amount,

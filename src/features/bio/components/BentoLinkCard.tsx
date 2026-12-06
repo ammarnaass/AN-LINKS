@@ -121,12 +121,12 @@ export function BentoLinkCard({
           {link.hasPin && <Lock className="w-3.5 h-3.5 text-amber-400" />}
           {link.isSensitive && <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />}
           <span className="w-7 h-7 rounded-full bg-surface-container/80 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-            <ArrowUpLeft className="w-3.5 h-3.5" />
+            <ArrowUpLeft className="w-3.5 h-3.5 ltr:rotate-90" />
           </span>
         </div>
       </div>
 
-      <div className="relative z-10 text-right mt-2">
+      <div className="relative z-10 text-start mt-2">
         <p className="font-bold text-xs sm:text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-2">
           {link.title}
         </p>
@@ -147,7 +147,7 @@ export function BentoLinkCard({
         <button
           type="button"
           onClick={() => setIsGateOpen(true)}
-          className={`${spanClass} w-full h-full text-right cursor-pointer`}
+          className={`${spanClass} w-full h-full text-start cursor-pointer`}
         >
           {inner}
         </button>

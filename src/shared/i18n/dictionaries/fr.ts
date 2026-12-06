@@ -2,6 +2,8 @@ import { frAuthExtra, frDashboardExtra, frPlan, frSettingsExtra } from "./fr.ext
 import { frPricingPage, frCheckout } from "./fr.pricing";
 import { frAuthSecondary } from "./fr.auth-secondary";
 import { frLegal } from "./fr.legal";
+import { frBioExtra } from "./fr.bio";
+import { frPortals } from "./fr.portals";
 
 export const fr = {
   common: {
@@ -125,6 +127,7 @@ export const fr = {
     availableForCollab: "Disponible pour collaborer",
     activeLinksCount: "Liens actifs",
     socialPlatformsCount: "Réseaux sociaux",
+    ...frBioExtra,
   },
   plan: frPlan,
   notFound: {
@@ -168,4 +171,5 @@ export const fr = {
   checkout: frCheckout,
   authSecondary: frAuthSecondary,
   legal: frLegal,
+  portals: frPortals,
 };

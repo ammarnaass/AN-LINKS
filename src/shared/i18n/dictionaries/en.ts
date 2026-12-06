@@ -2,6 +2,8 @@ import { enAuthExtra, enDashboardExtra, enPlan, enSettingsExtra } from "./en.ext
 import { enPricingPage, enCheckout } from "./en.pricing";
 import { enAuthSecondary } from "./en.auth-secondary";
 import { enLegal } from "./en.legal";
+import { enBioExtra } from "./en.bio";
+import { enPortals } from "./en.portals";
 
 export const en = {
   common: {
@@ -125,6 +127,7 @@ export const en = {
     availableForCollab: "Available for collaboration",
     activeLinksCount: "Active links",
     socialPlatformsCount: "Social links",
+    ...enBioExtra,
   },
   plan: enPlan,
   notFound: {
@@ -168,4 +171,5 @@ export const en = {
   checkout: enCheckout,
   authSecondary: enAuthSecondary,
   legal: enLegal,
+  portals: enPortals,
 };

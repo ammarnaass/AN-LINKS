@@ -2,6 +2,7 @@
 
 import React from "react";
 import { CreditCard, Loader2 } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { DigitalProductItem, StoreGatewayOption } from "../types/bio.types";
 import { OrderBumpCallout } from "./OrderBumpCallout";
 
@@ -55,6 +56,7 @@ export function BioProductCheckoutForm({
   isProcessing,
   onSubmit,
 }: BioProductCheckoutFormProps) {
+  const { locale, t } = useTranslation();
   const sourceList = storeGateways && storeGateways.length > 0 ? storeGateways : DEFAULT_GATEWAYS;
   const availableGateways = sourceList.filter(
     (gw) => !gw.supportedCurrencies?.length || gw.supportedCurrencies.includes(product.currency)
@@ -79,7 +81,7 @@ export function BioProductCheckoutForm({
               dir="ltr"
               value={couponCode}
               onChange={(e) => onCouponCodeChange(e.target.value.toUpperCase())}
-              placeholder="كود خصم (اختياري)"
+              placeholder={t("bio.storeCouponPlaceholder")}
               className="flex-1 bg-surface-container-lowest/85 border border-outline-variant/30 rounded-xl px-3 py-1.5 text-[11px] text-on-surface placeholder:text-outline"
             />
             <button
@@ -87,7 +89,7 @@ export function BioProductCheckoutForm({
               onClick={onApplyCoupon}
               className="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[11px] font-bold cursor-pointer"
             >
-              تطبيق
+              {t("bio.storeCouponApply")}
             </button>
           </div>
           {couponMessage && <p className="text-[10px] text-emerald-400 font-semibold">{couponMessage}</p>}
@@ -95,7 +97,7 @@ export function BioProductCheckoutForm({
       )}
       {hasOrderBump && (
         <OrderBumpCallout
-          headline={product.bumpHeadline || "أضف العرض المكمل بسعر حصري"}
+          headline={product.bumpHeadline || t("bio.storeDefaultBumpHeadline")}
           description={product.bumpDescription}
           bumpPrice={bumpAmount}
           currency={product.currency}
@@ -117,8 +119,8 @@ export function BioProductCheckoutForm({
               : "bg-surface-container-lowest/70 border-outline-variant/30 text-on-surface-variant"
               }`}
           >
-            {gw.nameAr}
-            {gw.isTestMode ? " (تجريبي)" : ""}
+            {locale === "ar" ? gw.nameAr : gw.nameEn || gw.nameAr}
+            {gw.isTestMode ? ` ${t("bio.storeTestModeSuffix")}` : ""}
           </button>
         ))}
       </div>
@@ -129,7 +131,7 @@ export function BioProductCheckoutForm({
           dir="ltr"
           value={buyerPhone}
           onChange={(e) => onBuyerPhoneChange(e.target.value)}
-          placeholder="رقم الجوال / واتساب (اختياري): 05XXXXXXXX"
+          placeholder={t("bio.storePhonePlaceholder")}
           className="w-full bg-surface-container-lowest/85 border border-outline-variant/30 rounded-xl px-3 py-2 text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-primary"
         />
         <div className="flex gap-2">
@@ -138,7 +140,7 @@ export function BioProductCheckoutForm({
             required
             value={buyerEmail}
             onChange={(e) => onBuyerEmailChange(e.target.value)}
-            placeholder="أدخل بريدك لاستلام الإيصال والملف..."
+            placeholder={t("bio.storeEmailPlaceholder")}
             className="flex-1 bg-surface-container-lowest/85 border border-outline-variant/30 rounded-xl px-3 py-2 text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-primary"
           />
           <button
@@ -149,7 +151,7 @@ export function BioProductCheckoutForm({
             {isProcessing ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
-              <span>{isTip ? "ادعم" : `ادفع ${totalAmount} ${product.currency}`}</span>
+              <span>{isTip ? t("bio.storeSupportBtn") : t("bio.storePayBtn", { amount: totalAmount, currency: product.currency })}</span>
             )}
           </button>
         </div>

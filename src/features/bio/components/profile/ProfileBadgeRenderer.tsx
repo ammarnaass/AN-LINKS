@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslation } from "@/shared/i18n";
 import { getBadgeStyles, renderBadgeIconComponent } from "@/features/appearance/utils/avatar-frame.utils";
 import { BadgeShape, BadgeSize } from "@/features/appearance/types/appearance.types";
 
@@ -23,6 +24,7 @@ export function ProfileBadgeRenderer({
   fallbackAccent = "#10b981",
   className = "",
 }: ProfileBadgeRendererProps) {
+  const { t } = useTranslation();
   if (enabled === false) return null;
 
   const { style, containerClass, iconPx } = getBadgeStyles(
@@ -36,8 +38,8 @@ export function ProfileBadgeRenderer({
     <span
       className={`${containerClass} ${className}`}
       style={style}
-      title="شارة التوثيق والتميز"
-      aria-label="شارة التوثيق والتميز"
+      title={t("bio.badgeTitle")}
+      aria-label={t("bio.badgeTitle")}
     >
       {renderBadgeIconComponent(icon || "CheckCircle2", iconPx)}
     </span>

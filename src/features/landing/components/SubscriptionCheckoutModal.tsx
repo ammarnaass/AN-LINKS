@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import { X, Check, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { getDictionary, getFontClass, useTranslation } from "@/shared/i18n";
+import { useEscapeKey } from "@/features/bio/utils/modal-a11y";
 import { PricingPlan } from "../types/pricing.types";
 import { LiveSubscriptionPlan } from "@/features/subscriptions/utils/pricing-calculator";
 import { useSubscriptionCheckout } from "@/features/subscriptions/hooks/useSubscriptionCheckout";
@@ -38,6 +39,8 @@ export function SubscriptionCheckoutModal({
     locale,
   });
 
+  useEscapeKey(isOpen, onClose);
+
   useEffect(() => {
     if (isOpen) {
       checkout.setIsSuccess(false);
@@ -52,8 +55,12 @@ export function SubscriptionCheckoutModal({
     <div
       role="dialog"
       aria-modal="true"
+      aria-labelledby="subscription-checkout-modal-title"
       className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 ${getFontClass(locale)}`}
       dir={direction}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
       <div className="relative w-full max-w-lg rounded-3xl bg-surface-container-lowest border border-outline-variant/30 shadow-2xl p-6 sm:p-7 max-h-[92vh] overflow-y-auto">
         <button
@@ -70,7 +77,7 @@ export function SubscriptionCheckoutModal({
             <div className="w-16 h-16 rounded-full bg-primary/20 text-primary mx-auto flex items-center justify-center border-2 border-primary animate-bounce">
               <Check className="w-8 h-8 stroke-[3]" />
             </div>
-            <h3 className="text-2xl font-black text-on-surface">
+            <h3 id="subscription-checkout-modal-title" className="text-2xl font-black text-on-surface">
               {t("pricingPage.modal.successTitle")}
             </h3>
             <p className="text-sm text-on-surface-variant max-w-sm mx-auto">
@@ -100,7 +107,7 @@ export function SubscriptionCheckoutModal({
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>{t("pricingPage.modal.completeSubscription")}</span>
               </div>
-              <h3 className="text-2xl font-black text-on-surface">{displayPlanName}</h3>
+              <h3 id="subscription-checkout-modal-title" className="text-2xl font-black text-on-surface">{displayPlanName}</h3>
             </div>
 
             <CheckoutPaymentPanel checkout={checkout} />

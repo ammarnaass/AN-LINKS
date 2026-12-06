@@ -2,6 +2,7 @@
 
 import React from "react";
 import { ShoppingBag, Heart, Star } from "lucide-react";
+import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import { DigitalProductItem, StoreGatewayOption } from "../types/bio.types";
 import { BioGatedMediaCard } from "./BioGatedMediaCard";
 import { BioProductCheckoutForm } from "./BioProductCheckoutForm";
@@ -71,12 +72,19 @@ export function BioStoreProductCard({
   onReviewClick,
   onCheckoutSubmit,
 }: BioStoreProductCardProps) {
+  const { locale, t } = useTranslation();
   const isTip = product.productType === "TIP";
   const isLockedMedia = product.productType === "LOCKED_MEDIA";
   const effectivePrice = resolveEffectiveProductPrice(product);
   const isFlashActive = effectivePrice < product.price && Boolean(product.flashSaleEndsAt);
   const discountPct = isFlashActive ? Math.round(((product.price - effectivePrice) / product.price) * 100) : undefined;
-  const converted = convertAndFormatPrice(effectivePrice, product.currency, displayCurrency, liveRates);
+  const converted = convertAndFormatPrice(
+    effectivePrice,
+    product.currency,
+    displayCurrency,
+    liveRates,
+    toIntlLocale(locale)
+  );
   const isSoldOut = Boolean(product.stockLimit && product.salesCount >= product.stockLimit);
 
   if (isLockedMedia && !isBuying) {
@@ -94,10 +102,14 @@ export function BioStoreProductCard({
             <div className="flex items-center gap-1.5 flex-wrap">
               <h4 className="text-xs font-bold text-on-surface truncate">{product.title}</h4>
               <ScarcityBadge stockLimit={product.stockLimit} salesCount={product.salesCount} isUrgent={isFlashActive} />
-              {product.pppEnabled && <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[9px] font-bold">PPP متاح</span>}
+              {product.pppEnabled && (
+                <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[9px] font-bold">
+                  {t("bio.storePppAvailable")}
+                </span>
+              )}
               {!isTip && (
                 <button type="button" onClick={() => onReviewClick({ id: product.id, title: product.title })} className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-400 hover:underline cursor-pointer">
-                  <Star className="w-3 h-3 fill-amber-400" /> التقييمات
+                  <Star className="w-3 h-3 fill-amber-400" /> {t("bio.storeReviewsBtn")}
                 </button>
               )}
             </div>
@@ -112,7 +124,7 @@ export function BioStoreProductCard({
           className="px-3 py-1.5 rounded-xl text-[11px] font-bold text-slate-950 shrink-0 shadow-sm hover:brightness-110 disabled:opacity-50 transition cursor-pointer text-end"
           style={{ backgroundColor: effectiveAccent }}
         >
-          {isSoldOut ? "نفدت الكمية" : effectivePrice === 0 ? "مجاني 🎁" : (
+          {isSoldOut ? t("bio.storeSoldOut") : effectivePrice === 0 ? t("bio.storeFreeBadge") : (
             <span className="flex flex-col items-end">
               <span>{converted.isEstimated ? `≈ ${converted.formattedText}` : `${effectivePrice} ${product.currency}`}</span>
               {isFlashActive && <span className="text-[9px] line-through opacity-75">{product.price} {product.currency}</span>}

@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback } from "react";
 import { Flag, X, AlertTriangle, CheckCircle } from "lucide-react";
-import { useTranslation } from "@/shared/i18n";
+import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "../utils/modal-a11y";
 
 interface ReportModalProps {
@@ -12,7 +12,7 @@ interface ReportModalProps {
 }
 
 export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: ReportModalProps) {
-  const { direction, t } = useTranslation();
+  const { locale, direction, t } = useTranslation();
   const [internalIsOpen, setInternalIsOpen] = useState(false);
   const [reason, setReason] = useState("phishing");
   const [details, setDetails] = useState("");
@@ -53,10 +53,10 @@ export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: Rep
           setDetails("");
         }, 2000);
       } else {
-        setStatusMessage({ type: "error", text: data.error || "فشل إرسال البلاغ" });
+        setStatusMessage({ type: "error", text: data.error || t("bio.reportFailed") });
       }
     } catch {
-      setStatusMessage({ type: "error", text: "حدث خطأ في الاتصال، يرجى المحاولة لاحقاً" });
+      setStatusMessage({ type: "error", text: t("bio.reportNetworkError") });
     } finally {
       setIsSubmitting(false);
     }
@@ -69,16 +69,16 @@ export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: Rep
           type="button"
           onClick={() => setInternalIsOpen(true)}
           className="inline-flex items-center gap-1.5 text-xs opacity-60 hover:opacity-100 transition text-on-surface-variant hover:text-error"
-          title="الإبلاغ عن هذه الصفحة"
+          title={t("bio.reportTriggerTitle")}
         >
           <Flag className="w-3.5 h-3.5" />
-          <span>إبلاغ عن محتوى مخالف</span>
+          <span>{t("bio.reportTriggerText")}</span>
         </button>
       )}
 
       {isOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+          className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm ${getFontClass(locale)}`}
           dir={direction}
           onClick={(e) => {
             if (e.target === e.currentTarget) handleClose();
@@ -94,7 +94,7 @@ export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: Rep
               <div className="flex items-center gap-2 text-error">
                 <AlertTriangle className="w-5 h-5" />
                 <h3 id="report-modal-title" className="font-bold text-on-surface text-base">
-                  إبلاغ عن صفحة مخالفة
+                  {t("bio.reportModalTitle")}
                 </h3>
               </div>
               <button
@@ -127,30 +127,30 @@ export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: Rep
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-on-surface mb-1">
-                  سبب البلاغ
+                  {t("bio.reportReasonLabel")}
                 </label>
                 <select
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant/40 bg-surface-container text-on-surface text-sm outline-none focus:ring-1 focus:ring-primary"
                 >
-                  <option value="phishing">احتيال أو تصيد إلكتروني (Phishing)</option>
-                  <option value="hate_speech">خطاب كراهية أو تحريض</option>
-                  <option value="spam">محتوى مزعج أو غير مرغوب فيه (Spam)</option>
-                  <option value="illegal">محتوى غير قانوني أو ينتهك الحقوق</option>
-                  <option value="other">سبب آخر</option>
+                  <option value="phishing">{t("bio.reportReasons.phishing")}</option>
+                  <option value="hate_speech">{t("bio.reportReasons.hate_speech")}</option>
+                  <option value="spam">{t("bio.reportReasons.spam")}</option>
+                  <option value="illegal">{t("bio.reportReasons.illegal")}</option>
+                  <option value="other">{t("bio.reportReasons.other")}</option>
                 </select>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-on-surface mb-1">
-                  تفاصيل إضافية (اختياري)
+                  {t("bio.reportDetailsLabel")}
                 </label>
                 <textarea
                   rows={3}
                   value={details}
                   onChange={(e) => setDetails(e.target.value)}
-                  placeholder="اشرح المشكلة باختصار لمساعدتنا في مراجعة البلاغ..."
+                  placeholder={t("bio.reportDetailsPlaceholder")}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant/40 bg-surface-container text-on-surface text-sm outline-none focus:ring-1 focus:ring-primary resize-none"
                 />
               </div>
@@ -168,7 +168,7 @@ export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: Rep
                   disabled={isSubmitting}
                   className="px-5 py-2 rounded-xl text-sm font-bold bg-error hover:bg-red-700 text-white shadow-md transition disabled:opacity-50"
                 >
-                  {isSubmitting ? "جاري الإرسال..." : "إرسال البلاغ"}
+                  {isSubmitting ? t("bio.reportSending") : t("bio.reportSubmit")}
                 </button>
               </div>
             </form>

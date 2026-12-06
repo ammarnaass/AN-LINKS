@@ -13,6 +13,12 @@ export function getFontClass(locale: Locale): string {
   return SUPPORTED_LOCALES[locale]?.fontClass || "font-cairo";
 }
 
+export function toIntlLocale(locale: Locale): string {
+  if (locale === "fr") return "fr-FR";
+  if (locale === "en") return "en-US";
+  return "ar-SA";
+}
+
 export function normalizeLocale(val?: string | null): Locale {
   if (!val) return DEFAULT_LOCALE;
   const clean = val.toLowerCase().trim().slice(0, 2);

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Briefcase, Send, CheckCircle2 } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 interface MediaKitInquiryFormProps {
   username: string;
@@ -9,6 +10,7 @@ interface MediaKitInquiryFormProps {
 }
 
 export function MediaKitInquiryForm({ username, accentColor }: MediaKitInquiryFormProps) {
+  const { t } = useTranslation();
   const [brandName, setBrandName] = useState("");
   const [email, setEmail] = useState("");
   const [budget, setBudget] = useState("");
@@ -30,7 +32,7 @@ export function MediaKitInquiryForm({ username, accentColor }: MediaKitInquiryFo
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        setError(json.error || "تعذر إرسال الطلب");
+        setError(json.error || t("portals.mediaKit.submitError"));
         return;
       }
       setDoneMessage(json.message);
@@ -39,7 +41,7 @@ export function MediaKitInquiryForm({ username, accentColor }: MediaKitInquiryFo
       setBudget("");
       setMessage("");
     } catch {
-      setError("حدث خطأ في الاتصال");
+      setError(t("portals.mediaKit.connectError"));
     } finally {
       setSubmitting(false);
     }
@@ -52,14 +54,14 @@ export function MediaKitInquiryForm({ username, accentColor }: MediaKitInquiryFo
     >
       <div className="flex items-center gap-2.5">
         <Briefcase className="w-5 h-5" style={{ color: accentColor }} />
-        <h2 className="text-base font-bold text-on-surface">طلب رعاية إعلانية أو تعاون تجاري</h2>
+        <h2 className="text-base font-bold text-on-surface">{t("portals.mediaKit.inquiryTitle")}</h2>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <input
           type="text"
           required
-          placeholder="اسم الشركة / العلامة التجارية"
+          placeholder={t("portals.mediaKit.brandPlaceholder")}
           value={brandName}
           onChange={(e) => setBrandName(e.target.value)}
           className="px-3 py-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-on-surface"
@@ -68,14 +70,14 @@ export function MediaKitInquiryForm({ username, accentColor }: MediaKitInquiryFo
           type="email"
           required
           dir="ltr"
-          placeholder="partnerships@brand.com"
+          placeholder={t("portals.mediaKit.emailPlaceholder")}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="px-3 py-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-on-surface text-right"
+          className="px-3 py-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-on-surface text-start"
         />
         <input
           type="text"
-          placeholder="الميزانية التقديرية (مثلاً 5,000 SAR)"
+          placeholder={t("portals.mediaKit.budgetPlaceholder")}
           value={budget}
           onChange={(e) => setBudget(e.target.value)}
           className="px-3 py-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-on-surface"
@@ -85,7 +87,7 @@ export function MediaKitInquiryForm({ username, accentColor }: MediaKitInquiryFo
       <textarea
         rows={3}
         required
-        placeholder="اكتب تفاصيل الحملة الإعلانية المطلوبة..."
+        placeholder={t("portals.mediaKit.messagePlaceholder")}
         value={message}
         onChange={(e) => setMessage(e.target.value)}
         className="w-full px-3 py-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-xs text-on-surface"
@@ -105,8 +107,8 @@ export function MediaKitInquiryForm({ username, accentColor }: MediaKitInquiryFo
         className="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-950 flex items-center gap-2 hover:brightness-110 disabled:opacity-50 transition cursor-pointer"
         style={{ backgroundColor: accentColor }}
       >
-        <Send className="w-3.5 h-3.5" />
-        <span>{submitting ? "جاري الإرسال..." : "إرسال عرض التعاون"}</span>
+        <Send className="w-3.5 h-3.5 rtl:rotate-180" />
+        <span>{submitting ? t("portals.mediaKit.submitting") : t("portals.mediaKit.submitInquiry")}</span>
       </button>
     </form>
   );

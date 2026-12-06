@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Truck } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { NfcCarrier, NfcCarrierOption } from "../types/nfc-orders.types";
 
 export interface CountryOption {
@@ -72,21 +73,24 @@ export function NfcOrderFormFields({
   cardPrice,
   total,
 }: NfcOrderFormFieldsProps) {
+  const { locale, t } = useTranslation();
+  const unit = t("portals.nfcModal.currencyUnit");
+
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
-          <label className="text-[11px] font-semibold text-on-surface-variant">اسم المستلم</label>
+          <label className="text-[11px] font-semibold text-on-surface-variant">{t("portals.nfcModal.recipientName")}</label>
           <input
             required
             value={recipientName}
             onChange={(e) => setRecipientName(e.target.value)}
-            placeholder="محمد العتيبي"
+            placeholder={t("portals.nfcModal.recipientPlaceholder")}
             className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs text-on-surface"
           />
         </div>
         <div className="space-y-1">
-          <label className="text-[11px] font-semibold text-on-surface-variant">رقم الجوال للتوصيل</label>
+          <label className="text-[11px] font-semibold text-on-surface-variant">{t("portals.nfcModal.phoneLabel")}</label>
           <input
             required
             value={phoneNumber}
@@ -100,35 +104,39 @@ export function NfcOrderFormFields({
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="space-y-1">
-          <label className="text-[11px] font-semibold text-on-surface-variant">الدولة</label>
+          <label className="text-[11px] font-semibold text-on-surface-variant">{t("portals.nfcModal.countryLabel")}</label>
           <select
             value={country}
             onChange={(e) => setCountry(e.target.value)}
             className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs text-on-surface"
           >
-            {countries.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.labelAr}
-              </option>
-            ))}
+            {countries.map((c) => {
+              const translated = t(`portals.nfcModal.countries.${c.code}`);
+              const label = translated.startsWith("portals.") ? c.labelAr : translated;
+              return (
+                <option key={c.code} value={c.code}>
+                  {label}
+                </option>
+              );
+            })}
           </select>
         </div>
         <div className="space-y-1">
-          <label className="text-[11px] font-semibold text-on-surface-variant">المدينة</label>
+          <label className="text-[11px] font-semibold text-on-surface-variant">{t("portals.nfcModal.cityLabel")}</label>
           <input
             required
             value={city}
             onChange={(e) => setCity(e.target.value)}
-            placeholder="الرياض"
+            placeholder={t("portals.nfcModal.cityPlaceholder")}
             className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs text-on-surface"
           />
         </div>
         <div className="space-y-1">
-          <label className="text-[11px] font-semibold text-on-surface-variant">الحي</label>
+          <label className="text-[11px] font-semibold text-on-surface-variant">{t("portals.nfcModal.districtLabel")}</label>
           <input
             value={district}
             onChange={(e) => setDistrict(e.target.value)}
-            placeholder="حي النرجس"
+            placeholder={t("portals.nfcModal.districtPlaceholder")}
             className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs text-on-surface"
           />
         </div>
@@ -136,17 +144,17 @@ export function NfcOrderFormFields({
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="sm:col-span-2 space-y-1">
-          <label className="text-[11px] font-semibold text-on-surface-variant">العنوان الوطني / اسم الشارع ورقم المبنى</label>
+          <label className="text-[11px] font-semibold text-on-surface-variant">{t("portals.nfcModal.streetLabel")}</label>
           <input
             required
             value={streetAddress}
             onChange={(e) => setStreetAddress(e.target.value)}
-            placeholder="شارع عثمان بن عفان - مبنى 42"
+            placeholder={t("portals.nfcModal.streetPlaceholder")}
             className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs text-on-surface"
           />
         </div>
         <div className="space-y-1">
-          <label className="text-[11px] font-semibold text-on-surface-variant">الرمز البريدي</label>
+          <label className="text-[11px] font-semibold text-on-surface-variant">{t("portals.nfcModal.postalLabel")}</label>
           <input
             value={postalCode}
             onChange={(e) => setPostalCode(e.target.value)}
@@ -160,40 +168,44 @@ export function NfcOrderFormFields({
       <div className="space-y-1.5">
         <label className="text-[11px] font-semibold text-on-surface-variant flex items-center gap-1">
           <Truck className="w-3.5 h-3.5 text-primary" />
-          <span>شركة الشحن والتوصيل</span>
+          <span>{t("portals.nfcModal.carrierLabel")}</span>
         </label>
         <div className="grid grid-cols-3 gap-2">
-          {carriers.map((c) => (
-            <button
-              key={c.code}
-              type="button"
-              onClick={() => setCarrier(c.code)}
-              className={`p-2.5 rounded-xl border text-start transition cursor-pointer ${
-                carrier === c.code
-                  ? "border-primary bg-primary/10 text-primary"
-                  : "border-outline-variant/30 bg-surface-container-high text-on-surface-variant"
-              }`}
-            >
-              <div className="font-bold text-xs">{c.nameEn}</div>
-              <div className="text-[10px] mt-0.5 opacity-80">{c.estimatedDays}</div>
-              <div className="text-xs font-mono font-bold mt-1">{c.cost} ر.س</div>
-            </button>
-          ))}
+          {carriers.map((c) => {
+            const daysKey = `portals.nfcModal.days.${c.code}`;
+            const daysLabel = locale === "ar" ? c.estimatedDays : (t(daysKey).startsWith("portals.") ? c.estimatedDays : t(daysKey));
+            return (
+              <button
+                key={c.code}
+                type="button"
+                onClick={() => setCarrier(c.code)}
+                className={`p-2.5 rounded-xl border text-start transition cursor-pointer ${
+                  carrier === c.code
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-outline-variant/30 bg-surface-container-high text-on-surface-variant"
+                }`}
+              >
+                <div className="font-bold text-xs">{c.nameEn}</div>
+                <div className="text-[10px] mt-0.5 opacity-80">{daysLabel}</div>
+                <div className="text-xs font-mono font-bold mt-1">{c.cost} {unit}</div>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       <div className="p-3 rounded-xl bg-surface-container-high border border-outline-variant/20 space-y-1.5 text-xs">
         <div className="flex justify-between text-on-surface-variant">
-          <span>سعر طباعة البطاقة الذكية:</span>
-          <span className="font-mono">{cardPrice} ر.س</span>
+          <span>{t("portals.nfcModal.cardPriceLabel")}</span>
+          <span className="font-mono">{cardPrice} {unit}</span>
         </div>
         <div className="flex justify-between text-on-surface-variant">
-          <span>رسوم الشحن والتوصيل ({selectedCarrier.nameEn}):</span>
-          <span className="font-mono">{selectedCarrier.cost} ر.س</span>
+          <span>{t("portals.nfcModal.shippingFeeLabel", { carrier: selectedCarrier.nameEn })}</span>
+          <span className="font-mono">{selectedCarrier.cost} {unit}</span>
         </div>
         <div className="pt-1.5 border-t border-outline-variant/20 flex justify-between font-bold text-on-surface">
-          <span>الإجمالي (البطاقة + الشحن):</span>
-          <span className="font-mono text-primary text-sm">{total} ر.س</span>
+          <span>{t("portals.nfcModal.totalLabel")}</span>
+          <span className="font-mono text-primary text-sm">{total} {unit}</span>
         </div>
       </div>
     </>

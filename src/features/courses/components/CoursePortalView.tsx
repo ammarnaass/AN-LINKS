@@ -2,18 +2,11 @@
 
 import React from "react";
 import {
-  AlertTriangle,
-  Award,
-  BookOpen,
-  CheckCircle2,
-  Download,
-  FileText,
-  Loader2,
-  Lock,
-  Play,
-  RefreshCw,
+  AlertTriangle, Award, BookOpen, CheckCircle2, Download,
+  FileText, Loader2, Lock, Play, RefreshCw,
 } from "lucide-react";
-import { useTranslation } from "@/shared/i18n";
+import { getFontClass, useTranslation } from "@/shared/i18n";
+import { arPortals } from "@/shared/i18n/dictionaries/ar.portals";
 import { CourseLessonDTO, CoursePortalDataDTO } from "../types/courses.types";
 import { CourseCertificateModal } from "./CourseCertificateModal";
 import { LessonQuizPanel } from "./LessonQuizPanel";
@@ -28,17 +21,11 @@ export async function fetchCoursePortal(
     const res = await fetchFn(`/api/learn/${encodeURIComponent(productId)}${query}`);
     const data = await res.json().catch(() => null);
     if (!res.ok || !data?.success || !data?.portal) {
-      return {
-        portal: null,
-        error: data?.error || "تعذر تحميل بوابة الدورة، يرجى المحاولة مرة أخرى.",
-      };
+      return { portal: null, error: data?.error || arPortals.courses.loadFailed };
     }
     return { portal: data.portal as CoursePortalDataDTO, error: null };
   } catch {
-    return {
-      portal: null,
-      error: "حدث خطأ في الاتصال أثناء تحميل الدورة. يرجى المحاولة مرة أخرى.",
-    };
+    return { portal: null, error: arPortals.courses.connectError };
   }
 }
 
@@ -58,42 +45,33 @@ export interface CoursePortalViewProps {
 }
 
 export function CoursePortalView({
-  productId,
-  token,
-  portal,
-  activeLesson,
-  loading,
-  error,
-  showCert,
-  onRetry,
-  onSelectLesson,
-  onToggleComplete,
-  onOpenCert,
-  onCloseCert,
+  productId, token, portal, activeLesson, loading, error, showCert,
+  onRetry, onSelectLesson, onToggleComplete, onOpenCert, onCloseCert,
 }: CoursePortalViewProps) {
-  const { direction } = useTranslation();
+  const { locale, direction, t } = useTranslation();
+  const fontClass = getFontClass(locale);
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-surface text-on-surface text-xs gap-2" dir={direction}>
-        <Loader2 className="w-5 h-5 animate-spin text-primary" /><span>جارٍ تحميل بوابة الدورة...</span>
+      <div className={`min-h-screen flex items-center justify-center bg-surface text-on-surface text-xs gap-2 ${fontClass}`} dir={direction}>
+        <Loader2 className="w-5 h-5 animate-spin text-primary" /><span>{t("portals.courses.loadingPortal")}</span>
       </div>
     );
   }
 
   if (error || !portal) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-surface text-on-surface p-4" dir={direction}>
+      <div className={`min-h-screen flex items-center justify-center bg-surface text-on-surface p-4 ${fontClass}`} dir={direction}>
         <div className="max-w-md w-full p-6 rounded-3xl bg-surface-container border border-outline-variant/30 text-center space-y-4">
           <AlertTriangle className="w-8 h-8 text-amber-500 mx-auto" />
-          <p className="text-sm font-bold text-on-surface">{error || "الدورة التعليمية غير متوفرة."}</p>
+          <p className="text-sm font-bold text-on-surface">{error || t("portals.courses.unavailable")}</p>
           <button
             type="button"
             onClick={onRetry}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold hover:brightness-110 transition cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            <span>إعادة المحاولة</span>
+            <span>{t("portals.courses.retry")}</span>
           </button>
         </div>
       </div>
@@ -108,17 +86,19 @@ export function CoursePortalView({
   );
 
   return (
-    <div className="min-h-screen bg-surface text-on-surface font-cairo p-4 sm:p-8" dir={direction}>
+    <div className={`min-h-screen bg-surface text-on-surface p-4 sm:p-8 ${fontClass}`} dir={direction}>
       <div className="max-w-6xl mx-auto space-y-6">
         <header className="p-6 rounded-3xl bg-surface-container-low border border-outline-variant/30 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span className="text-xs font-bold text-primary flex items-center gap-1.5"><BookOpen className="w-4 h-4" /> بوابة التعلم الذكية | AN LINKS</span>
+            <span className="text-xs font-bold text-primary flex items-center gap-1.5">
+              <BookOpen className="w-4 h-4" /> {t("portals.courses.portalBrand")}
+            </span>
             <h1 className="text-xl sm:text-2xl font-black mt-1">{portal.title}</h1>
           </div>
           {portal.hasAccess && (
             <div className="flex items-center gap-2">
               <div className="px-4 py-2 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-bold text-emerald-500">
-                نسبة الإنجاز: {progressPct}% ({portal.completedLessonIds.length}/{totalLessons})
+                {t("portals.courses.progressLabel")} {progressPct}% ({portal.completedLessonIds.length}/{totalLessons})
               </div>
               {progressPct === 100 && totalLessons > 0 && (
                 <button
@@ -127,7 +107,7 @@ export function CoursePortalView({
                   className="px-3.5 py-2 rounded-2xl bg-amber-500 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Award className="w-4 h-4" />
-                  <span>إصدار الشهادة</span>
+                  <span>{t("portals.courses.issueCertificate")}</span>
                 </button>
               )}
             </div>
@@ -156,7 +136,7 @@ export function CoursePortalView({
                           {unlocked ? (done ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> : <Play className="w-3.5 h-3.5 shrink-0" />) : <Lock className="w-3.5 h-3.5 shrink-0 opacity-70" />}
                           <span className="truncate">{les.title}</span>
                         </span>
-                        <span className="text-[10px] font-mono opacity-80">{les.durationMinutes}د</span>
+                        <span className="text-[10px] font-mono opacity-80">{les.durationMinutes}{t("portals.courses.minuteShort")}</span>
                       </button>
                     );
                   })}
@@ -176,7 +156,9 @@ export function CoursePortalView({
                       onClick={() => onToggleComplete(activeLesson.id)}
                       className="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold cursor-pointer"
                     >
-                      {portal.completedLessonIds.includes(activeLesson.id) ? "مكتمل ✓" : "تحديد كمكتمل"}
+                      {portal.completedLessonIds.includes(activeLesson.id)
+                        ? t("portals.courses.completedCheck")
+                        : t("portals.courses.markComplete")}
                     </button>
                   )}
                 </div>
@@ -184,15 +166,17 @@ export function CoursePortalView({
                 {!isLessonUnlocked ? (
                   <div className="p-10 rounded-2xl bg-surface-container border border-dashed border-outline-variant/40 text-center space-y-2">
                     <Lock className="w-8 h-8 text-amber-500 mx-auto" />
-                    <p className="text-xs font-bold text-on-surface">هذا الدرس مخصص للمشتركين فقط</p>
-                    <p className="text-[11px] text-on-surface-variant">أتمم شراء الدورة أو العضوية من صفحة صانع المحتوى لفتح جميع الدروس.</p>
+                    <p className="text-xs font-bold text-on-surface">{t("portals.courses.subscribersOnly")}</p>
+                    <p className="text-[11px] text-on-surface-variant">{t("portals.courses.unlockHint")}</p>
                   </div>
                 ) : (
                   <>
                     {activeLesson.videoUrl && (
                       <div className="p-4 rounded-2xl bg-black/80 text-white text-center space-y-2">
                         <video controls src={activeLesson.videoUrl} className="w-full max-h-[420px] rounded-xl" />
-                        <a href={activeLesson.videoUrl} target="_blank" rel="noopener noreferrer" className="text-[11px] text-emerald-400 underline block">فتح الفيديو في نافذة مستقلة</a>
+                        <a href={activeLesson.videoUrl} target="_blank" rel="noopener noreferrer" className="text-[11px] text-emerald-400 underline block">
+                          {t("portals.courses.openVideoTab")}
+                        </a>
                       </div>
                     )}
                     {activeLesson.description && (
@@ -209,13 +193,13 @@ export function CoursePortalView({
                         className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container border border-outline-variant/40 text-xs font-bold text-primary hover:bg-surface-container-high transition"
                       >
                         <Download className="w-4 h-4" />
-                        <span>تحميل مرفقات الدرس</span>
+                        <span>{t("portals.courses.downloadAttachment")}</span>
                       </a>
                     )}
                     {!hasAnyContent && (
                       <div className="p-8 rounded-2xl bg-surface-container text-center text-xs text-on-surface-variant flex flex-col items-center gap-2">
                         <FileText className="w-6 h-6 text-primary" />
-                        <span>محتوى الدرس جاهز للمراجعة.</span>
+                        <span>{t("portals.courses.readyForReview")}</span>
                       </div>
                     )}
                     {activeLesson.quizJson && (
@@ -232,7 +216,7 @@ export function CoursePortalView({
                 )}
               </>
             ) : (
-              <p className="text-xs text-on-surface-variant text-center py-12">اختر درساً من القائمة للبدء.</p>
+              <p className="text-xs text-on-surface-variant text-center py-12">{t("portals.courses.selectLessonPrompt")}</p>
             )}
           </section>
         </div>

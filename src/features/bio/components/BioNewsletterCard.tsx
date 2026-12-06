@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Mail, CheckCircle2, Loader2 } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 interface BioNewsletterCardProps {
   username: string;
@@ -24,10 +25,11 @@ export function BioNewsletterCard({
   subtitle,
   buttonText,
 }: BioNewsletterCardProps) {
+  const { t } = useTranslation();
   const effectiveAccent = accentColor || "#3B82F6";
-  const effectiveTitle = title?.trim() || `النشرة البريدية لـ ${displayName}`;
-  const effectiveSubtitle = subtitle?.trim() || "احصل على أحدث المحتوى والعروض الحصرية أولاً بأول";
-  const effectiveButtonText = buttonText?.trim() || "اشتراك";
+  const effectiveTitle = title?.trim() || t("bio.newsletterDefaultTitle", { name: displayName });
+  const effectiveSubtitle = subtitle?.trim() || t("bio.newsletterDefaultSubtitle");
+  const effectiveButtonText = buttonText?.trim() || t("bio.newsletterDefaultButton");
 
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -56,10 +58,10 @@ export function BioNewsletterCard({
         setIsSuccess(true);
         setEmail("");
       } else {
-        setErrorMessage(data.error || "تعذر الاشتراك، يرجى المحاولة لاحقاً");
+        setErrorMessage(data.error || t("bio.newsletterError"));
       }
     } catch {
-      setErrorMessage("حدث خطأ في الاتصال، يرجى المحاولة لاحقاً");
+      setErrorMessage(t("bio.newsletterNetworkError"));
     } finally {
       setIsLoading(false);
     }
@@ -70,8 +72,10 @@ export function BioNewsletterCard({
       <div className="w-full my-3 p-4 rounded-2xl border border-emerald-500/20 bg-emerald-950/20 backdrop-blur-md flex items-center gap-3 text-emerald-400 animate-fadeIn">
         <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
         <div className="text-xs">
-          <p className="font-bold">تم الاشتراك بنجاح!</p>
-          <p className="text-[11px] text-emerald-300/80 mt-0.5">شكراً لانضمامك إلى {effectiveTitle}</p>
+          <p className="font-bold">{t("bio.newsletterSuccessTitle")}</p>
+          <p className="text-[11px] text-emerald-300/80 mt-0.5">
+            {t("bio.newsletterSuccessSubtitle", { title: effectiveTitle })}
+          </p>
         </div>
       </div>
     );
@@ -86,7 +90,7 @@ export function BioNewsletterCard({
         >
           <Mail className="w-4 h-4" />
         </div>
-        <div className="text-right flex-1">
+        <div className="text-start flex-1">
           <h4 className="text-xs font-bold text-on-surface">{effectiveTitle}</h4>
           <p className="text-[10px] text-on-surface-variant">{effectiveSubtitle}</p>
         </div>
@@ -98,7 +102,7 @@ export function BioNewsletterCard({
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="أدخل بريدك الإلكتروني..."
+          placeholder={t("bio.newsletterPlaceholder")}
           disabled={isLoading}
           className="flex-1 bg-surface-container-lowest/80 border border-outline-variant/30 rounded-xl px-3 py-2 text-xs text-on-surface placeholder:text-outline focus:outline-none focus:border-primary transition"
         />
@@ -117,7 +121,7 @@ export function BioNewsletterCard({
       </form>
 
       {errorMessage && (
-        <p className="text-[10px] text-red-400 font-medium text-right mt-0.5">{errorMessage}</p>
+        <p className="text-[10px] text-red-400 font-medium text-start mt-0.5">{errorMessage}</p>
       )}
     </div>
   );
