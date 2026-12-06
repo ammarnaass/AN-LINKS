@@ -260,6 +260,10 @@ npx prisma db seed
 - **السبب:** عدم تطابق قيمة `NEXTAUTH_URL` مع النطاق الفعلي للموقع.
 - **الحل:** اضبط `NEXTAUTH_URL="https://اسم-نطاقك.com"` داخل متغيرات بيئة Vercel للإنتاج.
 
+### المشكلة 4: خطأ `Hobby accounts are limited to daily cron jobs` عند النشر على Vercel
+- **السبب:** خطة Vercel Hobby تسمح فقط بجداول Cron يومية (`0 1 * * *` و`0 2 * * *` في `vercel.json`).
+- **الحل المدمج:** `vercel.json` مضبوط بجدول يومي متوافق مع Hobby؛ ولتشغيل مهام `/api/cron/dispatch-webhooks` كل 5 دقائق و`/api/cron/marketing-automations` كل 15 دقيقة مجاناً عبر GitHub Actions، أضف المتغيّر `APP_URL` (رابط موقعك الإنتاجي) والسر `CRON_SECRET` (نفس قيمة `CRON_SECRET` في Vercel) داخل **GitHub Repository Settings → Secrets and variables → Actions** لتفعيل ملف [`.github/workflows/cron.yml`](../.github/workflows/cron.yml).
+
 ---
 
 > تم إعداد وتوثيق هذا الدليل خصيصاً لمشروع **AN LINKS** ومتوافق بنسبة 100% مع Next.js 15 و Prisma ORM.

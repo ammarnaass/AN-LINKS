@@ -90,7 +90,7 @@ describe("Phase 12 Task 3: Email Drip Sequences & Marketing Cron", () => {
     expect(res.status).toBe(401);
   });
 
-  it("schedules /api/cron/marketing-automations and /api/cron/dispatch-webhooks in vercel.json", () => {
+  it("schedules daily Hobby-compatible cron jobs in vercel.json and high-frequency GitHub Actions triggers", () => {
     const vercelPath = path.resolve(__dirname, "../../vercel.json");
     const config = JSON.parse(fs.readFileSync(vercelPath, "utf-8")) as {
       crons?: Array<{ path?: string; schedule?: string }>;
@@ -103,8 +103,14 @@ describe("Phase 12 Task 3: Email Drip Sequences & Marketing Cron", () => {
     expect(paths).toContain("/api/cron/marketing-automations");
 
     for (const cron of crons) {
-      expect(cron.schedule).toMatch(/^(\S+\s+){4}\S+$/);
+      expect(cron.schedule).toMatch(/^\d+\s+\d+\s+\*\s+\*\s+\*$/);
     }
+
+    const ghCronPath = path.resolve(__dirname, "../../.github/workflows/cron.yml");
+    const ghCronYaml = fs.readFileSync(ghCronPath, "utf-8");
+    expect(ghCronYaml).toContain("/api/cron/dispatch-webhooks");
+    expect(ghCronYaml).toContain("/api/cron/marketing-automations");
+    expect(ghCronYaml).toContain("secrets.CRON_SECRET");
   });
 
   it("claims EmailDripDispatchLog before sending and skips P2002 duplicates without sending", async () => {

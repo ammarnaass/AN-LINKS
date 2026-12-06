@@ -1,0 +1,42 @@
+name: AN LINKS External Cron Triggers
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+jobs:
+  trigger-cron:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch Webhooks & Stale Hold Cleanup (every 5m)
+        env:
+          APP_URL: ${{ vars.APP_URL || secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "Skipping: configure APP_URL and CRON_SECRET in GitHub repo Settings -> Secrets and variables -> Actions."
+            exit 0
+          fi
+          BASE_URL="${APP_URL%/}"
+          curl --fail-with-body -sS -X POST "$BASE_URL/api/cron/dispatch-webhooks" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json"
+
+      - name: Run Marketing Automations & Subscriptions Expiry (every 15m)
+        env:
+          APP_URL: ${{ vars.APP_URL || secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then
+            exit 0
+          fi
+          MINUTE=$((10#$(date -u +%M)))
+          if [ "$((MINUTE % 15))" -ne 0 ] && [ "${GITHUB_EVENT_NAME}" != "workflow_dispatch" ]; then
+            echo "Skipping marketing-automations at minute $MINUTE (runs on 0, 15, 30, 45)."
+            exit 0
+          fi
+          BASE_URL="${APP_URL%/}"
+          curl --fail-with-body -sS -X POST "$BASE_URL/api/cron/marketing-automations" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json"
