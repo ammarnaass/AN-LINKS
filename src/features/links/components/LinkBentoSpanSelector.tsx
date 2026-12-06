@@ -2,13 +2,7 @@
 
 import React from "react";
 import { LayoutGrid } from "lucide-react";
-
-const BENTO_SPANS = [
-  { id: "1x1", label: "1×1 مربع" },
-  { id: "2x1", label: "2×1 عريض" },
-  { id: "1x2", label: "1×2 طويل" },
-  { id: "2x2", label: "2×2 كبير" },
-] as const;
+import { useTranslation } from "@/shared/i18n";
 
 interface LinkBentoSpanSelectorProps {
   value?: string | null;
@@ -16,12 +10,21 @@ interface LinkBentoSpanSelectorProps {
 }
 
 export function LinkBentoSpanSelector({ value, onChange }: LinkBentoSpanSelectorProps) {
+  const { t } = useTranslation();
   const active = value || "1x1";
+
+  const BENTO_SPANS = [
+    { id: "1x1", label: t("links.bento1x1") },
+    { id: "2x1", label: t("links.bento2x1") },
+    { id: "1x2", label: t("links.bento1x2") },
+    { id: "2x2", label: t("links.bento2x2") },
+  ] as const;
+
   return (
     <div className="space-y-1.5 pt-1">
       <label className="font-semibold text-on-surface flex items-center gap-1.5">
         <LayoutGrid className="w-3.5 h-3.5 text-primary" />
-        <span>حجم البطاقة في شبكة Bento 2D</span>
+        <span>{t("links.bentoTitle")}</span>
       </label>
       <div className="grid grid-cols-4 gap-2">
         {BENTO_SPANS.map((sp) => (

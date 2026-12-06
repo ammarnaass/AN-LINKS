@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import { useTranslation } from "@/shared/i18n";
+import { ConfirmActionModal } from "@/shared/ui";
 import { DnsInstructionsBox } from "./DnsInstructionsBox";
 
 interface DomainData {
@@ -15,13 +17,15 @@ interface DomainData {
 }
 
 export function CustomDomainCard() {
+  const { t } = useTranslation();
   const [domainData, setDomainData] = useState<DomainData | null>(null);
   const [domainInput, setDomainInput] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ text: string; isError: boolean } | null>(null);
 
-  const fetchDomainData = async () => {
+  const fetchDomainData = useCallback(async () => {
     try {
       setIsLoading(true);
       const res = await fetch("/api/profile/custom-domain");
@@ -33,18 +37,18 @@ export function CustomDomainCard() {
         }
         setStatusMessage(null);
       } else {
-        setStatusMessage({ text: json?.error || "تعذر جلب إعدادات النطاق المخصص", isError: true });
+        setStatusMessage({ text: json?.error || t("settings.domainLoadErr"), isError: true });
       }
     } catch {
-      setStatusMessage({ text: "تعذر الاتصال بالخادم أثناء تحميل النطاق المخصص", isError: true });
+      setStatusMessage({ text: t("settings.domainLoadNetErr"), isError: true });
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [t]);
 
   useEffect(() => {
-    fetchDomainData();
-  }, []);
+    void fetchDomainData();
+  }, [fetchDomainData]);
 
   const handleSaveDomain = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,10 +69,10 @@ export function CustomDomainCard() {
         setStatusMessage({ text: json.message, isError: false });
         await fetchDomainData();
       } else {
-        setStatusMessage({ text: json.error || "فشل حفظ النطاق", isError: true });
+        setStatusMessage({ text: json.error || t("settings.domainSaveFailed"), isError: true });
       }
     } catch {
-      setStatusMessage({ text: "حدث خطأ في الاتصال بالخادم", isError: true });
+      setStatusMessage({ text: t("settings.aiSaveNetworkErr"), isError: true });
     } finally {
       setIsSubmitting(false);
     }
@@ -86,18 +90,16 @@ export function CustomDomainCard() {
         setStatusMessage({ text: json.message, isError: false });
         await fetchDomainData();
       } else {
-        setStatusMessage({ text: json.error || "لم يكتمل نشر سجلات DNS بعد", isError: true });
+        setStatusMessage({ text: json.error || t("settings.domainDnsIncomplete"), isError: true });
       }
     } catch {
-      setStatusMessage({ text: "حدث خطأ أثناء فحص سجلات DNS", isError: true });
+      setStatusMessage({ text: t("settings.domainDnsErr"), isError: true });
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleRemove = async () => {
-    if (!confirm("هل أنت متأكد من رغبتك في إزالة النطاق المخصص؟")) return;
-
     setIsSubmitting(true);
     setStatusMessage(null);
 
@@ -107,13 +109,14 @@ export function CustomDomainCard() {
 
       if (json.success) {
         setDomainInput("");
-        setStatusMessage({ text: "تمت إزالة النطاق بنجاح", isError: false });
+        setStatusMessage({ text: t("settings.domainRemovedSuccess"), isError: false });
+        setConfirmRemoveOpen(false);
         await fetchDomainData();
       } else {
-        setStatusMessage({ text: json.error || "فشل إزالة النطاق", isError: true });
+        setStatusMessage({ text: json.error || t("settings.domainRemoveFailed"), isError: true });
       }
     } catch {
-      setStatusMessage({ text: "حدث خطأ في الاتصال بالخادم", isError: true });
+      setStatusMessage({ text: t("settings.aiSaveNetworkErr"), isError: true });
     } finally {
       setIsSubmitting(false);
     }
@@ -134,10 +137,8 @@ export function CustomDomainCard() {
             <span className="material-symbols-outlined text-[20px]">language</span>
           </div>
           <div>
-            <h3 className="text-base font-bold text-on-surface">النطاق المخصص (Custom Domain)</h3>
-            <p className="text-xs text-on-surface-variant">
-              اربط صفحة روابطك باسم نطاقك أو موقعك الخاص لتعزيز هويتك التجارية
-            </p>
+            <h3 className="text-base font-bold text-on-surface">{t("settings.domainTitle")}</h3>
+            <p className="text-xs text-on-surface-variant">{t("settings.domainSubtitle")}</p>
           </div>
         </div>
 
@@ -146,12 +147,12 @@ export function CustomDomainCard() {
             {isVerified ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
                 <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-                مُفعّل ونشط
+                {t("settings.domainVerifiedBadge")}
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-500 border border-amber-500/20">
                 <span className="w-2 h-2 rounded-full bg-amber-500" />
-                بانتظار التحقق من DNS
+                {t("settings.domainPendingBadge")}
               </span>
             )}
           </div>
@@ -174,12 +175,12 @@ export function CustomDomainCard() {
         <form onSubmit={handleSaveDomain} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-on-surface mb-1.5">
-              اسم النطاق أو النطاق الفرعي
+              {t("settings.domainInputLabel")}
             </label>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
-                placeholder="links.mybrand.com أو mybrand.sa"
+                placeholder={t("settings.domainInputPlaceholder")}
                 value={domainInput}
                 onChange={(e) => setDomainInput(e.target.value)}
                 dir="ltr"
@@ -190,19 +191,19 @@ export function CustomDomainCard() {
                 disabled={isSubmitting || !domainInput.trim()}
                 className="px-5 py-2.5 rounded-xl bg-primary text-on-primary text-xs font-bold hover:brightness-105 transition-all disabled:opacity-50"
               >
-                {isSubmitting ? "جاري الحفظ..." : "ربط النطاق"}
+                {isSubmitting ? t("common.saving") : t("settings.domainConnectBtn")}
               </button>
             </div>
-            <p className="text-[11px] text-on-surface-variant/80 mt-1.5">
-              يمكنك ربط دومين فرعي مثل `links.example.com` أو دومين رئيسي مثل `example.com`.
-            </p>
+            <p className="text-[11px] text-on-surface-variant/80 mt-1.5">{t("settings.domainHint")}</p>
           </div>
         </form>
       ) : (
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 gap-3">
             <div>
-              <span className="text-[11px] text-on-surface-variant block mb-0.5">النطاق المرتبط:</span>
+              <span className="text-[11px] text-on-surface-variant block mb-0.5">
+                {t("settings.domainLinkedLabel")}
+              </span>
               <span className="text-sm font-mono font-bold text-on-surface" dir="ltr">
                 {domainData?.customDomain}
               </span>
@@ -215,25 +216,33 @@ export function CustomDomainCard() {
                   disabled={isSubmitting}
                   className="px-3.5 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-bold hover:brightness-105 transition-all disabled:opacity-50"
                 >
-                  {isSubmitting ? "جاري الفحص..." : "التحقق من DNS"}
+                  {isSubmitting ? t("settings.domainCheckingDns") : t("settings.domainVerifyDns")}
                 </button>
               )}
               <button
                 type="button"
-                onClick={handleRemove}
+                onClick={() => setConfirmRemoveOpen(true)}
                 disabled={isSubmitting}
-                className="px-3 py-1.5 rounded-lg bg-surface-container-high text-error hover:bg-error-container/20 text-xs font-bold transition-all"
+                className="px-3 py-1.5 rounded-lg bg-surface-container-high text-error hover:bg-error-container/20 text-xs font-bold transition-all cursor-pointer"
               >
-                حذف النطاق
+                {t("settings.domainRemoveBtn")}
               </button>
             </div>
           </div>
 
-          {!isVerified && (
-            <DnsInstructionsBox verificationToken={domainData?.verificationToken} />
-          )}
+          {!isVerified && <DnsInstructionsBox verificationToken={domainData?.verificationToken} />}
         </div>
       )}
+
+      <ConfirmActionModal
+        isOpen={confirmRemoveOpen}
+        title={t("settings.domainRemoveConfirmTitle")}
+        description={t("settings.domainRemoveConfirmDesc")}
+        confirmLabel={t("settings.domainRemoveBtn")}
+        isLoading={isSubmitting}
+        onClose={() => setConfirmRemoveOpen(false)}
+        onConfirm={handleRemove}
+      />
     </div>
   );
 }

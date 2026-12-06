@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslation } from "@/shared/i18n";
 
 interface LinksFilterTabsProps {
   filter: "all" | "active" | "draft";
@@ -15,6 +16,8 @@ export function LinksFilterTabs({
   activeCount,
   draftCount,
 }: LinksFilterTabsProps) {
+  const { t } = useTranslation();
+
   return (
     <div className="flex items-center gap-1.5 p-1 rounded-xl bg-surface-container-low border border-outline-variant/30 w-fit">
       <button
@@ -26,7 +29,7 @@ export function LinksFilterTabs({
             : "text-on-surface-variant hover:text-on-surface"
         }`}
       >
-        الكل ({activeCount + draftCount})
+        {t("links.filterAll", { count: activeCount + draftCount })}
       </button>
 
       <button
@@ -38,7 +41,7 @@ export function LinksFilterTabs({
             : "text-on-surface-variant hover:text-on-surface"
         }`}
       >
-        مفعلة ({activeCount})
+        {t("links.filterActive", { count: activeCount })}
       </button>
 
       <button
@@ -50,9 +53,8 @@ export function LinksFilterTabs({
             : "text-on-surface-variant hover:text-on-surface"
         }`}
       >
-        مسودات ({draftCount})
+        {t("links.filterDraft", { count: draftCount })}
       </button>
     </div>
   );
 }
-

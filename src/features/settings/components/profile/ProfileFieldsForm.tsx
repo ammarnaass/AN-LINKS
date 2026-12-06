@@ -30,6 +30,7 @@ export function ProfileFieldsForm({
     initialEmail &&
       profile.email.trim().toLowerCase() !== initialEmail.trim().toLowerCase()
   );
+
   return (
     <form
       onSubmit={onSubmit}
@@ -37,8 +38,8 @@ export function ProfileFieldsForm({
     >
       <div className="flex items-center justify-between border-b border-outline-variant/20 pb-4">
         <div>
-          <h3 className="text-base font-bold text-on-surface">بيانات الحساب الشخصية</h3>
-          <p className="text-xs text-on-surface-variant">تظهر هذه المعلومات في صفحة روابطك وبطاقات التعريف</p>
+          <h3 className="text-base font-bold text-on-surface">{t("settings.personalDetailsTitle")}</h3>
+          <p className="text-xs text-on-surface-variant">{t("settings.personalDetailsSubtitle")}</p>
         </div>
       </div>
 
@@ -56,7 +57,7 @@ export function ProfileFieldsForm({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-on-surface-variant">الاسم المعروض</label>
+          <label className="text-xs font-medium text-on-surface-variant">{t("settings.displayNameLabel")}</label>
           <input
             type="text"
             value={profile.displayName}
@@ -67,31 +68,31 @@ export function ProfileFieldsForm({
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-on-surface-variant">اسم المستخدم (المعرف)</label>
+          <label className="text-xs font-medium text-on-surface-variant">{t("settings.usernameLabel")}</label>
           <input
             type="text"
             value={profile.username}
             onChange={(e) => setProfile({ ...profile, username: e.target.value })}
-            className="w-full bg-surface-container px-3.5 py-2.5 rounded-xl border border-outline-variant/30 text-on-surface text-sm font-mono text-left focus:outline-none focus:ring-2 focus:ring-primary/40"
+            className="w-full bg-surface-container px-3.5 py-2.5 rounded-xl border border-outline-variant/30 text-on-surface text-sm font-mono text-start focus:outline-none focus:ring-2 focus:ring-primary/40"
             dir="ltr"
             required
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-on-surface-variant">البريد الإلكتروني</label>
+          <label className="text-xs font-medium text-on-surface-variant">{t("settings.emailLabel")}</label>
           <input
             type="email"
             value={profile.email}
             onChange={(e) => setProfile({ ...profile, email: e.target.value })}
-            className="w-full bg-surface-container px-3.5 py-2.5 rounded-xl border border-outline-variant/30 text-on-surface text-sm text-left focus:outline-none focus:ring-2 focus:ring-primary/40"
+            className="w-full bg-surface-container px-3.5 py-2.5 rounded-xl border border-outline-variant/30 text-on-surface text-sm text-start focus:outline-none focus:ring-2 focus:ring-primary/40"
             dir="ltr"
             required
           />
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-on-surface-variant">رقم الجوال (اختياري)</label>
+          <label className="text-xs font-medium text-on-surface-variant">{t("settings.phoneLabel")}</label>
           <input
             type="tel"
             value={profile.phone || ""}
@@ -121,13 +122,13 @@ export function ProfileFieldsForm({
         <div className="space-y-1.5 md:col-span-2">
           <label className="text-xs font-medium text-on-surface-variant flex items-center gap-1.5">
             <MapPin className="w-3.5 h-3.5 text-primary" />
-            <span>مكان الإقامة / الدولة والمدينة (الساكن بها)</span>
+            <span>{t("settings.locationLabel")}</span>
           </label>
           <input
             type="text"
             value={profile.location || ""}
             onChange={(e) => setProfile({ ...profile, location: e.target.value })}
-            placeholder="مثال: الرياض، السعودية أو طرابلس، ليبيا"
+            placeholder={t("settings.locationPlaceholder")}
             className="w-full bg-surface-container px-3.5 py-2.5 rounded-xl border border-outline-variant/30 text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
           />
         </div>
@@ -135,7 +136,7 @@ export function ProfileFieldsForm({
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className="text-xs font-medium text-on-surface-variant">النبذة التعريفية (Bio)</label>
+          <label className="text-xs font-medium text-on-surface-variant">{t("settings.bioLabel")}</label>
           <AiBioSuggestButton
             displayName={profile.displayName}
             currentBio={profile.bio}
@@ -146,15 +147,15 @@ export function ProfileFieldsForm({
           rows={3}
           value={profile.bio || ""}
           onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
-          placeholder="اكتب نبذة موجزة عنك ومجال صناعة المحتوى الخاص بك..."
+          placeholder={t("settings.bioPlaceholder")}
           className="w-full bg-surface-container px-3.5 py-2.5 rounded-xl border border-outline-variant/30 text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 resize-none"
         />
       </div>
 
       <label className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-container border border-outline-variant/20 cursor-pointer">
         <div>
-          <span className="text-xs font-bold text-on-surface block">فهرسة محركات البحث (SEO Indexing)</span>
-          <span className="text-[11px] text-on-surface-variant">السماح لـ Google بمحركات البحث بعرض صفحتك في النتائج العامة</span>
+          <span className="text-xs font-bold text-on-surface block">{t("settings.seoTitle")}</span>
+          <span className="text-[11px] text-on-surface-variant">{t("settings.seoDesc")}</span>
         </div>
         <input
           type="checkbox"
@@ -170,7 +171,7 @@ export function ProfileFieldsForm({
           disabled={isSaving}
           className="px-6 py-2.5 rounded-xl bg-primary text-on-primary font-bold text-xs shadow-lg hover:opacity-90 disabled:opacity-50 transition"
         >
-          {isSaving ? "جاري الحفظ..." : "حفظ التغييرات"}
+          {isSaving ? t("common.saving") : t("settings.saveChanges")}
         </button>
       </div>
     </form>

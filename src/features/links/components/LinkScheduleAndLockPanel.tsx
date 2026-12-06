@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Calendar, Lock, ShieldAlert } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { LinkData } from "../types/links.types";
 
 interface LinkScheduleAndLockPanelProps {
@@ -25,6 +26,7 @@ export function LinkScheduleAndLockPanel({
   link,
   onUpdate,
 }: LinkScheduleAndLockPanelProps) {
+  const { t } = useTranslation();
   const [pinDraft, setPinDraft] = React.useState(link.pinCode || "");
   const [startDraft, setStartDraft] = React.useState(toDatetimeLocal(link.scheduledStart));
   const [endDraft, setEndDraft] = React.useState(toDatetimeLocal(link.scheduledEnd));
@@ -51,14 +53,14 @@ export function LinkScheduleAndLockPanel({
     }
     const parsed = new Date(trimmed);
     if (Number.isNaN(parsed.getTime())) {
-      setScheduleError("تاريخ الجدولة المدخل غير صالح");
+      setScheduleError(t("links.scheduleInvalidDate"));
       return;
     }
     const iso = parsed.toISOString();
     const nextStart = field === "scheduledStart" ? iso : link.scheduledStart;
     const nextEnd = field === "scheduledEnd" ? iso : link.scheduledEnd;
     if (nextStart && nextEnd && new Date(nextStart).getTime() > new Date(nextEnd).getTime()) {
-      setScheduleError("تاريخ الانتهاء يجب أن يكون بعد تاريخ البدء");
+      setScheduleError(t("links.scheduleEndBeforeStart"));
       return;
     }
     if (iso !== (link[field] || null)) {
@@ -75,7 +77,7 @@ export function LinkScheduleAndLockPanel({
         <div className="space-y-1">
           <label className="font-semibold text-on-surface flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-primary" />
-            <span>بدء الظهور المجدول (اختياري)</span>
+            <span>{t("links.scheduleStart")}</span>
           </label>
           <input
             type="datetime-local"
@@ -93,7 +95,7 @@ export function LinkScheduleAndLockPanel({
         <div className="space-y-1">
           <label className="font-semibold text-on-surface flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-amber-400" />
-            <span>تاريخ الانتهاء التلقائي (اختياري)</span>
+            <span>{t("links.scheduleEnd")}</span>
           </label>
           <input
             type="datetime-local"
@@ -113,12 +115,12 @@ export function LinkScheduleAndLockPanel({
         <div className="space-y-1">
           <label className="font-semibold text-on-surface flex items-center gap-1.5">
             <Lock className="w-3.5 h-3.5 text-primary" />
-            <span>قفل برمز سري (PIN)</span>
+            <span>{t("links.pinLock")}</span>
           </label>
           <input
             type="text"
             maxLength={8}
-            placeholder="مثال: 1234 (اتركه فارغاً للإلغاء)"
+            placeholder={t("links.pinPlaceholder")}
             value={pinDraft}
             onChange={(e) => setPinDraft(e.target.value)}
             onBlur={() => {
@@ -135,7 +137,7 @@ export function LinkScheduleAndLockPanel({
         <label className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-surface-container-lowest/60 border border-outline-variant/30 cursor-pointer mt-4 sm:mt-5">
           <span className="font-semibold text-on-surface flex items-center gap-1.5">
             <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />
-            <span>تحذير محتوى حساس (+18)</span>
+            <span>{t("links.sensitiveWarning")}</span>
           </span>
           <input
             type="checkbox"

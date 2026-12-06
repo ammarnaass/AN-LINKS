@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslation } from "@/shared/i18n";
 import { TrafficSourceItem } from "../types/analytics.types";
 
 interface TrafficSourcesTableProps {
@@ -8,6 +9,7 @@ interface TrafficSourcesTableProps {
 }
 
 export function TrafficSourcesTable({ sources }: TrafficSourcesTableProps) {
+  const { t } = useTranslation();
   const topSource =
     sources.length > 0
       ? sources.reduce((best, item) => (item.percentage > best.percentage ? item : best), sources[0])
@@ -16,16 +18,16 @@ export function TrafficSourcesTable({ sources }: TrafficSourcesTableProps) {
   return (
     <div className="rounded-2xl bg-surface-container-low p-6 shadow-xl border border-outline-variant/30 space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="font-bold text-on-surface text-base">مصادر الزيارات الأساسية</h3>
+        <h3 className="font-bold text-on-surface text-base">{t("analytics.trafficSourcesTitle")}</h3>
         {topSource && (
-          <span className="text-xs text-primary font-semibold">المتصدر: {topSource.name}</span>
+          <span className="text-xs text-primary font-semibold">
+            {t("analytics.topSource", { name: topSource.name })}
+          </span>
         )}
       </div>
 
       {sources.length === 0 ? (
-        <p className="text-xs text-on-surface-variant py-4">
-          لا توجد مصادر زيارات مسجلة خلال هذه الفترة بعد.
-        </p>
+        <p className="text-xs text-on-surface-variant py-4">{t("analytics.noTrafficSources")}</p>
       ) : (
         <div className="space-y-3">
           {sources.map((source) => (

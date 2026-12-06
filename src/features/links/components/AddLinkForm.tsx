@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { AlertCircle, Link2, Heading, Music } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { validateLinkInput } from "../validators/link.validator";
 import { LinkData, LinkType } from "../types/links.types";
 import { detectPlatform } from "../services/platform-detector";
@@ -16,6 +17,7 @@ interface AddLinkFormProps {
 }
 
 export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps) {
+  const { t, locale } = useTranslation();
   const [newTitle, setNewTitle] = useState("");
   const [newUrl, setNewUrl] = useState("");
   const [linkType, setLinkType] = useState<LinkType>("LINK");
@@ -31,7 +33,7 @@ export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps
     }
     const detected = detectPlatform(val);
     if (detected && !newTitle.trim()) {
-      setNewTitle(detected.nameAr);
+      setNewTitle(locale === "ar" ? detected.nameAr : detected.nameEn);
     }
   };
 
@@ -42,7 +44,7 @@ export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps
     const targetUrl = linkType === "HEADER" ? (newUrl.trim() || "https://header.anlinks.dev") : newUrl;
     const validation = validateLinkInput({ title: newTitle, url: targetUrl, type: linkType });
     if (!validation.valid || !validation.normalizedUrl) {
-      setError(validation.error || "البيانات المدخلة غير صحيحة");
+      setError(validation.error || t("links.invalidInput"));
       return;
     }
 
@@ -64,13 +66,18 @@ export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps
       setIsSubmitting(true);
       await onAdd(newLink);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "فشل إضافة الرابط");
+      setError(err instanceof Error ? err.message : t("links.addFailed"));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const PlatformIcon = detectedPlatform ? getSocialIcon(detectedPlatform.slug) : null;
+  const detectedName = detectedPlatform
+    ? locale === "ar"
+      ? detectedPlatform.nameAr
+      : detectedPlatform.nameEn
+    : "";
 
   return (
     <form
@@ -80,54 +87,57 @@ export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps
       <div className="flex items-center justify-between">
         <h4 className="font-bold text-on-surface text-sm flex items-center gap-2">
           <span className="material-symbols-outlined text-primary text-[20px]">add_link</span>
-          <span>إضافة عنصر جديد</span>
+          <span>{t("links.addNew")}</span>
         </h4>
         <button
           type="button"
           onClick={onCancel}
           className="text-xs text-on-surface-variant hover:text-on-surface"
         >
-          إلغاء
+          {t("common.cancel")}
         </button>
       </div>
 
-      {/* Item Type Selector */}
       <div className="flex items-center gap-1.5 p-1 bg-surface-container-high rounded-xl border border-outline-variant/30">
         <button
           type="button"
           onClick={() => setLinkType("LINK")}
-          className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${linkType === "LINK" ? "bg-primary text-on-primary shadow-xs" : "text-on-surface-variant hover:text-on-surface"
-            }`}
+          className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+            linkType === "LINK" ? "bg-primary text-on-primary shadow-xs" : "text-on-surface-variant hover:text-on-surface"
+          }`}
         >
           <Link2 className="w-3.5 h-3.5" />
-          <span>رابط عادي</span>
+          <span>{t("links.regularLink")}</span>
         </button>
         <button
           type="button"
           onClick={() => setLinkType("HEADER")}
-          className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${linkType === "HEADER" ? "bg-primary text-on-primary shadow-xs" : "text-on-surface-variant hover:text-on-surface"
-            }`}
+          className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+            linkType === "HEADER" ? "bg-primary text-on-primary shadow-xs" : "text-on-surface-variant hover:text-on-surface"
+          }`}
         >
           <Heading className="w-3.5 h-3.5" />
-          <span>عنوان قسم</span>
+          <span>{t("links.sectionHeader")}</span>
         </button>
         <button
           type="button"
           onClick={() => setLinkType("YOUTUBE")}
-          className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${linkType === "YOUTUBE" ? "bg-primary text-on-primary shadow-xs" : "text-on-surface-variant hover:text-on-surface"
-            }`}
+          className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+            linkType === "YOUTUBE" ? "bg-primary text-on-primary shadow-xs" : "text-on-surface-variant hover:text-on-surface"
+          }`}
         >
           <YoutubeIcon className="w-3.5 h-3.5" />
-          <span>يوتيوب</span>
+          <span>{t("links.youtube")}</span>
         </button>
         <button
           type="button"
           onClick={() => setLinkType("SPOTIFY")}
-          className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${linkType === "SPOTIFY" ? "bg-primary text-on-primary shadow-xs" : "text-on-surface-variant hover:text-on-surface"
-            }`}
+          className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+            linkType === "SPOTIFY" ? "bg-primary text-on-primary shadow-xs" : "text-on-surface-variant hover:text-on-surface"
+          }`}
         >
           <Music className="w-3.5 h-3.5" />
-          <span>سبوتيفاي</span>
+          <span>{t("links.spotify")}</span>
         </button>
       </div>
 
@@ -142,15 +152,15 @@ export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps
         <div>
           <div className="flex items-center justify-between mb-1">
             <label className="block text-xs font-medium text-on-surface-variant">
-              {linkType === "HEADER" ? "نص عنوان القسم" : "عنوان الرابط / الفيديو"}
+              {linkType === "HEADER" ? t("links.titleLabelHeader") : t("links.titleLabelLink")}
             </label>
             {linkType !== "HEADER" && (
-              <AiLinkSuggestButton url={newUrl} onSuggest={(t) => setNewTitle(t)} />
+              <AiLinkSuggestButton url={newUrl} onSuggest={(val) => setNewTitle(val)} />
             )}
           </div>
           <input
             type="text"
-            placeholder={linkType === "HEADER" ? "مثال: روابط المتاجر والمنتجات" : "مثال: قناتي على يوتيوب"}
+            placeholder={linkType === "HEADER" ? t("links.titlePlaceholderHeader") : t("links.titlePlaceholderLink")}
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-high border border-outline-variant/40 text-on-surface placeholder-on-surface-variant/50 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary"
@@ -161,7 +171,11 @@ export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps
         {linkType !== "HEADER" ? (
           <div>
             <label className="block text-xs font-medium text-on-surface-variant mb-1">
-              {linkType === "YOUTUBE" ? "رابط فيديو يوتيوب" : linkType === "SPOTIFY" ? "رابط تراك أو ألبوم سبوتيفاي" : "الرابط أو المعرّف"}
+              {linkType === "YOUTUBE"
+                ? t("links.urlLabelYoutube")
+                : linkType === "SPOTIFY"
+                  ? t("links.urlLabelSpotify")
+                  : t("links.urlLabelDefault")}
             </label>
             <input
               type="text"
@@ -175,13 +189,13 @@ export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps
               value={newUrl}
               onChange={(e) => handleUrlChange(e.target.value)}
               dir="ltr"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-high border border-outline-variant/40 text-on-surface placeholder-on-surface-variant/50 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary text-right"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-high border border-outline-variant/40 text-on-surface placeholder-on-surface-variant/50 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary text-start"
               required
             />
           </div>
         ) : (
           <div className="flex items-center text-xs text-on-surface-variant bg-surface-container-high/40 p-3 rounded-xl border border-outline-variant/20">
-            <span>عنصر تنظيمي لفصل المجموعات (لا يحتاج لرابط)</span>
+            <span>{t("links.headerNote")}</span>
           </div>
         )}
       </div>
@@ -194,7 +208,7 @@ export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps
           />
           {PlatformIcon && <PlatformIcon className="w-4 h-4 shrink-0 text-on-surface" />}
           <span className="font-semibold text-primary">
-            تم التعرف على المنصة: {detectedPlatform.nameAr}
+            {t("links.platformDetected", { name: detectedName })}
           </span>
           <span className="text-[11px] text-on-surface-variant font-mono">
             ({detectedPlatform.slug})
@@ -208,7 +222,7 @@ export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps
           disabled={isSubmitting}
           className="px-5 py-2.5 rounded-xl bg-primary text-on-primary font-bold text-sm shadow-md hover:opacity-90 transition-all disabled:opacity-50"
         >
-          {isSubmitting ? "جاري الحفظ..." : "حفظ ونشر"}
+          {isSubmitting ? t("common.saving") : t("links.saveAndPublish")}
         </button>
       </div>
     </form>

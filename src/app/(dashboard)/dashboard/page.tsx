@@ -12,8 +12,10 @@ import {
 import { DashboardSummaryStrip } from "@/features/dashboard";
 import { useDashboardActions } from "@/features/dashboard/hooks/useDashboardActions";
 import { MobilePhoneDrawer } from "@/features/appearance";
+import { useTranslation } from "@/shared/i18n";
 
 export default function DashboardPage() {
+  const { t } = useTranslation();
   const {
     preview,
     actionError,
@@ -45,7 +47,7 @@ export default function DashboardPage() {
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{actionError || preview.fetchError}</span>
           </span>
-          <button type="button" onClick={() => setActionError(null)} aria-label="إغلاق التنبيه">
+          <button type="button" onClick={() => setActionError(null)} aria-label={t("dashboard.closeAlert")}>
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -111,7 +113,7 @@ export default function DashboardPage() {
             className="lg:hidden fixed bottom-5 end-5 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary text-on-primary text-xs font-bold shadow-xl hover:brightness-110 transition cursor-pointer"
           >
             <Smartphone className="w-4 h-4" />
-            <span>معاينة</span>
+            <span>{t("dashboard.previewShort")}</span>
           </button>
 
           <MobilePhoneDrawer isOpen={showMobilePreview} onClose={() => setShowMobilePreview(false)} preview={preview} />

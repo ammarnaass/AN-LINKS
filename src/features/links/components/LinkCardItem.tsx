@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { ArrowUp, ArrowDown, ExternalLink, GripVertical } from "lucide-react";
+import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import { LinkData } from "../types/links.types";
 import { validateLinkInput } from "../validators/link.validator";
 import { detectPlatform, DEFAULT_PLATFORM_PATTERNS } from "../services/platform-detector";
@@ -36,6 +37,7 @@ export function LinkCardItem({
   onDragStartId,
   onDragReorder,
 }: LinkCardItemProps) {
+  const { t, locale } = useTranslation();
   const [isEditing, setIsEditing] = useState(false);
   const [isCustomizing, setIsCustomizing] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -52,7 +54,10 @@ export function LinkCardItem({
 
   const platformSlug = link.platform?.slug || link.platformId || detectPlatform(link.url)?.slug;
   const matched = platformSlug ? DEFAULT_PLATFORM_PATTERNS.find((p) => p.slug === platformSlug) : null;
-  const platformName = link.platform?.nameAr || matched?.nameAr || platformSlug;
+  const platformName =
+    locale === "ar"
+      ? link.platform?.nameAr || matched?.nameAr || platformSlug
+      : link.platform?.nameEn || matched?.nameEn || platformSlug;
   const platformColor = link.platform?.brandColor || matched?.brandColor;
   const PlatformIcon = platformSlug ? getSocialIcon(platformSlug) : null;
 
@@ -65,7 +70,7 @@ export function LinkCardItem({
     const targetUrl = isHeader ? (editUrl.trim() || "https://header.anlinks.dev") : editUrl;
     const validation = validateLinkInput({ title: editTitle, url: targetUrl, type: link.type });
     if (!validation.valid || !validation.normalizedUrl) {
-      setError(validation.error || "بيانات التعديل غير صحيحة");
+      setError(validation.error || t("links.editError"));
       return;
     }
 
@@ -100,6 +105,8 @@ export function LinkCardItem({
     );
   }
 
+  const formattedClicks = (link.clicksCount ?? link.clicks ?? 0).toLocaleString(toIntlLocale(locale));
+
   return (
     <div
       draggable={Boolean(onDragReorder)}
@@ -131,12 +138,13 @@ export function LinkCardItem({
         setIsDragOver(false);
         onDragStartId?.(null);
       }}
-      className={`group relative overflow-hidden rounded-xl p-4 transition-all border ${isDragOver
+      className={`group relative overflow-hidden rounded-xl p-4 transition-all border ${
+        isDragOver
           ? "ring-2 ring-primary/60 border-primary bg-surface-container-high"
           : link.isActive
             ? "bg-surface-container hover:bg-surface-container-high border-outline-variant/30 hover:border-outline-variant/50 shadow-md"
             : "bg-surface-container-lowest/60 border-outline-variant/20 opacity-60 hover:opacity-85"
-        }`}
+      }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -145,7 +153,8 @@ export function LinkCardItem({
               type="button"
               onClick={() => onMove(index, "up")}
               disabled={index === 0}
-              title="تحريك لأعلى"
+              title={t("links.moveUp")}
+              aria-label={t("links.moveUp")}
               className="p-1 rounded hover:bg-surface-container-highest hover:text-on-surface disabled:opacity-20 transition"
             >
               <ArrowUp className="w-3.5 h-3.5" />
@@ -155,7 +164,8 @@ export function LinkCardItem({
               type="button"
               onClick={() => onMove(index, "down")}
               disabled={index === totalCount - 1}
-              title="تحريك لأسفل"
+              title={t("links.moveDown")}
+              aria-label={t("links.moveDown")}
               className="p-1 rounded hover:bg-surface-container-highest hover:text-on-surface disabled:opacity-20 transition"
             >
               <ArrowDown className="w-3.5 h-3.5" />
@@ -189,7 +199,7 @@ export function LinkCardItem({
             <div className="flex flex-wrap items-center gap-2.5 mt-2 pt-1">
               <span className="inline-flex items-center gap-1 text-primary text-xs bg-primary/10 px-2 py-0.5 rounded font-mono">
                 <span className="material-symbols-outlined text-[13px]">ads_click</span>
-                <span>{(link.clicksCount ?? link.clicks ?? 0).toLocaleString("ar-SA")} نقرة</span>
+                <span>{t("links.clicks", { count: formattedClicks })}</span>
               </span>
               {platformSlug && platformSlug !== "custom" && PlatformIcon && (
                 <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-container-lowest border border-outline-variant/30 text-[11px] font-medium text-on-surface">

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Plus } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { AppButton } from "@/shared/ui";
 import { ProductMarketingOptions, MarketingFormState } from "./ProductMarketingOptions";
 import { VaultFileUploader, type VaultUploadMeta } from "./VaultFileUploader";
@@ -65,6 +66,8 @@ export function DigitalProductCreateForm({
   onError,
   onSubmit,
 }: DigitalProductCreateFormProps) {
+  const { t } = useTranslation();
+
   return (
     <form onSubmit={onSubmit} className="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
       <select
@@ -72,19 +75,19 @@ export function DigitalProductCreateForm({
         onChange={(e) => setProductType(e.target.value as ProductTypeOption)}
         className="sm:col-span-3 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-on-surface"
       >
-        <option value="DIGITAL">منتج رقمي (ملف/دليل)</option>
-        <option value="LEAD_MAGNET">دليل مجاني (Lead Magnet)</option>
-        <option value="BUNDLE">باقة مجمعة (Bundle)</option>
-        <option value="COURSE">دورة مصغّرة (LMS)</option>
-        <option value="MEMBERSHIP">عضوية شهرية</option>
-        <option value="LOCKED_MEDIA">محتوى مقفل (LOCKED_MEDIA)</option>
-        <option value="TIP">دعم مالي (Tip Jar)</option>
+        <option value="DIGITAL">{t("settings.productTypeDigital")}</option>
+        <option value="LEAD_MAGNET">{t("settings.productTypeLeadMagnet")}</option>
+        <option value="BUNDLE">{t("settings.productTypeBundle")}</option>
+        <option value="COURSE">{t("settings.productTypeCourse")}</option>
+        <option value="MEMBERSHIP">{t("settings.productTypeMembership")}</option>
+        <option value="LOCKED_MEDIA">{t("settings.productTypeLocked")}</option>
+        <option value="TIP">{t("settings.productTypeTip")}</option>
       </select>
 
       <input
         type="text"
         required
-        placeholder={productType === "TIP" ? "ادعمني بكوب قهوة ☕" : "عنوان المنتج الرقمي..."}
+        placeholder={productType === "TIP" ? t("settings.productTitleTipPlaceholder") : t("settings.productTitlePlaceholder")}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         className="sm:col-span-4 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-on-surface"
@@ -98,7 +101,7 @@ export function DigitalProductCreateForm({
         disabled={productType === "LEAD_MAGNET"}
         value={productType === "LEAD_MAGNET" ? "0" : price}
         onChange={(e) => setPrice(e.target.value)}
-        placeholder="السعر (SAR)"
+        placeholder={t("settings.productPricePlaceholder")}
         className="sm:col-span-2 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-on-surface font-mono disabled:opacity-60"
       />
 
@@ -112,8 +115,8 @@ export function DigitalProductCreateForm({
             type="url"
             placeholder={
               productType === "LOCKED_MEDIA"
-                ? "رابط الفيديو/المحتوى الحصري (https://...)"
-                : "رابط تحميل الملف (https://...) أو ارفع للخزنة الآمنة أدناه"
+                ? t("settings.productLockedUrlPlaceholder")
+                : t("settings.productFileUrlPlaceholder")
             }
             value={fileUrl}
             onChange={(e) => setFileUrl(e.target.value)}
@@ -128,7 +131,7 @@ export function DigitalProductCreateForm({
 
       <div className="sm:col-span-3">
         <AppButton type="submit" variant="primary" size="sm" fullWidth isLoading={isSaving} leftIcon={<Plus className="w-3.5 h-3.5" />}>
-          إضافة للمتجر
+          {t("settings.productAddToStore")}
         </AppButton>
       </div>
     </form>

@@ -2,10 +2,12 @@
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
+import { useTranslation } from "@/shared/i18n";
 import { fetchProfileSettings, updateProfileSettings } from "../services/settings.client";
 import { ProfileSettingsInput } from "../validators/settings.validator";
 
 export function useSettingsProfile() {
+  const { t } = useTranslation();
   const sessionCtx = useSession();
   const [profile, setProfile] = useState<ProfileSettingsInput>({
     displayName: "",
@@ -75,10 +77,10 @@ export function useSettingsProfile() {
         setInitialEmail(res.data.email);
       }
       await sessionCtx?.update?.().catch(() => {});
-      setStatusMessage({ type: "success", text: "تم حفظ بيانات الملف الشخصي بنجاح" });
+      setStatusMessage({ type: "success", text: t("settings.profileSavedSuccess") });
       return true;
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "فشل الحفظ";
+      const msg = err instanceof Error ? err.message : t("settings.profileSaveFailed");
       setStatusMessage({ type: "error", text: msg });
       return false;
     } finally {

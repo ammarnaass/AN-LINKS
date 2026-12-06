@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Split, TrendingUp } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { LinkData } from "../types/links.types";
 
 interface LinkAbTestingPanelProps {
@@ -10,6 +11,7 @@ interface LinkAbTestingPanelProps {
 }
 
 export function LinkAbTestingPanel({ link, onUpdate }: LinkAbTestingPanelProps) {
+  const { t } = useTranslation();
   const isEnabled = Boolean(link.abTestEnabled);
   const clicksA = Math.max(0, link.abClicksA ?? 0);
   const clicksB = Math.max(0, link.abClicksB ?? 0);
@@ -41,24 +43,19 @@ export function LinkAbTestingPanel({ link, onUpdate }: LinkAbTestingPanelProps) 
           <input
             type="checkbox"
             checked={isEnabled}
-            onChange={(e) =>
-              onUpdate({
-                ...link,
-                abTestEnabled: e.target.checked,
-              })
-            }
+            onChange={(e) => onUpdate({ ...link, abTestEnabled: e.target.checked })}
             className="rounded border-outline-variant text-primary focus:ring-primary w-4 h-4"
           />
           <Split className="w-3.5 h-3.5 text-primary" />
-          <span>تفعيل اختبار التقسيم (A/B Testing 50/50)</span>
+          <span>{t("links.abEnable")}</span>
         </label>
 
         {isEnabled && totalClicks > 0 && (
           <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center gap-1">
             <TrendingUp className="w-3 h-3" />
             {winningVariant
-              ? `النسخة الفائزة: (${winningVariant}) بزيادة ${liftPct}%`
-              : "النتائج متساوية حالياً"}
+              ? t("links.abWinner", { variant: winningVariant, lift: liftPct })
+              : t("links.abTie")}
           </span>
         )}
       </div>
@@ -68,11 +65,11 @@ export function LinkAbTestingPanel({ link, onUpdate }: LinkAbTestingPanelProps) 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="font-medium text-on-surface-variant text-[11px]">
-                عنوان النسخة البديلة (Variant B)
+                {t("links.abVariantTitle")}
               </label>
               <input
                 type="text"
-                placeholder="مثال: خصم 30% لفترة محدودة"
+                placeholder={t("links.abVariantTitlePlaceholder")}
                 value={variantTitleDraft}
                 onChange={(e) => setVariantTitleDraft(e.target.value)}
                 onBlur={() => {
@@ -87,7 +84,7 @@ export function LinkAbTestingPanel({ link, onUpdate }: LinkAbTestingPanelProps) 
 
             <div className="space-y-1">
               <label className="font-medium text-on-surface-variant text-[11px]">
-                رابط الوجهة البديلة (Variant B URL)
+                {t("links.abVariantUrl")}
               </label>
               <input
                 type="url"
@@ -104,7 +101,7 @@ export function LinkAbTestingPanel({ link, onUpdate }: LinkAbTestingPanelProps) 
                     return;
                   }
                   if (/^(javascript|data|vbscript|file):/i.test(trimmed)) {
-                    setUrlError("رابط غير مسموح به أمنياً");
+                    setUrlError(t("links.abUnsafeUrl"));
                     return;
                   }
                   const normalized = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
@@ -114,7 +111,7 @@ export function LinkAbTestingPanel({ link, onUpdate }: LinkAbTestingPanelProps) 
                       onUpdate({ ...link, abVariantUrl: normalized });
                     }
                   } catch {
-                    setUrlError("صيغة الرابط غير صالحة");
+                    setUrlError(t("links.abInvalidUrl"));
                   }
                 }}
                 dir="ltr"
@@ -127,16 +124,16 @@ export function LinkAbTestingPanel({ link, onUpdate }: LinkAbTestingPanelProps) 
           <div className="grid grid-cols-2 gap-2 pt-2 border-t border-outline-variant/20">
             <div className="p-2 rounded-lg bg-surface-container-low border border-outline-variant/20 flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-medium text-on-surface-variant block">النسخة الأساسية (A)</span>
-                <span className="text-sm font-bold font-mono text-on-surface">{clicksA} نقرة</span>
+                <span className="text-[10px] font-medium text-on-surface-variant block">{t("links.abVariantA")}</span>
+                <span className="text-sm font-bold font-mono text-on-surface">{t("links.clicks", { count: clicksA })}</span>
               </div>
               <span className="text-xs font-mono font-bold text-on-surface-variant">{pctA}%</span>
             </div>
 
             <div className="p-2 rounded-lg bg-surface-container-low border border-outline-variant/20 flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-medium text-on-surface-variant block">النسخة البديلة (B)</span>
-                <span className="text-sm font-bold font-mono text-primary">{clicksB} نقرة</span>
+                <span className="text-[10px] font-medium text-on-surface-variant block">{t("links.abVariantB")}</span>
+                <span className="text-sm font-bold font-mono text-primary">{t("links.clicks", { count: clicksB })}</span>
               </div>
               <span className="text-xs font-mono font-bold text-primary">{pctB}%</span>
             </div>

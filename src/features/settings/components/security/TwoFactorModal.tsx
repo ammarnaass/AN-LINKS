@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useId } from "react";
 import { Check, Copy, X } from "lucide-react";
+import { getFontClass, useTranslation } from "@/shared/i18n";
+import { useEscapeKey } from "@/shared/ui/modal-a11y";
 
 interface TwoFactorModalProps {
   isOpen: boolean;
@@ -20,13 +22,12 @@ export function TwoFactorModal({
   backupCodes,
   onConfirm,
 }: TwoFactorModalProps) {
+  const { t, locale, direction } = useTranslation();
+  const titleId = useId();
   const [token, setToken] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedCodes, setCopiedCodes] = useState(false);
-
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -34,15 +35,7 @@ export function TwoFactorModal({
     setError(null);
   }, [isOpen, secret]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCloseRef.current();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen]);
-
+  useEscapeKey(isOpen && !isVerifying, onClose);
   if (!isOpen) return null;
 
   const handleVerify = async (e: React.FormEvent) => {
@@ -52,7 +45,7 @@ export function TwoFactorModal({
     try {
       await onConfirm(token);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "رمز التحقق غير صحيح");
+      setError(err instanceof Error ? err.message : t("settings.security2faInvalidCode"));
     } finally {
       setIsVerifying(false);
     }
@@ -70,20 +63,23 @@ export function TwoFactorModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+      className={`fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 ${getFontClass(locale)}`}
+      dir={direction}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="twofa-modal-title"
+      aria-labelledby={titleId}
+      onClick={(e) => e.target === e.currentTarget && !isVerifying && onClose()}
     >
-      <div className="bg-surface-container rounded-2xl max-w-lg w-full p-6 space-y-5 border border-outline-variant/30 shadow-2xl relative">
+      <div className="bg-surface-container rounded-2xl max-w-lg w-full p-6 space-y-5 border border-outline-variant/30 shadow-2xl relative text-start">
         <div className="flex items-center justify-between pb-3 border-b border-outline-variant/20">
-          <h3 id="twofa-modal-title" className="text-base font-bold text-on-surface">
-            إعداد المصادقة الثنائية (2FA)
+          <h3 id={titleId} className="text-base font-bold text-on-surface">
+            {t("settings.security2faModalTitle")}
           </h3>
           <button
             type="button"
             onClick={onClose}
-            aria-label="إغلاق نافذة المصادقة الثنائية"
+            disabled={isVerifying}
+            aria-label={t("settings.security2faModalCloseAria")}
             className="p-1 text-on-surface-variant hover:text-on-surface cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -94,11 +90,11 @@ export function TwoFactorModal({
 
         <div className="flex flex-col sm:flex-row items-center gap-4 bg-surface-container-low p-4 rounded-xl border border-outline-variant/20">
           <img src={qrCodeDataUrl} alt="QR Code" className="w-32 h-32 rounded-lg bg-white p-1 shadow" />
-          <div className="space-y-1.5 text-xs text-on-surface-variant flex-1 text-right">
-            <p className="font-semibold text-on-surface">امسح الرمز عبر تطبيق المصادقة:</p>
-            <p>Google Authenticator, 1Password, أو Authy.</p>
+          <div className="space-y-1.5 text-xs text-on-surface-variant flex-1 text-start">
+            <p className="font-semibold text-on-surface">{t("settings.security2faScanTitle")}</p>
+            <p>{t("settings.security2faAppsList")}</p>
             <div className="pt-1">
-              <span className="text-[10px] text-on-surface-variant">أو أدخل المفتاح يدوياً:</span>
+              <span className="text-[10px] text-on-surface-variant">{t("settings.security2faManualKey")}</span>
               <p className="font-mono text-primary text-xs break-all select-all font-bold" dir="ltr">
                 {secret}
               </p>
@@ -108,10 +104,10 @@ export function TwoFactorModal({
 
         <div className="space-y-2 bg-surface-container-lowest p-3 rounded-xl border border-outline-variant/10">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-on-surface">رموز الاسترداد الاحتياطية (احفظها في مكان آمن):</span>
+            <span className="font-bold text-on-surface">{t("settings.security2faBackupTitle")}</span>
             <button type="button" onClick={copyBackupCodes} className="text-primary hover:underline flex items-center gap-1 text-[11px] cursor-pointer">
               {copiedCodes ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              {copiedCodes ? "تم النسخ" : "نسخ الرموز"}
+              {copiedCodes ? t("common.copied") : t("settings.security2faCopyCodes")}
             </button>
           </div>
           <div className="grid grid-cols-2 gap-1.5 font-mono text-xs text-on-surface-variant" dir="ltr">
@@ -124,7 +120,9 @@ export function TwoFactorModal({
         </div>
 
         <form onSubmit={handleVerify} className="space-y-3">
-          <label htmlFor="twofactor-setup-totp" className="text-xs font-medium text-on-surface-variant">أدخل الرمز السداسي للتأكيد</label>
+          <label htmlFor="twofactor-setup-totp" className="text-xs font-medium text-on-surface-variant">
+            {t("settings.security2faEnterTotp")}
+          </label>
           <div className="flex gap-2">
             <input
               id="twofactor-setup-totp"
@@ -143,7 +141,7 @@ export function TwoFactorModal({
               disabled={isVerifying || token.length < 6}
               className="px-6 py-2.5 rounded-xl bg-primary text-on-primary font-bold text-xs shadow-lg hover:opacity-90 disabled:opacity-50 transition"
             >
-              {isVerifying ? "جاري التحقق..." : "تفعيل"}
+              {isVerifying ? t("auth.verifying") : t("settings.security2faEnableSubmit")}
             </button>
           </div>
         </form>

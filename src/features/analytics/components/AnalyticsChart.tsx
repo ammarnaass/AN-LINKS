@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import { TimeSeriesPoint } from "../types/analytics.types";
 
 interface AnalyticsChartProps {
@@ -9,6 +10,8 @@ interface AnalyticsChartProps {
 }
 
 export function AnalyticsChart({ viewsSeries, clicksSeries }: AnalyticsChartProps) {
+  const { t, locale } = useTranslation();
+  const intlLocale = toIntlLocale(locale);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
   const maxView = Math.max(...viewsSeries.map((d) => d.count), 1);
@@ -75,22 +78,22 @@ export function AnalyticsChart({ viewsSeries, clicksSeries }: AnalyticsChartProp
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
-            <h3 className="font-bold text-on-surface text-lg">معدل المشاهدات مقابل النقرات اليومية</h3>
+            <h3 className="font-bold text-on-surface text-lg">{t("analytics.chartTitle")}</h3>
             <span className="px-2 py-0.5 rounded-full bg-surface-container-high text-primary text-xs font-semibold">
-              تحديث مباشر
+              {t("analytics.liveUpdate")}
             </span>
           </div>
-          <p className="text-xs text-on-surface-variant">تتبع نبض زوار صفحتك على مدار الفترة المحددة</p>
+          <p className="text-xs text-on-surface-variant">{t("analytics.chartSubtitle")}</p>
         </div>
 
         <div className="flex items-center gap-4 text-xs font-semibold">
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-primary shadow-[0_0_8px_rgba(78,222,163,0.6)]" />
-            <span className="text-on-surface">الزيارات</span>
+            <span className="text-on-surface">{t("analytics.viewsLabel")}</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-tertiary shadow-[0_0_8px_rgba(76,215,246,0.6)]" />
-            <span className="text-on-surface">النقرات</span>
+            <span className="text-on-surface">{t("analytics.clicksLabel")}</span>
           </div>
         </div>
       </div>
@@ -106,15 +109,15 @@ export function AnalyticsChart({ viewsSeries, clicksSeries }: AnalyticsChartProp
                 {activeView.point.date}
               </span>
               <div className="flex items-center justify-between gap-3 text-primary text-xs font-bold">
-                <span>الزيارات:</span>
-                <span dir="ltr">{activeView.point.count.toLocaleString("ar-SA")}</span>
+                <span>{t("analytics.viewsColon")}</span>
+                <span dir="ltr">{activeView.point.count.toLocaleString(intlLocale)}</span>
               </div>
               <div className="flex items-center justify-between gap-3 text-tertiary text-xs font-bold">
-                <span>النقرات:</span>
-                <span dir="ltr">{(activeClick?.point.count || 0).toLocaleString("ar-SA")}</span>
+                <span>{t("analytics.clicksColon")}</span>
+                <span dir="ltr">{(activeClick?.point.count || 0).toLocaleString(intlLocale)}</span>
               </div>
             </div>
-            <div className="w-2 h-2 bg-surface-container-highest rotate-45 -mt-1 border-r border-b border-outline-variant/40" />
+            <div className="w-2 h-2 bg-surface-container-highest rotate-45 -mt-1 border-e border-b border-outline-variant/40" />
           </div>
         )}
 
@@ -210,4 +213,3 @@ export function AnalyticsChart({ viewsSeries, clicksSeries }: AnalyticsChartProp
     </div>
   );
 }
-

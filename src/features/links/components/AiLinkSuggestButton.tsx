@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Sparkles, Loader2 } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 interface AiLinkSuggestButtonProps {
   url: string;
@@ -9,6 +10,7 @@ interface AiLinkSuggestButtonProps {
 }
 
 export function AiLinkSuggestButton({ url, onSuggest }: AiLinkSuggestButtonProps) {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
 
@@ -27,10 +29,10 @@ export function AiLinkSuggestButton({ url, onSuggest }: AiLinkSuggestButtonProps
       if (res.ok && data.success && suggestedTitle) {
         onSuggest(suggestedTitle);
       } else {
-        setErrorText(data.error || "الاقتراح الذكي متاح للباقات المدفوعة");
+        setErrorText(data.error || t("links.aiSuggestPaidOnly"));
       }
     } catch {
-      setErrorText("تعذر الاتصال بخدمة الذكاء الاصطناعي");
+      setErrorText(t("links.aiSuggestNetworkError"));
     } finally {
       setLoading(false);
     }
@@ -47,10 +49,10 @@ export function AiLinkSuggestButton({ url, onSuggest }: AiLinkSuggestButtonProps
         onClick={handleSuggest}
         disabled={loading}
         className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:opacity-80 transition disabled:opacity-50 cursor-pointer"
-        title="اقتراح عنوان ذكي للرابط بالذكاء الاصطناعي"
+        title={t("links.aiSuggestTitle")}
       >
         {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
-        <span>{loading ? "جاري الاقتراح..." : "اقتراح بالذكاء"}</span>
+        <span>{loading ? t("links.aiSuggesting") : t("links.aiSuggestBtn")}</span>
       </button>
       {errorText && <span className="text-[10px] text-amber-400 font-medium">{errorText}</span>}
     </span>

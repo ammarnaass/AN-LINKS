@@ -8,6 +8,10 @@ import { enAdminShell, enAdminCore } from "./en.admin";
 import { enAdminOps } from "./en.admin-ops";
 import { enAdminComms } from "./en.admin-comms";
 import { enAdminFin } from "./en.admin-fin";
+import { enDashboardPageExtra, enLinksExtra, enAnalytics, enNotifications } from "./en.dashboard";
+import { enAppearanceExtra } from "./en.appearance";
+import { enSettingsPage } from "./en.settings";
+import { enSettingsStore } from "./en.settings-store";
 
 export const en = {
   common: {
@@ -92,6 +96,7 @@ export const en = {
     copyPageLink: "Copy Link",
     liveSimulator: "Live Phone Simulator",
     ...enDashboardExtra,
+    ...enDashboardPageExtra,
   },
   links: {
     addNew: "Add New Item",
@@ -107,6 +112,7 @@ export const en = {
     pinned: "Pinned",
     archived: "Archived",
     clicks: "{count} clicks",
+    ...enLinksExtra,
   },
   appearance: {
     title: "Appearance Customizer",
@@ -119,7 +125,10 @@ export const en = {
     solid: "Solid",
     glow: "Glow",
     outline: "Outline",
+    ...enAppearanceExtra,
   },
+  analytics: enAnalytics,
+  notifications: enNotifications,
   bio: {
     designedWith: "Designed with",
     reportContent: "Report inappropriate content",
@@ -147,6 +156,8 @@ export const en = {
     dangerZone: "Danger Zone",
     marketingPixels: "Marketing Pixels",
     ...enSettingsExtra,
+    ...enSettingsPage,
+    ...enSettingsStore,
   },
   banners: {
     cookieAriaLabel: "Cookie consent notice",

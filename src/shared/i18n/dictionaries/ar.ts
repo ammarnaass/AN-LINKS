@@ -8,6 +8,10 @@ import { arAdminShell, arAdminCore } from "./ar.admin";
 import { arAdminOps } from "./ar.admin-ops";
 import { arAdminComms } from "./ar.admin-comms";
 import { arAdminFin } from "./ar.admin-fin";
+import { arDashboardPageExtra, arLinksExtra, arAnalytics, arNotifications } from "./ar.dashboard";
+import { arAppearanceExtra } from "./ar.appearance";
+import { arSettingsPage } from "./ar.settings";
+import { arSettingsStore } from "./ar.settings-store";
 
 export const ar = {
   common: {
@@ -92,6 +96,7 @@ export const ar = {
     copyPageLink: "نسخ رابط الصفحة",
     liveSimulator: "محاكي الهاتف المباشر",
     ...arDashboardExtra,
+    ...arDashboardPageExtra,
   },
   links: {
     addNew: "إضافة عنصر جديد",
@@ -107,6 +112,7 @@ export const ar = {
     pinned: "مثبت",
     archived: "مؤرشف",
     clicks: "{count} نقرة",
+    ...arLinksExtra,
   },
   appearance: {
     title: "تخصيص المظهر",
@@ -119,7 +125,10 @@ export const ar = {
     solid: "مصمت",
     glow: "مضيء",
     outline: "محدد",
+    ...arAppearanceExtra,
   },
+  analytics: arAnalytics,
+  notifications: arNotifications,
   bio: {
     designedWith: "صُمم بواسطة",
     reportContent: "إبلاغ عن محتوى غير لائق",
@@ -147,6 +156,8 @@ export const ar = {
     dangerZone: "منطقة الخطر",
     marketingPixels: "بيكسل التتبع الإعلاني",
     ...arSettingsExtra,
+    ...arSettingsPage,
+    ...arSettingsStore,
   },
   banners: {
     cookieAriaLabel: "إشعار ملفات تعريف الارتباط",

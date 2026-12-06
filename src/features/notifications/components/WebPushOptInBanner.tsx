@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Bell, X, CheckCircle2 } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -13,6 +14,7 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
 }
 
 export function WebPushOptInBanner() {
+  const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   const [vapidKey, setVapidKey] = useState<string | null>(null);
   const [enabling, setEnabling] = useState(false);
@@ -42,7 +44,7 @@ export function WebPushOptInBanner() {
     try {
       const perm = await Notification.requestPermission();
       if (perm !== "granted") {
-        setPushError("تم رفض إذن الإشعارات من المتصفح.");
+        setPushError(t("dashboard.pushGrantedError"));
         return;
       }
       const reg = await navigator.serviceWorker.ready;
@@ -59,13 +61,13 @@ export function WebPushOptInBanner() {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.success) {
-        setPushError(data?.error || "تعذر حفظ اشتراك الإشعارات على الخادم.");
+        setPushError(data?.error || t("dashboard.pushSaveError"));
         return;
       }
       setEnabledDone(true);
       setTimeout(() => setVisible(false), 2000);
     } catch {
-      setPushError("تعذر تفعيل إشعارات المتصفح على هذا الجهاز.");
+      setPushError(t("dashboard.pushEnableError"));
     } finally {
       setEnabling(false);
     }
@@ -79,9 +81,7 @@ export function WebPushOptInBanner() {
         <div className="flex items-center gap-2.5">
           {enabledDone ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <Bell className="w-4 h-4 text-primary" />}
           <span className="font-bold text-on-surface">
-            {enabledDone
-              ? "تم تفعيل تنبيهات المبيعات والحجوزات على جهازك بنجاح!"
-              : "فعّل تنبيهات الجوال اللحظية لتصلك إشعارات المبيعات والحجوزات والعمولات فوراً"}
+            {enabledDone ? t("dashboard.pushEnabledSuccess") : t("dashboard.pushOptInPrompt")}
           </span>
         </div>
         {pushError && <p className="text-[11px] font-semibold text-error">{pushError}</p>}
@@ -94,7 +94,7 @@ export function WebPushOptInBanner() {
             onClick={handleEnable}
             className="px-3.5 py-1.5 rounded-xl bg-primary text-on-primary font-bold cursor-pointer"
           >
-            {enabling ? "جارٍ التفعيل..." : "تفعيل الإشعارات"}
+            {enabling ? t("dashboard.pushEnabling") : t("dashboard.pushEnableBtn")}
           </button>
           <button
             type="button"
@@ -103,7 +103,7 @@ export function WebPushOptInBanner() {
               setVisible(false);
             }}
             className="p-1 text-on-surface-variant hover:text-on-surface"
-            aria-label="إغلاق"
+            aria-label={t("common.close")}
           >
             <X className="w-4 h-4" />
           </button>

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { RotateCcw, Sparkles } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { LinkData } from "../types/links.types";
 import { LinkBentoSpanSelector } from "./LinkBentoSpanSelector";
 import { LinkThumbnailUploader } from "./LinkThumbnailUploader";
@@ -12,14 +13,16 @@ interface LinkAppearanceCustomizerProps {
   onUpdate: (updated: LinkData) => void;
 }
 
-const SHADOW_OPTIONS = [
-  { id: "none", label: "بدون ظل" },
-  { id: "soft", label: "ظل ناعم" },
-  { id: "strong", label: "ظل بارز" },
-  { id: "glow", label: "نيون متوهج" },
-];
-
 export function LinkAppearanceCustomizer({ link, onUpdate }: LinkAppearanceCustomizerProps) {
+  const { t } = useTranslation();
+
+  const SHADOW_OPTIONS = [
+    { id: "none", label: t("links.shadowNone") },
+    { id: "soft", label: t("links.shadowSoft") },
+    { id: "strong", label: t("links.shadowStrong") },
+    { id: "glow", label: t("links.shadowGlow") },
+  ];
+
   const handleResetToTheme = () => {
     onUpdate({
       ...link,
@@ -49,7 +52,7 @@ export function LinkAppearanceCustomizer({ link, onUpdate }: LinkAppearanceCusto
       <div className="space-y-1.5 pt-1">
         <label className="font-semibold text-on-surface flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5 text-primary" />
-          <span>تأثير الظل والتوهج للرابط</span>
+          <span>{t("links.shadowTitle")}</span>
         </label>
         <div className="grid grid-cols-4 gap-2">
           {SHADOW_OPTIONS.map((sh) => (
@@ -79,7 +82,7 @@ export function LinkAppearanceCustomizer({ link, onUpdate }: LinkAppearanceCusto
             className="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-error-container/20 text-on-surface-variant hover:text-error transition flex items-center gap-1.5 font-semibold text-[11px]"
           >
             <RotateCcw className="w-3 h-3" />
-            <span>استعادة مظهر السمة الافتراضية</span>
+            <span>{t("links.resetTheme")}</span>
           </button>
         </div>
       )}

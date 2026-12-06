@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { MessageSquareCode, Plus, Trash2, Loader2, Info } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import { ConfirmActionModal } from "@/shared/ui";
 import { AutoDmRuleDTO, SocialPlatform } from "../types/social-autodm.types";
 
 export function SocialAutoDmCard() {
@@ -10,12 +11,21 @@ export function SocialAutoDmCard() {
   const [rules, setRules] = useState<AutoDmRuleDTO[]>([]);
   const [platform, setPlatform] = useState<SocialPlatform>("INSTAGRAM");
   const [triggerKeyword, setTriggerKeyword] = useState("");
-  const [replyMessage, setReplyMessage] = useState(() => t("settings.autoDmDefaultReply"));
+  const defaultReply = t("settings.autoDmDefaultReply");
+  const [replyMessage, setReplyMessage] = useState(defaultReply);
+  const replyEditedRef = useRef(false);
   const [customUrl, setCustomUrl] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!replyEditedRef.current) {
+      setReplyMessage(defaultReply);
+    }
+  }, [defaultReply]);
 
   useEffect(() => {
     let active = true;
@@ -77,7 +87,6 @@ export function SocialAutoDmCard() {
 
   const handleDelete = async (id: string) => {
     if (deletingId === id) return;
-    if (!window.confirm(t("settings.autoDmDeleteConfirm"))) return;
     setError(null);
     setDeletingId(id);
     try {
@@ -90,6 +99,7 @@ export function SocialAutoDmCard() {
         return;
       }
       setRules((prev) => prev.filter((r) => r.id !== id));
+      setConfirmDeleteId(null);
     } catch {
       setError(t("settings.autoDmNetworkError"));
     } finally {
@@ -158,7 +168,10 @@ export function SocialAutoDmCard() {
           type="text"
           required
           value={replyMessage}
-          onChange={(e) => setReplyMessage(e.target.value)}
+          onChange={(e) => {
+            replyEditedRef.current = true;
+            setReplyMessage(e.target.value);
+          }}
           placeholder={t("settings.autoDmReplyPlaceholder")}
           className="sm:col-span-9 px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface"
         />
@@ -203,14 +216,28 @@ export function SocialAutoDmCard() {
             </div>
             <button
               type="button"
-              onClick={() => handleDelete(r.id)}
-              className="p-1.5 rounded-lg text-on-surface-variant hover:text-error cursor-pointer"
+              disabled={deletingId === r.id}
+              onClick={() => setConfirmDeleteId(r.id)}
+              aria-label={t("common.delete")}
+              className="p-1.5 rounded-lg text-on-surface-variant hover:text-error cursor-pointer disabled:opacity-50"
             >
               <Trash2 className="w-4 h-4" />
             </button>
           </div>
         ))}
       </div>
+
+      <ConfirmActionModal
+        isOpen={Boolean(confirmDeleteId)}
+        title={t("common.delete")}
+        description={t("settings.autoDmDeleteConfirm")}
+        confirmLabel={t("common.delete")}
+        isLoading={Boolean(deletingId)}
+        onClose={() => setConfirmDeleteId(null)}
+        onConfirm={() => {
+          if (confirmDeleteId) return handleDelete(confirmDeleteId);
+        }}
+      />
     </div>
   );
 }

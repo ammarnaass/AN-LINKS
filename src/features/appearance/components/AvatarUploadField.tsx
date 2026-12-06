@@ -2,6 +2,7 @@
 
 import React, { useState, useRef } from "react";
 import { Upload, Trash2, Link as LinkIcon, Loader2 } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { MAX_IMAGE_FILE_SIZE, MAX_IMAGE_FILE_SIZE_MB } from "@/shared/constants/upload";
 
 interface AvatarUploadFieldProps {
@@ -15,22 +16,23 @@ export function AvatarUploadField({
   displayName,
   onAvatarChange,
 }: AvatarUploadFieldProps) {
+  const { t } = useTranslation();
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [showUrlInput, setShowUrlInput] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const initialLetter = (displayName?.trim()?.charAt(0) || "ر").toUpperCase();
+  const initialLetter = (displayName?.trim()?.charAt(0) || "A").toUpperCase();
 
   const handleUploadFile = async (file: File) => {
     setUploadError(null);
     if (!file.type.startsWith("image/")) {
-      setUploadError("يرجى اختيار ملف صورة صالح (PNG, JPEG, WebP)");
+      setUploadError(t("appearance.invalidImageType"));
       return;
     }
     if (file.size > MAX_IMAGE_FILE_SIZE) {
-      setUploadError(`الحد الأقصى لحجم الصورة هو ${MAX_IMAGE_FILE_SIZE_MB} ميجابايت`);
+      setUploadError(t("appearance.maxAvatarSize", { mb: MAX_IMAGE_FILE_SIZE_MB }));
       return;
     }
 
@@ -46,12 +48,12 @@ export function AvatarUploadField({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.error || "فشل رفع الصورة");
+        throw new Error(data.error || t("appearance.avatarUploadFailed"));
       }
 
       onAvatarChange(data.url);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "حدث خطأ أثناء رفع الصورة";
+      const msg = err instanceof Error ? err.message : t("appearance.avatarUploadError");
       setUploadError(msg);
     } finally {
       setIsUploading(false);
@@ -73,7 +75,6 @@ export function AvatarUploadField({
   return (
     <div className="space-y-3">
       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
-        {/* Avatar click & preview */}
         <div
           role="button"
           tabIndex={0}
@@ -93,12 +94,12 @@ export function AvatarUploadField({
           className={`relative group cursor-pointer shrink-0 transition-transform ${
             isDragging ? "scale-105" : ""
           }`}
-          title="انقر لتغيير الصورة"
+          title={t("appearance.clickToChangeAvatar")}
         >
           {avatarUrl ? (
             <img
               src={avatarUrl}
-              alt={displayName || "صورة المستخدم"}
+              alt={displayName || t("appearance.userAvatarAlt")}
               className="w-20 h-20 rounded-full object-cover shadow-[0_0_24px_rgba(78,222,163,0.25)] ring-2 ring-primary/40 group-hover:opacity-85 transition"
             />
           ) : (
@@ -107,7 +108,7 @@ export function AvatarUploadField({
             </div>
           )}
 
-          <span className="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-primary flex items-center justify-center text-on-primary shadow-md">
+          <span className="absolute bottom-0 end-0 w-6 h-6 rounded-full bg-primary flex items-center justify-center text-on-primary shadow-md">
             {isUploading ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
@@ -124,8 +125,7 @@ export function AvatarUploadField({
           />
         </div>
 
-        {/* Upload controls */}
-        <div className="flex flex-col gap-1.5 text-center sm:text-right flex-1">
+        <div className="flex flex-col gap-1.5 text-center sm:text-start flex-1">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
             <button
               type="button"
@@ -136,12 +136,12 @@ export function AvatarUploadField({
               {isUploading ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>جاري الرفع...</span>
+                  <span>{t("appearance.uploading")}</span>
                 </>
               ) : (
                 <>
                   <Upload className="w-3.5 h-3.5" />
-                  <span>رفع صورة جديدة</span>
+                  <span>{t("appearance.uploadNewAvatar")}</span>
                 </>
               )}
             </button>
@@ -151,10 +151,10 @@ export function AvatarUploadField({
                 type="button"
                 onClick={() => onAvatarChange(null)}
                 className="px-3 py-1.5 rounded-xl bg-surface-container-high text-error hover:bg-error-container/30 text-xs font-medium transition flex items-center gap-1"
-                title="حذف الصورة والعودة للحرف الرمزي"
+                title={t("appearance.removeAvatarTitle")}
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>إزالة</span>
+                <span>{t("appearance.remove")}</span>
               </button>
             )}
 
@@ -164,12 +164,12 @@ export function AvatarUploadField({
               className="px-2.5 py-1.5 rounded-xl bg-surface-container text-on-surface-variant hover:text-on-surface text-xs font-medium transition flex items-center gap-1"
             >
               <LinkIcon className="w-3 h-3" />
-              <span>{showUrlInput ? "إخفاء الرابط" : "رابط صورة"}</span>
+              <span>{showUrlInput ? t("appearance.hideLink") : t("appearance.imageUrlBtn")}</span>
             </button>
           </div>
 
           <p className="text-[11px] text-on-surface-variant">
-            اسحب وأفلت صورتك هنا، أو انقر للاختيار (PNG, JPG, WebP بحد أقصى {MAX_IMAGE_FILE_SIZE_MB}MB).
+            {t("appearance.avatarDropHint", { mb: MAX_IMAGE_FILE_SIZE_MB })}
           </p>
 
           {uploadError && (
@@ -184,7 +184,7 @@ export function AvatarUploadField({
                 value={avatarUrl || ""}
                 onChange={(e) => onAvatarChange(e.target.value.trim() || null)}
                 dir="ltr"
-                className="w-full max-w-sm px-3 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant/40 text-on-surface text-xs outline-none focus:border-primary text-right"
+                className="w-full max-w-sm px-3 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant/40 text-on-surface text-xs outline-none focus:border-primary text-start"
               />
             </div>
           )}

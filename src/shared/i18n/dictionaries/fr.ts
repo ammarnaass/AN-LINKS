@@ -8,6 +8,10 @@ import { frAdminShell, frAdminCore } from "./fr.admin";
 import { frAdminOps } from "./fr.admin-ops";
 import { frAdminComms } from "./fr.admin-comms";
 import { frAdminFin } from "./fr.admin-fin";
+import { frDashboardPageExtra, frLinksExtra, frAnalytics, frNotifications } from "./fr.dashboard";
+import { frAppearanceExtra } from "./fr.appearance";
+import { frSettingsPage } from "./fr.settings";
+import { frSettingsStore } from "./fr.settings-store";
 
 export const fr = {
   common: {
@@ -92,6 +96,7 @@ export const fr = {
     copyPageLink: "Copier le lien",
     liveSimulator: "Simulateur Mobile",
     ...frDashboardExtra,
+    ...frDashboardPageExtra,
   },
   links: {
     addNew: "Ajouter un élément",
@@ -107,6 +112,7 @@ export const fr = {
     pinned: "Épinglé",
     archived: "Archivé",
     clicks: "{count} clics",
+    ...frLinksExtra,
   },
   appearance: {
     title: "Personnalisation",
@@ -119,7 +125,10 @@ export const fr = {
     solid: "Plein (Solid)",
     glow: "Lumineux (Glow)",
     outline: "Contour",
+    ...frAppearanceExtra,
   },
+  analytics: frAnalytics,
+  notifications: frNotifications,
   bio: {
     designedWith: "Créé avec",
     reportContent: "Signaler un contenu inapproprié",
@@ -147,6 +156,8 @@ export const fr = {
     dangerZone: "Zone dangereuse",
     marketingPixels: "Pixels de suivi",
     ...frSettingsExtra,
+    ...frSettingsPage,
+    ...frSettingsStore,
   },
   banners: {
     cookieAriaLabel: "Avis sur les cookies",

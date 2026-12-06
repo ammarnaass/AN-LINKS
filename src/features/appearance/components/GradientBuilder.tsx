@@ -2,20 +2,12 @@
 
 import React, { useState, useEffect } from "react";
 import { Sliders, RotateCw } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 interface GradientBuilderProps {
   value?: string | null;
   onChange: (gradientCss: string) => void;
 }
-
-const COMMON_ANGLES = [
-  { deg: 0, label: "0° (أعلى)" },
-  { deg: 45, label: "45°" },
-  { deg: 90, label: "90° (يمين)" },
-  { deg: 135, label: "135° (مائل)" },
-  { deg: 180, label: "180° (أسفل)" },
-  { deg: 270, label: "270° (يسار)" },
-];
 
 function parseGradient(css?: string | null): { color1: string; color2: string; angle: number } {
   if (!css || !css.includes("gradient")) {
@@ -34,10 +26,20 @@ function parseGradient(css?: string | null): { color1: string; color2: string; a
 }
 
 export function GradientBuilder({ value, onChange }: GradientBuilderProps) {
+  const { t } = useTranslation();
   const initial = parseGradient(value);
   const [color1, setColor1] = useState(initial.color1);
   const [color2, setColor2] = useState(initial.color2);
   const [angle, setAngle] = useState(initial.angle);
+
+  const COMMON_ANGLES = [
+    { deg: 0, label: t("appearance.angleTop") },
+    { deg: 45, label: "45°" },
+    { deg: 90, label: t("appearance.angleRight") },
+    { deg: 135, label: t("appearance.angleDiag") },
+    { deg: 180, label: t("appearance.angleBottom") },
+    { deg: 270, label: t("appearance.angleLeft") },
+  ];
 
   useEffect(() => {
     if (value && value.includes("gradient")) {
@@ -75,24 +77,22 @@ export function GradientBuilder({ value, onChange }: GradientBuilderProps) {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Sliders className="w-4 h-4 text-primary" />
-          <h4 className="text-xs font-bold text-on-surface">صانع التدرجات المخصص</h4>
+          <h4 className="text-xs font-bold text-on-surface">{t("appearance.gradientBuilderTitle")}</h4>
         </div>
         <span className="text-[11px] font-mono text-on-surface-variant" dir="ltr">
           {angle}°
         </span>
       </div>
 
-      {/* Live Preview Strip */}
       <div
         className="w-full h-12 rounded-xl shadow-inner border border-white/10 transition-all"
         style={{ background: currentCss }}
       />
 
-      {/* Color Selectors */}
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="block text-[11px] font-medium text-on-surface-variant mb-1">
-            اللون الأول (البداية)
+            {t("appearance.gradientColor1")}
           </label>
           <div className="flex items-center gap-2">
             <input
@@ -113,7 +113,7 @@ export function GradientBuilder({ value, onChange }: GradientBuilderProps) {
 
         <div>
           <label className="block text-[11px] font-medium text-on-surface-variant mb-1">
-            اللون الثاني (النهاية)
+            {t("appearance.gradientColor2")}
           </label>
           <div className="flex items-center gap-2">
             <input
@@ -133,12 +133,11 @@ export function GradientBuilder({ value, onChange }: GradientBuilderProps) {
         </div>
       </div>
 
-      {/* Angles */}
       <div>
         <div className="flex items-center justify-between mb-1.5">
           <label className="text-[11px] font-medium text-on-surface-variant flex items-center gap-1">
             <RotateCw className="w-3 h-3" />
-            <span>زاوية التدفق</span>
+            <span>{t("appearance.gradientAngle")}</span>
           </label>
         </div>
         <div className="flex flex-wrap gap-1.5">

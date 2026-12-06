@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslation } from "@/shared/i18n";
 
 interface LinkInlineEditProps {
   linkType?: string;
@@ -23,6 +24,7 @@ export function LinkInlineEdit({
   onCancel,
   onSave,
 }: LinkInlineEditProps) {
+  const { t } = useTranslation();
   const isHeader = linkType === "HEADER";
   return (
     <div className="rounded-xl p-4 bg-surface-container border border-primary/40 shadow-md space-y-3">
@@ -32,7 +34,7 @@ export function LinkInlineEdit({
           type="text"
           value={editTitle}
           onChange={(e) => setEditTitle(e.target.value)}
-          placeholder={isHeader ? "عنوان القسم" : "عنوان الرابط"}
+          placeholder={isHeader ? t("links.inlineTitleHeader") : t("links.inlineTitleLink")}
           className="px-3 py-2 rounded-lg bg-surface-container-high border border-outline-variant/50 text-on-surface text-sm"
         />
         {!isHeader && (
@@ -42,7 +44,7 @@ export function LinkInlineEdit({
             onChange={(e) => setEditUrl(e.target.value)}
             placeholder="https://..."
             dir="ltr"
-            className="px-3 py-2 rounded-lg bg-surface-container-high border border-outline-variant/50 text-on-surface text-sm text-right"
+            className="px-3 py-2 rounded-lg bg-surface-container-high border border-outline-variant/50 text-on-surface text-sm text-start"
           />
         )}
       </div>
@@ -52,14 +54,14 @@ export function LinkInlineEdit({
           onClick={onCancel}
           className="px-3 py-1.5 rounded-lg bg-surface-container-high text-xs text-on-surface-variant hover:text-on-surface transition"
         >
-          إلغاء
+          {t("common.cancel")}
         </button>
         <button
           type="button"
           onClick={onSave}
           className="px-3 py-1.5 rounded-lg bg-primary text-on-primary font-bold text-xs shadow-sm hover:opacity-90 transition"
         >
-          حفظ التعديلات
+          {t("links.saveChanges")}
         </button>
       </div>
     </div>

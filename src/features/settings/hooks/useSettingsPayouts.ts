@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { useTranslation } from "@/shared/i18n";
 
 export interface PayoutProfileDTO {
   id?: string;
@@ -40,6 +41,7 @@ export interface AffiliateSummaryDTO {
 }
 
 export function useSettingsPayouts() {
+  const { t } = useTranslation();
   const [profile, setProfile] = useState<PayoutProfileDTO | null>(null);
   const [balance, setBalance] = useState<PayoutBalanceDTO | null>(null);
   const [history, setHistory] = useState<PayoutRequestDTO[]>([]);
@@ -52,14 +54,14 @@ export function useSettingsPayouts() {
   } | null>(null);
   const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
 
-  const loadData = () => {
+  const loadData = useCallback(() => {
     setIsLoading(true);
     setStatusMessage(null);
     fetch("/api/settings/payouts")
       .then(async (r) => {
         const res = await r.json().catch(() => null);
         if (!r.ok || !res?.success || !res.data) {
-          throw new Error(res?.error || "تعذر تحميل بيانات السحوبات والرصيد");
+          throw new Error(res?.error || t("settings.payoutsLoadError"));
         }
         setProfile(res.data.profile);
         setBalance(res.data.balance);
@@ -70,15 +72,15 @@ export function useSettingsPayouts() {
       .catch((err: unknown) =>
         setStatusMessage({
           type: "error",
-          text: err instanceof Error ? err.message : "تعذر تحميل بيانات السحوبات",
+          text: err instanceof Error ? err.message : t("settings.payoutsLoadError"),
         })
       )
       .finally(() => setIsLoading(false));
-  };
+  }, [t]);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
   const saveIban = async (iban: string, beneficiaryName: string, currentPassword?: string) => {
     setStatusMessage(null);
@@ -89,10 +91,10 @@ export function useSettingsPayouts() {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.success) {
-      throw new Error(data.error || "فشل حفظ بيانات الحساب البنكي");
+      throw new Error(data.error || t("settings.ibanSaveError"));
     }
     setProfile(data.data);
-    setStatusMessage({ type: "success", text: "تم تحديث وتوثيق الآيبان البنكي بنجاح" });
+    setStatusMessage({ type: "success", text: t("settings.ibanSaveSuccess") });
   };
 
   const withdraw = async (amount: number) => {
@@ -104,10 +106,10 @@ export function useSettingsPayouts() {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.success) {
-      throw new Error(data.error || "فشل إرسال طلب السحب");
+      throw new Error(data.error || t("settings.withdrawFailed"));
     }
     setIsWithdrawModalOpen(false);
-    setStatusMessage({ type: "success", text: "تم إرسال طلب السحب بنجاح وهو قيد التحويل" });
+    setStatusMessage({ type: "success", text: t("settings.withdrawSuccess") });
     loadData();
   };
 

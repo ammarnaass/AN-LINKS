@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Loader2, Play } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 interface AiCopilotPlaygroundProps {
   onGenerated: () => void;
@@ -9,6 +10,7 @@ interface AiCopilotPlaygroundProps {
 
 /** Interactive prompt tester for trying AI link title and bio generation. */
 export function AiCopilotPlayground({ onGenerated }: AiCopilotPlaygroundProps) {
+  const { t } = useTranslation();
   const [testInput, setTestInput] = useState("");
   const [playgroundLoading, setPlaygroundLoading] = useState(false);
   const [testFeedback, setTestFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -37,17 +39,17 @@ export function AiCopilotPlayground({ onGenerated }: AiCopilotPlaygroundProps) {
             data.data?.bio ||
             data.title ||
             data.suggestions?.[0] ||
-            "تم التوليد بنجاح",
+            t("settings.aiPlaygroundSuccess"),
         });
         onGenerated();
       } else {
         setTestFeedback({
           type: "error",
-          text: data?.error || "تعذر تشغيل المساعد في باقتك الحالية",
+          text: data?.error || t("settings.aiPlaygroundUnavailable"),
         });
       }
     } catch {
-      setTestFeedback({ type: "error", text: "تعذر الاتصال بنموذج الذكاء الاصطناعي" });
+      setTestFeedback({ type: "error", text: t("settings.aiPlaygroundNetErr") });
     } finally {
       setPlaygroundLoading(false);
     }
@@ -56,14 +58,14 @@ export function AiCopilotPlayground({ onGenerated }: AiCopilotPlaygroundProps) {
   return (
     <div className="p-3 bg-surface-container rounded-xl border border-outline-variant/30 space-y-2">
       <span className="text-xs font-bold text-on-surface flex items-center gap-1.5">
-        <Play className="w-3.5 h-3.5 text-primary" /> مختبر الذكاء الاصطناعي التجريبي (Live Tester)
+        <Play className="w-3.5 h-3.5 text-primary" /> {t("settings.aiPlaygroundTitle")}
       </span>
       <div className="flex gap-2">
         <input
           type="text"
           value={testInput}
           onChange={(e) => setTestInput(e.target.value)}
-          placeholder="اكتب فكرة أو الصق رابطاً لتجربة اقتراح الـ AI..."
+          placeholder={t("settings.aiPlaygroundPlaceholder")}
           className="flex-1 bg-surface-container-high px-3 py-1.5 rounded-lg border border-outline-variant/30 text-xs text-on-surface outline-none"
         />
         <button
@@ -72,7 +74,7 @@ export function AiCopilotPlayground({ onGenerated }: AiCopilotPlaygroundProps) {
           disabled={playgroundLoading || !testInput.trim()}
           className="px-3 py-1.5 rounded-lg bg-primary text-on-primary text-xs font-bold hover:opacity-90 disabled:opacity-50 flex items-center gap-1"
         >
-          {playgroundLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : "جرّب"}
+          {playgroundLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : t("settings.aiPlaygroundRun")}
         </button>
       </div>
       {testFeedback && (
@@ -83,7 +85,9 @@ export function AiCopilotPlayground({ onGenerated }: AiCopilotPlaygroundProps) {
               : "bg-error/10 border-error/30 text-error"
           }`}
         >
-          {testFeedback.type === "success" ? `💡 النتيجة: ${testFeedback.text}` : testFeedback.text}
+          {testFeedback.type === "success"
+            ? t("settings.aiPlaygroundResult", { text: testFeedback.text })
+            : testFeedback.text}
         </div>
       )}
     </div>

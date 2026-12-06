@@ -6,8 +6,10 @@ import { usePreview, toPhoneMockupProps } from "@/features/dashboard";
 import { PhoneMockup } from "@/shared/ui/phone/PhoneMockup";
 import { Smartphone, ExternalLink } from "lucide-react";
 import { ProfileData } from "@/features/appearance/types/appearance.types";
+import { toIntlLocale, useTranslation } from "@/shared/i18n";
 
 export default function AppearancePage() {
+  const { t, locale } = useTranslation();
   const { preview, updateProfile } = usePreview();
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -59,18 +61,22 @@ export default function AppearancePage() {
         signal: controller.signal,
       });
       if (res.ok) {
-        const timeStr = new Date().toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" });
-        setLastAutoSaved(isManual ? `محفوظ ${timeStr}` : `محفوظ تلقائياً ${timeStr}`);
+        const timeStr = new Date().toLocaleTimeString(toIntlLocale(locale), { hour: "2-digit", minute: "2-digit" });
+        setLastAutoSaved(
+          isManual
+            ? t("appearance.savedAt", { time: timeStr })
+            : t("appearance.autoSavedAt", { time: timeStr })
+        );
         if (isManual) {
           setSavedSuccess(true);
           setTimeout(() => setSavedSuccess(false), 2500);
         }
       } else {
-        setSaveError("تعذر حفظ تغييرات المظهر، يرجى المحاولة مجدداً.");
+        setSaveError(t("appearance.saveError"));
       }
     } catch (err: unknown) {
       if (err instanceof Error && err.name !== "AbortError") {
-        setSaveError("تعذر الاتصال بالخادم أثناء حفظ المظهر.");
+        setSaveError(t("appearance.saveNetworkError"));
       }
     } finally {
       if (abortControllerRef.current === controller) setIsSaving(false);
@@ -170,11 +176,11 @@ export default function AppearancePage() {
             <div className="w-full max-w-[340px] mb-3 flex items-center justify-between px-2 text-xs">
               <div className="flex items-center gap-1.5 font-medium text-on-surface-variant">
                 <Smartphone className="w-4 h-4 text-primary" />
-                <span>المعاينة المباشرة</span>
+                <span>{t("appearance.livePreview")}</span>
                 <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
               </div>
               <a href={`/${preview.username}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary hover:underline font-semibold transition">
-                <span>زيارة الصفحة</span>
+                <span>{t("appearance.visitPage")}</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>

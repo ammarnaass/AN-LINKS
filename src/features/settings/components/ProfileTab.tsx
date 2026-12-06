@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ShoppingBag, ArrowLeft } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { useSettingsProfile } from "../hooks/useSettingsProfile";
 import { useOptionalPreview } from "@/features/dashboard";
 import { AvatarUploadCard } from "./profile/AvatarUploadCard";
@@ -11,6 +12,7 @@ import { MarketingPixelsCard } from "./profile/MarketingPixelsCard";
 import { CustomDomainCard } from "./profile/CustomDomainCard";
 
 export function ProfileTab() {
+  const { t } = useTranslation();
   const previewCtx = useOptionalPreview();
   const {
     profile,
@@ -54,7 +56,7 @@ export function ProfileTab() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center p-12 text-on-surface-variant text-sm">
-        جاري تحميل بيانات الملف الشخصي...
+        {t("settings.loadingProfile")}
       </div>
     );
   }
@@ -102,16 +104,16 @@ export function ProfileTab() {
             <ShoppingBag className="w-4 h-4" />
           </div>
           <div>
-            <h4 className="text-sm font-bold text-on-surface">تم نقل المتجر والكوبونات والضرائب إلى استوديو المتجر والطلبات</h4>
-            <p className="text-xs text-on-surface-variant">أدِر منتجاتك الرقمية، الدورات، الحزم، كوبونات الخصم، وإعدادات الضريبة من مكان واحد.</p>
+            <h4 className="text-sm font-bold text-on-surface">{t("settings.storeMovedTitle")}</h4>
+            <p className="text-xs text-on-surface-variant">{t("settings.storeMovedDesc")}</p>
           </div>
         </div>
         <Link
           href="/dashboard/orders?tab=products"
           className="px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold flex items-center gap-1.5"
         >
-          <span>فتح المتجر والمنتجات</span>
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>{t("settings.openStoreBtn")}</span>
+          <ArrowLeft className="w-3.5 h-3.5 ltr:rotate-180" />
         </Link>
       </div>
     </section>

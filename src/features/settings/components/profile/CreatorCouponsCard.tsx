@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import { TicketPercent, Plus, Trash2, Loader2 } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
+import { ConfirmActionModal } from "@/shared/ui";
 
 interface CouponItem {
   id: string;
@@ -14,9 +16,12 @@ interface CouponItem {
 }
 
 export function CreatorCouponsCard() {
+  const { t, direction } = useTranslation();
   const [coupons, setCoupons] = useState<CouponItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [discountType, setDiscountType] = useState<"PERCENT" | "FIXED">("PERCENT");
   const [discountValue, setDiscountValue] = useState("20");
@@ -30,12 +35,12 @@ export function CreatorCouponsCard() {
         if (r.ok && d?.success) {
           setCoupons(d.coupons || []);
         } else {
-          setError(d?.error || "تعذر تحميل كوبونات الخصم");
+          setError(d?.error || t("settings.couponsLoadErr"));
         }
       })
-      .catch(() => setError("تعذر الاتصال بالخادم أثناء تحميل الكوبونات"))
+      .catch(() => setError(t("settings.couponsLoadNetErr")))
       .finally(() => setLoading(false));
-  }, []);
+  }, [t]);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -54,46 +59,49 @@ export function CreatorCouponsCard() {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.success) {
-        setError(data?.error || "تعذر إنشاء الكوبون");
+        setError(data?.error || t("settings.couponsCreateErr"));
         return;
       }
       setCoupons((prev) => [data.coupon, ...prev]);
       setCode("");
       setMaxUses("");
     } catch {
-      setError("تعذر الاتصال بالخادم أثناء إنشاء الكوبون");
+      setError(t("settings.couponsCreateNetErr"));
     } finally {
       setSaving(false);
     }
   }
 
   async function handleDelete(id: string) {
-    if (!window.confirm("هل تريد حذف هذا الكوبون نهائياً؟")) return;
     setError(null);
+    setDeletingId(id);
     try {
       const res = await fetch(`/api/products/coupons?id=${encodeURIComponent(id)}`, {
         method: "DELETE",
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.success) {
-        setError(data?.error || "تعذر حذف الكوبون");
+        setError(data?.error || t("settings.couponsDeleteErr"));
         return;
       }
       setCoupons((prev) => prev.filter((c) => c.id !== id));
+      setConfirmDeleteId(null);
     } catch {
-      setError("تعذر الاتصال بالخادم أثناء حذف الكوبون");
+      setError(t("settings.couponsDeleteNetErr"));
+    } finally {
+      setDeletingId(null);
     }
   }
 
   return (
-    <div className="rounded-3xl bg-surface-container-low border border-white/10 p-6 space-y-5" dir="rtl">
+    <div className="rounded-3xl bg-surface-container-low border border-white/10 p-6 space-y-5 text-start" dir={direction}>
       <div className="flex items-center gap-2.5">
         <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
           <TicketPercent className="w-4 h-4" />
         </div>
         <div>
-          <h3 className="text-sm font-bold text-on-surface">كوبونات خصم متجرك (Store Coupons)</h3>
-          <p className="text-xs text-on-surface-variant">أنشئ أكواد خصم لزيادة تحويلات المنتجات الرقمية والدورات.</p>
+          <h3 className="text-sm font-bold text-on-surface">{t("settings.couponsTitle")}</h3>
+          <p className="text-xs text-on-surface-variant">{t("settings.couponsSubtitle")}</p>
         </div>
       </div>
 
@@ -104,7 +112,7 @@ export function CreatorCouponsCard() {
           dir="ltr"
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
-          placeholder="كود الخصم: EID20"
+          placeholder={t("settings.couponsCodePlaceholder")}
           className="px-3 py-2 rounded-xl bg-surface-container-lowest/80 border border-white/10 text-xs text-on-surface"
         />
         <select
@@ -112,8 +120,8 @@ export function CreatorCouponsCard() {
           onChange={(e) => setDiscountType(e.target.value as "PERCENT" | "FIXED")}
           className="px-3 py-2 rounded-xl bg-surface-container-lowest/80 border border-white/10 text-xs text-on-surface"
         >
-          <option value="PERCENT">نسبة مئوية (%)</option>
-          <option value="FIXED">مبلغ ثابت</option>
+          <option value="PERCENT">{t("settings.couponsPercent")}</option>
+          <option value="FIXED">{t("settings.couponsFixed")}</option>
         </select>
         <input
           type="number"
@@ -122,7 +130,7 @@ export function CreatorCouponsCard() {
           step="0.5"
           value={discountValue}
           onChange={(e) => setDiscountValue(e.target.value)}
-          placeholder="قيمة الخصم"
+          placeholder={t("settings.couponsValuePlaceholder")}
           className="px-3 py-2 rounded-xl bg-surface-container-lowest/80 border border-white/10 text-xs text-on-surface"
         />
         <div className="flex gap-2">
@@ -131,7 +139,7 @@ export function CreatorCouponsCard() {
             min="1"
             value={maxUses}
             onChange={(e) => setMaxUses(e.target.value)}
-            placeholder="حد الاستخدام"
+            placeholder={t("settings.couponsMaxPlaceholder")}
             className="w-24 px-2.5 py-2 rounded-xl bg-surface-container-lowest/80 border border-white/10 text-xs text-on-surface"
           />
           <button
@@ -140,7 +148,7 @@ export function CreatorCouponsCard() {
             className="flex-1 px-3 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
           >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-            <span>إضافة</span>
+            <span>{t("settings.couponsAddBtn")}</span>
           </button>
         </div>
       </form>
@@ -149,10 +157,10 @@ export function CreatorCouponsCard() {
 
       {loading ? (
         <div className="text-xs text-on-surface-variant flex items-center gap-2 py-2">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" /> جارٍ التحميل...
+          <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t("settings.couponsLoading")}
         </div>
       ) : coupons.length === 0 ? (
-        <p className="text-xs text-on-surface-variant">لا توجد كوبونات مضافة لمتجرك حالياً.</p>
+        <p className="text-xs text-on-surface-variant">{t("settings.couponsEmpty")}</p>
       ) : (
         <div className="space-y-2">
           {coupons.map((c) => (
@@ -165,19 +173,24 @@ export function CreatorCouponsCard() {
                   {c.code}
                 </span>
                 <span className="font-semibold text-on-surface">
-                  خصم {c.discountValue}
-                  {c.discountType === "PERCENT" ? "%" : " ر.س"}
+                  {t("settings.couponsDiscountLabel", {
+                    val: c.discountValue,
+                    unit: c.discountType === "PERCENT" ? "%" : t("settings.couponsCurrencyUnit"),
+                  })}
                 </span>
                 <span className="text-[11px] text-on-surface-variant">
-                  (استخدم {c.usedCount}
-                  {c.maxUses ? ` / ${c.maxUses}` : ""})
+                  {t("settings.couponsUsedLabel", {
+                    used: c.usedCount,
+                    max: c.maxUses ? ` / ${c.maxUses}` : "",
+                  })}
                 </span>
               </div>
               <button
                 type="button"
-                onClick={() => handleDelete(c.id)}
-                className="p-1.5 rounded-lg text-on-surface-variant hover:text-error"
-                title="حذف الكوبون"
+                onClick={() => setConfirmDeleteId(c.id)}
+                className="p-1.5 rounded-lg text-on-surface-variant hover:text-error cursor-pointer"
+                title={t("settings.couponsDeleteTitle")}
+                aria-label={t("settings.couponsDeleteTitle")}
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -185,6 +198,18 @@ export function CreatorCouponsCard() {
           ))}
         </div>
       )}
+
+      <ConfirmActionModal
+        isOpen={Boolean(confirmDeleteId)}
+        title={t("settings.couponsDeleteTitle")}
+        description={t("settings.couponsDeleteConfirmDesc")}
+        confirmLabel={t("common.delete")}
+        isLoading={Boolean(deletingId)}
+        onClose={() => setConfirmDeleteId(null)}
+        onConfirm={() => {
+          if (confirmDeleteId) return handleDelete(confirmDeleteId);
+        }}
+      />
     </div>
   );
 }

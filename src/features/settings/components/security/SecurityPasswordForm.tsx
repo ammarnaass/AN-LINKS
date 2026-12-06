@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Lock } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 interface SecurityPasswordFormProps {
   passwordState: {
@@ -28,6 +29,8 @@ export function SecurityPasswordForm({
   isSubmitting,
   statusMessage,
 }: SecurityPasswordFormProps) {
+  const { t } = useTranslation();
+
   return (
     <form
       onSubmit={onSubmit}
@@ -39,8 +42,8 @@ export function SecurityPasswordForm({
             <Lock className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-bold text-on-surface text-base">تغيير كلمة المرور</h3>
-            <p className="text-xs text-on-surface-variant">قم بتحديث كلمة المرور بانتظام لحماية حسابك</p>
+            <h3 className="font-bold text-on-surface text-base">{t("settings.securityChangePassTitle")}</h3>
+            <p className="text-xs text-on-surface-variant">{t("settings.securityChangePassSub")}</p>
           </div>
         </div>
 
@@ -59,7 +62,7 @@ export function SecurityPasswordForm({
         <div className="space-y-2">
           <input
             type="password"
-            placeholder="كلمة المرور الحالية"
+            placeholder={t("settings.securityCurrPassPlaceholder")}
             value={passwordState.currentPassword}
             onChange={(e) => setPasswordState((p) => ({ ...p, currentPassword: e.target.value }))}
             className="w-full bg-surface-container px-3.5 py-2.5 rounded-xl border border-outline-variant/30 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40"
@@ -67,7 +70,7 @@ export function SecurityPasswordForm({
           />
           <input
             type="password"
-            placeholder="كلمة المرور الجديدة (8 أحرف كحد أدنى)"
+            placeholder={t("settings.securityNewPassPlaceholder")}
             value={passwordState.newPassword}
             onChange={(e) => setPasswordState((p) => ({ ...p, newPassword: e.target.value }))}
             className="w-full bg-surface-container px-3.5 py-2.5 rounded-xl border border-outline-variant/30 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40"
@@ -75,7 +78,7 @@ export function SecurityPasswordForm({
           />
           <input
             type="password"
-            placeholder="تأكيد كلمة المرور الجديدة"
+            placeholder={t("settings.securityConfirmPassPlaceholder")}
             value={passwordState.confirmPassword}
             onChange={(e) => setPasswordState((p) => ({ ...p, confirmPassword: e.target.value }))}
             className="w-full bg-surface-container px-3.5 py-2.5 rounded-xl border border-outline-variant/30 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40"
@@ -90,7 +93,7 @@ export function SecurityPasswordForm({
           disabled={isSubmitting}
           className="px-6 py-2.5 rounded-xl bg-primary text-on-primary font-bold text-xs shadow-lg hover:opacity-90 disabled:opacity-50 transition"
         >
-          {isSubmitting ? "جاري التحديث..." : "حفظ كلمة المرور"}
+          {isSubmitting ? t("settings.securityUpdatingPass") : t("settings.securitySavePass")}
         </button>
       </div>
     </form>

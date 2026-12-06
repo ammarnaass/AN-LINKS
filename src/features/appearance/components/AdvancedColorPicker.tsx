@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Pipette } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 export interface ColorPreset {
   hex: string;
@@ -9,18 +10,18 @@ export interface ColorPreset {
 }
 
 export const DEFAULT_COLOR_PALETTE: ColorPreset[] = [
-  { hex: "#4edea3", label: "زمردي" },
-  { hex: "#2563EB", label: "أزرق ملكي" },
-  { hex: "#7C3AED", label: "بنفسجي" },
-  { hex: "#EC4899", label: "وردي" },
-  { hex: "#F59E0B", label: "كهرماني" },
-  { hex: "#EF4444", label: "ياقوتي" },
-  { hex: "#06B6D4", label: "سماوي" },
-  { hex: "#0f172a", label: "كحلي داكن" },
-  { hex: "#1e293b", label: "سليت" },
-  { hex: "#0b0f17", label: "فحمي" },
-  { hex: "#faf7f2", label: "عاجي" },
-  { hex: "#ffffff", label: "أبيض" },
+  { hex: "#4edea3", label: "Emerald" },
+  { hex: "#2563EB", label: "Royal Blue" },
+  { hex: "#7C3AED", label: "Purple" },
+  { hex: "#EC4899", label: "Pink" },
+  { hex: "#F59E0B", label: "Amber" },
+  { hex: "#EF4444", label: "Ruby" },
+  { hex: "#06B6D4", label: "Cyan" },
+  { hex: "#0f172a", label: "Dark Navy" },
+  { hex: "#1e293b", label: "Slate" },
+  { hex: "#0b0f17", label: "Charcoal" },
+  { hex: "#faf7f2", label: "Ivory" },
+  { hex: "#ffffff", label: "White" },
 ];
 
 interface AdvancedColorPickerProps {
@@ -33,10 +34,27 @@ interface AdvancedColorPickerProps {
 export function AdvancedColorPicker({
   value,
   onChange,
-  label = "اختيار اللون",
-  palette = DEFAULT_COLOR_PALETTE,
+  label,
+  palette,
 }: AdvancedColorPickerProps) {
+  const { t } = useTranslation();
   const [inputVal, setInputVal] = useState(value || "#4edea3");
+
+  const resolvedLabel = label !== undefined ? label : t("appearance.colorPickerDefault");
+  const resolvedPalette: ColorPreset[] = palette || [
+    { hex: "#4edea3", label: t("appearance.colors.emerald") },
+    { hex: "#2563EB", label: t("appearance.colors.royalBlue") },
+    { hex: "#7C3AED", label: t("appearance.colors.purple") },
+    { hex: "#EC4899", label: t("appearance.colors.pink") },
+    { hex: "#F59E0B", label: t("appearance.colors.amber") },
+    { hex: "#EF4444", label: t("appearance.colors.ruby") },
+    { hex: "#06B6D4", label: t("appearance.colors.cyan") },
+    { hex: "#0f172a", label: t("appearance.colors.darkNavy") },
+    { hex: "#1e293b", label: t("appearance.colors.slate") },
+    { hex: "#0b0f17", label: t("appearance.colors.charcoal") },
+    { hex: "#faf7f2", label: t("appearance.colors.ivory") },
+    { hex: "#ffffff", label: t("appearance.colors.white") },
+  ];
 
   useEffect(() => {
     if (value) setInputVal(value);
@@ -62,7 +80,7 @@ export function AdvancedColorPicker({
 
   return (
     <div className="space-y-3">
-      {label && <label className="block text-xs font-semibold text-on-surface">{label}</label>}
+      {resolvedLabel && <label className="block text-xs font-semibold text-on-surface">{resolvedLabel}</label>}
 
       <div className="flex items-center gap-3">
         <label className="relative cursor-pointer shrink-0">
@@ -92,9 +110,9 @@ export function AdvancedColorPicker({
         </div>
       </div>
 
-      {palette.length > 0 && (
+      {resolvedPalette.length > 0 && (
         <div className="flex flex-wrap gap-2 pt-1">
-          {palette.map((item) => {
+          {resolvedPalette.map((item) => {
             const isSelected = value.toLowerCase() === item.hex.toLowerCase();
             return (
               <button

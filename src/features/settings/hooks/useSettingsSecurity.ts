@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslation } from "@/shared/i18n";
 import {
   changeAccountPassword,
   fetchTwoFactorStatus,
@@ -10,6 +11,7 @@ import {
 } from "../services/settings.client";
 
 export function useSettingsSecurity() {
+  const { t } = useTranslation();
   const [is2FAEnabled, setIs2FAEnabled] = useState(false);
   const [hasPassword, setHasPassword] = useState(true);
   const [is2FALoading, setIs2FALoading] = useState(true);
@@ -29,7 +31,6 @@ export function useSettingsSecurity() {
     text: string;
   } | null>(null);
 
-  // 2FA modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [setupData, setSetupData] = useState<{
     qrCodeDataUrl: string;
@@ -50,7 +51,7 @@ export function useSettingsSecurity() {
       })
       .catch(() => {
         if (mounted) {
-          setTwoFactorFeedback({ type: "error", text: "تعذر التحقق من حالة المصادقة الثنائية حالياً" });
+          setTwoFactorFeedback({ type: "error", text: t("settings.security2faStatusErr") });
         }
       })
       .finally(() => {
@@ -59,7 +60,7 @@ export function useSettingsSecurity() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [t]);
 
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,10 +72,10 @@ export function useSettingsSecurity() {
         passwordState.newPassword,
         passwordState.confirmPassword
       );
-      setStatusMessage({ type: "success", text: "تم تحديث كلمة المرور بنجاح" });
+      setStatusMessage({ type: "success", text: t("settings.securityPassUpdated") });
       setPasswordState({ currentPassword: "", newPassword: "", confirmPassword: "" });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "فشل تغيير كلمة المرور";
+      const msg = err instanceof Error ? err.message : t("settings.securityPassFailed");
       setStatusMessage({ type: "error", text: msg });
     } finally {
       setIsSubmittingPassword(false);
@@ -90,7 +91,7 @@ export function useSettingsSecurity() {
       setSetupData(data);
       setIsModalOpen(true);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "تعذر بدء الإعداد";
+      const msg = err instanceof Error ? err.message : t("settings.security2faSetupErr");
       setTwoFactorFeedback({ type: "error", text: msg });
     } finally {
       setIsStartingSetup(false);
@@ -102,13 +103,13 @@ export function useSettingsSecurity() {
     setIs2FAEnabled(true);
     setIsModalOpen(false);
     setSetupData(null);
-    setTwoFactorFeedback({ type: "success", text: "تم تفعيل المصادقة الثنائية بنجاح" });
+    setTwoFactorFeedback({ type: "success", text: t("settings.security2faEnabledSuccess") });
   };
 
   const disable2FA = async (password: string) => {
     await disableTwoFactorAuth(password);
     setIs2FAEnabled(false);
-    setTwoFactorFeedback({ type: "success", text: "تم تعطيل المصادقة الثنائية" });
+    setTwoFactorFeedback({ type: "success", text: t("settings.security2faDisabledSuccess") });
   };
 
   return {

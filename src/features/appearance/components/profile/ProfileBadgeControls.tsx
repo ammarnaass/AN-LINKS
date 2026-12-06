@@ -1,12 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { Sparkles, Check, ChevronDown } from "lucide-react";
-import {
-  BADGE_SHAPES,
-  BADGE_SIZES,
-  PRESET_BADGE_COLORS,
-} from "../../constants/avatar-badge.constants";
+import { Sparkles } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
+import { BADGE_SHAPES, BADGE_SIZES } from "../../constants/avatar-badge.constants";
 import { BadgeShape, BadgeSize } from "../../types/appearance.types";
 import { BadgeIconPickerModal } from "./BadgeIconPickerModal";
 import { renderBadgeIconComponent } from "../../utils/avatar-frame.utils";
@@ -32,13 +29,13 @@ export function ProfileBadgeControls({
   size,
   color,
   icon = "CheckCircle2",
-  accentColor,
   onToggleEnabled,
   onShapeChange,
   onSizeChange,
   onColorChange,
   onIconChange,
 }: ProfileBadgeControlsProps) {
+  const { t, locale } = useTranslation();
   const [isIconModalOpen, setIsIconModalOpen] = useState(false);
 
   const currentShape = shape || "circle";
@@ -48,13 +45,10 @@ export function ProfileBadgeControls({
 
   return (
     <div className="space-y-4 pt-4 border-t border-outline-variant/20">
-      {/* Toggle Badge */}
       <div className="flex items-center justify-between">
         <div>
-          <h4 className="text-xs font-bold text-on-surface">شارة التوثيق والتميز بجانب الاسم</h4>
-          <p className="text-[11px] text-on-surface-variant">
-            أضف لمسة موثوقية أو شعاراً خاصاً بجانب اسم حسابك
-          </p>
+          <h4 className="text-xs font-bold text-on-surface">{t("appearance.badgeToggleTitle")}</h4>
+          <p className="text-[11px] text-on-surface-variant">{t("appearance.badgeToggleDesc")}</p>
         </div>
         <label className="relative inline-flex items-center cursor-pointer">
           <input
@@ -63,13 +57,12 @@ export function ProfileBadgeControls({
             onChange={(e) => onToggleEnabled(e.target.checked)}
             className="sr-only peer"
           />
-          <div className="w-10 h-5 bg-surface-container-high peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary" />
+          <div className="w-10 h-5 bg-surface-container-high peer-focus:outline-none rounded-full peer rtl:peer-checked:after:-translate-x-full ltr:peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary" />
         </label>
       </div>
 
       {enabled && (
         <div className="space-y-4 p-4 rounded-2xl bg-surface-container-lowest/60 border border-outline-variant/25 animate-in fade-in duration-200">
-          {/* Badge Icon Selector Button */}
           <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface-container-low border border-outline-variant/30">
             <div className="flex items-center gap-2.5">
               <div
@@ -79,7 +72,7 @@ export function ProfileBadgeControls({
                 {renderBadgeIconComponent(currentIcon, 16)}
               </div>
               <div>
-                <span className="text-xs font-bold text-on-surface block">رمز وأيقونة الشارة</span>
+                <span className="text-xs font-bold text-on-surface block">{t("appearance.badgeIconLabel")}</span>
                 <span className="text-[10px] text-on-surface-variant font-mono">{currentIcon}</span>
               </div>
             </div>
@@ -89,17 +82,17 @@ export function ProfileBadgeControls({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-on-primary text-xs font-bold hover:brightness-110 active:scale-95 transition-all cursor-pointer shadow-xs"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>تغيير الأيقونة</span>
+              <span>{t("appearance.changeBadgeIcon")}</span>
             </button>
           </div>
 
-          {/* Badge Shape and Size */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-on-surface mb-2">شكل الشارة</label>
+              <label className="block text-xs font-bold text-on-surface mb-2">{t("appearance.badgeShapeLabel")}</label>
               <div className="grid grid-cols-5 gap-1.5">
                 {BADGE_SHAPES.map((s) => {
                   const isSelected = currentShape === s.value;
+                  const label = locale === "ar" ? s.labelAr : s.labelEn;
                   return (
                     <button
                       key={s.value}
@@ -110,13 +103,13 @@ export function ProfileBadgeControls({
                           ? "bg-primary text-on-primary border-primary shadow-xs"
                           : "bg-surface-container-low border-outline-variant/25 text-on-surface-variant hover:text-on-surface"
                       }`}
-                      title={s.labelAr}
+                      title={label}
                     >
                       <div
                         className={`w-4 h-4 border-2 border-current ${s.borderRadius || ""}`}
                         style={s.clipPath ? { clipPath: s.clipPath } : undefined}
                       />
-                      <span className="text-[9px] truncate">{s.labelAr.split(" ")[0]}</span>
+                      <span className="text-[9px] truncate">{label.split(" ")[0]}</span>
                     </button>
                   );
                 })}
@@ -124,10 +117,11 @@ export function ProfileBadgeControls({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-on-surface mb-2">حجم الشارة</label>
+              <label className="block text-xs font-bold text-on-surface mb-2">{t("appearance.badgeSizeLabel")}</label>
               <div className="grid grid-cols-4 gap-1.5">
                 {BADGE_SIZES.map((sz) => {
                   const isSelected = currentSize === sz.value;
+                  const label = locale === "ar" ? sz.labelAr.split(" ")[0] : sz.labelEn;
                   return (
                     <button
                       key={sz.value}
@@ -139,7 +133,7 @@ export function ProfileBadgeControls({
                           : "bg-surface-container-low border-outline-variant/25 text-on-surface-variant hover:text-on-surface"
                       }`}
                     >
-                      <span className="text-xs">{sz.labelAr.split(" ")[0]}</span>
+                      <span className="text-xs">{label}</span>
                     </button>
                   );
                 })}
@@ -147,16 +141,14 @@ export function ProfileBadgeControls({
             </div>
           </div>
 
-          {/* Badge Color */}
           <AdvancedColorPicker
             value={currentColor}
             onChange={onColorChange}
-            label="لون الشارة (Badge Color)"
+            label={t("appearance.badgeColorLabel")}
           />
         </div>
       )}
 
-      {/* Icon Picker Modal */}
       <BadgeIconPickerModal
         isOpen={isIconModalOpen}
         selectedIcon={currentIcon}

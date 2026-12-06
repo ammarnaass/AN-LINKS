@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { Upload, Trash2, Image as ImageIcon, Link as LinkIcon, Loader2, Sparkles } from "lucide-react";
+import { Upload, Trash2, LinkIcon, Loader2, Sparkles } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { MAX_IMAGE_FILE_SIZE, MAX_IMAGE_FILE_SIZE_MB } from "@/shared/constants/upload";
 import { sanitizeThumbnailUrl } from "@/shared/utils";
 
@@ -12,25 +13,26 @@ interface BackgroundImagePickerProps {
   onOverlayOpacityChange: (opacity: number) => void;
 }
 
-const CURATED_BACKGROUND_PRESETS = [
-  { url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&auto=format&fit=crop&q=80", label: "تجريدي داكن" },
-  { url: "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=1200&auto=format&fit=crop&q=80", label: "تدرج ملون" },
-  { url: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1200&auto=format&fit=crop&q=80", label: "طبيعة ساحرة" },
-  { url: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&auto=format&fit=crop&q=80", label: "تقنية وسيركت" },
-  { url: "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1200&auto=format&fit=crop&q=80", label: "جبال ونجوم" },
-  { url: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1200&auto=format&fit=crop&q=80", label: "شاطئ هادئ" },
-];
-
 export function BackgroundImagePicker({
   customBackground,
   bgOverlayOpacity = 40,
   onImageChange,
   onOverlayOpacityChange,
 }: BackgroundImagePickerProps) {
+  const { t } = useTranslation();
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [showUrlInput, setShowUrlInput] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const CURATED_BACKGROUND_PRESETS = [
+    { url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&auto=format&fit=crop&q=80", label: t("appearance.bgPresets.darkAbstract") },
+    { url: "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=1200&auto=format&fit=crop&q=80", label: t("appearance.bgPresets.colorfulGradient") },
+    { url: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1200&auto=format&fit=crop&q=80", label: t("appearance.bgPresets.scenicNature") },
+    { url: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&auto=format&fit=crop&q=80", label: t("appearance.bgPresets.techCircuit") },
+    { url: "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=1200&auto=format&fit=crop&q=80", label: t("appearance.bgPresets.starsMountains") },
+    { url: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1200&auto=format&fit=crop&q=80", label: t("appearance.bgPresets.calmBeach") },
+  ];
 
   const isCurrentAnImage = Boolean(
     customBackground &&
@@ -47,11 +49,11 @@ export function BackgroundImagePicker({
   const handleUpload = async (file: File) => {
     setUploadError(null);
     if (!file.type.startsWith("image/")) {
-      setUploadError("يرجى اختيار ملف صورة صالح (PNG, JPEG, WebP)");
+      setUploadError(t("appearance.invalidImageType"));
       return;
     }
     if (file.size > MAX_IMAGE_FILE_SIZE) {
-      setUploadError(`الحد الأقصى لحجم خلفية الصفحة هو ${MAX_IMAGE_FILE_SIZE_MB} ميجابايت`);
+      setUploadError(t("appearance.maxBgSize", { mb: MAX_IMAGE_FILE_SIZE_MB }));
       return;
     }
 
@@ -67,12 +69,12 @@ export function BackgroundImagePicker({
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.error || "فشل رفع صورة الخلفية");
+        throw new Error(data.error || t("appearance.bgUploadFailed"));
       }
 
       onImageChange(data.url);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "حدث خطأ أثناء رفع الصورة";
+      const msg = err instanceof Error ? err.message : t("appearance.avatarUploadError");
       setUploadError(msg);
     } finally {
       setIsUploading(false);
@@ -82,7 +84,6 @@ export function BackgroundImagePicker({
 
   return (
     <div className="space-y-4">
-      {/* Upload & Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <button
@@ -94,12 +95,12 @@ export function BackgroundImagePicker({
             {isUploading ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>جاري الرفع...</span>
+                <span>{t("appearance.uploading")}</span>
               </>
             ) : (
               <>
                 <Upload className="w-3.5 h-3.5" />
-                <span>رفع صورة من جهازك</span>
+                <span>{t("appearance.uploadFromDevice")}</span>
               </>
             )}
           </button>
@@ -111,7 +112,7 @@ export function BackgroundImagePicker({
               className="px-3 py-2 rounded-xl bg-surface-container-high text-error hover:bg-error-container/30 text-xs font-medium transition flex items-center gap-1"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>إزالة الخلفية</span>
+              <span>{t("appearance.removeBg")}</span>
             </button>
           )}
 
@@ -121,7 +122,7 @@ export function BackgroundImagePicker({
             className="px-3 py-2 rounded-xl bg-surface-container text-on-surface-variant hover:text-on-surface text-xs font-medium transition flex items-center gap-1"
           >
             <LinkIcon className="w-3.5 h-3.5" />
-            <span>{showUrlInput ? "إخفاء الرابط" : "رابط خارجي"}</span>
+            <span>{showUrlInput ? t("appearance.hideLink") : t("appearance.externalUrl")}</span>
           </button>
         </div>
 
@@ -150,7 +151,7 @@ export function BackgroundImagePicker({
               setUploadError(null);
             }}
             dir="ltr"
-            className="flex-1 px-3.5 py-2 bg-surface-container-lowest text-on-surface rounded-xl text-xs border border-outline-variant/40 focus:outline-none focus:border-primary text-right"
+            className="flex-1 px-3.5 py-2 bg-surface-container-lowest text-on-surface rounded-xl text-xs border border-outline-variant/40 focus:outline-none focus:border-primary text-start"
           />
           <button
             type="button"
@@ -163,22 +164,21 @@ export function BackgroundImagePicker({
               }
               const check = sanitizeThumbnailUrl(trimmed);
               if (!check.valid || !check.normalizedUrl) {
-                setUploadError(check.error || "رابط الصورة غير صالح");
+                setUploadError(check.error || t("appearance.invalidImageUrl"));
                 return;
               }
               onImageChange(check.normalizedUrl);
             }}
             className="px-3.5 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold shrink-0"
           >
-            تطبيق
+            {t("appearance.apply")}
           </button>
         </div>
       )}
 
-      {/* Opacity Overlay Slider */}
       <div className="p-3.5 rounded-xl bg-surface-container/60 border border-outline-variant/30 space-y-2">
         <div className="flex items-center justify-between text-xs">
-          <label className="font-semibold text-on-surface">نسبة التعتيم على الصورة (Overlay)</label>
+          <label className="font-semibold text-on-surface">{t("appearance.overlayOpacityLabel")}</label>
           <span className="font-mono text-primary font-bold">{bgOverlayOpacity ?? 40}%</span>
         </div>
         <input
@@ -190,23 +190,20 @@ export function BackgroundImagePicker({
           onChange={(e) => onOverlayOpacityChange(parseInt(e.target.value, 10))}
           className="w-full accent-primary cursor-pointer"
         />
-        <p className="text-[11px] text-on-surface-variant">
-          يساعد التعتيم في إبراز الروابط والنصوص لتكون واضحة ومريحة للعين.
-        </p>
+        <p className="text-[11px] text-on-surface-variant">{t("appearance.overlayOpacityHint")}</p>
       </div>
 
-      {/* Preset Curated Images */}
       <div>
         <label className="block text-xs font-semibold text-on-surface mb-2 flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5 text-primary" />
-          <span>خلفيات سينمائية مقترحة (6 صور جاهزة)</span>
+          <span>{t("appearance.curatedBgLabel")}</span>
         </label>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           {CURATED_BACKGROUND_PRESETS.map((preset) => {
             const isSelected = customBackground === preset.url;
             return (
               <button
-                key={preset.label}
+                key={preset.url}
                 type="button"
                 onClick={() => onImageChange(preset.url)}
                 className={`relative h-20 rounded-xl overflow-hidden border transition-all group ${

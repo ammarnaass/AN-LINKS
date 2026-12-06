@@ -14,7 +14,7 @@ interface PayoutIbanFormProps {
 }
 
 export function PayoutIbanForm({ profile, hasPassword = true, onSave }: PayoutIbanFormProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [iban, setIban] = useState("");
   const [beneficiaryName, setBeneficiaryName] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -50,7 +50,7 @@ export function PayoutIbanForm({ profile, hasPassword = true, onSave }: PayoutIb
       await onSave(iban, beneficiaryName, currentPassword || undefined);
       setCurrentPassword("");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "فشل حفظ الآيبان");
+      setError(err instanceof Error ? err.message : t("settings.ibanSaveError"));
     } finally {
       setIsSaving(false);
     }
@@ -63,13 +63,13 @@ export function PayoutIbanForm({ profile, hasPassword = true, onSave }: PayoutIb
     >
       <div className="flex items-center justify-between border-b border-outline-variant/20 pb-3">
         <div>
-          <h3 className="font-bold text-on-surface text-base">الحساب البنكي لتحويل الأرباح</h3>
-          <p className="text-xs text-on-surface-variant">التحقق المصرفي من الآيبان السعودي والخليجي (SA, AE, KW, QA, BH, OM)</p>
+          <h3 className="font-bold text-on-surface text-base">{t("settings.ibanFormTitle")}</h3>
+          <p className="text-xs text-on-surface-variant">{t("settings.ibanFormSubtitle")}</p>
         </div>
         {profile?.isVerified && (
           <span className="px-2.5 py-1 rounded-full bg-primary/20 text-primary text-xs font-mono font-bold flex items-center gap-1">
             <Check className="w-3.5 h-3.5" />
-            <span>IBAN Verified</span>
+            <span>{t("settings.ibanVerified")}</span>
           </span>
         )}
       </div>
@@ -78,13 +78,13 @@ export function PayoutIbanForm({ profile, hasPassword = true, onSave }: PayoutIb
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-on-surface-variant">رقم الآيبان الدولي (IBAN)</label>
+          <label className="text-xs font-semibold text-on-surface-variant">{t("settings.ibanLabel")}</label>
           <input
             type="text"
             value={iban}
             onChange={handleIbanChange}
-            placeholder="SA00 0000 ... أو AE / KW / QA / BH / OM"
-            className="w-full bg-surface-container px-3.5 py-2.5 rounded-xl border border-outline-variant/30 text-on-surface font-mono text-xs text-left focus:outline-none focus:ring-2 focus:ring-primary/40"
+            placeholder={t("settings.ibanPlaceholder")}
+            className="w-full bg-surface-container px-3.5 py-2.5 rounded-xl border border-outline-variant/30 text-on-surface font-mono text-xs text-start focus:outline-none focus:ring-2 focus:ring-primary/40"
             dir="ltr"
             maxLength={34}
             required
@@ -92,18 +92,18 @@ export function PayoutIbanForm({ profile, hasPassword = true, onSave }: PayoutIb
           {detectedBank && (
             <p className="text-[11px] text-primary flex items-center gap-1 mt-1 font-semibold">
               <Building2 className="w-3.5 h-3.5" />
-              <span>{detectedBank.nameAr}</span>
+              <span>{locale === "ar" ? detectedBank.nameAr : detectedBank.nameEn}</span>
             </p>
           )}
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-on-surface-variant">اسم المستفيد الثلاثي (كما بالبنك)</label>
+          <label className="text-xs font-semibold text-on-surface-variant">{t("settings.beneficiaryLabel")}</label>
           <input
             type="text"
             value={beneficiaryName}
             onChange={(e) => setBeneficiaryName(e.target.value)}
-            placeholder="مثال: فيصل فهد الشمري"
+            placeholder={t("settings.beneficiaryPlaceholder")}
             className="w-full bg-surface-container px-3.5 py-2.5 rounded-xl border border-outline-variant/30 text-on-surface text-xs focus:outline-none focus:ring-2 focus:ring-primary/40"
             required
           />
@@ -132,7 +132,7 @@ export function PayoutIbanForm({ profile, hasPassword = true, onSave }: PayoutIb
           disabled={isSaving}
           className="px-6 py-2.5 rounded-xl bg-primary text-on-primary font-bold text-xs shadow-lg hover:opacity-90 disabled:opacity-50 transition"
         >
-          {isSaving ? "جاري التحقق والحفظ..." : "حفظ بيانات الحساب البنكي"}
+          {isSaving ? t("settings.ibanSaving") : t("settings.ibanSaveBtn")}
         </button>
       </div>
     </form>

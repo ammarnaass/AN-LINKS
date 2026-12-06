@@ -3,12 +3,14 @@
 import React, { useEffect, useState } from "react";
 import { AlertTriangle, Clock, FileSpreadsheet, FileJson } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import { ConfirmActionModal } from "@/shared/ui";
 
 export function DangerZoneTab() {
   const { t, direction } = useTranslation();
   const [isExporting, setIsExporting] = useState<string | null>(null);
   const [currentPassword, setCurrentPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [deletionPending, setDeletionPending] = useState(false);
   const [deleteFeedback, setDeleteFeedback] = useState<{
     type: "success" | "error";
@@ -37,9 +39,6 @@ export function DangerZoneTab() {
   };
 
   const handleRequestDeletion = async () => {
-    if (!confirm(t("settings.deleteRequestConfirm"))) {
-      return;
-    }
     setIsSubmitting(true);
     setDeleteFeedback(null);
     try {
@@ -53,17 +52,20 @@ export function DangerZoneTab() {
         setDeletionPending(true);
         setDeleteFeedback({ type: "success", text: data.message });
         setCurrentPassword("");
+        setIsConfirmOpen(false);
       } else {
         setDeleteFeedback({
           type: "error",
           text: data?.error || t("settings.deleteRequestError"),
         });
+        setIsConfirmOpen(false);
       }
     } catch {
       setDeleteFeedback({
         type: "error",
         text: t("settings.deleteRequestNetworkError"),
       });
+      setIsConfirmOpen(false);
     } finally {
       setIsSubmitting(false);
     }
@@ -136,7 +138,7 @@ export function DangerZoneTab() {
             <button
               type="button"
               disabled={isSubmitting || deletionPending}
-              onClick={() => void handleRequestDeletion()}
+              onClick={() => setIsConfirmOpen(true)}
               className="px-4 py-2 rounded-xl bg-error hover:bg-red-700 disabled:opacity-50 text-white text-xs font-bold transition self-start sm:self-auto cursor-pointer shrink-0 inline-flex items-center gap-1.5"
             >
               {deletionPending && <Clock className="w-3.5 h-3.5" />}
@@ -169,6 +171,16 @@ export function DangerZoneTab() {
           )}
         </div>
       </div>
+
+      <ConfirmActionModal
+        isOpen={isConfirmOpen}
+        title={t("settings.deleteRequestConfirmTitle")}
+        description={t("settings.deleteRequestConfirm")}
+        confirmLabel={t("settings.deleteRequestSubmit")}
+        isLoading={isSubmitting}
+        onClose={() => setIsConfirmOpen(false)}
+        onConfirm={handleRequestDeletion}
+      />
     </section>
   );
 }

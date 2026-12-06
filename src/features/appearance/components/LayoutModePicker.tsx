@@ -2,6 +2,7 @@
 
 import React from "react";
 import { LayoutGrid, List } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 interface LayoutModePickerProps {
   layoutMode: string;
@@ -9,6 +10,7 @@ interface LayoutModePickerProps {
 }
 
 export function LayoutModePicker({ layoutMode = "LIST", onLayoutModeChange }: LayoutModePickerProps) {
+  const { t } = useTranslation();
   const active = layoutMode === "BENTO_2D" ? "BENTO_2D" : "LIST";
 
   return (
@@ -18,10 +20,8 @@ export function LayoutModePicker({ layoutMode = "LIST", onLayoutModeChange }: La
           <LayoutGrid className="w-4 h-4" />
         </span>
         <div>
-          <h3 className="font-bold text-on-surface text-base">تخطيط عرض الروابط (Layout Mode)</h3>
-          <p className="text-xs text-on-surface-variant">
-            اختر بين القائمة العمودية الكلاسيكية أو شبكة Bento ثنائية الأبعاد (1×1 / 2×1 / 2×2)
-          </p>
+          <h3 className="font-bold text-on-surface text-base">{t("appearance.layoutModeTitle")}</h3>
+          <p className="text-xs text-on-surface-variant">{t("appearance.layoutModeSubtitle")}</p>
         </div>
       </div>
 
@@ -29,7 +29,7 @@ export function LayoutModePicker({ layoutMode = "LIST", onLayoutModeChange }: La
         <button
           type="button"
           onClick={() => onLayoutModeChange("LIST")}
-          className={`p-3.5 rounded-xl border text-right transition flex items-start gap-2.5 cursor-pointer ${
+          className={`p-3.5 rounded-xl border text-start transition flex items-start gap-2.5 cursor-pointer ${
             active === "LIST"
               ? "bg-surface-container-high border-primary ring-2 ring-primary/40 shadow"
               : "bg-surface-container border-outline-variant/30 text-on-surface-variant hover:text-on-surface"
@@ -37,15 +37,15 @@ export function LayoutModePicker({ layoutMode = "LIST", onLayoutModeChange }: La
         >
           <List className="w-4 h-4 mt-0.5 text-primary shrink-0" />
           <div>
-            <div className="font-bold text-xs text-on-surface">قائمة كلاسيكية (List)</div>
-            <div className="text-[11px] text-on-surface-variant mt-0.5">أزرار متراصة بعرض كامل</div>
+            <div className="font-bold text-xs text-on-surface">{t("appearance.layoutListTitle")}</div>
+            <div className="text-[11px] text-on-surface-variant mt-0.5">{t("appearance.layoutListDesc")}</div>
           </div>
         </button>
 
         <button
           type="button"
           onClick={() => onLayoutModeChange("BENTO_2D")}
-          className={`p-3.5 rounded-xl border text-right transition flex items-start gap-2.5 cursor-pointer ${
+          className={`p-3.5 rounded-xl border text-start transition flex items-start gap-2.5 cursor-pointer ${
             active === "BENTO_2D"
               ? "bg-surface-container-high border-primary ring-2 ring-primary/40 shadow"
               : "bg-surface-container border-outline-variant/30 text-on-surface-variant hover:text-on-surface"
@@ -53,8 +53,8 @@ export function LayoutModePicker({ layoutMode = "LIST", onLayoutModeChange }: La
         >
           <LayoutGrid className="w-4 h-4 mt-0.5 text-primary shrink-0" />
           <div>
-            <div className="font-bold text-xs text-on-surface">شبكة بينتو 2D (Bento Grid)</div>
-            <div className="text-[11px] text-on-surface-variant mt-0.5">بطاقات ذكية متعددة الأعمدة والأحجام</div>
+            <div className="font-bold text-xs text-on-surface">{t("appearance.layoutBentoTitle")}</div>
+            <div className="text-[11px] text-on-surface-variant mt-0.5">{t("appearance.layoutBentoDesc")}</div>
           </div>
         </button>
       </div>

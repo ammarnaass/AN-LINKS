@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
+import { useTranslation } from "@/shared/i18n";
 import { THEMES, ThemeConfig } from "../constants/themes";
-import { ProfileData } from "../types/appearance.types";
+import { ProfileData, CardStyle } from "../types/appearance.types";
 import { ProfileEditorCard } from "./ProfileEditorCard";
 import { ThemePresetsGrid } from "./ThemePresetsGrid";
 import { BackgroundPicker } from "./BackgroundPicker";
@@ -10,7 +11,6 @@ import { ButtonAndRadiusPicker } from "./ButtonAndRadiusPicker";
 import { FontPicker } from "./FontPicker";
 import { CardStylePicker } from "./CardStylePicker";
 import { LayoutModePicker } from "./LayoutModePicker";
-import { CardStyle } from "../types/appearance.types";
 
 interface ThemeCustomizerProps {
   profile: ProfileData;
@@ -18,6 +18,8 @@ interface ThemeCustomizerProps {
 }
 
 export function ThemeCustomizer({ profile, onProfileChange }: ThemeCustomizerProps) {
+  const { t, locale } = useTranslation();
+
   const handleChange = (field: keyof ProfileData, value: string | boolean) => {
     onProfileChange({
       ...profile,
@@ -66,7 +68,7 @@ export function ThemeCustomizer({ profile, onProfileChange }: ThemeCustomizerPro
         backgroundType={(profile.backgroundType as "THEME" | "SOLID" | "GRADIENT" | "IMAGE") || "THEME"}
         customBackground={profile.customBackground}
         bgOverlayOpacity={profile.bgOverlayOpacity}
-        activeThemeName={currentTheme.nameAr}
+        activeThemeName={locale === "ar" ? currentTheme.nameAr : currentTheme.name}
         onBackgroundChange={handleBackgroundChange}
         onOverlayOpacityChange={(op) => onProfileChange({ ...profile, bgOverlayOpacity: op })}
       />
@@ -95,7 +97,6 @@ export function ThemeCustomizer({ profile, onProfileChange }: ThemeCustomizerPro
         onFontChange={(f) => handleChange("font", f)}
       />
 
-      {/* Social Position Picker */}
       <section className="bg-surface-container-low rounded-2xl p-6 shadow-xl border border-outline-variant/30 space-y-4">
         <div className="flex items-center justify-between pb-4 border-b border-surface-container-highest/60">
           <div className="flex items-center gap-3">
@@ -103,8 +104,8 @@ export function ThemeCustomizer({ profile, onProfileChange }: ThemeCustomizerPro
               <span className="material-symbols-outlined text-[20px]">share</span>
             </span>
             <div>
-              <h3 className="font-bold text-on-surface text-base">موضع شبكات التواصل الاجتماعي</h3>
-              <p className="text-xs text-on-surface-variant">حدد ما إذا كانت الأيقونات تظهر أعلى الروابط أو أسفلها</p>
+              <h3 className="font-bold text-on-surface text-base">{t("appearance.socialPosTitle")}</h3>
+              <p className="text-xs text-on-surface-variant">{t("appearance.socialPosSubtitle")}</p>
             </div>
           </div>
         </div>
@@ -119,8 +120,8 @@ export function ThemeCustomizer({ profile, onProfileChange }: ThemeCustomizerPro
                 : "bg-surface-container border-outline-variant/30 text-on-surface-variant hover:text-on-surface"
             }`}
           >
-            <span className="font-bold text-xs">أعلى الروابط (Top)</span>
-            <span className="text-[11px] opacity-75">تحت النبذة التعريفية مباشرة</span>
+            <span className="font-bold text-xs">{t("appearance.socialPosTop")}</span>
+            <span className="text-[11px] opacity-75">{t("appearance.socialPosTopDesc")}</span>
           </button>
 
           <button
@@ -132,8 +133,8 @@ export function ThemeCustomizer({ profile, onProfileChange }: ThemeCustomizerPro
                 : "bg-surface-container border-outline-variant/30 text-on-surface-variant hover:text-on-surface"
             }`}
           >
-            <span className="font-bold text-xs">أسفل الروابط (Bottom)</span>
-            <span className="text-[11px] opacity-75">في نهاية الصفحة أسفل جميع الروابط</span>
+            <span className="font-bold text-xs">{t("appearance.socialPosBottom")}</span>
+            <span className="text-[11px] opacity-75">{t("appearance.socialPosBottomDesc")}</span>
           </button>
         </div>
       </section>

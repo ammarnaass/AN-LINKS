@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { ShoppingBag, Sparkles } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { MarketingFormState } from "./ProductMarketingOptions";
 import { AiProductStudioModal } from "./AiProductStudioModal";
 import { CourseCurriculumEditor } from "@/features/courses/components/CourseCurriculumEditor";
@@ -39,6 +40,7 @@ const INITIAL_MARKETING: MarketingFormState = {
  * Creator Settings panel for publishing Digital Downloads and Tip Jar items on Bio pages.
  */
 export function DigitalProductsCard() {
+  const { t } = useTranslation();
   const [products, setProducts] = useState<CreatorProduct[]>([]);
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("49");
@@ -59,11 +61,11 @@ export function DigitalProductsCard() {
         if (res.ok && data?.success && Array.isArray(data.products)) {
           setProducts(data.products);
         } else {
-          setError(data?.error || "تعذر تحميل المنتجات الرقمية");
+          setError(data?.error || t("settings.productsLoadErr"));
         }
       })
-      .catch(() => setError("تعذر الاتصال بالخادم أثناء تحميل المنتجات"));
-  }, []);
+      .catch(() => setError(t("settings.productsLoadNetErr")));
+  }, [t]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,7 +103,7 @@ export function DigitalProductsCard() {
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setError(data.error || "تعذر إضافة المنتج");
+        setError(data.error || t("settings.productsAddErr"));
         return;
       }
       setProducts((prev) => [data.product, ...prev]);
@@ -110,7 +112,7 @@ export function DigitalProductsCard() {
       setVaultMeta(null);
       setMarketing(INITIAL_MARKETING);
     } catch {
-      setError("تعذر الاتصال بالخادم");
+      setError(t("settings.aiSaveNetworkErr"));
     } finally {
       setIsSaving(false);
     }
@@ -129,13 +131,13 @@ export function DigitalProductsCard() {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.success) {
-        setError(data?.error || "تعذر تحديث المنتج");
+        setError(data?.error || t("settings.productsUpdateErr"));
         return false;
       }
       setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, ...data.product } : p)));
       return true;
     } catch {
-      setError("تعذر الاتصال بالخادم أثناء تحديث المنتج");
+      setError(t("settings.productsUpdateNetErr"));
       return false;
     }
   };
@@ -146,7 +148,7 @@ export function DigitalProductsCard() {
       const res = await fetch(`/api/products/${encodeURIComponent(id)}`, { method: "DELETE" });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.success) {
-        setError(data?.error || "تعذر حذف المنتج");
+        setError(data?.error || t("settings.productsDeleteErr"));
         return;
       }
       if (data.archived) {
@@ -155,7 +157,7 @@ export function DigitalProductsCard() {
         setProducts((prev) => prev.filter((p) => p.id !== id));
       }
     } catch {
-      setError("تعذر الاتصال بالخادم أثناء حذف المنتج");
+      setError(t("settings.productsDeleteNetErr"));
     }
   };
 
@@ -167,10 +169,8 @@ export function DigitalProductsCard() {
             <ShoppingBag className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-on-surface">المتجر الرقمي وصندوق الدعم (Tip Jar)</h3>
-            <p className="text-xs text-on-surface-variant">
-              بع كتبك الإلكترونية وقوالبك أو استقبل الدعم المالي المباشر من جمهورك
-            </p>
+            <h3 className="text-base font-bold text-on-surface">{t("settings.productsTitle")}</h3>
+            <p className="text-xs text-on-surface-variant">{t("settings.productsSubtitle")}</p>
           </div>
         </div>
         <button
@@ -179,7 +179,7 @@ export function DigitalProductsCard() {
           className="px-3.5 py-2 rounded-xl bg-primary/15 border border-primary/30 text-primary hover:bg-primary/25 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition"
         >
           <Sparkles className="w-4 h-4" />
-          <span>توليد منتج بالذكاء الاصطناعي</span>
+          <span>{t("settings.productsAiBtn")}</span>
         </button>
       </div>
 
