@@ -3,6 +3,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("next-auth/react", () => ({
+  SessionProvider: ({ children }: { children: React.ReactNode }) => children,
   useSession: vi.fn().mockReturnValue({ data: null, status: "unauthenticated" }),
   signIn: vi.fn(),
   signOut: vi.fn(),

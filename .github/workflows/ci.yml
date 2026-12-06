@@ -46,11 +46,20 @@ jobs:
       - name: Sync Prisma Schema & Generate Client
         run: npx prisma db push && npx prisma generate
 
+      - name: Seed Reference Database
+        run: npm run seed
+
+      - name: ESLint Verification
+        run: npm run lint -- --max-warnings 0
+
       - name: TypeScript Typecheck
         run: npx tsc --noEmit
 
-      - name: Run Full Test Suite
-        run: npx vitest run
+      - name: Run Unit Test Suite
+        run: npm run test:unit
+
+      - name: Run Integration Test Suite
+        run: npm run test:integration
 
       - name: Production Build Verification
         run: npm run build
