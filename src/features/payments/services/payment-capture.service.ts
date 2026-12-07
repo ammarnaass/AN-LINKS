@@ -20,6 +20,7 @@ import { resolveCapturedGatewayTxId } from "./psp-webhook-parsers.service";
 import { capturePendingChildBumpsTx } from "@/features/products/server/order-bump.service";
 import { fulfillDigitalOrderItem } from "@/features/products/server/order-fulfillment.helper";
 import { processOutOfStockBumpRefunds } from "@/features/orders/server/order-refund.service";
+import { handleParentOrderStockExhaustedRefund } from "./order-stock-refund.helper";
 
 export type { CaptureExpectedAmounts };
 
@@ -67,7 +68,9 @@ export async function captureDigitalOrderByGatewayTxId(
   });
   const paymentTxPatch = resolvedParentTx ? { gatewayTxId: resolvedParentTx } : {};
 
-  const { updated, totalGrossAmount, capturedBumpsCount, capturedBumps, outOfStockBumps, skippedDuplicate } = await prisma.$transaction(async (tx) => {
+  let txResult;
+  try {
+    txResult = await prisma.$transaction(async (tx) => {
     const deliveryUrl = resolveDigitalDeliveryUrl({
       productId: existing.productId,
       buyerEmail: existing.buyerEmail,
@@ -129,7 +132,20 @@ export async function captureDigitalOrderByGatewayTxId(
     const sumGross = Math.round((order.amount + bumpGrossTotal) * 100) / 100;
 
     return { updated: order, totalGrossAmount: sumGross, capturedBumpsCount: bumpsCount, capturedBumps: capturedList, outOfStockBumps: outOfStockList, skippedDuplicate: false };
-  });
+    });
+  } catch (err) {
+    if (err instanceof Error && err.message === "STOCK_EXHAUSTED") {
+      return handleParentOrderStockExhaustedRefund({
+        order: existing,
+        totalGrossAmount: expectedTotal,
+        resolvedParentTx,
+        expected,
+      });
+    }
+    throw err;
+  }
+
+  const { updated, totalGrossAmount, capturedBumpsCount, capturedBumps, outOfStockBumps, skippedDuplicate } = txResult;
 
   if (skippedDuplicate) return { alreadyPaid: true, order: existing, entitlementToken: null };
   if (outOfStockBumps.length > 0) {

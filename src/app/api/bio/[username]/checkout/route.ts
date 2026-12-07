@@ -141,6 +141,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       : Math.max(0, Math.round((finalUnitAmount - parentCommission - gatewayFeeAmount) * 100) / 100);
 
     const isPendingLive = Boolean(liveCheckoutUrl);
+    const eligibleRefCode = !isSandboxOrder && totalPayableAmount > 0 ? rawRefCode : null;
     const isGatedMedia = product.productType === "LOCKED_MEDIA";
     const entitlementToken = !isPendingLive && isGatedMedia
       ? createEntitlementToken(product.id, input.buyerEmail, resolveMediaEntitlementSecret())
@@ -164,7 +165,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       gatewayFeeFixed: finalUnitAmount <= 0 ? gatewayFeeFixed : 0,
       gatewayFeeAmount,
       creatorNetAmount,
-      affiliateCode: rawRefCode,
+      affiliateCode: eligibleRefCode,
       bumpRes,
     });
 
@@ -179,7 +180,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         bundleProductIds: product.bundleProductIds,
         buyerEmail: input.buyerEmail, buyerPhone: input.buyerPhone, amount: totalPayableAmount, currency: product.currency,
         gatewayCode: resolvedGatewayCode, isSandbox: isSandboxOrder, hasOrderBump: bumpRes.hasBump,
-        affiliateCode: rawRefCode, deliveryUrl: order.deliveryUrl,
+        affiliateCode: eligibleRefCode, deliveryUrl: order.deliveryUrl,
       });
       coursePortalUrl = sideEffects.coursePortalUrl;
       bundleDeliverables = sideEffects.bundleDeliverables;

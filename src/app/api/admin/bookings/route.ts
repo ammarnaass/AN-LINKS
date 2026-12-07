@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
     let completedCount = 0;
     for (const b of allPaidBookings) {
       const cur = b.service?.currency || "SAR";
-      const gross = b.amountPaid > 0 ? b.amountPaid : (b.service?.price ?? 0);
+      const gross = Math.max(0, Number(b.amountPaid) || 0);
       totalGmvSar += toSar(gross, cur);
       totalCommissionSar += toSar(b.platformCommission || 0, cur);
       if (b.status === "COMPLETED") completedCount++;

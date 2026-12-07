@@ -216,7 +216,10 @@ describe("Dynamic Scarcity and Geo-Pricing Engine", () => {
         })
       );
 
-      await expect(captureDigitalOrderByGatewayTxId("tx_cap_stock")).rejects.toThrow("STOCK_EXHAUSTED");
+      await expect(captureDigitalOrderByGatewayTxId("tx_cap_stock")).resolves.toMatchObject({
+        alreadyPaid: false,
+        stockExhaustedRefunded: true,
+      });
       expect(txUpdateMany).toHaveBeenCalledWith({
         where: {
           id: "prod_cap_1",

@@ -77,8 +77,8 @@ export async function getCreatorBookingsOverview(creatorId: string) {
       if ((b as { isSandbox?: boolean }).isSandbox) {
         continue;
       }
-      const gross = b.amountPaid > 0 ? b.amountPaid : (b.service?.price ?? 0);
-      const net = b.amountPaid > 0 || b.creatorNetAmount > 0 ? b.creatorNetAmount : gross * 0.9;
+      const gross = Math.max(0, Number(b.amountPaid) || 0);
+      const net = b.amountPaid > 0 ? Math.max(0, Number(b.creatorNetAmount) || 0) : 0;
       totalRevenue += gross;
       netRevenue += net;
     }

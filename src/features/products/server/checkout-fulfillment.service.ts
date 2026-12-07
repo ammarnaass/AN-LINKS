@@ -164,7 +164,7 @@ export async function runPaidOrderSideEffects(
     }).catch((err) => console.error("Webhook order.completed failed:", err))
   );
 
-  if (params.affiliateCode) {
+  if (params.affiliateCode && !params.isSandbox && params.amount > 0) {
     const refCode = params.affiliateCode;
     await runInBackground(() =>
       recordAffiliateConversionIfAttributed({

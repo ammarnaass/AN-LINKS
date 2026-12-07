@@ -15,6 +15,7 @@ import {
   assertExpectedPayment,
   type CaptureExpectedAmounts,
 } from "@/features/payments/services/nfc-capture.helper";
+import { refundLateClosedBookingIfLive } from "./booking-late-refund.helper";
 
 const BOOKING_INCLUDE = {
   service: true,
@@ -72,7 +73,10 @@ export async function confirmPendingBookingAtomic(
       return { alreadyConfirmed: true, booking: existing };
     }
     if (existing.status === "CANCELLED" || existing.status === "EXPIRED") {
-      return { alreadyClosed: true, booking: existing };
+      return { alreadyClosed: true as const, closedStatus: existing.status as string | null, lateRefunded: false, lateRefundFailed: false, booking: existing };
+    }
+    if (existing.status === "REFUND_PENDING" || existing.status === "REFUNDED") {
+      return { alreadyClosed: true as const, closedStatus: null as string | null, lateRefunded: false, lateRefundFailed: false, booking: existing };
     }
 
     assertExpectedPayment(
@@ -146,6 +150,12 @@ export async function confirmPendingBookingAtomic(
       await handleLateBookingSlotConflictRefund(conflictTarget, expected?.resolvedPaymentId);
     }
     throw err;
+  }
+
+  if (result && result.alreadyClosed && result.closedStatus) {
+    const lateOutcome = await refundLateClosedBookingIfLive(result.booking, expected);
+    result.lateRefunded = lateOutcome.refunded;
+    result.lateRefundFailed = Boolean(lateOutcome.failed);
   }
 
   if (result && !result.alreadyConfirmed && !result.alreadyClosed && result.existing) {
@@ -224,10 +234,7 @@ export async function confirmPendingBookingAtomic(
 export async function expireStalePendingBookings() {
   const now = new Date();
   const res = await prisma.appointmentBooking.updateMany({
-    where: {
-      status: "PENDING_PAYMENT",
-      lockedUntil: { lt: now },
-    },
+    where: { status: "PENDING_PAYMENT", lockedUntil: { lt: now } },
     data: { status: "EXPIRED" },
   });
   return res.count;

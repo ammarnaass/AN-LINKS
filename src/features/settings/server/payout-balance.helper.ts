@@ -125,14 +125,14 @@ export async function computeBalanceWithDb(
   const liveBookings = bookings.filter((b: BalanceBookingRow) => b?.isSandbox !== true);
   const bookingsGross = liveBookings.reduce(
     (sum: number, b: BalanceBookingRow) =>
-      sum + toSar(b.amountPaid > 0 ? b.amountPaid : b.service?.price ?? 0, b.service?.currency),
+      sum + toSar(Math.max(0, Number(b.amountPaid) || 0), b.service?.currency),
     0
   );
-  const bookingsNet = liveBookings.reduce((sum: number, b: BalanceBookingRow) => {
-    const cur = b.service?.currency;
-    if (b.amountPaid > 0 || b.creatorNetAmount > 0) return sum + toSar(b.creatorNetAmount, cur);
-    return sum + toSar((b.service?.price ?? 0) * (1 - commissionRate / 100), cur);
-  }, 0);
+  const bookingsNet = liveBookings.reduce(
+    (sum: number, b: BalanceBookingRow) =>
+      sum + toSar(b.amountPaid > 0 ? Math.max(0, Number(b.creatorNetAmount) || 0) : 0, b.service?.currency),
+    0
+  );
 
   const grossSales = ordersGross + bookingsGross;
   const netStoreEarnings = ordersNet + bookingsNet;

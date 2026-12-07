@@ -151,7 +151,23 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     ) {
       return NextResponse.json({ received: true, idempotent: true, kind: captured.kind }, { status: 200 });
     }
+    if ("stockExhaustedRefunded" in captured) {
+      return NextResponse.json(
+        {
+          received: true,
+          outOfStockRefunded: Boolean(captured.stockExhaustedRefunded),
+          kind: captured.kind,
+        },
+        { status: 200 }
+      );
+    }
     if ("alreadyClosed" in captured && captured.alreadyClosed) {
+      if ("lateRefunded" in captured && captured.lateRefunded) {
+        return NextResponse.json({ received: true, lateRefunded: true, kind: captured.kind }, { status: 200 });
+      }
+      if ("lateRefundFailed" in captured && captured.lateRefundFailed) {
+        return NextResponse.json({ received: true, lateRefundFailed: true, kind: captured.kind }, { status: 200 });
+      }
       return NextResponse.json({ received: true, ignored: true, kind: captured.kind }, { status: 200 });
     }
 
