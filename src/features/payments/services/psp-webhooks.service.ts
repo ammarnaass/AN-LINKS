@@ -47,6 +47,8 @@ export function verifyGatewayWebhookAuth(params: {
   const headerSig =
     h.get("stripe-signature") ||
     h.get("x-moyasar-signature") ||
+    h.get("x-tap-signature") ||
+    h.get("x-tabby-signature") ||
     h.get("x-signature") ||
     h.get("x-webhook-signature") ||
     h.get("hashstring") ||

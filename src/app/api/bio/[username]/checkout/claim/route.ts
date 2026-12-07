@@ -67,6 +67,14 @@ export async function POST(
       if (booking.status === "PENDING_PAYMENT") {
         return NextResponse.json({ success: true, pending: true, status: booking.status });
       }
+      if (booking.status === "EXPIRED" || booking.status === "CANCELLED") {
+        return NextResponse.json({
+          success: false,
+          pending: false,
+          expiredOrCancelled: true,
+          status: booking.status,
+        });
+      }
       return NextResponse.json({
         success: true,
         pending: false,
@@ -88,7 +96,11 @@ export async function POST(
     const order = await prisma.digitalOrder.findFirst({
       where: {
         creatorId: creator.id,
-        OR: [{ clientReferenceId: ref }, { gatewayTxId: ref }, { id: ref }],
+        OR: [
+          { clientReferenceId: ref },
+          { id: ref },
+          { AND: [{ gatewayTxId: ref }, { parentOrderId: null }] },
+        ],
       },
       include: { product: true },
     });

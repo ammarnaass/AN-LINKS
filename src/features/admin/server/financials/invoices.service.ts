@@ -101,6 +101,10 @@ export async function refundAdminInvoice(
     throw new Error("تم استرجاع هذه الفاتورة مسبقاً");
   }
 
+  if (invoice.status !== "PAID") {
+    throw new Error("لا يمكن استرجاع فاتورة غير مدفوعة");
+  }
+
   if (invoice.gatewayTxId && !isSyntheticLocalTxId(invoice)) {
     const pg = await prisma.paymentGateway?.findUnique?.({
       where: { code: invoice.gatewayCode },
@@ -112,6 +116,7 @@ export async function refundAdminInvoice(
         secretKeyEncrypted: pg.secretKeyEncrypted,
         providerTxId: invoice.gatewayTxId,
         amount: invoice.amountTotal,
+        currency: invoice.currency || "SAR",
       });
       if (!pspRefund.ok) {
         throw new Error(pspRefund.error || "تعذر تنفيذ الاسترجاع لدى مزود الدفع الخارجي");

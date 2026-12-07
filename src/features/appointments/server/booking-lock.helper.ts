@@ -86,6 +86,7 @@ export async function finalizePaidBookingCancelWithRefund<T extends PaidBookingC
     paymentId: booking.paymentId,
     clientReferenceId: booking.clientReferenceId,
     amount: booking.amountPaid,
+    currency: booking.service?.currency || "SAR",
   });
 
   if (!pspRes.ok) {
