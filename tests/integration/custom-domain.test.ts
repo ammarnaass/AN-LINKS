@@ -59,7 +59,24 @@ describe("Custom Domains Verification & Routing Engine", () => {
 
   describe("Service & Database Operations", () => {
     it("sets, verifies, and removes custom domain on user profile", async () => {
-      // Setup test user with profile
+      // Setup test user with profile and active plan allowing custom domains
+      const plan = await prisma.subscriptionPlan.upsert({
+        where: { slug: "test-custom-domain-pro" },
+        create: {
+          slug: "test-custom-domain-pro",
+          nameAr: "احترافي",
+          nameEn: "Pro",
+          quotas: { create: { allowCustomDomain: true, maxLinks: 100 } },
+        },
+        update: {
+          quotas: {
+            upsert: {
+              create: { allowCustomDomain: true, maxLinks: 100 },
+              update: { allowCustomDomain: true },
+            },
+          },
+        },
+      });
       await prisma.user.upsert({
         where: { id: mockUser.id },
         create: {
@@ -75,6 +92,24 @@ describe("Custom Domains Verification & Routing Engine", () => {
           },
         },
         update: {},
+      });
+      await prisma.userSubscription.upsert({
+        where: { userId: mockUser.id },
+        create: {
+          userId: mockUser.id,
+          planId: plan.id,
+          status: "ACTIVE",
+          billingCycle: "MONTHLY",
+          currency: "USD",
+          amountPaid: 19,
+          gatewayCode: "stripe",
+          currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        },
+        update: {
+          planId: plan.id,
+          status: "ACTIVE",
+          currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        },
       });
 
       // 1. Set custom domain

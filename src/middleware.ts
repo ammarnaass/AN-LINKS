@@ -211,6 +211,13 @@ export async function middleware(request: NextRequest) {
     !pathname.startsWith("/api") &&
     !pathname.startsWith("/go/") &&
     !pathname.startsWith("/ref/") &&
+    !pathname.startsWith("/bookings/") &&
+    !pathname.startsWith("/certificates/") &&
+    !pathname.startsWith("/learn/") &&
+    pathname !== "/library" &&
+    !pathname.startsWith("/library/") &&
+    pathname !== "/checkout" &&
+    !pathname.startsWith("/checkout/") &&
     pathname !== "/favicon.ico"
   ) {
     const url = request.nextUrl.clone();

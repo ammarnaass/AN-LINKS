@@ -109,6 +109,10 @@ async function runTests() {
   assert(notFoundHtml.includes("الصفحة غير موجودة"), "404 page should render custom Arabic not found message");
   console.log("   ✅ 404 Not Found: custom Arabic page rendered correctly.");
 
+  // 8b. PIN / Shortlink Missing Guard
+  const goRes = await fetch(`${BASE_URL}/go/nonexistent-e2e-pin-check`, { redirect: "manual" });
+  assert(goRes.status === 404 || goRes.status === 307 || goRes.status === 302, "Unknown /go link should return 404 or redirect cleanly");
+
   // 9. Dashboard Unauthenticated Redirect Check (no false-positive 200 pass!)
   console.log("\n9. Testing Unauthenticated Dashboard Protection (redirect: manual)...");
   for (const route of ["/dashboard", "/dashboard/appearance", "/dashboard/analytics", "/dashboard/settings"]) {

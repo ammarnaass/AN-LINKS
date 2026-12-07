@@ -40,6 +40,7 @@ vi.mock("@/features/bio/services/profile.service", () => ({
 import { checkDnsRecords } from "@/features/domains/services/dns-record-check.helper";
 import { POST as customDomainPost } from "@/app/api/profile/custom-domain/route";
 import CustomDomainSubpathPage from "@/app/(public)/domain/[domain]/[...slug]/page";
+import { middleware } from "@/middleware";
 import { CustomDomainSyncWarning } from "@/features/settings/components/profile/CustomDomainDnsStatus";
 import { I18nProvider } from "@/shared/i18n";
 
@@ -82,6 +83,19 @@ describe("Plan 7 Task 1: Custom Domain Security, Quota & Subpath Hardening", () 
     expect(denied.status).toBe(403);
     expect(mockPrisma.profile.update).not.toHaveBeenCalled();
 
+    // Even if user.role === "PRO", expired/missing active subscription must still be denied 403
+    mockGetServerSession.mockResolvedValue({ user: { id: "u_stale_pro" } });
+    mockPrisma.user.findUnique.mockResolvedValueOnce({ role: "PRO" });
+    mockPrisma.userSubscription.findFirst.mockResolvedValueOnce(null);
+
+    const deniedStalePro = await customDomainPost(
+      new NextRequest("https://anlinks.dev/api/profile/custom-domain", {
+        method: "POST",
+        body: JSON.stringify({ domain: "links.stalepro.com" }),
+      })
+    );
+    expect(deniedStalePro.status).toBe(403);
+
     mockGetServerSession.mockResolvedValue({ user: { id: "u_pro" } });
     mockPrisma.user.findUnique.mockResolvedValueOnce({ role: "USER" });
     mockPrisma.userSubscription.findFirst.mockResolvedValueOnce({
@@ -111,6 +125,10 @@ describe("Plan 7 Task 1: Custom Domain Security, Quota & Subpath Hardening", () 
     await expect(
       CustomDomainSubpathPage({ params: Promise.resolve({ domain: "links.probrand.com", slug: ["unknown", "garbage"] }) })
     ).rejects.toThrow("NEXT_NOT_FOUND");
+
+    // Middleware must NOT rewrite passthrough portal routes to /domain/[domain]/... (prevents redirect loops)
+    const passthroughRes = await middleware(new NextRequest("https://links.probrand.com/bookings/bk_1"));
+    expect(passthroughRes.headers.get("x-middleware-rewrite")).toBeNull();
   });
 
   it("renders CustomDomainSyncWarning when hostingSynced is false in AR and EN", () => {

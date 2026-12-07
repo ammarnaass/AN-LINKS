@@ -29,7 +29,7 @@ export async function assertCustomDomainQuota(userId: string): Promise<void> {
     where: { id: userId },
     select: { role: true },
   });
-  if (user?.role === "ADMIN" || user?.role === "PRO") {
+  if (user?.role === "ADMIN") {
     return;
   }
   const activeSub = await prisma.userSubscription.findFirst({

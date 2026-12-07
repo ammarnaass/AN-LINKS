@@ -23,7 +23,6 @@ export function buildBroadcastHtml(options: {
     .map((p) => `<p style="margin: 0 0 16px 0; line-height: 1.8; color: #cbd5e1;">${escapeHtml(p)}</p>`)
     .join("");
 
-  const safeCreatorName = escapeHtml(options.creatorName);
   const safeSubject = escapeHtml(options.subject);
   const unsubHtml = options.unsubscribeUrl
     ? `<p style="margin: 8px 0 0 0;"><a href="${escapeHtml(options.unsubscribeUrl)}" style="color: #94a3b8; text-decoration: underline;">${escapeHtml(copy.unsubscribe)}</a></p>`
@@ -40,7 +39,7 @@ export function buildBroadcastHtml(options: {
         ${formattedContent}
       </div>
       <div style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #1e293b; font-size: 11px; color: #64748b; text-align: center;">
-        ${escapeHtml(copy.broadcastFooter(safeCreatorName))}
+        ${escapeHtml(copy.broadcastFooter(options.creatorName))}
         ${unsubHtml}
       </div>
     </div>
