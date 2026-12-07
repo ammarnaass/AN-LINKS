@@ -6,6 +6,7 @@ import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { dispatchInstantSariePayout } from "@/features/settings/server/instant-payout.service";
 import { processAutomatedPayout } from "@/features/settings/server/payout-gateway.service";
 import { settleAffiliateRowsOnPayoutTx } from "@/features/settings/server/payout-affiliate-settlement.helper";
+import { computeBalanceWithDb } from "@/features/settings/server/payout-balance.helper";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 export async function GET() {
@@ -87,21 +88,40 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ success: false, error: "تم إغلاق هذا الطلب أو هو قيد المعالجة مسبقاً" }, { status: 409 });
     }
 
+    if (
+      action === "AUTO_PAYOUT" &&
+      process.env.NODE_ENV === "production" &&
+      process.env.ENABLE_SANDBOX_SARIE_WIRE !== "true"
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "التحويل الآلي عبر بوابة سريع (SARIE) معطّل مؤقتاً في الإنتاج حتى تفعيل الربط البنكي المباشر؛ استخدم الاعتماد اليدوي.",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (
+      action !== "REJECT" &&
+      typeof prisma.digitalOrder?.findMany === "function" &&
+      typeof prisma.payoutRequest?.findMany === "function" &&
+      typeof prisma.appointmentBooking?.findMany === "function"
+    ) {
+      const liveBalance = await computeBalanceWithDb(prisma, existing.userId, existing.id);
+      if (liveBalance.availableBalance + 0.01 < existing.amount) {
+        return NextResponse.json(
+          { success: false, error: "لم يعد رصيد صانع المحتوى المتاح يغطي مبلغ السحب بسبب استردادات لاحقة" },
+          { status: 409 }
+        );
+      }
+    }
+
     let automatedRef: string | null = null;
     let nextStatus = action === "APPROVE" ? "APPROVED" : action === "TRANSFERRED" ? "TRANSFERRED" : "REJECTED";
     let claimedForAuto = false;
 
     if (action === "AUTO_PAYOUT") {
-      if (process.env.NODE_ENV === "production" && process.env.ENABLE_SANDBOX_SARIE_WIRE !== "true") {
-        return NextResponse.json(
-          {
-            success: false,
-            error: "التحويل الآلي عبر بوابة سريع (SARIE) معطّل مؤقتاً في الإنتاج حتى تفعيل الربط البنكي المباشر؛ استخدم الاعتماد اليدوي.",
-          },
-          { status: 400 }
-        );
-      }
-
       const claim = await prisma.payoutRequest.updateMany({
         where: { id: payoutId, status: { in: ["PENDING", "APPROVED"] } },
         data: { status: "PROCESSING" },

@@ -11,9 +11,14 @@ export async function assertNoGoogleCalendarConflict(params: {
   creatorTimezone?: string | null;
 }): Promise<void> {
   const tz = normalizeTimezone(params.creatorTimezone);
-  const dateStr = getZonedDateParts(params.startTime, tz).dateStr;
-  const busySlots = await fetchGoogleCalendarBusySlots(params.creatorId, dateStr, tz).catch(() => []);
-  if (!Array.isArray(busySlots) || busySlots.length === 0) return;
+  const startDateStr = getZonedDateParts(params.startTime, tz).dateStr;
+  const endDateStr = getZonedDateParts(params.endTime, tz).dateStr;
+  const datesToQuery = startDateStr === endDateStr ? [startDateStr] : [startDateStr, endDateStr];
+  const slotBatches = await Promise.all(
+    datesToQuery.map((d) => fetchGoogleCalendarBusySlots(params.creatorId, d, tz).catch(() => []))
+  );
+  const busySlots = slotBatches.flat();
+  if (busySlots.length === 0) return;
 
   const gcalBookings = busySlots.map((b, idx) => ({
     id: `gcal-${idx}`,

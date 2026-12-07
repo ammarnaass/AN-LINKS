@@ -150,6 +150,8 @@ describe("Plan 4 Task 3: Course Renewal, Booking Lock/GCal, Affiliate Currency &
     vi.mocked(prisma.affiliateCommissionLog.findMany).mockResolvedValueOnce([
       { id: "log_usd", referrerId: "ref_1", invoiceId: "inv_usd_1", planSlug: "pro", commissionAmount: 10, currency: "USD" },
     ] as any);
+    vi.mocked(prisma.affiliateCommissionLog.updateMany).mockResolvedValueOnce({ count: 1 } as any);
+    vi.mocked(prisma.$transaction).mockImplementationOnce((cb: any) => cb(prisma));
     await settleEscrowCommissions();
     expect(prisma.creatorLedgerEntry.createMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: [expect.objectContaining({ amount: 10, currency: "USD" })] })
@@ -211,6 +213,7 @@ describe("Plan 4 Task 3: Course Renewal, Booking Lock/GCal, Affiliate Currency &
     vi.mocked(prisma.payoutRequest.findUnique).mockResolvedValueOnce({
       id: "pay_1", userId: "aff_user_1", amount: 50, currency: "SAR", status: "PENDING", transferReference: "SARIE-9", processedAt: null,
     } as any);
+    vi.mocked(prisma.affiliateCommissionLog.findMany).mockResolvedValueOnce([{ commissionAmount: 50, currency: "SAR" }] as any);
     const convUpdateMany = vi.fn().mockResolvedValue({ count: 1 });
     vi.mocked(prisma.$transaction).mockImplementationOnce((cb: any) => cb({
       payoutRequest: { update: vi.fn().mockResolvedValue({ id: "pay_1", status: "TRANSFERRED", transferReference: "SARIE-9" }) },

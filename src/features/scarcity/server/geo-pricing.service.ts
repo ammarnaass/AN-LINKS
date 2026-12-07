@@ -62,7 +62,7 @@ export function resolveRegionalPppDiscount(
   }
 
   const discountAmount = Math.round(((safeAmount * discountPercent) / 100) * 100) / 100;
-  const finalAmount = Math.max(1, Math.round((safeAmount - discountAmount) * 100) / 100);
+  const finalAmount = Math.max(0.01, Math.round((safeAmount - discountAmount) * 100) / 100);
 
   return { discountPercent, discountAmount, finalAmount, tierLabel };
 }

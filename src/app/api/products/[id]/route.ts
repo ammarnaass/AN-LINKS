@@ -59,7 +59,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       prisma,
       session.user.id,
       [],
-      marketingFields.orderBumpProductId
+      marketingFields.orderBumpProductId,
+      existing.currency
     );
     if (!ownershipCheck.valid) {
       return NextResponse.json({ success: false, error: ownershipCheck.error }, { status: 403 });

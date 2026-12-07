@@ -5,6 +5,7 @@ import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { prisma } from "@/shared/db";
 import { UpdateLinkInput } from "@/features/links/types/links.types";
 import { resolvePlatformIdFromInput } from "@/features/links/server/platform-lookup.helper";
+import { enforceLinkUnarchiveQuota } from "@/features/links/server/links-route.helper";
 import { sanitizeUrl, sanitizeThumbnailUrl } from "@/shared/utils/url-sanitizer";
 import {
   ALLOWED_BENTO_SPANS,
@@ -40,6 +41,11 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
     if (!existing) {
       return NextResponse.json({ success: false, error: "الرابط غير موجود أو لا تملك صلاحية تعديله" }, { status: 404 });
+    }
+
+    if (body.isArchived === false && existing.isArchived === true) {
+      const quotaErr = await enforceLinkUnarchiveQuota(session.user.id);
+      if (quotaErr) return NextResponse.json({ success: false, error: quotaErr }, { status: 403 });
     }
 
     if (typeof body.type === "string" && !ALLOWED_LINK_TYPES.has(body.type)) {

@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { FALLBACK_RATES_TO_USD } from "@/features/subscriptions/services/live-exchange-rates.service";
 import { BookingOverviewStats } from "../types/appointments.types";
 import {
   acquireCreatorBookingLock,
@@ -12,7 +13,7 @@ import { runInBackground } from "@/shared/lib/background-task";
 export async function getCreatorBookingsOverview(creatorId: string) {
   const now = new Date();
 
-  const [bookings, services] = await Promise.all([
+  const [bookings, services, currencies] = await Promise.all([
     prisma.appointmentBooking.findMany({
       where: {
         creatorId,
@@ -59,9 +60,25 @@ export async function getCreatorBookingsOverview(creatorId: string) {
       where: { creatorId },
       select: { currency: true },
     }),
+    typeof prisma.currencyConfig?.findMany === "function"
+      ? prisma.currencyConfig.findMany({ select: { code: true, exchangeRateToUSD: true } }).catch(() => [])
+      : Promise.resolve([]),
   ]);
 
-  const defaultCurrency = services[0]?.currency || "SAR";
+  const defaultCurrency = (services[0]?.currency || "SAR").toUpperCase();
+  const rateFor = (code: string) => {
+    const dbRate = Array.isArray(currencies)
+      ? currencies.find((c) => c.code?.toUpperCase() === code)?.exchangeRateToUSD
+      : undefined;
+    return dbRate && dbRate > 0 ? dbRate : FALLBACK_RATES_TO_USD[code];
+  };
+  const toDefaultCurrency = (val: number, srcCurrency?: string | null) => {
+    const src = (srcCurrency || defaultCurrency).toUpperCase();
+    if (src === defaultCurrency || val === 0) return val;
+    const srcRate = rateFor(src);
+    const dstRate = rateFor(defaultCurrency);
+    return srcRate && dstRate ? (val / srcRate) * dstRate : val;
+  };
   let upcomingConfirmed = 0;
   let completedBookings = 0;
   let totalRevenue = 0;
@@ -77,8 +94,8 @@ export async function getCreatorBookingsOverview(creatorId: string) {
       if ((b as { isSandbox?: boolean }).isSandbox) {
         continue;
       }
-      const gross = Math.max(0, Number(b.amountPaid) || 0);
-      const net = b.amountPaid > 0 ? Math.max(0, Number(b.creatorNetAmount) || 0) : 0;
+      const gross = toDefaultCurrency(Math.max(0, Number(b.amountPaid) || 0), b.service?.currency);
+      const net = b.amountPaid > 0 ? toDefaultCurrency(Math.max(0, Number(b.creatorNetAmount) || 0), b.service?.currency) : 0;
       totalRevenue += gross;
       netRevenue += net;
     }

@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { getCreatorQuotaEntitlements } from "@/features/subscriptions/server";
 import {
   QueryBioAgentInput,
   BioAgentResponse,
@@ -28,7 +29,7 @@ export function detectUserIntent(msg: string): "APPOINTMENT" | "PRODUCT" | "LINK
 
 export async function processBioAgentQuery(
   input: QueryBioAgentInput
-): Promise<BioAgentResponse> {
+): Promise<BioAgentResponse & { blocked?: boolean }> {
   const cleanUsername = input.username.toLowerCase().trim();
   const user = await prisma.user.findUnique({
     where: { username: cleanUsername },
@@ -39,12 +40,26 @@ export async function processBioAgentQuery(
     },
   });
 
-  if (!user || user.isSuspended || !user.profile) {
+  if (!user || user.isSuspended || user.isDeleted === true || !user.profile || user.profile.isPublished === false) {
     return {
       reply: "عذراً، هذا الحساب غير متاح حالياً.",
       intent: "GENERAL",
       actions: [],
+      blocked: true,
     };
+  }
+
+  const subApi = (prisma as { userSubscription?: { findUnique?: unknown } }).userSubscription;
+  if (typeof subApi?.findUnique === "function" && user.role !== "ADMIN") {
+    const quotas = await getCreatorQuotaEntitlements(user.id);
+    if (!quotas.allowAiCopilot) {
+      return {
+        reply: "المساعد الذكي لهذه الصفحة متاح حصراً في الباقات المدفوعة.",
+        intent: "GENERAL",
+        actions: [],
+        blocked: true,
+      };
+    }
   }
 
   // Also query active products

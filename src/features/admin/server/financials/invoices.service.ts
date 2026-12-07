@@ -8,6 +8,7 @@ import type {
 } from "../../types/admin.types";
 import { logFinancialAudit } from "./audit.service";
 import { refundLivePspPayment } from "@/features/payments/services/psp-webhooks.service";
+import { hasValidSubscriptionPeriod } from "@/features/subscriptions/server";
 
 export async function getAdminTransactions(
   query: AdminTransactionsQuery & { search?: string } = {}
@@ -100,9 +101,24 @@ export async function refundAdminInvoice(
   if (invoice.status === "REFUNDED") {
     throw new Error("تم استرجاع هذه الفاتورة مسبقاً");
   }
-
+  if (invoice.status === "REFUND_PENDING") {
+    throw new Error("عملية استرجاع هذه الفاتورة قيد التنفيذ مسبقاً");
+  }
   if (invoice.status !== "PAID") {
     throw new Error("لا يمكن استرجاع فاتورة غير مدفوعة");
+  }
+
+  const invoiceApi = prisma.financialInvoice as unknown as {
+    updateMany?: typeof prisma.financialInvoice.updateMany;
+  };
+  if (typeof invoiceApi.updateMany === "function") {
+    const claim = await invoiceApi.updateMany({
+      where: { id: invoiceId, status: "PAID" },
+      data: { status: "REFUND_PENDING" },
+    });
+    if (claim.count === 0) {
+      throw new Error("تم بدء استرجاع هذه الفاتورة مسبقاً");
+    }
   }
 
   if (invoice.gatewayTxId && !isSyntheticLocalTxId(invoice)) {
@@ -119,6 +135,9 @@ export async function refundAdminInvoice(
         currency: invoice.currency || "SAR",
       });
       if (!pspRefund.ok) {
+        if (typeof invoiceApi.updateMany === "function") {
+          await invoiceApi.updateMany({ where: { id: invoiceId, status: "REFUND_PENDING" }, data: { status: "PAID" } }).catch(() => {});
+        }
         throw new Error(pspRefund.error || "تعذر تنفيذ الاسترجاع لدى مزود الدفع الخارجي");
       }
     }
@@ -166,11 +185,39 @@ export async function refundAdminInvoice(
         data: { status: "CANCELED", cancelAtPeriodEnd: true },
       });
     }
+    const isNfcInvoice = Boolean(
+      invoice.gatewayTxId?.startsWith("nfc_") || invoice.clientReferenceId?.startsWith("nfc_")
+    );
+    if (isNfcInvoice && typeof tx.nfcCardOrder?.updateMany === "function") {
+      const txIds = [invoice.gatewayTxId, invoice.clientReferenceId].filter((v): v is string => Boolean(v));
+      if (txIds.length > 0) {
+        await tx.nfcCardOrder.updateMany({
+          where: {
+            userId: invoice.userId,
+            OR: [{ paymentTxId: { in: txIds } }, { gatewayCode: invoice.gatewayCode, amountTotal: invoice.amountTotal }],
+            status: { not: "REFUNDED" },
+          },
+          data: { status: "REFUNDED" },
+        });
+      }
+    }
     if (tx.user?.updateMany && invoice.planId) {
-      await tx.user.updateMany({
-        where: { id: invoice.userId, role: "PRO" },
-        data: { role: "USER" },
-      });
+      const remainingSubs =
+        typeof tx.userSubscription?.findMany === "function"
+          ? await tx.userSubscription.findMany({
+              where: { userId: invoice.userId, status: { in: ["ACTIVE", "TRIAL"] } },
+              select: { status: true, billingCycle: true, currentPeriodEnd: true },
+            })
+          : [];
+      const hasOtherActivePlan = Array.isArray(remainingSubs)
+        ? remainingSubs.some((s) => hasValidSubscriptionPeriod(s))
+        : false;
+      if (!hasOtherActivePlan) {
+        await tx.user.updateMany({
+          where: { id: invoice.userId, role: "PRO" },
+          data: { role: "USER" },
+        });
+      }
     }
 
     return row;

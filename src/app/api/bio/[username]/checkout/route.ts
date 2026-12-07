@@ -219,6 +219,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     if (error instanceof Error && error.message === "COUPON_LIMIT_REACHED") {
       return NextResponse.json({ success: false, error: "تم استنفاد الحد الأقصى لاستخدام كود الخصم" }, { status: 400 });
     }
+    if (error instanceof Error && error.message === "CURRENCY_MISMATCH") {
+      return NextResponse.json({ success: false, error: "عملة العرض الإضافي لا تطابق عملة المنتج الرئيسي" }, { status: 400 });
+    }
     console.error("Digital checkout error:", error);
     return NextResponse.json({ success: false, error: "حدث خطأ أثناء إتمام العملية" }, { status: 500 });
   }

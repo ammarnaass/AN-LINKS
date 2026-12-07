@@ -88,7 +88,8 @@ export async function POST(request: NextRequest) {
       prisma,
       session.user.id,
       bundleProductIds,
-      marketingFields.orderBumpProductId
+      marketingFields.orderBumpProductId,
+      currency
     );
     if (!ownershipCheck.valid) {
       return NextResponse.json({ success: false, error: ownershipCheck.error }, { status: 403 });

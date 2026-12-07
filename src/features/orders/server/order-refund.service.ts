@@ -82,6 +82,9 @@ export async function refundDigitalOrderByCreatorOrAdmin(
   if (!params.isAdmin && order.creatorId !== params.actorUserId) {
     return { ok: false, refundedAmount: 0, error: "UNAUTHORIZED" };
   }
+  if (order.parentOrderId) {
+    return { ok: false, refundedAmount: 0, error: "MUST_REFUND_PARENT_ORDER" };
+  }
   if (order.status === "REFUNDED") return { ok: false, refundedAmount: 0, error: "ALREADY_REFUNDED" };
   if (order.status === "REFUND_PENDING") return { ok: false, refundedAmount: 0, error: "REFUND_IN_PROGRESS" };
   if (order.status !== "PAID") return { ok: false, refundedAmount: 0, error: "INVALID_ORDER_STATUS" };

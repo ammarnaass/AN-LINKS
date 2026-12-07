@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { prisma } from "@/shared/db";
 import { validateGccIban } from "../validators/settings.validator";
 import { settleAffiliateRowsOnPayoutTx } from "./payout-affiliate-settlement.helper";
+import { computeBalanceWithDb } from "./payout-balance.helper";
 import {
   SarieTransferRequest,
   SarieTransferResponse,
@@ -87,6 +88,17 @@ export async function dispatchInstantSariePayout(
   const profile = payout.user.payoutProfile;
   if (!profile || !profile.isVerified || !profile.iban) {
     throw new Error("حساب المستفيد البنكي غير مكتمل أو غير مؤكد");
+  }
+
+  if (
+    typeof prisma.digitalOrder?.findMany === "function" &&
+    typeof prisma.payoutRequest?.findMany === "function" &&
+    typeof prisma.appointmentBooking?.findMany === "function"
+  ) {
+    const liveBalance = await computeBalanceWithDb(prisma, payout.userId, payout.id);
+    if (liveBalance.availableBalance + 0.01 < payout.amount) {
+      throw new Error("لم يعد الرصيد المتاح كافياً لتنفيذ الحوالة بعد خصم الاستردادات");
+    }
   }
 
   // Claim atomically before initiating external wire transfer to prevent double-dispatch races

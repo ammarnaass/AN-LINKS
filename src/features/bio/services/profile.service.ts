@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { hasValidSubscriptionPeriod, getCreatorQuotaEntitlements } from "@/features/subscriptions/server";
 import { isLinkWithinSchedule } from "../utils/link-schedule";
 import {
   generateProfileMetadata,
@@ -116,17 +117,10 @@ export async function getPublicProfileData(username: string) {
       : Promise.resolve(null),
   ]);
 
-  const isPeriodValid = Boolean(
-    subscription &&
-      (subscription.billingCycle === "LIFETIME" ||
-        !subscription.currentPeriodEnd ||
-        new Date(subscription.currentPeriodEnd).getTime() > Date.now())
-  );
-  const allowRemoveBranding = Boolean(
-    subscription &&
-      (subscription.status === "ACTIVE" || subscription.status === "TRIAL") &&
-      isPeriodValid &&
-      subscription.plan?.quotas?.allowRemoveBranding
+  const isSubValid = hasValidSubscriptionPeriod(subscription);
+  const allowRemoveBranding = Boolean(isSubValid && subscription?.plan?.quotas?.allowRemoveBranding);
+  const allowAiCopilot = Boolean(
+    user.role === "ADMIN" || (isSubValid && subscription?.plan?.quotas?.allowAiCopilot)
   );
 
   const productTitleById = new Map(rawProducts.map((p) => [p.id, p.title]));
@@ -148,6 +142,7 @@ export async function getPublicProfileData(username: string) {
     services,
     storeGateways: rawGateways || [],
     allowRemoveBranding,
+    allowAiCopilot,
   };
 }
 
@@ -164,7 +159,9 @@ export async function getPublicProfileByDomain(domain: string) {
     include: {
       user: {
         select: {
+          id: true,
           username: true,
+          role: true,
         },
       },
     },
@@ -172,6 +169,13 @@ export async function getPublicProfileByDomain(domain: string) {
 
   if (!profile || !profile.user) {
     return null;
+  }
+
+  if (profile.user.id && profile.user.role !== "ADMIN" && typeof prisma.userSubscription?.findUnique === "function") {
+    const quotas = await getCreatorQuotaEntitlements(profile.user.id);
+    if (!quotas.allowCustomDomain) {
+      return null;
+    }
   }
 
   return getPublicProfileData(profile.user.username);

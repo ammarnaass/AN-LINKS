@@ -77,12 +77,17 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
           : null;
 
       if (!matchedPlatformInvoice && (subId || (customerEmail && productId))) {
+        const { amount: recAmount, currency: recCurrency } = extractWebhookAmountCurrency(gateway, payload);
         const subRes = await handleRecurringSubscriptionWebhook({
           type: rawEventType,
           subscriptionId: subId,
           customerEmail,
           productId,
           customerId: payload.data?.object?.customer || payload.customer,
+          gatewayCode: gateway,
+          eventId: typeof payload.id === "string" ? payload.id : undefined,
+          ...(typeof recAmount === "number" ? { amount: recAmount } : {}),
+          ...(recCurrency ? { currency: recCurrency } : {}),
           nextBillingDate: payload.data?.object?.lines?.data?.[0]?.period?.end
             ? new Date(payload.data.object.lines.data[0].period.end * 1000)
             : undefined,

@@ -131,20 +131,20 @@ export async function settleEscrowCommissions(): Promise<number> {
     return fallback?.count || 0;
   }
 
-  const result = await prisma.affiliateCommissionLog.updateMany({
-    where: {
-      id: { in: readyRows.map((r) => r.id) },
-      status: "ESCROW",
-    },
-    data: {
-      status: "CLEARED",
-      clearedAt: now,
-    },
-  });
+  const runSettle = async (tx: typeof prisma) => {
+    const result = await tx.affiliateCommissionLog.updateMany({
+      where: {
+        id: { in: readyRows.map((r) => r.id) },
+        status: "ESCROW",
+      },
+      data: {
+        status: "CLEARED",
+        clearedAt: now,
+      },
+    });
 
-  if (typeof prisma.creatorLedgerEntry?.createMany === "function") {
-    await prisma.creatorLedgerEntry
-      .createMany({
+    if (result.count > 0 && typeof tx.creatorLedgerEntry?.createMany === "function") {
+      await tx.creatorLedgerEntry.createMany({
         data: readyRows.map((row) => ({
           userId: row.referrerId,
           type: "CREDIT",
@@ -156,11 +156,15 @@ export async function settleEscrowCommissions(): Promise<number> {
           idempotencyKey: `affiliate:${row.id}`,
         })),
         skipDuplicates: true,
-      })
-      .catch(() => {});
-  }
+      });
+    }
 
-  return result.count;
+    return result.count;
+  };
+
+  return typeof (prisma as { $transaction?: unknown }).$transaction === "function"
+    ? prisma.$transaction((tx) => runSettle(tx as typeof prisma))
+    : runSettle(prisma);
 }
 
 export async function getCreatorAffiliateSummary(userId: string): Promise<CreatorAffiliateSummary> {

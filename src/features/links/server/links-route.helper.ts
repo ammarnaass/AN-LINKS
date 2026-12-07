@@ -181,3 +181,13 @@ export async function prepareBatchLinkOps(
   }
   return { ok: true as const, ops };
 }
+
+export async function enforceLinkUnarchiveQuota(userId: string): Promise<string | null> {
+  if (typeof prisma.userSubscription?.findUnique !== "function") return null;
+  const { getActiveSubscription } = await import("@/features/settings/server/subscription.service");
+  const sub = await getActiveSubscription(userId);
+  if (sub.quotas.links.used >= sub.quotas.links.max) {
+    return `لقد وصلت إلى الحد الأقصى للروابط (${sub.quotas.links.max}) في باقتك الحالية. قم بالترقية لإعادة تفعيل الرابط.`;
+  }
+  return null;
+}

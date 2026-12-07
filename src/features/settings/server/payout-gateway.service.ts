@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { validateGccIban } from "../validators/settings.validator";
 
 export interface PayoutAccountDetails {
   iban?: string | null;
@@ -57,12 +58,19 @@ export async function processAutomatedPayout(
     };
   }
 
-  // Validate IBAN when targeting Saudi Riyals (SAR)
-  if (payout.currency === "SAR" && iban && !validateSaudiIban(iban)) {
+  // Validate IBAN formatting (GCC IBAN allowed generally; SARIE Instant requires Saudi SA IBAN)
+  if (payout.payoutRail === "SARIE_INSTANT" && iban && !validateSaudiIban(iban)) {
     return {
       success: false,
       status: "FAILED",
-      error: "رقم الآيبان (IBAN) غير صالح للنظام المصرفي السعودي",
+      error: "تحويل شبكة سريع (SARIE) يتطلب رقم آيبان سعودي يبدأ بـ SA",
+    };
+  }
+  if (payout.currency === "SAR" && iban && !validateGccIban(iban).valid) {
+    return {
+      success: false,
+      status: "FAILED",
+      error: "رقم الآيبان (IBAN) غير صالح للتحويل البنكي الخليجي",
     };
   }
 

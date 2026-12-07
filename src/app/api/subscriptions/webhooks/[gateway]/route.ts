@@ -95,16 +95,6 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ success: false, error: "Missing transaction identifier (gatewayTxId)" }, { status: 400 });
     }
 
-    const alreadyPaid = await prisma.financialInvoice.findFirst({
-      where: {
-        OR: [{ gatewayTxId: { in: refs } }, { clientReferenceId: { in: refs } }],
-        status: "PAID",
-      },
-    });
-    if (alreadyPaid) {
-      return NextResponse.json({ received: true, idempotent: true }, { status: 200 });
-    }
-
     const invoice = await prisma.financialInvoice.findFirst({
       where: { OR: [{ gatewayTxId: { in: refs } }, { clientReferenceId: { in: refs } }] },
     });
@@ -134,6 +124,9 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     }
     if (kind !== "paid") {
       return NextResponse.json({ received: true, ignored: true, event: kind }, { status: 200 });
+    }
+    if (invoice.status === "PAID") {
+      return NextResponse.json({ received: true, idempotent: true }, { status: 200 });
     }
 
     const pspOk = await finalizeGatewayCaptureSideEffects({

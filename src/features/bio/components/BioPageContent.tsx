@@ -29,6 +29,7 @@ export interface BioPageContentProps {
   storeGateways?: StoreGatewayOption[];
   services?: ConsultationServiceItem[];
   allowRemoveBranding?: boolean;
+  allowAiCopilot?: boolean;
   isPreview?: boolean;
 }
 
@@ -192,6 +193,7 @@ export function BioPageContent({
   storeGateways = [],
   services = [],
   allowRemoveBranding = false,
+  allowAiCopilot = true,
   isPreview = false,
 }: BioPageContentProps) {
   const [isQrOpen, setIsQrOpen] = useState(false);
@@ -232,7 +234,7 @@ export function BioPageContent({
         />
         <QrShareModal isOpen={isQrOpen} onClose={() => setIsQrOpen(false)} username={username} displayName={profile.displayName} />
         {!isPreview && <ReportModal isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} username={username} />}
-        {!isPreview && (
+        {!isPreview && allowAiCopilot && (
           <BioAiAgentWidget
             username={username}
             displayName={profile.displayName}

@@ -30,6 +30,13 @@ export async function POST(
       history: Array.isArray(body.history) ? body.history : undefined,
     });
 
+    if (response.blocked) {
+      return NextResponse.json(
+        { success: false, error: response.reply, ...response },
+        { status: 403 }
+      );
+    }
+
     return NextResponse.json({
       success: true,
       ...response,

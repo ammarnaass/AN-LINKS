@@ -6,6 +6,7 @@ import { UserAnalyticsSummary } from "@/features/analytics/types/analytics.types
 import { aggregateAnalyticsBreakdowns } from "@/features/analytics/services/analytics-breakdown.service";
 import { getCreatorRevenueFunnel } from "@/features/analytics/services/revenue-analytics.service";
 import { getNormalizedDate } from "@/features/analytics/services/tracking.service";
+import { getCreatorQuotaEntitlements } from "@/features/subscriptions/server";
 import { normalizeLocale, toIntlLocale } from "@/shared/i18n/utils/direction";
 
 export async function GET(request: NextRequest) {
@@ -17,12 +18,18 @@ export async function GET(request: NextRequest) {
 
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { username: true },
+      select: { username: true, role: true },
     });
 
     if (!user) {
       return NextResponse.json({ success: false, error: "المستخدم غير موجود" }, { status: 404 });
     }
+
+    const canViewDetailed =
+      user.role === "ADMIN" ||
+      typeof (prisma as { userSubscription?: { findUnique?: unknown } }).userSubscription?.findUnique !== "function"
+        ? true
+        : (await getCreatorQuotaEntitlements(session.user.id)).allowDetailedAnalytics;
 
     const rawRange = Number(request.nextUrl.searchParams.get("range"));
     const rangeDays = rawRange === 7 || rawRange === 30 ? rawRange : 14;
@@ -132,20 +139,23 @@ export async function GET(request: NextRequest) {
     const topLinkSharePct =
       totalClicks > 0 ? Math.round((topLinkClicks / totalClicks) * 1000) / 10 : 0;
 
-    const summary: UserAnalyticsSummary = {
+    const summary: UserAnalyticsSummary & { analyticsLimited?: boolean } = {
       totalViews,
       totalClicks,
       averageCtr,
       viewsGrowthPct: revenueFunnel.viewsGrowthPct,
       clicksGrowthPct,
       topLinkSharePct,
-      revenueFunnel,
+      revenueFunnel: canViewDetailed
+        ? revenueFunnel
+        : { ...revenueFunnel, utmBreakdown: [] },
       chartData,
       topLinks,
-      trafficSources,
-      countries,
-      devices,
-      utmClicks,
+      trafficSources: canViewDetailed ? trafficSources : [],
+      countries: canViewDetailed ? countries : [],
+      devices: canViewDetailed ? devices : [],
+      utmClicks: canViewDetailed ? utmClicks : [],
+      ...(canViewDetailed ? {} : { analyticsLimited: true }),
     };
 
     return NextResponse.json({ success: true, analytics: summary });

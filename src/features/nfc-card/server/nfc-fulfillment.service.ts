@@ -162,6 +162,9 @@ export async function updateNfcOrderStatusByAdmin(
     if (existing.status === "DELIVERED") {
       throw new Error("لا يمكن تغيير حالة طلب تم تسليمه بالفعل");
     }
+    if (nextStatus === "CANCELLED" && existing.status !== "PENDING_PAYMENT") {
+      throw new Error("لا يمكن إلغاء طلب مدفوع مباشرة؛ استخدم مسار الاسترداد المعتمد");
+    }
     if (existing.status === "PENDING_PAYMENT" && nextStatus !== "CANCELLED") {
       throw new Error("لا يمكن تجهيز أو شحن طلب لم يُؤكَّد دفعه بعد");
     }

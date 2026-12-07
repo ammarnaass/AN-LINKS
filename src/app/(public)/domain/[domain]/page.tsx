@@ -76,6 +76,7 @@ export default async function CustomDomainBioPage({ params }: PageProps) {
         storeGateways={data.storeGateways}
         services={data.services}
         allowRemoveBranding={data.allowRemoveBranding}
+        allowAiCopilot={data.allowAiCopilot}
         isPreview={false}
       />
     </main>

@@ -5,6 +5,7 @@ import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { prisma } from "@/shared/db";
 import { sanitizeThumbnailUrl } from "@/shared/utils/url-sanitizer";
 import { parseSafeStyleField } from "@/features/links/server/link-validation.helper";
+import { getCreatorQuotaEntitlements, isAdvancedProfilePatch } from "@/features/subscriptions/server";
 import {
   buildDefaultProfileData,
   parseProfileUpdates,
@@ -62,6 +63,20 @@ export async function PATCH(request: NextRequest) {
     }
 
     const body = await request.json();
+    const subApi = (prisma as { userSubscription?: { findUnique?: unknown } }).userSubscription;
+    if (
+      session.user.role !== "ADMIN" &&
+      typeof subApi?.findUnique === "function" &&
+      isAdvancedProfilePatch(body as Record<string, unknown>)
+    ) {
+      const quotas = await getCreatorQuotaEntitlements(session.user.id);
+      if (!quotas.allowAdvancedThemes) {
+        return NextResponse.json(
+          { success: false, error: "المظاهر والخلفيات المتقدمة متاحة حصراً في الباقات المدفوعة" },
+          { status: 403 }
+        );
+      }
+    }
     const enumError = validateProfileEnums(body);
     if (enumError) {
       return NextResponse.json({ success: false, error: enumError }, { status: 400 });

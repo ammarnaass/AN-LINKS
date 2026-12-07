@@ -22,7 +22,8 @@ interface BalanceCurrencyRow {
 
 export async function computeBalanceWithDb(
   db: PrismaClient | Prisma.TransactionClient,
-  userId: string
+  userId: string,
+  excludePayoutId?: string
 ) {
   const hasOrderFindMany = typeof db.digitalOrder?.findMany === "function";
   const hasAffiliateFindMany = typeof db.affiliateCommissionLog?.findMany === "function";
@@ -138,8 +139,12 @@ export async function computeBalanceWithDb(
   const netStoreEarnings = ordersNet + bookingsNet;
   let creatorAffiliateCredits = 0;
 
+  const activeRequests = excludePayoutId
+    ? requests.filter((r: BalancePayoutRequestRow) => r.id !== excludePayoutId)
+    : requests;
+
   const activeRequestIds = new Set(
-    requests
+    activeRequests
       .filter((r: BalancePayoutRequestRow) =>
         ["PENDING", "APPROVED", "PROCESSING", "TRANSFERRED"].includes(r.status)
       )
@@ -185,11 +190,11 @@ export async function computeBalanceWithDb(
   const settledAffiliateEarnings = platformAffiliateEarnings + creatorAffiliateCredits;
   const totalEarnings = netStoreEarnings + settledAffiliateEarnings;
 
-  const totalWithdrawn = requests
+  const totalWithdrawn = activeRequests
     .filter((r: BalancePayoutRequestRow) => r.status === "TRANSFERRED")
     .reduce((sum: number, r: BalancePayoutRequestRow) => sum + r.amount, 0);
 
-  const pendingWithdrawal = requests
+  const pendingWithdrawal = activeRequests
     .filter((r: BalancePayoutRequestRow) => r.status === "PENDING" || r.status === "APPROVED" || r.status === "PROCESSING")
     .reduce((sum: number, r: BalancePayoutRequestRow) => sum + r.amount, 0);
 

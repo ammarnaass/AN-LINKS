@@ -31,11 +31,7 @@ export interface SubscriptionWebhookScope {
 
 function buildSubscriptionScopeWhere(userId: string, scope?: SubscriptionWebhookScope) {
   const where: Record<string, unknown> = { userId };
-  if (!scope) return where;
-  const hasScope = Boolean(
-    scope.gatewaySubscriptionId || scope.gatewayCode || scope.planId || scope.billingCycle
-  );
-  if (!hasScope) return where;
+  if (!scope || (!scope.gatewaySubscriptionId && !scope.gatewayCode && !scope.planId && !scope.billingCycle)) return where;
   if (scope.gatewaySubscriptionId) where.gatewaySubscriptionId = scope.gatewaySubscriptionId;
   if (scope.gatewayCode) where.gatewayCode = scope.gatewayCode;
   if (scope.planId) where.planId = scope.planId;
@@ -198,10 +194,22 @@ export async function processPaymentSuccess(params: ProcessPaymentSuccessParams)
 }
 
 export async function processPaymentFailure(invoiceId: string, userId: string, scope?: SubscriptionWebhookScope) {
+  const now = new Date();
   return await prisma.$transaction(async (tx) => {
-    await tx.financialInvoice.update({ where: { id: invoiceId }, data: { status: "FAILED" } });
+    const invApi = tx.financialInvoice as unknown as { updateMany?: typeof tx.financialInvoice.updateMany };
+    if (typeof invApi?.updateMany === "function") {
+      await invApi.updateMany({ where: { id: invoiceId, status: { not: "PAID" } }, data: { status: "FAILED" } });
+    } else {
+      await tx.financialInvoice.update({ where: { id: invoiceId }, data: { status: "FAILED" } });
+    }
+    const baseWhere = buildSubscriptionScopeWhere(userId, scope);
+    if (baseWhere.billingCycle === "LIFETIME") return;
     await tx.userSubscription.updateMany({
-      where: buildSubscriptionScopeWhere(userId, scope),
+      where: {
+        ...baseWhere,
+        billingCycle: typeof baseWhere.billingCycle === "string" ? baseWhere.billingCycle : { not: "LIFETIME" },
+        currentPeriodEnd: { lte: now },
+      },
       data: { status: "PAST_DUE" },
     });
   });
