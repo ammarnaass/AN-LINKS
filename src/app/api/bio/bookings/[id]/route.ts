@@ -7,7 +7,7 @@ import {
   cancelBookingAtomic,
   dispatchBookingSideEffects,
   rescheduleBookingAtomic,
-  verifyManageToken,
+  verifyBookingOrHashManageToken,
 } from "@/features/appointments/server";
 
 function extractToken(req: NextRequest, bodyToken?: string): string {
@@ -50,7 +50,7 @@ export async function GET(
     if (!booking) {
       return NextResponse.json({ success: false, error: "الحجز غير موجود" }, { status: 404 });
     }
-    if (!verifyManageToken(rawToken, booking.manageTokenHash)) {
+    if (!verifyBookingOrHashManageToken(rawToken, booking.manageTokenHash, booking)) {
       return NextResponse.json({ success: false, error: "رمز الإدارة غير صالح" }, { status: 403 });
     }
 

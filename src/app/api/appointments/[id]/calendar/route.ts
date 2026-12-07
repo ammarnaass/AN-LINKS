@@ -7,7 +7,7 @@ import {
   generateGoogleCalendarUrl,
   generateOutlookCalendarUrl,
 } from "@/features/appointments";
-import { verifyManageToken } from "@/features/appointments/server";
+import { verifyBookingOrHashManageToken } from "@/features/appointments/server";
 
 export async function GET(
   req: NextRequest,
@@ -40,7 +40,9 @@ export async function GET(
     const session = await getServerSession(authOptions);
     const isCreatorOrAdmin =
       session?.user?.id === booking.creatorId || session?.user?.role === "ADMIN";
-    const isClientAuthorized = Boolean(token && booking.manageTokenHash && verifyManageToken(token, booking.manageTokenHash));
+    const isClientAuthorized = Boolean(
+      token && verifyBookingOrHashManageToken(token, booking.manageTokenHash, booking)
+    );
 
     if (!isCreatorOrAdmin && !isClientAuthorized) {
       return NextResponse.json({ success: false, error: "غير مصرح بالوصول لتفاصيل الموعد" }, { status: 403 });

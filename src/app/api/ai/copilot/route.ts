@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
+import { getActiveSubscriptionWhere } from "@/features/subscriptions/server/active-subscription.helper";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
 
     if (userRole !== "ADMIN") {
       const activeSub = await prisma.userSubscription.findFirst({
-        where: { userId, status: { in: ["ACTIVE", "TRIAL"] } },
+        where: { userId, ...getActiveSubscriptionWhere() },
         include: { plan: { include: { quotas: true } } },
       });
 

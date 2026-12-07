@@ -40,7 +40,7 @@ export async function enqueueWebhookEvent(input: EnqueueWebhookInput) {
 
   if (endpoints.length === 0) return [];
 
-  return Promise.all(
+  const created = await Promise.all(
     endpoints.map((ep) =>
       prisma.webhookOutbox.create({
         data: {
@@ -52,6 +52,17 @@ export async function enqueueWebhookEvent(input: EnqueueWebhookInput) {
       })
     )
   );
+
+  if (created.length > 0) {
+    await flushCreatorOutboxBestEffort().catch(() => {});
+  }
+
+  return created;
+}
+
+export async function flushCreatorOutboxBestEffort(): Promise<void> {
+  if (typeof prisma.webhookOutbox?.findMany !== "function") return;
+  await processPendingOutboxBatch(5);
 }
 
 type SingleDeliveryOutcome = "delivered" | "failed" | "skipped";

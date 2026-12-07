@@ -3,7 +3,8 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
-import { updateCreatorBookingStatus } from "@/features/appointments/server";
+import { updateCreatorBookingStatus } from "@/features/appointments/server/bookings.service";
+import { dispatchBookingSideEffects } from "@/features/appointments/server/booking-notifications.service";
 
 export async function GET(req: NextRequest) {
   const guard = await requireAdminSession();
@@ -113,7 +114,17 @@ export async function PATCH(req: NextRequest) {
 
     const row = await prisma.appointmentBooking.findUnique({
       where: { id: bookingId },
-      select: { creatorId: true },
+      select: {
+        creatorId: true,
+        service: { select: { title: true, meetingType: true, meetingLocation: true } },
+        creator: {
+          select: {
+            email: true,
+            username: true,
+            profile: { select: { displayName: true, timezone: true, whatsappAlertsEnabled: true } },
+          },
+        },
+      },
     });
     if (!row) {
       return NextResponse.json({ success: false, error: "الحجز غير موجود" }, { status: 404 });
@@ -125,6 +136,26 @@ export async function PATCH(req: NextRequest) {
       "CANCELLED",
       cancelReason || "إلغاء إداري من مشغل المنصة"
     );
+
+    if (updated?.clientEmail) {
+      await dispatchBookingSideEffects({
+        kind: "cancelled",
+        bookingId: updated.id,
+        clientName: updated.clientName,
+        clientEmail: updated.clientEmail,
+        clientPhone: updated.clientPhone,
+        whatsappEnabled: Boolean(row.creator?.profile?.whatsappAlertsEnabled),
+        creatorEmail: row.creator?.email,
+        creatorName: row.creator?.profile?.displayName || row.creator?.username || "Creator",
+        serviceTitle: row.service?.title || "استشارة",
+        meetingType: row.service?.meetingType || "ONLINE",
+        meetingUrl: updated.meetingUrl,
+        meetingLocation: row.service?.meetingLocation,
+        startTime: updated.startTime,
+        endTime: updated.endTime,
+        creatorTimezone: row.creator?.profile?.timezone || "Asia/Riyadh",
+      }).catch((err) => console.error("Admin cancel booking notification failed:", err));
+    }
 
     return NextResponse.json({ success: true, booking: updated });
   } catch (error) {

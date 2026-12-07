@@ -1,6 +1,10 @@
 import { prisma } from "@/shared/db";
 import { dispatchBookingSideEffects, enqueueBookingWebhookTx } from "./booking-notifications.service";
-import { acquireCreatorBookingLock, handleLateBookingSlotConflictRefund } from "./booking-lock.helper";
+import {
+  acquireCreatorBookingLock,
+  deriveBookingManageToken,
+  handleLateBookingSlotConflictRefund,
+} from "./booking-lock.helper";
 import { hasBufferedBookingConflict } from "./appointments.scheduler";
 import { triggerCalendarSyncAsync } from "./calendar-trigger.service";
 import { notifyNewBooking } from "@/features/notifications/server/web-push.service";
@@ -194,6 +198,7 @@ export async function confirmPendingBookingAtomic(
     await dispatchBookingSideEffects({
       kind: "confirmed",
       bookingId: result.booking.id,
+      manageToken: deriveBookingManageToken(result.booking.id, result.booking.clientEmail),
       clientName: result.booking.clientName,
       clientEmail: result.booking.clientEmail,
       clientPhone: result.booking.clientPhone,

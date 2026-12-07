@@ -4,7 +4,7 @@ import {
   acquireCreatorBookingLock,
   claimConfirmedBookingForRefundTx,
   finalizePaidBookingCancelWithRefund,
-  verifyManageToken,
+  verifyBookingOrHashManageToken,
 } from "./booking-lock.helper";
 import {
   hasBufferedBookingConflict,
@@ -85,7 +85,7 @@ export async function rescheduleBookingAtomic(
     });
 
     if (!existing) throw new Error("BOOKING_NOT_FOUND");
-    if (!verifyManageToken(rawToken, existing.manageTokenHash)) {
+    if (!verifyBookingOrHashManageToken(rawToken, existing.manageTokenHash, existing)) {
       throw new Error("UNAUTHORIZED_TOKEN");
     }
     if (existing.status !== "CONFIRMED") {
@@ -185,7 +185,9 @@ export async function cancelBookingAtomic(
     const now = new Date();
     const existing = await tx.appointmentBooking.findUnique({ where: { id: bookingId }, include: { service: true } });
     if (!existing) throw new Error("BOOKING_NOT_FOUND");
-    if (!verifyManageToken(rawToken, existing.manageTokenHash)) throw new Error("UNAUTHORIZED_TOKEN");
+    if (!verifyBookingOrHashManageToken(rawToken, existing.manageTokenHash, existing)) {
+      throw new Error("UNAUTHORIZED_TOKEN");
+    }
     if (existing.status === "CANCELLED") throw new Error("ALREADY_CANCELLED");
     if (existing.status !== "CONFIRMED") throw new Error("INVALID_BOOKING_STATE");
     if (existing.startTime && new Date(existing.startTime).getTime() <= now.getTime()) {

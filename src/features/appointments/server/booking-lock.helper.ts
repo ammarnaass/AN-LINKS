@@ -5,6 +5,10 @@ import { executePspRefundIfLive } from "@/features/orders/server/order-refund.se
 import { reverseAffiliateConversionsTx } from "@/features/affiliate/server/creator-affiliate-conversion.helper";
 import { enqueueBookingWebhookTx } from "./booking-notifications.service";
 import { isValidSafeHttpsUrl } from "../validators/appointments.validator";
+export {
+  deriveBookingManageToken,
+  verifyBookingOrHashManageToken,
+} from "./booking-manage-token.helper";
 
 export function hashManageToken(rawToken: string): string {
   return crypto.createHash("sha256").update(rawToken.trim()).digest("hex");

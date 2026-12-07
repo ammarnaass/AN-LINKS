@@ -37,7 +37,7 @@ export async function enqueueBookingWebhookTx(
       where: { userId: creatorId, ...getActiveSubscriptionWhere() },
       include: { plan: { include: { quotas: true } } },
     });
-    if (activeSub && activeSub.plan?.quotas?.allowOutgoingWebhooks === false) {
+    if (!activeSub?.plan?.quotas?.allowOutgoingWebhooks) {
       return;
     }
   }
