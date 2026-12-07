@@ -29,7 +29,7 @@ export function PricingFaq() {
           return (
             <div
               key={idx}
-              className="rounded-2xl bg-surface-container/60 border border-white/5 overflow-hidden transition-all duration-200"
+              className="rounded-2xl bg-surface-container/60 border border-outline-variant/25 overflow-hidden transition-all duration-200"
             >
               <button
                 id={triggerId}
@@ -53,7 +53,7 @@ export function PricingFaq() {
                   id={panelId}
                   role="region"
                   aria-labelledby={triggerId}
-                  className="px-6 pb-5 pt-1 text-xs sm:text-sm text-on-surface-variant leading-relaxed border-t border-white/5"
+                  className="px-6 pb-5 pt-1 text-xs sm:text-sm text-on-surface-variant leading-relaxed border-t border-outline-variant/20"
                 >
                   {faq.answer}
                 </div>

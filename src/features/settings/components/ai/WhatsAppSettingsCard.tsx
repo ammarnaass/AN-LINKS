@@ -57,7 +57,7 @@ export function WhatsAppSettingsCard() {
     <div className="rounded-2xl bg-surface-container-low border border-outline-variant/30 p-6 space-y-4 text-start" dir={direction}>
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
             <MessageCircle className="w-5 h-5" />
           </div>
           <div>
@@ -77,7 +77,7 @@ export function WhatsAppSettingsCard() {
             onClick={() => void handleToggle(!enabled)}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
               enabled
-                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                ? "bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/40"
                 : "bg-surface text-on-surface border border-outline-variant/50 hover:border-primary"
             }`}
           >
@@ -89,14 +89,14 @@ export function WhatsAppSettingsCard() {
       <div className="text-[11px] text-on-surface-variant flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-outline-variant/20">
         <span>
           {t("settings.waGatewayStatus")}{" "}
-          <strong className={configured ? "text-emerald-400" : "text-amber-400"}>
+          <strong className={configured ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}>
             {configured ? t("settings.waConfigured") : t("settings.waSandboxMode")}
           </strong>
         </span>
         {statusMessage && (
           <span
             className={`inline-flex items-center gap-1 font-medium ${
-              statusMessage.type === "success" ? "text-emerald-400" : "text-error"
+              statusMessage.type === "success" ? "text-emerald-700 dark:text-emerald-400" : "text-error"
             }`}
           >
             {statusMessage.type === "success" ? (

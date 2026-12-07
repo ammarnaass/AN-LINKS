@@ -24,10 +24,10 @@ export function AlternativeComparison() {
         </p>
       </div>
 
-      <div className="overflow-x-auto rounded-3xl border border-white/5 bg-surface-container/50 shadow-2xl">
+      <div className="overflow-x-auto rounded-3xl border border-outline-variant/25 bg-surface-container/50 shadow-2xl">
         <table className="w-full text-start border-collapse">
           <thead>
-            <tr className="border-b border-white/5 bg-surface-container-high text-xs sm:text-sm text-on-surface">
+            <tr className="border-b border-outline-variant/25 bg-surface-container-high text-xs sm:text-sm text-on-surface">
               <th className="py-4 px-6 font-bold w-1/3">{comparison.colFeature}</th>
               <th className="py-4 px-4 font-bold text-center text-primary bg-primary/10 w-1/3">
                 <span className="flex items-center justify-center gap-1.5">
@@ -43,7 +43,7 @@ export function AlternativeComparison() {
             {comparisonRows.map((row, idx) => (
               <tr
                 key={idx}
-                className="border-b border-white/5 hover:bg-white/[0.02] text-xs transition-colors"
+                className="border-b border-outline-variant/20 hover:bg-surface-container/50 text-xs transition-colors"
               >
                 <td className="py-4 px-6 font-semibold text-on-surface">{row.feature}</td>
                 <td className="py-4 px-4 text-center font-bold text-primary bg-primary/[0.04]">

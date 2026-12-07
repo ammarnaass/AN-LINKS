@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Bot, X, Send, Sparkles, ExternalLink, Calendar, ShoppingBag, Loader2 } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
+import { getAccentContrastTextClass } from "@/shared/i18n/utils/accent-contrast";
 import { BioAgentMessage, BioAgentActionCard } from "@/features/ai/types/ai-bio-agent.types";
 
 interface BioAiAgentWidgetProps {
@@ -32,6 +33,14 @@ export function BioAiAgentWidget({
   ]);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setMessages((prev) =>
+      prev.length === 1 && prev[0]?.role === "assistant"
+        ? [{ role: "assistant", content: t("bio.aiWelcome", { name: displayName }) }]
+        : prev
+    );
+  }, [locale, displayName, t]);
 
   useEffect(() => {
     if (isOpen) {
@@ -77,13 +86,15 @@ export function BioAiAgentWidget({
     t("bio.aiChips.about"),
   ];
 
+  const ctaContrastClass = accentColor ? getAccentContrastTextClass(accentColor) : "bg-primary text-on-primary";
+
   return (
     <>
       <div className="fixed bottom-5 end-5 z-40" dir={direction}>
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="p-3.5 rounded-full shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer bg-primary text-on-primary border border-white/20"
+          className={`p-3.5 rounded-full shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer border border-outline-variant/30 ${ctaContrastClass}`}
           style={{ backgroundColor: accentColor || undefined }}
           aria-label={t("bio.aiButtonAria")}
         >
@@ -197,6 +208,7 @@ export function BioAiAgentWidget({
           >
             <input
               type="text"
+              aria-label={t("bio.aiInputPlaceholder")}
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
               placeholder={t("bio.aiInputPlaceholder")}

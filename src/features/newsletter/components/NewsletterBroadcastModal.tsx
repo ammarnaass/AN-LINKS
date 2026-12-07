@@ -96,10 +96,11 @@ export function NewsletterBroadcastModal({
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-on-surface mb-1.5">
+            <label htmlFor="nl-broadcast-subject" className="block text-xs font-semibold text-on-surface mb-1.5">
               {t("newsletter.broadcastSubjectLabel")}
             </label>
             <input
+              id="nl-broadcast-subject"
               type="text"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
@@ -109,10 +110,11 @@ export function NewsletterBroadcastModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-on-surface mb-1.5">
+            <label htmlFor="nl-broadcast-body" className="block text-xs font-semibold text-on-surface mb-1.5">
               {t("newsletter.broadcastBodyLabel")}
             </label>
             <textarea
+              id="nl-broadcast-body"
               rows={6}
               value={content}
               onChange={(e) => setContent(e.target.value)}
@@ -130,7 +132,7 @@ export function NewsletterBroadcastModal({
             size="sm"
             onClick={() => handleSubmit(true)}
             disabled={isSending}
-            leftIcon={<MailCheck className="w-4 h-4 text-amber-400" />}
+            leftIcon={<MailCheck className="w-4 h-4 text-amber-600 dark:text-amber-400" />}
           >
             {t("newsletter.broadcastTestBtn")}
           </AppButton>

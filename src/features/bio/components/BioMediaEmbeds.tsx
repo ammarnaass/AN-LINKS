@@ -9,11 +9,11 @@ import {
 export function BioSectionHeader({ title }: { title: string }) {
   return (
     <div className="w-full my-3 flex items-center justify-center gap-3">
-      <div className="h-[1px] flex-1 bg-white/10" />
-      <span className="text-xs font-bold tracking-wider px-3.5 py-1 rounded-full bg-surface-container-high/70 text-on-surface border border-white/10 shadow-xs">
+      <div className="h-[1px] flex-1 bg-outline-variant/30" />
+      <span className="text-xs font-bold tracking-wider px-3.5 py-1 rounded-full bg-surface-container-high/70 text-on-surface border border-outline-variant/30 shadow-xs">
         {title}
       </span>
-      <div className="h-[1px] flex-1 bg-white/10" />
+      <div className="h-[1px] flex-1 bg-outline-variant/30" />
     </div>
   );
 }
@@ -23,9 +23,9 @@ export function BioYouTubeEmbed({ title, url }: { title: string; url: string }) 
   if (!embedUrl) return null;
 
   return (
-    <div className="w-full my-1.5 overflow-hidden rounded-2xl border border-white/10 bg-black/40 shadow-xl">
+    <div className="w-full my-1.5 overflow-hidden rounded-2xl border border-outline-variant/30 bg-surface-container-lowest/80 shadow-xl">
       {title && (
-        <div className="px-3.5 py-2 text-xs font-semibold text-on-surface border-b border-white/10 flex items-center justify-between bg-surface-container/30">
+        <div className="px-3.5 py-2 text-xs font-semibold text-on-surface border-b border-outline-variant/25 flex items-center justify-between bg-surface-container/30">
           <span className="truncate">{title}</span>
           <span className="text-[10px] text-red-400 font-mono">YouTube</span>
         </div>
@@ -49,7 +49,7 @@ export function BioSpotifyEmbed({ title, url }: { title: string; url: string }) 
   if (!embedUrl) return null;
 
   return (
-    <div className="w-full my-1.5 overflow-hidden rounded-2xl border border-white/10 shadow-xl bg-black/40">
+    <div className="w-full my-1.5 overflow-hidden rounded-2xl border border-outline-variant/30 shadow-xl bg-surface-container-lowest/80">
       <iframe
         src={embedUrl}
         title={title || "Spotify Embed"}

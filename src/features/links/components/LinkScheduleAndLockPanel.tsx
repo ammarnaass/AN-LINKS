@@ -75,11 +75,12 @@ export function LinkScheduleAndLockPanel({
       )}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1">
-          <label className="font-semibold text-on-surface flex items-center gap-1.5">
+          <label htmlFor={`link-sched-start-${link.id}`} className="font-semibold text-on-surface flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-primary" />
             <span>{t("links.scheduleStart")}</span>
           </label>
           <input
+            id={`link-sched-start-${link.id}`}
             type="datetime-local"
             value={startDraft}
             onChange={(e) => {
@@ -93,11 +94,12 @@ export function LinkScheduleAndLockPanel({
         </div>
 
         <div className="space-y-1">
-          <label className="font-semibold text-on-surface flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 text-amber-400" />
+          <label htmlFor={`link-sched-end-${link.id}`} className="font-semibold text-on-surface flex items-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
             <span>{t("links.scheduleEnd")}</span>
           </label>
           <input
+            id={`link-sched-end-${link.id}`}
             type="datetime-local"
             value={endDraft}
             onChange={(e) => {
@@ -113,11 +115,12 @@ export function LinkScheduleAndLockPanel({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center pt-1">
         <div className="space-y-1">
-          <label className="font-semibold text-on-surface flex items-center gap-1.5">
+          <label htmlFor={`link-pin-${link.id}`} className="font-semibold text-on-surface flex items-center gap-1.5">
             <Lock className="w-3.5 h-3.5 text-primary" />
             <span>{t("links.pinLock")}</span>
           </label>
           <input
+            id={`link-pin-${link.id}`}
             type="text"
             maxLength={8}
             placeholder={t("links.pinPlaceholder")}
@@ -136,7 +139,7 @@ export function LinkScheduleAndLockPanel({
 
         <label className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-surface-container-lowest/60 border border-outline-variant/30 cursor-pointer mt-4 sm:mt-5">
           <span className="font-semibold text-on-surface flex items-center gap-1.5">
-            <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />
+            <ShieldAlert className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
             <span>{t("links.sensitiveWarning")}</span>
           </span>
           <input

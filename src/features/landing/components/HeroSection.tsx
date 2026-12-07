@@ -12,7 +12,7 @@ function HeroBadgeHeader() {
 
   return (
     <>
-      <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-surface-container-high/70 backdrop-blur-md shadow-sm mb-6 border border-white/5">
+      <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-surface-container-high/70 backdrop-blur-md shadow-sm mb-6 border border-outline-variant/25">
         <span className="w-2 h-2 rounded-full bg-primary-container animate-ping" />
         <span className="text-xs sm:text-sm font-semibold text-primary tracking-wide">
           {t("hero.badge")}
@@ -46,13 +46,14 @@ function HeroClaimForm({
   const { t } = useTranslation();
 
   return (
-    <div className="w-full max-w-xl p-2.5 bg-surface-container-high/90 backdrop-blur-xl rounded-xl shadow-[0_20px_40px_-10px_rgba(0,0,0,0.8)] mb-4 border border-white/5">
+    <div className="w-full max-w-xl p-2.5 bg-surface-container-high/90 backdrop-blur-xl rounded-xl shadow-[0_20px_40px_-10px_rgba(0,0,0,0.8)] mb-4 border border-outline-variant/25">
       <form onSubmit={onSubmit} className="flex flex-col sm:flex-row items-center gap-2">
         <div className="flex items-center w-full px-4 py-2.5 bg-surface-container-lowest rounded-lg flex-1">
           <span className="text-outline text-xs sm:text-sm select-none font-mono" dir="ltr">
             anlinks.dev/
           </span>
           <input
+            aria-label={t("hero.claimPlaceholder")}
             className="w-full bg-transparent text-on-surface text-sm sm:text-base placeholder:text-outline focus:outline-none px-2 text-left font-medium"
             dir="ltr"
             placeholder={t("hero.claimPlaceholder")}
@@ -79,7 +80,7 @@ function HeroProofRow({ displayHandle }: { displayHandle: string }) {
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-6 mb-16 text-xs text-on-surface-variant">
-      <div className="flex items-center gap-2 bg-surface-container/60 px-3 py-1.5 rounded-full border border-white/5">
+      <div className="flex items-center gap-2 bg-surface-container/60 px-3 py-1.5 rounded-full border border-outline-variant/25">
         <span className="relative flex h-2.5 w-2.5">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary-container opacity-75" />
           <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary-container" />

@@ -51,14 +51,14 @@ function SettingsContent() {
 
       <SettingsTabsNav activeTab={activeTab} onSelectTab={handleSelectTab} />
 
-      <main>
+      <div className="space-y-6">
         {activeTab === "profile" && <ProfileTab />}
         {activeTab === "subscription" && <SubscriptionTab />}
         {activeTab === "payouts" && <PayoutsTab />}
         {activeTab === "ai-webhooks" && <AiAndWebhooksTab />}
         {activeTab === "security" && <SecurityTab />}
         {activeTab === "danger" && <DangerZoneTab />}
-      </main>
+      </div>
     </div>
   );
 }

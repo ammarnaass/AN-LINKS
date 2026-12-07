@@ -162,7 +162,7 @@ export function CheckoutPageClient() {
           </Link>
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
-          <LanguageSwitcher variant="minimal" />
+          <LanguageSwitcher variant="minimal" placement="bottom" />
           <ThemeToggle />
           <UserNavDropdown />
         </div>

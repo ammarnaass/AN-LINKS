@@ -122,8 +122,8 @@ export function BentoLinkCard({
           )}
         </div>
         <div className="flex items-center gap-1">
-          {link.hasPin && <Lock className="w-3.5 h-3.5 text-amber-400" />}
-          {link.isSensitive && <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />}
+          {link.hasPin && <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />}
+          {link.isSensitive && <ShieldAlert className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />}
           <span className="w-7 h-7 rounded-full bg-surface-container/80 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
             <ArrowUpLeft className="w-3.5 h-3.5 ltr:rotate-90" />
           </span>
@@ -131,11 +131,11 @@ export function BentoLinkCard({
       </div>
 
       <div className="relative z-10 text-start mt-2">
-        <p className="font-bold text-xs sm:text-sm text-on-surface group-hover:text-primary transition-colors line-clamp-2">
+        <p className="font-bold text-xs sm:text-sm text-inherit group-hover:text-primary transition-colors line-clamp-2">
           {link.title}
         </p>
         {link.url && !link.hasPin && !link.isSensitive && (
-          <span className="text-[10px] text-on-surface-variant opacity-75 truncate block mt-0.5" dir="ltr">
+          <span className="text-[10px] text-inherit opacity-75 truncate block mt-0.5" dir="ltr">
             {link.url.replace(/^https?:\/\//, "")}
           </span>
         )}

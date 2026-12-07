@@ -3,6 +3,7 @@
 import React from "react";
 import { Check } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
+import { getAccentContrastTextClass } from "@/shared/i18n/utils/accent-contrast";
 import { THEMES, ThemeConfig } from "../constants/themes";
 
 interface ThemePresetsGridProps {
@@ -23,18 +24,18 @@ export function ThemePresetsGrid({ selectedThemeKey, onSelectTheme }: ThemePrese
   const normalizedKey = ALIAS_MAP[selectedThemeKey] || selectedThemeKey;
 
   const PRESET_LIST = [
-    { id: "layanDark", badge: t("appearance.presetBadges.dark"), badgeColor: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" },
-    { id: "rawabetLight", badge: t("appearance.presetBadges.luxury"), badgeColor: "bg-amber-500/10 text-amber-500 border-amber-500/20" },
-    { id: "emerald", badge: t("appearance.presetBadges.neon"), badgeColor: "bg-green-500/10 text-green-400 border-green-500/20" },
-    { id: "neonPurple", badge: t("appearance.presetBadges.neon"), badgeColor: "bg-purple-500/10 text-purple-400 border-purple-500/20" },
-    { id: "oceanBlue", badge: t("appearance.presetBadges.dark"), badgeColor: "bg-sky-500/10 text-sky-400 border-sky-500/20" },
-    { id: "sunsetFire", badge: t("appearance.presetBadges.dark"), badgeColor: "bg-orange-500/10 text-orange-400 border-orange-500/20" },
-    { id: "desertSand", badge: t("appearance.presetBadges.light"), badgeColor: "bg-yellow-500/10 text-yellow-600 border-yellow-500/20" },
-    { id: "slateMinimal", badge: t("appearance.presetBadges.dark"), badgeColor: "bg-slate-500/10 text-slate-400 border-slate-500/20" },
-    { id: "rosePastel", badge: t("appearance.presetBadges.light"), badgeColor: "bg-rose-500/10 text-rose-500 border-rose-500/20" },
-    { id: "cyberDark", badge: t("appearance.presetBadges.neon"), badgeColor: "bg-cyan-500/10 text-cyan-400 border-cyan-500/20" },
-    { id: "freshDawn", badge: t("appearance.presetBadges.fresh"), badgeColor: "bg-teal-500/10 text-teal-600 border-teal-500/20" },
-    { id: "pureWhite", badge: t("appearance.presetBadges.light"), badgeColor: "bg-blue-500/10 text-blue-500 border-blue-500/20" },
+    { id: "layanDark", badge: t("appearance.presetBadges.dark"), badgeColor: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20" },
+    { id: "rawabetLight", badge: t("appearance.presetBadges.luxury"), badgeColor: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20" },
+    { id: "emerald", badge: t("appearance.presetBadges.neon"), badgeColor: "bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20" },
+    { id: "neonPurple", badge: t("appearance.presetBadges.neon"), badgeColor: "bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20" },
+    { id: "oceanBlue", badge: t("appearance.presetBadges.dark"), badgeColor: "bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/20" },
+    { id: "sunsetFire", badge: t("appearance.presetBadges.dark"), badgeColor: "bg-orange-500/10 text-orange-700 dark:text-orange-400 border-orange-500/20" },
+    { id: "desertSand", badge: t("appearance.presetBadges.light"), badgeColor: "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400 border-yellow-500/20" },
+    { id: "slateMinimal", badge: t("appearance.presetBadges.dark"), badgeColor: "bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/20" },
+    { id: "rosePastel", badge: t("appearance.presetBadges.light"), badgeColor: "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20" },
+    { id: "cyberDark", badge: t("appearance.presetBadges.neon"), badgeColor: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border-cyan-500/20" },
+    { id: "freshDawn", badge: t("appearance.presetBadges.fresh"), badgeColor: "bg-teal-500/10 text-teal-700 dark:text-teal-400 border-teal-500/20" },
+    { id: "pureWhite", badge: t("appearance.presetBadges.light"), badgeColor: "bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20" },
   ];
 
   return (
@@ -72,11 +73,11 @@ export function ThemePresetsGrid({ selectedThemeKey, onSelectTheme }: ThemePrese
               dir={direction}
             >
               <div
-                className="w-full h-16 rounded-xl border border-white/10 flex items-center justify-center p-2 mb-2 relative overflow-hidden shadow-inner"
+                className="w-full h-16 rounded-xl border border-outline-variant/30 flex items-center justify-center p-2 mb-2 relative overflow-hidden shadow-inner"
                 style={{ backgroundColor: theme.surfaceColor }}
               >
                 <div
-                  className="w-3/4 h-5 rounded-lg shadow-sm flex items-center justify-center text-[10px] font-bold text-white transition-transform group-hover:scale-105"
+                  className={`w-3/4 h-5 rounded-lg shadow-sm flex items-center justify-center text-[10px] font-bold ${getAccentContrastTextClass(theme.accentColor)} transition-transform group-hover:scale-105`}
                   style={{ backgroundColor: theme.accentColor }}
                 >
                   <span>{t("appearance.presetSampleBtn")}</span>

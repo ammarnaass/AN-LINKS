@@ -64,10 +64,11 @@ export function LinkAbTestingPanel({ link, onUpdate }: LinkAbTestingPanelProps) 
         <div className="p-3 rounded-xl bg-surface-container-lowest/80 border border-outline-variant/30 space-y-3 animate-in fade-in duration-200">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-medium text-on-surface-variant text-[11px]">
+              <label htmlFor={`ab-title-${link.id}`} className="font-medium text-on-surface-variant text-[11px]">
                 {t("links.abVariantTitle")}
               </label>
               <input
+                id={`ab-title-${link.id}`}
                 type="text"
                 placeholder={t("links.abVariantTitlePlaceholder")}
                 value={variantTitleDraft}
@@ -83,10 +84,11 @@ export function LinkAbTestingPanel({ link, onUpdate }: LinkAbTestingPanelProps) 
             </div>
 
             <div className="space-y-1">
-              <label className="font-medium text-on-surface-variant text-[11px]">
+              <label htmlFor={`ab-url-${link.id}`} className="font-medium text-on-surface-variant text-[11px]">
                 {t("links.abVariantUrl")}
               </label>
               <input
+                id={`ab-url-${link.id}`}
                 type="url"
                 placeholder="https://example.com/promo-b"
                 value={variantUrlDraft}

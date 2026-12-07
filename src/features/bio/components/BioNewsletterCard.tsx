@@ -71,11 +71,11 @@ export function BioNewsletterCard({
 
   if (isSuccess) {
     return (
-      <div className="w-full my-3 p-4 rounded-2xl border border-emerald-500/20 bg-emerald-950/20 backdrop-blur-md flex items-center gap-3 text-emerald-400 animate-fadeIn">
-        <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
+      <div className="w-full my-3 p-4 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 backdrop-blur-md flex items-center gap-3 text-emerald-700 dark:text-emerald-400 animate-fadeIn">
+        <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
         <div className="text-xs">
           <p className="font-bold">{t("bio.newsletterSuccessTitle")}</p>
-          <p className="text-[11px] text-emerald-300/80 mt-0.5">
+          <p className="text-[11px] text-emerald-700/80 dark:text-emerald-300/80 mt-0.5">
             {t("bio.newsletterSuccessSubtitle", { title: effectiveTitle })}
           </p>
         </div>
@@ -102,6 +102,7 @@ export function BioNewsletterCard({
         <input
           type="email"
           required
+          aria-label={t("bio.newsletterPlaceholder")}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder={t("bio.newsletterPlaceholder")}

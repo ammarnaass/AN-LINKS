@@ -107,10 +107,10 @@ export function RegisterForm({
   return (
     <div
       dir={direction}
-      className="w-full max-w-md p-8 rounded-3xl bg-surface-container-high/60 border border-white/5 shadow-2xl space-y-6 text-on-surface"
+      className="w-full max-w-md p-8 rounded-3xl bg-surface-container-high/60 border border-outline-variant/25 shadow-2xl space-y-6 text-on-surface"
     >
       {/* Tab Switcher */}
-      <div className="p-1 rounded-2xl bg-surface-container-lowest border border-white/5 flex items-center gap-1">
+      <div className="p-1 rounded-2xl bg-surface-container-lowest border border-outline-variant/25 flex items-center gap-1">
         <Link
           href={buildPreservedAuthHref("/login", searchParams)}
           className="flex-1 py-2 text-center text-xs font-semibold rounded-xl text-on-surface-variant hover:text-on-surface transition-all"

@@ -71,6 +71,7 @@ export function DigitalProductCreateForm({
   return (
     <form onSubmit={onSubmit} className="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
       <select
+        aria-label={t("settings.productTypeDigital")}
         value={productType}
         onChange={(e) => setProductType(e.target.value as ProductTypeOption)}
         className="sm:col-span-3 px-3 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/40 text-on-surface"
@@ -87,6 +88,7 @@ export function DigitalProductCreateForm({
       <input
         type="text"
         required
+        aria-label={productType === "TIP" ? t("settings.productTitleTipPlaceholder") : t("settings.productTitlePlaceholder")}
         placeholder={productType === "TIP" ? t("settings.productTitleTipPlaceholder") : t("settings.productTitlePlaceholder")}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
@@ -95,6 +97,7 @@ export function DigitalProductCreateForm({
 
       <input
         type="number"
+        aria-label={t("settings.productPricePlaceholder")}
         min={productType === "LEAD_MAGNET" ? 0 : 1}
         step="0.01"
         required
@@ -113,6 +116,7 @@ export function DigitalProductCreateForm({
         <div className="sm:col-span-9 space-y-2">
           <input
             type="url"
+            aria-label={productType === "LOCKED_MEDIA" ? t("settings.productLockedUrlPlaceholder") : t("settings.productFileUrlPlaceholder")}
             placeholder={
               productType === "LOCKED_MEDIA"
                 ? t("settings.productLockedUrlPlaceholder")

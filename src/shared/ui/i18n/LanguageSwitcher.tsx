@@ -6,11 +6,13 @@ import { useTranslation, Locale } from "@/shared/i18n";
 
 export interface LanguageSwitcherProps {
   variant?: "dropdown" | "minimal" | "pills";
+  placement?: "top" | "bottom";
   className?: string;
 }
 
 export function LanguageSwitcher({
   variant = "dropdown",
+  placement = "top",
   className = "",
 }: LanguageSwitcherProps) {
   const { locale, setLocale, locales, t } = useTranslation();
@@ -58,7 +60,7 @@ export function LanguageSwitcher({
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high/60 hover:bg-surface-container-high text-on-surface text-[11px] font-semibold border border-white/10 transition backdrop-blur-md"
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-high/60 hover:bg-surface-container-high text-on-surface text-[11px] font-semibold border border-outline-variant/40 transition backdrop-blur-md"
           title={t("common.language")}
           aria-label={t("common.language")}
         >
@@ -70,7 +72,7 @@ export function LanguageSwitcher({
         {isOpen && (
           <div
             onMouseDown={(e) => e.stopPropagation()}
-            className="absolute bottom-full mb-1.5 start-0 w-36 py-1 bg-surface-container-high border border-outline-variant/40 rounded-xl shadow-xl z-50 text-xs"
+            className={`absolute ${placement === "bottom" ? "top-full mt-1.5 end-0" : "bottom-full mb-1.5 start-0"} w-36 py-1 bg-surface-container-high border border-outline-variant/40 rounded-xl shadow-xl z-50 text-xs`}
           >
             {locales.map((l) => (
               <button

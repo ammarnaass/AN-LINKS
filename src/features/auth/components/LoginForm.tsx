@@ -128,7 +128,7 @@ export function LoginForm({
   return (
     <div
       dir={direction}
-      className="w-full max-w-md p-8 rounded-3xl bg-surface-container-high/60 border border-white/5 shadow-2xl space-y-6 text-on-surface"
+      className="w-full max-w-md p-8 rounded-3xl bg-surface-container-high/60 border border-outline-variant/25 shadow-2xl space-y-6 text-on-surface"
     >
       <LoginFormHeader
         oauth2faMode={oauth2faMode}

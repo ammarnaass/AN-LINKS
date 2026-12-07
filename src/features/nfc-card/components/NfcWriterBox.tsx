@@ -157,7 +157,7 @@ export function NfcWriterBox({ nfcTapUrl }: NfcWriterBoxProps) {
       </div>
 
       {isUnsafeLocalOrigin && (
-        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] font-semibold flex items-center gap-2">
+        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-[11px] font-semibold flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>{t("nfcStudio.writerUnsafeOrigin", { origin: effectiveTapUrl.split("/nfc")[0] })}</span>
         </div>
@@ -194,7 +194,7 @@ export function NfcWriterBox({ nfcTapUrl }: NfcWriterBoxProps) {
 
       <div className="flex items-center justify-between text-[11px] text-on-surface-variant px-1">
         <span>{t("nfcStudio.writerNdefSize")} <strong className="font-mono text-on-surface">{ndefByteSize} bytes</strong></span>
-        <span className={ndefByteSize > 137 ? "text-amber-400 font-bold" : "text-emerald-400"}>
+        <span className={ndefByteSize > 137 ? "text-amber-700 dark:text-amber-400 font-bold" : "text-emerald-700 dark:text-emerald-400"}>
           {ndefByteSize > 137 ? t("nfcStudio.writerNdefWarn") : t("nfcStudio.writerNdefOk")}
         </span>
       </div>

@@ -147,6 +147,7 @@ export function CreatorOrdersStudio() {
           <Search className="w-4 h-4 text-on-surface-variant absolute start-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
+            aria-label={t("store.searchOrdersPlaceholder")}
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -157,6 +158,7 @@ export function CreatorOrdersStudio() {
           />
         </div>
         <select
+          aria-label={t("store.statusAll", { count: orders.length })}
           value={statusFilter}
           onChange={(e) => {
             setStatusFilter(e.target.value);

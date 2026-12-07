@@ -46,7 +46,7 @@ function LinkInner({
         </div>
         <div className="flex flex-col text-start truncate">
           <div className="flex items-center gap-2 truncate">
-            <span className="font-semibold text-sm sm:text-base text-on-surface group-hover:text-primary transition-colors truncate">
+            <span className="font-semibold text-sm sm:text-base text-inherit group-hover:text-primary transition-colors truncate">
               {link.title}
             </span>
             {highlightBadge && (
@@ -55,19 +55,19 @@ function LinkInner({
               </span>
             )}
             {link.hasPin && (
-              <span title={t("bio.pinProtectedTitle")} className="text-amber-400 shrink-0">
+              <span title={t("bio.pinProtectedTitle")} className="text-amber-600 dark:text-amber-400 shrink-0">
                 <Lock className="w-3.5 h-3.5" />
               </span>
             )}
             {link.isSensitive && (
-              <span title={t("bio.sensitiveTitle")} className="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400 text-[9px] font-bold shrink-0 flex items-center gap-0.5">
+              <span title={t("bio.sensitiveTitle")} className="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[9px] font-bold shrink-0 flex items-center gap-0.5">
                 <ShieldAlert className="w-2.5 h-2.5" />
                 <span>+18</span>
               </span>
             )}
           </div>
           {link.url && !link.hasPin && !link.isSensitive && (
-            <span className="text-[11px] text-on-surface-variant truncate opacity-80" dir="ltr">
+            <span className="text-[11px] text-inherit opacity-75 truncate" dir="ltr">
               {link.url.replace(/^https?:\/\//, "")}
             </span>
           )}

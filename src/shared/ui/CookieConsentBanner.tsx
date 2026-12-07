@@ -47,7 +47,7 @@ export function CookieConsentBanner({
     <div
       role="region"
       aria-label={t("banners.cookieAriaLabel")}
-      className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:end-6 sm:max-w-[420px] z-50 p-4 rounded-2xl bg-surface-container-high/95 backdrop-blur-xl border border-white/10 shadow-2xl animate-fadeIn transition-all"
+      className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:end-6 sm:max-w-[420px] z-50 p-4 rounded-2xl bg-surface-container-high/95 backdrop-blur-xl border border-outline-variant/35 shadow-2xl animate-fadeIn transition-all"
     >
       <div className="flex items-start gap-3">
         <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5 border border-primary/20">
@@ -57,7 +57,7 @@ export function CookieConsentBanner({
           <div className="flex items-center justify-between">
             <h4 className="text-xs font-bold text-on-surface flex items-center gap-1.5">
               <span>{t("banners.cookieTitle")}</span>
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
             </h4>
             <button
               onClick={() => handleConsent("essential")}
@@ -77,10 +77,10 @@ export function CookieConsentBanner({
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-2 mt-3.5 pt-3 border-t border-white/5">
+      <div className="flex items-center justify-end gap-2 mt-3.5 pt-3 border-t border-outline-variant/25">
         <button
           onClick={() => handleConsent("essential")}
-          className="px-3 py-1.5 rounded-xl text-[11px] font-semibold text-on-surface-variant hover:text-on-surface hover:bg-white/5 transition"
+          className="px-3 py-1.5 rounded-xl text-[11px] font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest/50 transition"
         >
           {t("banners.cookieEssential")}
         </button>

@@ -151,7 +151,7 @@ export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label className="block text-xs font-medium text-on-surface-variant">
+            <label htmlFor="add-link-title-input" className="block text-xs font-medium text-on-surface-variant">
               {linkType === "HEADER" ? t("links.titleLabelHeader") : t("links.titleLabelLink")}
             </label>
             {linkType !== "HEADER" && (
@@ -159,6 +159,7 @@ export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps
             )}
           </div>
           <input
+            id="add-link-title-input"
             type="text"
             placeholder={linkType === "HEADER" ? t("links.titlePlaceholderHeader") : t("links.titlePlaceholderLink")}
             value={newTitle}
@@ -170,7 +171,7 @@ export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps
 
         {linkType !== "HEADER" ? (
           <div>
-            <label className="block text-xs font-medium text-on-surface-variant mb-1">
+            <label htmlFor="add-link-url-input" className="block text-xs font-medium text-on-surface-variant mb-1">
               {linkType === "YOUTUBE"
                 ? t("links.urlLabelYoutube")
                 : linkType === "SPOTIFY"
@@ -178,6 +179,7 @@ export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps
                   : t("links.urlLabelDefault")}
             </label>
             <input
+              id="add-link-url-input"
               type="text"
               placeholder={
                 linkType === "YOUTUBE"

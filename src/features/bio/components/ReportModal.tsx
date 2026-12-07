@@ -126,10 +126,11 @@ export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: Rep
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-on-surface mb-1">
+                <label htmlFor="report-reason-select" className="block text-xs font-semibold text-on-surface mb-1">
                   {t("bio.reportReasonLabel")}
                 </label>
                 <select
+                  id="report-reason-select"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-outline-variant/40 bg-surface-container text-on-surface text-sm outline-none focus:ring-1 focus:ring-primary"
@@ -143,10 +144,11 @@ export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: Rep
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-on-surface mb-1">
+                <label htmlFor="report-details-textarea" className="block text-xs font-semibold text-on-surface mb-1">
                   {t("bio.reportDetailsLabel")}
                 </label>
                 <textarea
+                  id="report-details-textarea"
                   rows={3}
                   value={details}
                   onChange={(e) => setDetails(e.target.value)}

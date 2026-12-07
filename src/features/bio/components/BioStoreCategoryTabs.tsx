@@ -3,6 +3,7 @@
 import React from "react";
 import { Globe, Search, ShoppingBag } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import { getAccentContrastTextClass } from "@/shared/i18n/utils/accent-contrast";
 import { STORE_CATEGORY_TABS, type StoreCategoryFilter } from "../utils/store-filter";
 
 const DISPLAY_CURRENCIES = ["SAR", "AED", "KWD", "QAR", "EGP", "JOD", "USD"];
@@ -64,6 +65,7 @@ export function BioStoreCategoryTabs({
           <Search className="w-3.5 h-3.5 text-on-surface-variant absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
+            aria-label={t("bio.storeSearchPlaceholder")}
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t("bio.storeSearchPlaceholder")}
@@ -83,7 +85,7 @@ export function BioStoreCategoryTabs({
                 onClick={() => onCategoryChange(tab.id)}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 transition border cursor-pointer ${
                   isSelected
-                    ? "text-slate-950 border-transparent shadow-sm"
+                    ? `${getAccentContrastTextClass(accentColor)} border-transparent shadow-sm`
                     : "bg-surface-container/50 text-on-surface-variant border-outline-variant/30 hover:text-on-surface"
                 }`}
                 style={isSelected ? { backgroundColor: accentColor } : undefined}

@@ -10,7 +10,7 @@ function FloatingAnalyticsCard() {
   const content = getLandingContent(locale).phoneMockup;
 
   return (
-    <div className="hidden lg:flex absolute -start-6 top-12 z-20 flex-col gap-2 p-4 bg-surface-container-high/90 backdrop-blur-xl rounded-xl shadow-[0_16px_32px_rgba(0,0,0,0.6)] w-60 transform -rotate-2 hover:rotate-0 transition-transform duration-300 border border-white/5">
+    <div className="hidden lg:flex absolute -start-6 top-12 z-20 flex-col gap-2 p-4 bg-surface-container-high/90 backdrop-blur-xl rounded-xl shadow-[0_16px_32px_rgba(0,0,0,0.6)] w-60 transform -rotate-2 hover:rotate-0 transition-transform duration-300 border border-outline-variant/25">
       <div className="flex items-center justify-between">
         <span className="text-xs text-on-surface-variant font-semibold">{content.analyticsTitle}</span>
         <span className="inline-flex p-1 rounded-md bg-primary-container/15 text-primary">
@@ -34,7 +34,7 @@ function FloatingHealthCard() {
   const content = getLandingContent(locale).phoneMockup;
 
   return (
-    <div className="hidden lg:flex absolute -end-6 bottom-16 z-20 items-center gap-3.5 p-4 bg-surface-container-high/90 backdrop-blur-xl rounded-xl shadow-[0_16px_32px_rgba(0,0,0,0.6)] w-64 transform rotate-2 hover:rotate-0 transition-transform duration-300 border border-white/5">
+    <div className="hidden lg:flex absolute -end-6 bottom-16 z-20 items-center gap-3.5 p-4 bg-surface-container-high/90 backdrop-blur-xl rounded-xl shadow-[0_16px_32px_rgba(0,0,0,0.6)] w-64 transform rotate-2 hover:rotate-0 transition-transform duration-300 border border-outline-variant/25">
       <div className="w-10 h-10 rounded-lg bg-primary-container/20 flex items-center justify-center text-primary shrink-0">
         <span className="material-symbols-outlined text-[24px]">verified_user</span>
       </div>
@@ -54,7 +54,7 @@ function FloatingSaleCard() {
   const content = getLandingContent(locale).phoneMockup;
 
   return (
-    <div className="hidden lg:flex absolute -end-2 top-8 z-20 items-center gap-3 p-3.5 bg-surface-container-high/90 backdrop-blur-xl rounded-xl shadow-[0_16px_32px_rgba(0,0,0,0.6)] transform -rotate-1 hover:rotate-0 transition-transform duration-300 border border-white/5">
+    <div className="hidden lg:flex absolute -end-2 top-8 z-20 items-center gap-3 p-3.5 bg-surface-container-high/90 backdrop-blur-xl rounded-xl shadow-[0_16px_32px_rgba(0,0,0,0.6)] transform -rotate-1 hover:rotate-0 transition-transform duration-300 border border-outline-variant/25">
       <div className="w-9 h-9 rounded-lg bg-secondary-container/30 text-secondary flex items-center justify-center">
         <span className="material-symbols-outlined text-[20px]">shopping_bag</span>
       </div>
@@ -150,7 +150,7 @@ export function PhoneMockup() {
       <FloatingHealthCard />
       <FloatingSaleCard />
 
-      <div className="relative w-[340px] sm:w-[375px] rounded-[44px] bg-surface-container-highest p-3 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)] border border-white/5">
+      <div className="relative w-[340px] sm:w-[375px] rounded-[44px] bg-surface-container-highest p-3 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.9)] border border-outline-variant/25">
         <div className="absolute top-6 inset-x-0 mx-auto w-28 h-4 bg-surface-container-lowest rounded-full z-30 flex items-center justify-center gap-2">
           <div className="w-2 h-2 rounded-full bg-surface-variant" />
           <div className="w-8 h-1 rounded-full bg-surface-variant" />

@@ -112,7 +112,7 @@ export function DangerZoneTab() {
               className="px-3.5 py-2 rounded-xl bg-surface-container-high hover:bg-surface-bright text-on-surface text-xs font-semibold transition flex items-center gap-2 border border-outline-variant/30"
               title={t("settings.exportCsvTitle")}
             >
-              <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+              <FileSpreadsheet className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
               <span>
                 {isExporting === "csv" ? t("settings.exportPreparing") : "CSV (Excel)"}
               </span>
@@ -128,6 +128,7 @@ export function DangerZoneTab() {
               {!deletionPending && (
                 <input
                   type="password"
+                  aria-label={t("settings.deleteRequestPasswordPlaceholder")}
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   placeholder={t("settings.deleteRequestPasswordPlaceholder")}
@@ -153,7 +154,7 @@ export function DangerZoneTab() {
           </div>
 
           {deletionPending && !deleteFeedback && (
-            <div className="p-3 rounded-xl text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/30">
+            <div className="p-3 rounded-xl text-xs font-semibold bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/30">
               {t("settings.deleteRequestPendingHint")}
             </div>
           )}
@@ -162,7 +163,7 @@ export function DangerZoneTab() {
             <div
               className={`p-3 rounded-xl text-xs font-bold ${
                 deleteFeedback.type === "success"
-                  ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
+                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30"
                   : "bg-error/10 text-error border border-error/30"
               }`}
             >

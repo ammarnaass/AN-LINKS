@@ -88,6 +88,7 @@ export function AvailabilityRulesTab({
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs">
             <Globe className="w-3.5 h-3.5 text-primary" />
             <select
+              aria-label={t("appointments.availTitle")}
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
               className="bg-transparent text-on-surface font-medium focus:outline-none"
@@ -149,6 +150,7 @@ export function AvailabilityRulesTab({
                 </span>
                 <input
                   type="time"
+                  aria-label={`${t(`appointments.days.${DAY_KEYS[rule.dayOfWeek]}`)} ${t("appointments.fromLabel")}`}
                   value={rule.startTime}
                   onChange={(e) => updateRule(rule.dayOfWeek, "startTime", e.target.value)}
                   className="px-2.5 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant/30 text-on-surface font-mono"
@@ -156,12 +158,14 @@ export function AvailabilityRulesTab({
                 <span className="text-on-surface-variant">{t("appointments.toLabel")}</span>
                 <input
                   type="time"
+                  aria-label={`${t(`appointments.days.${DAY_KEYS[rule.dayOfWeek]}`)} ${t("appointments.toLabel")}`}
                   value={rule.endTime}
                   onChange={(e) => updateRule(rule.dayOfWeek, "endTime", e.target.value)}
                   className="px-2.5 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant/30 text-on-surface font-mono"
                 />
                 <span className="text-on-surface-variant me-1">{t("appointments.slotLabel")}</span>
                 <select
+                  aria-label={`${t(`appointments.days.${DAY_KEYS[rule.dayOfWeek]}`)} ${t("appointments.slotLabel")}`}
                   value={rule.slotMinutes}
                   onChange={(e) => updateRule(rule.dayOfWeek, "slotMinutes", Number(e.target.value))}
                   className="px-2 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant/30 text-on-surface"

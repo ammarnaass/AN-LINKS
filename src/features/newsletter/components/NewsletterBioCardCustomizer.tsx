@@ -3,6 +3,7 @@
 import React from "react";
 import { Mail, Eye, Sparkles, Check, Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import { getAccentContrastTextClass } from "@/shared/i18n/utils/accent-contrast";
 import { NewsletterSettings } from "../types/newsletter.types";
 import { AppButton } from "@/shared/ui";
 
@@ -58,10 +59,11 @@ export function NewsletterBioCardCustomizer({
         {/* Form Inputs */}
         <div className="lg:col-span-7 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-on-surface mb-1.5">
+            <label htmlFor="nl-card-title" className="block text-xs font-semibold text-on-surface mb-1.5">
               {t("newsletter.fieldTitleLabel")}
             </label>
             <input
+              id="nl-card-title"
               type="text"
               value={settings.newsletterTitle}
               onChange={(e) => onChange({ newsletterTitle: e.target.value })}
@@ -71,10 +73,11 @@ export function NewsletterBioCardCustomizer({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-on-surface mb-1.5">
+            <label htmlFor="nl-card-subtitle" className="block text-xs font-semibold text-on-surface mb-1.5">
               {t("newsletter.fieldSubtitleLabel")}
             </label>
             <textarea
+              id="nl-card-subtitle"
               rows={2}
               value={settings.newsletterSubtitle}
               onChange={(e) => onChange({ newsletterSubtitle: e.target.value })}
@@ -84,10 +87,11 @@ export function NewsletterBioCardCustomizer({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-on-surface mb-1.5">
+            <label htmlFor="nl-card-button" className="block text-xs font-semibold text-on-surface mb-1.5">
               {t("newsletter.fieldButtonLabel")}
             </label>
             <input
+              id="nl-card-button"
               type="text"
               value={settings.newsletterButtonText}
               onChange={(e) => onChange({ newsletterButtonText: e.target.value })}
@@ -100,6 +104,7 @@ export function NewsletterBioCardCustomizer({
             <h4 className="text-xs font-bold text-primary">{t("newsletter.welcomeSectionTitle")}</h4>
             <input
               type="text"
+              aria-label={t("newsletter.welcomeSubjectPlaceholder")}
               value={settings.welcomeSubject || ""}
               onChange={(e) => onChange({ welcomeSubject: e.target.value })}
               placeholder={t("newsletter.welcomeSubjectPlaceholder")}
@@ -107,6 +112,7 @@ export function NewsletterBioCardCustomizer({
             />
             <textarea
               rows={2}
+              aria-label={t("newsletter.welcomeBodyPlaceholder")}
               value={settings.welcomeBody || ""}
               onChange={(e) => onChange({ welcomeBody: e.target.value })}
               placeholder={t("newsletter.welcomeBodyPlaceholder")}
@@ -114,6 +120,7 @@ export function NewsletterBioCardCustomizer({
             />
             <input
               type="url"
+              aria-label={t("newsletter.welcomeGiftPlaceholder")}
               dir="ltr"
               value={settings.welcomeGiftUrl || ""}
               onChange={(e) => onChange({ welcomeGiftUrl: e.target.value })}
@@ -148,7 +155,7 @@ export function NewsletterBioCardCustomizer({
             <Eye className="w-4 h-4 text-primary" />
             <span>{t("newsletter.livePreview")}</span>
             {!settings.newsletterEnabled && (
-              <span className="text-[10px] text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md font-medium">
+              <span className="text-[10px] text-amber-700 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md font-medium">
                 {t("newsletter.currentlyHidden")}
               </span>
             )}
@@ -177,7 +184,7 @@ export function NewsletterBioCardCustomizer({
                 {t("newsletter.previewEmailPlaceholder")}
               </div>
               <div
-                className="px-3.5 py-2 rounded-xl text-xs font-bold text-white shrink-0 text-center"
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold ${getAccentContrastTextClass(accent)} shrink-0 text-center`}
                 style={{ backgroundColor: accent }}
               >
                 {previewButtonText}
