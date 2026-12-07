@@ -6,6 +6,7 @@ import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { dispatchInstantSariePayout } from "@/features/settings/server/instant-payout.service";
 import { processAutomatedPayout } from "@/features/settings/server/payout-gateway.service";
 import { settleAffiliateRowsOnPayoutTx } from "@/features/settings/server/payout-affiliate-settlement.helper";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 export async function GET() {
   const guard = await requireAdminSession();
@@ -182,7 +183,6 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json({ success: true, request: updated });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : "فشل تحديث طلب الصرف";
-    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+    return safeApiErrorResponse(error, "فشل تحديث طلب الصرف", 500, "Admin payouts PATCH error");
   }
 }

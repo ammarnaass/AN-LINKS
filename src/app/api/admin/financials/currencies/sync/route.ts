@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { syncAllCurrencyRates } from "@/features/subscriptions/server";
 
@@ -14,8 +15,6 @@ export async function POST(request: NextRequest) {
     const result = await syncAllCurrencyRates(guard.user.id);
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "فشل مزامنة أسعار الصرف الحية";
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return safeApiErrorResponse(error, "فشل مزامنة أسعار الصرف الحية", 500, "Admin currencies sync error");
   }
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { getAdminPlatformAnalytics } from "@/features/admin/server/admin-links.service";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 export async function GET() {
   const guard = await requireAdminSession();
@@ -14,9 +15,7 @@ export async function GET() {
       data: analytics,
     });
   } catch (error) {
-    console.error("Admin links analytics GET error:", error);
-    const message = error instanceof Error ? error.message : "فشل جلب تحليلات المنصات";
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return safeApiErrorResponse(error, "فشل جلب تحليلات المنصات", 500, "Admin links analytics GET error");
   }
 }
 

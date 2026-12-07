@@ -9,6 +9,7 @@ import {
   getUserInvoices,
 } from "@/features/settings/server/subscription.service";
 import { resolvePlatformTaxConfig } from "@/features/payments/services/zatca-tlv.service";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 export async function GET() {
   try {
@@ -33,8 +34,7 @@ export async function GET() {
       },
     });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "فشل جلب بيانات الاشتراك والفواتير";
-    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+    return safeApiErrorResponse(err, "فشل جلب بيانات الاشتراك والفواتير", 500, "Settings subscription GET error");
   }
 }
 

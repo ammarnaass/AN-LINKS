@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { detectVisitorCurrency } from "@/features/subscriptions/server";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 export async function GET(request: NextRequest) {
   try {
@@ -26,8 +27,6 @@ export async function GET(request: NextRequest) {
       currencies,
     });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "فشل جلب قائمة العملات المتاحة";
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return safeApiErrorResponse(error, "فشل جلب قائمة العملات المتاحة", 500, "Currencies GET error");
   }
 }

@@ -10,6 +10,7 @@ import {
   readAiPrefsAndCheckQuota,
   recordAiUsage,
 } from "@/features/ai/ai-copilot.service";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 interface CopilotRequestBody {
   mode: "bio_suggest" | "link_suggest";
@@ -174,8 +175,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: false, error: "وضع غير مدعوم" }, { status: 400 });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "حدث خطأ أثناء معالجة الطلب";
-    console.error("AI Copilot handler error:", err);
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return safeApiErrorResponse(err, "حدث خطأ أثناء معالجة الطلب", 500, "AI Copilot handler error");
   }
 }

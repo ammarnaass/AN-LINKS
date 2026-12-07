@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { getAdminLinks } from "@/features/admin/server/admin-links.service";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 export async function GET(request: NextRequest) {
   const guard = await requireAdminSession();
@@ -17,9 +18,7 @@ export async function GET(request: NextRequest) {
     const result = await getAdminLinks({ search, platformId, status, page, limit });
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
-    console.error("Admin links GET error:", error);
-    const message = error instanceof Error ? error.message : "فشل جلب الروابط";
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return safeApiErrorResponse(error, "فشل جلب الروابط", 500, "Admin links GET error");
   }
 }
 

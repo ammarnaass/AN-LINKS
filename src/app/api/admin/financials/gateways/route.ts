@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import {
   getAdminGateways,
@@ -15,9 +16,7 @@ export async function GET() {
     const data = await getAdminGateways();
     return NextResponse.json({ success: true, data });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "فشل جلب بوابات الدفع";
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return safeApiErrorResponse(error, "فشل جلب بوابات الدفع", 500, "Admin gateways GET error");
   }
 }
 

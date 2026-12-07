@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -75,7 +76,6 @@ export async function POST(req: NextRequest) {
       message: "تم انضمامك إلى النشرة البريدية الحصرية بنجاح! تفقد بريدك قريباً 🎉",
     });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : "فشل تسجيل الاشتراك في النشرة";
-    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+    return safeApiErrorResponse(error, "فشل تسجيل الاشتراك في النشرة", 500, "Newsletter subscribe error");
   }
 }

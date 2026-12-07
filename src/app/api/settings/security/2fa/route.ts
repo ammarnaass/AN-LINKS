@@ -8,6 +8,7 @@ import {
   verifyAndEnableTwoFactor,
   disableTwoFactor,
 } from "@/features/settings/server/two-factor.service";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 export async function GET() {
   try {
@@ -19,8 +20,7 @@ export async function GET() {
     const status = await getTwoFactorStatus(auth.user.id);
     return NextResponse.json({ success: true, data: status });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "فشل جلب حالة التحقق الثنائي";
-    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+    return safeApiErrorResponse(err, "فشل جلب حالة التحقق الثنائي", 500, "2FA GET error");
   }
 }
 

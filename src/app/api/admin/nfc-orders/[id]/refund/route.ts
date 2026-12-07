@@ -3,6 +3,7 @@ import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { NfcRefundError, refundNfcOrderByAdmin } from "@/features/nfc-card/server/nfc-refund.service";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -33,7 +34,6 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     if (error instanceof NfcRefundError) {
       return NextResponse.json({ success: false, error: error.message }, { status: error.status });
     }
-    const msg = error instanceof Error ? error.message : "فشل استرداد طلب بطاقة NFC";
-    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+    return safeApiErrorResponse(error, "فشل استرداد طلب بطاقة NFC", 500, "Admin NFC refund error");
   }
 }

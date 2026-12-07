@@ -21,6 +21,7 @@ import { createLivePspCheckoutSession } from "@/features/payments/services/psp-a
 import { CreateNfcOrderInput } from "@/features/nfc-card/types/nfc-orders.types";
 import { LOCALE_COOKIE_NAME } from "@/shared/i18n/constants/locales";
 import { resolveRequestLocale } from "@/shared/i18n/utils/accent-contrast";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 function asTrimmedString(val: unknown): string {
   return typeof val === "string" ? val.trim() : "";
@@ -217,8 +218,12 @@ export async function DELETE(req: NextRequest) {
     const cancelled = await cancelPendingNfcOrderByUser(auth.user.id, orderId);
     return NextResponse.json({ success: true, order: cancelled });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : "تعذر إلغاء الطلب";
-    const status = msg.includes("غير موجود") ? 404 : msg.includes("لا يمكن") ? 400 : 500;
-    return NextResponse.json({ success: false, error: msg }, { status });
+    const status =
+      error instanceof Error && error.message.includes("غير موجود")
+        ? 404
+        : error instanceof Error && error.message.includes("لا يمكن")
+          ? 400
+          : 500;
+    return safeApiErrorResponse(error, "تعذر إلغاء الطلب", status, "NFC orders DELETE error");
   }
 }

@@ -43,8 +43,8 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
-      - name: Sync Prisma Schema & Generate Client
-        run: npx prisma db push && npx prisma generate
+      - name: Sync Prisma Migrations & Generate Client
+        run: npx prisma migrate deploy && npx prisma generate
 
       - name: Seed Reference Database
         run: npm run seed

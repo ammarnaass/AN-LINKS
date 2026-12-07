@@ -4,6 +4,7 @@ import {
   fetchSocialCounter,
   SupportedSocialPlatform,
 } from "@/features/bio/services/social-counter.service";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 const VALID_PLATFORMS = new Set<SupportedSocialPlatform>([
   "youtube",
@@ -50,7 +51,6 @@ export async function GET(req: NextRequest) {
       data: result,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "فشل جلب عداد المنصة";
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return safeApiErrorResponse(error, "فشل جلب عداد المنصة", 500, "Social counter GET error");
   }
 }

@@ -10,6 +10,7 @@ import {
   verifyCustomDomain,
   removeCustomDomain,
 } from "@/features/domains/server";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 export async function GET() {
   try {
@@ -44,8 +45,7 @@ export async function GET() {
       },
     });
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : "فشل جلب إعدادات النطاق المخصص";
-    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+    return safeApiErrorResponse(error, "فشل جلب إعدادات النطاق المخصص", 500, "Custom domain GET error");
   }
 }
 
@@ -160,7 +160,6 @@ export async function DELETE(req: NextRequest) {
       message: "تم إزالة النطاق المخصص بنجاح",
     });
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : "فشل إزالة النطاق المخصص";
-    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+    return safeApiErrorResponse(error, "فشل إزالة النطاق المخصص", 500, "Custom domain DELETE error");
   }
 }

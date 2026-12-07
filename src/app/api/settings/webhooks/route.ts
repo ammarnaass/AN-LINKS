@@ -15,6 +15,7 @@ import {
 import { encryptSecret, maskSecret } from "@/shared/lib/crypto";
 import { getActiveSubscription } from "@/features/settings/server/subscription.service";
 import { safePinnedWebhookPost } from "@/features/webhooks/services/ssrf-fetch.service";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import crypto from "crypto";
 
 function maskEndpointForClient<T extends { secretEncrypted: string }>(endpoint: T): T {
@@ -66,8 +67,7 @@ export async function GET() {
       stats,
     });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : "فشل جلب بيانات خطافات الويب";
-    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+    return safeApiErrorResponse(error, "فشل جلب بيانات خطافات الويب", 500, "Settings webhooks GET error");
   }
 }
 
@@ -239,7 +239,6 @@ export async function POST(req: NextRequest) {
       message: "تم حفظ وتفعيل خطاف الويب بنجاح",
     });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : "فشل حفظ خطاف الويب";
-    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+    return safeApiErrorResponse(error, "فشل حفظ خطاف الويب", 500, "Settings webhooks POST error");
   }
 }

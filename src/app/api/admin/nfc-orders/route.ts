@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { listAdminNfcOrders } from "@/features/nfc-card/server/nfc-fulfillment.service";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 export async function GET(req: NextRequest) {
   const guard = await requireAdminSession();
@@ -13,8 +14,7 @@ export async function GET(req: NextRequest) {
     const result = await listAdminNfcOrders(status, page, limit);
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "تعذر جلب طلبات بطاقات NFC";
-    const httpStatus = message.includes("غير صالحة") ? 400 : 500;
-    return NextResponse.json({ success: false, error: message }, { status: httpStatus });
+    const httpStatus = error instanceof Error && error.message.includes("غير صالحة") ? 400 : 500;
+    return safeApiErrorResponse(error, "تعذر جلب طلبات بطاقات NFC", httpStatus, "Admin NFC orders GET error");
   }
 }

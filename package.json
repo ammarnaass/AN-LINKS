@@ -12,8 +12,10 @@
     "test:integration": "vitest run tests/integration",
     "test:watch": "vitest",
     "seed": "prisma db seed",
+    "db:migrate:deploy": "prisma migrate deploy",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
+    "test:e2e": "node tests/e2e-live-test.mjs",
     "postinstall": "prisma generate"
   },
   "dependencies": {

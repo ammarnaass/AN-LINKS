@@ -4,6 +4,7 @@ import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { prisma } from "@/shared/db";
 import { dispatchAdminNewsletterBroadcast } from "@/features/admin/server/admin-newsletter-broadcast.helper";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 export async function GET(req: NextRequest) {
   try {
@@ -55,8 +56,7 @@ export async function GET(req: NextRequest) {
       broadcasts,
     });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : "فشل جلب بيانات النشرة البريدية للمنصة";
-    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+    return safeApiErrorResponse(error, "فشل جلب بيانات النشرة البريدية للمنصة", 500, "Admin newsletter GET error");
   }
 }
 
@@ -143,7 +143,6 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   } catch (error) {
-    const msg = error instanceof Error ? error.message : "فشل تنفيذ العملية الإدارية";
-    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+    return safeApiErrorResponse(error, "فشل تنفيذ العملية الإدارية", 500, "Admin newsletter POST error");
   }
 }

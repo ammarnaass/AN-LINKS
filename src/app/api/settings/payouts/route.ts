@@ -8,6 +8,7 @@ import {
 } from "@/features/auth/server/password-stepup.helper";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import {
   getPayoutProfile,
   updatePayoutProfile,
@@ -46,8 +47,7 @@ export async function GET() {
       },
     });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "فشل جلب بيانات تحصيل الأرباح";
-    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+    return safeApiErrorResponse(err, "فشل جلب بيانات تحصيل الأرباح", 500, "Settings payouts GET error");
   }
 }
 

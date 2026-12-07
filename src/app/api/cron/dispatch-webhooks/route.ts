@@ -3,6 +3,7 @@ import { processPendingOutboxBatch } from "@/features/webhooks/server";
 import { settleEscrowCommissions } from "@/features/affiliate/server/affiliate.service";
 import { expireStalePendingBookings } from "@/features/appointments/server";
 import { authorizeCronRequest, safeRun } from "@/shared/lib/cron-auth";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 export const maxDuration = 60;
 
@@ -34,8 +35,7 @@ async function handleCronDispatch(req: NextRequest) {
       { status: partialErrors.length === 0 ? 200 : 207 }
     );
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "OUTBOX_WORKER_ERROR";
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return safeApiErrorResponse(error, "OUTBOX_WORKER_ERROR", 500, "Cron dispatch error");
   }
 }
 

@@ -18,6 +18,18 @@ async function runTests() {
   assert(landingHtml.includes("فيصل الشمري") || landingHtml.includes("طارق المنصور"), "Landing page should render phone mockup showcase");
   console.log("   ✅ Landing Page: 200 OK, RTL verified, Hero & Mockup present.");
 
+  console.log("\n1b. Testing EN & FR SSR Localization (GET / with anlinks_locale cookie)...");
+  for (const loc of ["en", "fr"]) {
+    const locRes = await fetch(`${BASE_URL}/`, {
+      headers: { Cookie: `anlinks_locale=${loc}` },
+    });
+    assert.strictEqual(locRes.status, 200, `Landing (${loc}) should return 200 OK`);
+    const locHtml = await locRes.text();
+    assert(locHtml.includes('dir="ltr"'), `Landing (${loc}) must render dir="ltr"`);
+    assert(locHtml.includes(`lang="${loc}"`), `Landing (${loc}) must render lang="${loc}"`);
+  }
+  console.log("   ✅ Multilingual SSR: EN & FR render dir=\"ltr\" cleanly.");
+
   // 2. Registration Page
   console.log("\n2. Testing Registration Page (GET /register)...");
   const registerPageRes = await fetch(`${BASE_URL}/register`);
@@ -97,22 +109,18 @@ async function runTests() {
   assert(notFoundHtml.includes("الصفحة غير موجودة"), "404 page should render custom Arabic not found message");
   console.log("   ✅ 404 Not Found: custom Arabic page rendered correctly.");
 
-  // 9. Dashboard Pages
-  console.log("\n9. Testing Dashboard Workspaces (GET /dashboard, /dashboard/appearance, /dashboard/analytics, /dashboard/settings)...");
-  const dashRes = await fetch(`${BASE_URL}/dashboard`);
-  assert.strictEqual(dashRes.status, 200, "Dashboard should return 200 OK");
-  const dashHtml = await dashRes.text();
-  assert(dashHtml.includes("الروابط") || dashHtml.includes("لوحة التحكم"), "Dashboard should contain Arabic workspace breadcrumb");
-
-  const appRes = await fetch(`${BASE_URL}/dashboard/appearance`);
-  assert.strictEqual(appRes.status, 200, "Appearance customizer should return 200 OK");
-
-  const anlRes = await fetch(`${BASE_URL}/dashboard/analytics`);
-  assert.strictEqual(anlRes.status, 200, "Analytics dashboard should return 200 OK");
-
-  const setRes = await fetch(`${BASE_URL}/dashboard/settings`);
-  assert.strictEqual(setRes.status, 200, "Settings page should return 200 OK");
-  console.log("   ✅ Dashboard Workspaces: All 4 workspace screens return 200 OK.");
+  // 9. Dashboard Unauthenticated Redirect Check (no false-positive 200 pass!)
+  console.log("\n9. Testing Unauthenticated Dashboard Protection (redirect: manual)...");
+  for (const route of ["/dashboard", "/dashboard/appearance", "/dashboard/analytics", "/dashboard/settings"]) {
+    const dashRes = await fetch(`${BASE_URL}${route}`, { redirect: "manual" });
+    assert(
+      dashRes.status === 307 || dashRes.status === 302 || dashRes.status === 303,
+      `Unauthenticated ${route} must redirect (307/302), got ${dashRes.status}`
+    );
+    const location = dashRes.headers.get("location") || "";
+    assert(location.includes("/login"), `Unauthenticated ${route} redirect must target /login, got ${location}`);
+  }
+  console.log("   ✅ Dashboard Protection: Unauthenticated requests redirect to /login.");
 
   // 10. Pricing Page
   console.log("\n10. Testing Dedicated Pricing Page (GET /pricing)...");

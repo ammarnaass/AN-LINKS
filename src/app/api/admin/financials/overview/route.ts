@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { getFinancialOverview } from "@/features/admin/server/admin-financials.service";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 export async function GET() {
   const guard = await requireAdminSession();
@@ -10,10 +11,6 @@ export async function GET() {
     const data = await getFinancialOverview();
     return NextResponse.json({ success: true, data });
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "فشل جلب النظرة العامة للبيانات المالية";
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return safeApiErrorResponse(error, "فشل جلب النظرة العامة للبيانات المالية", 500, "Admin financial overview error");
   }
 }

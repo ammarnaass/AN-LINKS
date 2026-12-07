@@ -8,6 +8,7 @@ import {
   generateOutlookCalendarUrl,
 } from "@/features/appointments";
 import { verifyBookingOrHashManageToken } from "@/features/appointments/server";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 export async function GET(
   req: NextRequest,
@@ -83,7 +84,6 @@ export async function GET(
       },
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "فشل توليد ملف التقويم";
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return safeApiErrorResponse(error, "فشل توليد ملف التقويم", 500, "Appointment calendar GET error");
   }
 }

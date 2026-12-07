@@ -6,6 +6,7 @@ import { prisma } from "@/shared/db";
 import { validateAiSettings, AiSettingsInput } from "@/features/settings/validators/ai-settings.validator";
 import { getActiveSubscription } from "@/features/settings/server/subscription.service";
 import { resolveDailyAiLimit } from "@/features/ai/ai-copilot.service";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 interface StoredAiPrefs extends AiSettingsInput {
   totalGenerations: number;
@@ -56,8 +57,7 @@ export async function GET() {
       },
     });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : "فشل جلب إعدادات الذكاء الاصطناعي";
-    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+    return safeApiErrorResponse(error, "فشل جلب إعدادات الذكاء الاصطناعي", 500, "Settings AI GET error");
   }
 }
 
@@ -108,7 +108,6 @@ export async function POST(req: NextRequest) {
       message: "تم حفظ تفضيلات وإعدادات الذكاء الاصطناعي بنجاح",
     });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : "فشل حفظ إعدادات الذكاء الاصطناعي";
-    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+    return safeApiErrorResponse(error, "فشل حفظ إعدادات الذكاء الاصطناعي", 500, "Settings AI POST error");
   }
 }

@@ -6,6 +6,7 @@ import {
   getOrCreateUserNfcCard,
   updateUserNfcCard,
 } from "@/features/nfc-card/services/nfc-card.service";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 
 export async function GET() {
   try {
@@ -16,8 +17,7 @@ export async function GET() {
     const card = await getOrCreateUserNfcCard(auth.user.id);
     return NextResponse.json({ success: true, card }, { status: 200 });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "تعذر جلب بيانات بطاقة NFC";
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return safeApiErrorResponse(err, "تعذر جلب بيانات بطاقة NFC", 500, "NFC card GET error");
   }
 }
 
