@@ -4,6 +4,7 @@ import { getNfcAppOrigin } from "@/features/nfc-card/services/nfc-scan.service";
 import { shouldCountClick } from "@/features/analytics/server";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { escapeHtml } from "@/shared/lib/html-escape";
+import { getPublicHtmlCopy, resolvePublicLocale } from "@/shared/i18n/utils/public-html-locale";
 
 interface RouteParams {
   params: Promise<{ code: string }>;
@@ -29,8 +30,15 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
   }
 
   if (resolution.status === "DISABLED") {
-    const safeTitle = escapeHtml(resolution.cardTitle || "البطاقة");
-    const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>البطاقة متوقفة مؤقتاً</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#090d16;color:#f8fafc;font-family:system-ui,sans-serif;padding:24px"><div style="max-width:420px;text-align:center;background:#111827;border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:32px"><h1 style="font-size:20px;margin:0 0 10px">بطاقة NFC متوقفة مؤقتاً</h1><p style="font-size:14px;color:#94a3b8;line-height:1.7;margin:0 0 20px">قام مالك البطاقة (${safeTitle}) بإيقاف توجيه هذه البطاقة حالياً.</p><a href="/" style="display:inline-block;padding:10px 20px;border-radius:12px;background:#10b981;color:#052e16;font-weight:700;text-decoration:none;font-size:13px">العودة إلى AN LINKS</a></div></body></html>`;
+    const locale = resolvePublicLocale({
+      langParam: request.nextUrl.searchParams.get("lang"),
+      cookieHeader: request.headers.get("cookie"),
+      acceptLanguage: request.headers.get("accept-language"),
+    });
+    const safeTitle = escapeHtml(resolution.cardTitle || "NFC");
+    const ui = getPublicHtmlCopy(locale);
+    const copy = ui.nfc(safeTitle);
+    const html = `<!DOCTYPE html><html lang="${ui.lang}" dir="${ui.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${copy.title}</title></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#090d16;color:#f8fafc;font-family:system-ui,sans-serif;padding:24px"><div style="max-width:420px;text-align:center;background:#111827;border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:32px"><h1 style="font-size:20px;margin:0 0 10px">${copy.heading}</h1><p style="font-size:14px;color:#94a3b8;line-height:1.7;margin:0 0 20px">${copy.body}</p><a href="/" style="display:inline-block;padding:10px 20px;border-radius:12px;background:#10b981;color:#052e16;font-weight:700;text-decoration:none;font-size:13px">${copy.cta}</a></div></body></html>`;
     return new NextResponse(html, {
       status: 200,
       headers: {

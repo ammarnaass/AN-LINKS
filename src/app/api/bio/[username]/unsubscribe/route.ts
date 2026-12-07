@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { verifyUnsubscribeSignature } from "@/shared/lib/html-escape";
+import { getPublicHtmlCopy, resolvePublicLocale } from "@/shared/i18n/utils/public-html-locale";
 
 interface RouteParams {
   params: Promise<{ username: string }>;
@@ -45,14 +46,22 @@ async function handleUnsubscribe(
     data: { status: "UNSUBSCRIBED" },
   });
 
+  const locale = resolvePublicLocale({
+    langParam: request.nextUrl.searchParams.get("lang"),
+    cookieHeader: request.headers.get("cookie"),
+    acceptLanguage: request.headers.get("accept-language"),
+  });
+  const ui = getPublicHtmlCopy(locale);
+  const copy = ui.bioUnsub();
+
   if (request.headers.get("accept")?.includes("application/json")) {
     return NextResponse.json({
       success: true,
-      message: "تم إلغاء اشتراكك في النشرة البريدية بنجاح.",
+      message: copy.jsonMessage,
     });
   }
 
-  const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><body style="font-family:sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;"><div style="max-width:440px;padding:32px;background:#1e293b;border-radius:16px;text-align:center;"><h2>تم إلغاء الاشتراك</h2><p style="color:#cbd5e1;">لن تصلك رسائل بريدية مستقبلية من هذه القائمة عبر AN LINKS.</p></div></body></html>`;
+  const html = `<!DOCTYPE html><html lang="${ui.lang}" dir="${ui.dir}"><body style="font-family:sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;"><div style="max-width:440px;padding:32px;background:#1e293b;border-radius:16px;text-align:center;"><h2>${copy.heading}</h2><p style="color:#cbd5e1;">${copy.body}</p></div></body></html>`;
   return new NextResponse(html, {
     status: 200,
     headers: { "Content-Type": "text/html; charset=utf-8" },

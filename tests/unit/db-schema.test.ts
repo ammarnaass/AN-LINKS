@@ -109,7 +109,10 @@ describe("Database Schema & Prisma Client Singleton", () => {
 
     const cascadeRegex =
       /creator\s+User\s+@relation\(fields:\s*\[creatorId\],\s*references:\s*\[id\],\s*onDelete:\s*Cascade\)/;
-    expect(orderModel).toMatch(cascadeRegex);
+    const restrictCreatorRegex =
+      /creator\s+User\s+@relation\(fields:\s*\[creatorId\],\s*references:\s*\[id\],\s*onDelete:\s*Restrict\)/;
+    expect(orderModel).toMatch(restrictCreatorRegex);
+    expect(bookingModel).toMatch(restrictCreatorRegex);
     expect(subModel).toMatch(cascadeRegex);
     expect(broadcastModel).toMatch(cascadeRegex);
 

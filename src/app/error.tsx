@@ -1,9 +1,13 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 import { AppButton } from "@/shared/ui";
+import {
+  getErrorBoundaryCopy,
+  resolveClientBrowserLocale,
+} from "@/shared/i18n/utils/public-html-locale";
 
 export default function GlobalErrorPage({
   error,
@@ -12,14 +16,18 @@ export default function GlobalErrorPage({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const [locale] = useState(() => resolveClientBrowserLocale());
+  const copy = getErrorBoundaryCopy(locale);
+
   useEffect(() => {
     console.error("Unhandled Application Error:", error);
   }, [error]);
 
   return (
     <div
-      className="min-h-screen w-full flex flex-col items-center justify-center p-4 bg-surface text-on-surface font-cairo"
-      dir="rtl"
+      className={`min-h-screen w-full flex flex-col items-center justify-center p-4 bg-surface text-on-surface ${copy.fontClass}`}
+      lang={copy.lang}
+      dir={copy.dir}
     >
       <div className="max-w-md w-full p-8 rounded-3xl bg-surface-container-low border border-outline-variant/30 text-center space-y-6 shadow-2xl">
         <div className="w-16 h-16 rounded-2xl bg-amber-500/10 text-amber-400 mx-auto flex items-center justify-center">
@@ -27,9 +35,9 @@ export default function GlobalErrorPage({
         </div>
 
         <div className="space-y-2">
-          <h1 className="text-2xl font-black text-on-surface">حدث خطأ غير متوقع</h1>
+          <h1 className="text-2xl font-black text-on-surface">{copy.app.title}</h1>
           <p className="text-xs text-on-surface-variant leading-relaxed">
-            نعتذر عن هذا الخلل المؤقت. لقد تم تسجيل هذا الخطأ وسيعمل فريق الدعم الفني على معالجته فوراً.
+            {copy.app.desc}
           </p>
           {error.digest && (
             <p className="text-[11px] font-mono text-on-surface-variant/60" dir="ltr">
@@ -46,7 +54,7 @@ export default function GlobalErrorPage({
             onClick={() => reset()}
             leftIcon={<RefreshCw className="w-4 h-4" />}
           >
-            إعادة المحاولة
+            {copy.app.retry}
           </AppButton>
           <Link href="/" className="w-full">
             <AppButton
@@ -55,7 +63,7 @@ export default function GlobalErrorPage({
               fullWidth
               leftIcon={<Home className="w-4 h-4" />}
             >
-              الرئيسية
+              {copy.app.home}
             </AppButton>
           </Link>
         </div>

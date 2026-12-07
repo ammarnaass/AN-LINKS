@@ -1,11 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 
 function getExpectedOrigin(request: NextRequest): string {
-  const host = (request.headers.get("x-forwarded-host") || request.headers.get("host"))
-    ?.split(",")[0]
-    ?.trim();
+  const trustProxyHeaders =
+    process.env.VERCEL === "1" ||
+    Boolean(process.env.VERCEL_URL) ||
+    process.env.TRUST_PROXY_HEADERS === "true";
+
+  const forwardedHost = trustProxyHeaders
+    ? request.headers.get("x-forwarded-host")?.split(",")[0]?.trim()
+    : undefined;
+  const host = (forwardedHost || request.headers.get("host"))?.split(",")[0]?.trim();
+  const forwardedProto = trustProxyHeaders
+    ? request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim()
+    : undefined;
   const proto =
-    request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ||
+    forwardedProto ||
     request.nextUrl.protocol.replace(":", "") ||
     "https";
   if (host) {

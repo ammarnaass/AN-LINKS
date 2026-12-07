@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { escapeHtml, verifyUnsubscribeSignature } from "@/shared/lib/html-escape";
+import { getPublicHtmlCopy, resolvePublicLocale } from "@/shared/i18n/utils/public-html-locale";
 
 async function resolveCreatorIdScope(request: NextRequest): Promise<{ scoped: boolean; creatorId: string | null }> {
   const explicitCreatorId = request.nextUrl.searchParams.get("creatorId")?.trim() || "";
@@ -46,41 +47,51 @@ async function handleNewsletterUnsubscribe(request: NextRequest) {
       data: { status: "UNSUBSCRIBED" },
     });
   } else if (typeof prisma.$transaction === "function") {
-    await prisma.$transaction([
-      ...(prisma.user?.updateMany
-        ? [
-            prisma.user.updateMany({
-              where: { email },
-              data: { newsletterOptOut: true },
-            }),
-          ]
-        : []),
-      prisma.creatorSubscriber.updateMany({
-        where: { email },
-        data: { status: "UNSUBSCRIBED" },
-      }),
-    ]).catch(async () => {
-      await prisma.user?.updateMany?.({ where: { email }, data: { newsletterOptOut: true } }).catch(() => {});
+    try {
+      await prisma.$transaction([
+        ...(prisma.user?.updateMany
+          ? [
+              prisma.user.updateMany({
+                where: { email },
+                data: { newsletterOptOut: true },
+              }),
+            ]
+          : []),
+        prisma.creatorSubscriber.updateMany({
+          where: { email },
+          data: { status: "UNSUBSCRIBED" },
+        }),
+      ]);
+    } catch {
+      try {
+        await prisma.user?.updateMany?.({ where: { email }, data: { newsletterOptOut: true } });
+      } catch {}
       await prisma.creatorSubscriber?.updateMany?.({
         where: { email },
         data: { status: "UNSUBSCRIBED" },
       });
-    });
+    }
   } else {
-    await prisma.user?.updateMany?.({ where: { email }, data: { newsletterOptOut: true } }).catch(() => {});
+    try {
+      await prisma.user?.updateMany?.({ where: { email }, data: { newsletterOptOut: true } });
+    } catch {}
     await prisma.creatorSubscriber?.updateMany?.({
       where: { email },
       data: { status: "UNSUBSCRIBED" },
     });
   }
 
+  const locale = resolvePublicLocale({
+    langParam: request.nextUrl.searchParams.get("lang"),
+    cookieHeader: request.headers.get("cookie"),
+    acceptLanguage: request.headers.get("accept-language"),
+  });
+  const ui = getPublicHtmlCopy(locale);
   const safeEmail = escapeHtml(email);
-  const scopeMsg = scope.scoped
-    ? `لن تتلقى رسائل بريدية مستقبلية من هذه القائمة على البريد ${safeEmail}.`
-    : `لن تتلقى رسائل إعلانية من النشرة العامة لمنصة AN LINKS على البريد ${safeEmail}.`;
+  const copy = ui.newsletterUnsub(scope.scoped, safeEmail);
 
   return new NextResponse(
-    `<html dir="rtl" lang="ar"><body style="font-family:Arial,sans-serif;text-align:center;padding:48px;background:#0f172a;color:#f8fafc;"><h2>تم إلغاء اشتراكك بنجاح</h2><p>${scopeMsg}</p></body></html>`,
+    `<html dir="${ui.dir}" lang="${ui.lang}"><body style="font-family:Arial,sans-serif;text-align:center;padding:48px;background:#0f172a;color:#f8fafc;"><h2>${copy.heading}</h2><p>${copy.body}</p></body></html>`,
     {
       status: 200,
       headers: {

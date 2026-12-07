@@ -71,24 +71,26 @@ function extractForwardedClientIp(forwardedHeader: string | null | undefined): s
 
 /**
  * Extracts a normalized client IP address from incoming proxy/CDN headers.
- * Only trusts proxy headers when running behind a verified proxy (Vercel Edge,
- * explicit TRUST_PROXY_HEADERS=true, or unit tests).
+ * Note: Next.js 15 removed `NextRequest.ip`, so header extraction uses trusted
+ * Vercel / Cloudflare / `TRUST_PROXY_HEADERS=true` proxy boundaries explicitly.
  */
 export function getClientIp(request: Request): string {
-  const runtimeIp = sanitizeIpToken((request as { ip?: string }).ip);
-
   if (process.env.VERCEL === "1" || Boolean(process.env.VERCEL_URL)) {
     return (
-      sanitizeIpToken(request.headers.get("x-vercel-forwarded-for")?.split(",")[0]) ||
+      extractForwardedClientIp(request.headers.get("x-vercel-forwarded-for")) ||
       sanitizeIpToken(request.headers.get("x-real-ip")) ||
-      runtimeIp ||
+      extractForwardedClientIp(request.headers.get("x-forwarded-for")) ||
       "127.0.0.1"
     );
   }
 
+  if (process.env.TRUST_CLOUDFLARE_HEADERS === "true") {
+    const cfIp = sanitizeIpToken(request.headers.get("cf-connecting-ip"));
+    if (cfIp) return cfIp;
+  }
+
   if (process.env.NODE_ENV === "test") {
     return (
-      runtimeIp ||
       sanitizeIpToken(request.headers.get("cf-connecting-ip")) ||
       sanitizeIpToken(request.headers.get("x-real-ip")) ||
       extractForwardedClientIp(request.headers.get("x-forwarded-for")) ||
@@ -98,7 +100,6 @@ export function getClientIp(request: Request): string {
 
   if (process.env.TRUST_PROXY_HEADERS === "true") {
     return (
-      runtimeIp ||
       (process.env.TRUST_CLOUDFLARE_HEADERS === "true"
         ? sanitizeIpToken(request.headers.get("cf-connecting-ip"))
         : null) ||
@@ -110,7 +111,7 @@ export function getClientIp(request: Request): string {
     );
   }
 
-  return runtimeIp || "127.0.0.1";
+  return "127.0.0.1";
 }
 
 export function normalizeRateLimitIdentity(identity: string): string {
