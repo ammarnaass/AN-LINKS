@@ -94,7 +94,7 @@ export function PricingCard({
       className={`relative rounded-3xl p-6 sm:p-7 flex flex-col justify-between transition-all duration-300 ${
         plan.isPopular
           ? "bg-surface-container-high/90 border-2 border-primary/50 shadow-2xl shadow-primary/10 ring-1 ring-primary/30"
-          : "bg-surface-container/60 border border-white/5 hover:border-white/15 shadow-xl"
+          : "bg-surface-container/60 border border-outline-variant/25 hover:border-outline-variant/50 shadow-xl"
       }`}
     >
       {plan.isPopular && (
@@ -162,7 +162,7 @@ export function PricingCard({
           className={`w-full py-3.5 px-6 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer ${
             plan.isPopular
               ? "bg-primary text-on-primary hover:bg-primary-container shadow-[0_0_20px_rgba(78,222,163,0.3)]"
-              : "bg-surface-container-highest hover:bg-surface-container-high text-on-surface border border-white/5"
+              : "bg-surface-container-highest hover:bg-surface-container-high text-on-surface border border-outline-variant/25"
           }`}
         >
           <span>{ctaButtonText}</span>

@@ -18,6 +18,9 @@ export const frPricingPage = {
     vatNote: "+ 15 % TVA si applicable",
     dashboardBtn: "Tableau de bord",
     upgradeBtn: "Passer à l'offre et s'abonner",
+    choosePlanBtn: "Choisir cette offre",
+    metaTitle: "Tarifs et Offres | AN LINKS",
+    metaDesc: "Choisissez l'offre adaptée pour développer votre page bio, vendre vos produits et proposer des rendez-vous.",
   },
   plans: {
     free: {

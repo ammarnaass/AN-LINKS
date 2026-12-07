@@ -1,10 +1,8 @@
 import { prisma } from "@/shared/db";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { sendWhatsAppMessage } from "@/features/notifications/server/whatsapp-cloud.service";
-
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
+import type { Locale } from "@/shared/i18n/types/i18n.types";
+import { getMailerStrings, resolveMailLocale, wrapMailCard } from "@/shared/i18n/utils/mailer-i18n";
 
 /** Lists recent PENDING non-sandbox orders eligible for abandoned checkout recovery. */
 export async function listRecoverablePendingOrders(creatorId: string) {
@@ -34,11 +32,14 @@ export async function processAbandonedCheckoutsRecovery(params: {
   creatorUsername: string;
   whatsappEnabled?: boolean;
   deadlineAt?: number;
+  locale?: Locale | string | null;
 }) {
   const deadlineAt = params.deadlineAt ?? Date.now() + RECOVERY_DEADLINE_MS;
   const pendingOrders = await listRecoverablePendingOrders(params.creatorId);
   const baseUrl = (process.env.NEXTAUTH_URL || "https://anlinks.dev").replace(/\/$/, "");
   const storeUrl = `${baseUrl}/${encodeURIComponent(params.creatorUsername)}`;
+  const mailLocale = resolveMailLocale(params.locale);
+  const copy = getMailerStrings(mailLocale);
 
   let sentCount = 0;
 
@@ -51,20 +52,19 @@ export async function processAbandonedCheckoutsRecovery(params: {
     });
     if (claim.count === 0) continue;
 
-    const title = order.product?.title || "منتج رقمي";
-    const safeTitle = escapeHtml(title);
-    const html = `
-      <div dir="rtl" style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 24px; background: #0f172a; color: #f8fafc; border-radius: 16px;">
-        <h2 style="color: #4edea3;">أكمل طلبك الآن ✨</h2>
-        <p>لاحظنا أنك بدأت طلب <strong>${safeTitle}</strong> بقيمة <strong>${order.amount} ${escapeHtml(order.currency)}</strong> ولم يكتمل الدفع بعد.</p>
-        <p><a href="${escapeHtml(storeUrl)}" style="display: inline-block; background: #4edea3; color: #052e16; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: bold;">العودة لإتمام الطلب</a></p>
-      </div>
-    `;
+    const title = order.product?.title || copy.recoveryFallbackTitle;
+    const html = wrapMailCard({
+      locale: mailLocale,
+      title: copy.recoveryTitle,
+      bodyHtml: `<p>${copy.recoveryBody(title, String(order.amount), order.currency)}</p>`,
+      ctaUrl: storeUrl,
+      ctaLabel: copy.recoveryCta,
+    });
 
     try {
       const emailRes = await sendTransactionalEmail({
         to: order.buyerEmail,
-        subject: `تذكير لإتمام طلبك: ${title}`,
+        subject: copy.recoverySubject(title),
         html,
       });
       if (emailRes && emailRes.sent === false) {
@@ -74,7 +74,7 @@ export async function processAbandonedCheckoutsRecovery(params: {
       if (params.whatsappEnabled && order.buyerPhone) {
         void sendWhatsAppMessage({
           to: order.buyerPhone,
-          text: `مرحباً! لاحظنا أن طلبك "${title}" (${order.amount} ${order.currency}) لم يكتمل بعد. يمكنك إكماله عبر: ${storeUrl}`,
+          text: copy.recoveryWa(title, String(order.amount), order.currency, storeUrl),
         }).catch(() => {});
       }
 

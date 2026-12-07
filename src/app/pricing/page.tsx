@@ -13,6 +13,7 @@ import {
   PricingPlan,
 } from "@/features/landing";
 import { useTranslation } from "@/shared/i18n";
+import { localizePlanBadge } from "@/shared/i18n/utils/accent-contrast";
 import { LiveSubscriptionPlan } from "@/features/subscriptions/utils/pricing-calculator";
 
 interface LivePlanWithMeta extends LiveSubscriptionPlan {
@@ -21,7 +22,7 @@ interface LivePlanWithMeta extends LiveSubscriptionPlan {
 }
 
 export default function PricingPage() {
-  const { locale, direction } = useTranslation();
+  const { locale, direction, t } = useTranslation();
   const isAr = locale === "ar";
   const [isYearly, setIsYearly] = useState(true);
   const [selectedPlan, setSelectedPlan] = useState<PricingPlan | null>(null);
@@ -68,17 +69,17 @@ export default function PricingPage() {
       return {
         id: lp.slug,
         name: (isAr ? lp.nameAr : lp.nameEn) || lp.nameAr || lp.slug,
-        tag: lp.badgeAr || "",
+        tag: localizePlanBadge(lp.badgeAr, locale),
         priceMonthly: lp.prices?.find((p) => p.currency === "USD" && p.billingCycle === "MONTHLY")?.amount ?? 0,
         priceYearly: Math.round((lp.prices?.find((p) => p.currency === "USD" && p.billingCycle === "YEARLY")?.amount ?? 0) / 12),
         prices: lp.prices,
-        description: lp.descriptionAr || "",
+        description: isAr ? (lp.descriptionAr || "") : "",
         features: [],
-        ctaText: isAr ? "اختر الباقة" : "Choose Plan",
+        ctaText: t("pricingPage.card.choosePlanBtn"),
         ctaLink: `/register?plan=${lp.slug}`,
       };
     });
-  }, [livePlans, isAr]);
+  }, [livePlans, isAr, locale, t]);
 
   return (
     <div

@@ -19,6 +19,8 @@ import {
 } from "@/features/nfc-card/server/nfc-fulfillment.service";
 import { createLivePspCheckoutSession } from "@/features/payments/services/psp-adapters.service";
 import { CreateNfcOrderInput } from "@/features/nfc-card/types/nfc-orders.types";
+import { LOCALE_COOKIE_NAME } from "@/shared/i18n/constants/locales";
+import { resolveRequestLocale } from "@/shared/i18n/utils/accent-contrast";
 
 function asTrimmedString(val: unknown): string {
   return typeof val === "string" ? val.trim() : "";
@@ -139,13 +141,14 @@ export async function POST(req: NextRequest) {
           gatewayCode: liveGateway.code,
         },
       });
+      const reqLocale = resolveRequestLocale(req.cookies.get(LOCALE_COOKIE_NAME)?.value, req.headers.get("accept-language"));
       const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || req.nextUrl.origin || "").replace(/\/$/, "");
       const psp = await createLivePspCheckoutSession({
         gatewayCode: liveGateway.code,
         referenceId: clientTxId,
         amount: totalAmount,
         currency: "SAR",
-        title: `بطاقة NFC الذكية (${carrierInfo.nameAr})`,
+        title: reqLocale === "ar" ? `بطاقة NFC الذكية (${carrierInfo.nameAr})` : `Smart NFC Card (${carrierInfo.code})`,
         buyerEmail: auth.user.email || "nfc@anlinks.dev",
         buyerName: recipientName.slice(0, 100),
         successUrl: `${baseUrl}/dashboard/nfc-card?order_paid=${order.id}`,

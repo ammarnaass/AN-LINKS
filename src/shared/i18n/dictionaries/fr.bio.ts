@@ -81,6 +81,7 @@ export const frBioExtra = {
   storeConnectError: "Erreur de connexion",
   storeCouponPlaceholder: "Code promo (optionnel)",
   storeCouponApply: "Appliquer",
+  storeInvalidCoupon: "Code promo invalide",
   storeDefaultBumpHeadline: "Ajoutez cette offre complémentaire à tarif exclusif",
   storeTestModeSuffix: "(Test)",
   storePhonePlaceholder: "Téléphone / WhatsApp (optionnel)",

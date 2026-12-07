@@ -18,6 +18,9 @@ export const enPricingPage = {
     vatNote: "+ 15% VAT when applicable",
     dashboardBtn: "Dashboard",
     upgradeBtn: "Upgrade & Subscribe",
+    choosePlanBtn: "Choose Plan",
+    metaTitle: "Pricing & Plans | AN LINKS",
+    metaDesc: "Choose the right plan to grow your link-in-bio, sell digital products, and book paid 1:1 sessions.",
   },
   plans: {
     free: {

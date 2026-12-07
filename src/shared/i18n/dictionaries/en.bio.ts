@@ -81,6 +81,7 @@ export const enBioExtra = {
   storeConnectError: "Connection error occurred",
   storeCouponPlaceholder: "Coupon code (optional)",
   storeCouponApply: "Apply",
+  storeInvalidCoupon: "Invalid coupon code",
   storeDefaultBumpHeadline: "Add this companion offer at an exclusive price",
   storeTestModeSuffix: "(Test)",
   storePhonePlaceholder: "Phone / WhatsApp (optional): +1...",

@@ -52,7 +52,7 @@ export function FlashSaleCountdown({
     >
       <div className="flex items-center gap-2">
         <span className="flex h-2 w-2 rounded-full bg-rose-500 animate-ping" />
-        <span className="font-medium text-amber-950 dark:text-amber-100">{resolvedLabel}</span>
+        <span className="font-medium text-on-surface">{resolvedLabel}</span>
         {discountPercent ? (
           <span className="bg-rose-600 text-white font-bold px-2 py-0.5 rounded-full text-[10px]">
             {t("portals.scarcity.discountBadge", { percent: discountPercent })}
@@ -60,16 +60,16 @@ export function FlashSaleCountdown({
         ) : null}
       </div>
 
-      <div className="flex items-center gap-1.5 font-mono font-bold text-rose-600 dark:text-rose-400" dir="ltr">
-        <span className="bg-white/80 dark:bg-black/50 px-2 py-1 rounded shadow-sm">
+      <div className="flex items-center gap-1.5 font-mono font-bold text-rose-600" dir="ltr">
+        <span className="bg-surface-container-highest/90 text-on-surface px-2 py-1 rounded shadow-sm">
           {pad(time.hours)}
         </span>
         <span>:</span>
-        <span className="bg-white/80 dark:bg-black/50 px-2 py-1 rounded shadow-sm">
+        <span className="bg-surface-container-highest/90 text-on-surface px-2 py-1 rounded shadow-sm">
           {pad(time.minutes)}
         </span>
         <span>:</span>
-        <span className="bg-white/80 dark:bg-black/50 px-2 py-1 rounded shadow-sm">
+        <span className="bg-surface-container-highest/90 text-on-surface px-2 py-1 rounded shadow-sm">
           {pad(time.seconds)}
         </span>
       </div>

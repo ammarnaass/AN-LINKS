@@ -1,15 +1,20 @@
+"use client";
+
 import React from "react";
 import { TrendingUp, ShieldCheck, ShoppingBag } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 import { FloatingMetricCard } from "../FloatingMetricCard";
 
 export function FloatingMetricCards() {
+  const { t } = useTranslation();
+
   return (
     <>
       {/* Top Right Floating Card: Live Revenue */}
       <FloatingMetricCard
-        title="مبيعات فورية"
-        value="+149 ر.س"
-        delta="قبل قليل"
+        title={t("dashboard.phoneMetricSalesTitle")}
+        value={t("dashboard.phoneMetricSalesValue")}
+        delta={t("dashboard.phoneMetricSalesDelta")}
         deltaType="positive"
         icon={<ShoppingBag className="w-4 h-4" />}
         positionClasses="-top-6 -right-6 hidden sm:flex"
@@ -17,9 +22,9 @@ export function FloatingMetricCards() {
 
       {/* Center Left Floating Card: Link Health */}
       <FloatingMetricCard
-        title="حالة الروابط"
-        value="100% نشطة"
-        delta="مراقبة 24/7"
+        title={t("dashboard.phoneMetricLinksTitle")}
+        value={t("dashboard.phoneMetricLinksValue")}
+        delta={t("dashboard.phoneMetricLinksDelta")}
         deltaType="positive"
         icon={<ShieldCheck className="w-4 h-4 text-emerald-400" />}
         positionClasses="top-1/3 -left-8 hidden sm:flex"
@@ -27,7 +32,7 @@ export function FloatingMetricCards() {
 
       {/* Bottom Right Floating Card: Traffic Spark */}
       <FloatingMetricCard
-        title="إجمالي الزيارات"
+        title={t("dashboard.phoneMetricVisitsTitle")}
         value="+14,280"
         delta="+28.4%"
         deltaType="positive"

@@ -3,6 +3,7 @@
 import React from "react";
 import { ShoppingBag, Heart, Star } from "lucide-react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
+import { getAccentContrastTextClass } from "@/shared/i18n/utils/accent-contrast";
 import { DigitalProductItem, StoreGatewayOption } from "../types/bio.types";
 import { BioGatedMediaCard } from "./BioGatedMediaCard";
 import { BioProductCheckoutForm } from "./BioProductCheckoutForm";
@@ -121,7 +122,7 @@ export function BioStoreProductCard({
           type="button"
           disabled={isSoldOut}
           onClick={() => onOpenCheckout(isBuying ? null : product.id)}
-          className="px-3 py-1.5 rounded-xl text-[11px] font-bold text-slate-950 shrink-0 shadow-sm hover:brightness-110 disabled:opacity-50 transition cursor-pointer text-end"
+          className={`px-3 py-1.5 rounded-xl text-[11px] font-bold ${getAccentContrastTextClass(effectiveAccent)} shrink-0 shadow-sm hover:brightness-110 disabled:opacity-50 transition cursor-pointer text-end`}
           style={{ backgroundColor: effectiveAccent }}
         >
           {isSoldOut ? t("bio.storeSoldOut") : effectivePrice === 0 ? t("bio.storeFreeBadge") : (

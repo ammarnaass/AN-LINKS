@@ -23,6 +23,8 @@ import {
   resolveBioGatewayAndSession,
 } from "@/features/products/server/bio-checkout.helper";
 import { assertProductStockAvailableWithPending } from "@/features/products/server/atomic-commerce-guards.helper";
+import { LOCALE_COOKIE_NAME } from "@/shared/i18n/constants/locales";
+import { resolveRequestLocale } from "@/shared/i18n/utils/accent-contrast";
 
 interface RouteParams {
   params: Promise<{ username: string }>;
@@ -190,8 +192,12 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       }
     }
 
+    const reqLocale = resolveRequestLocale(
+      request.cookies.get(LOCALE_COOKIE_NAME)?.value,
+      request.headers.get("accept-language")
+    );
     const message = buildCheckoutResponseMessage({
-      isPendingLive, productType: product.productType, isGatedMedia, coursePortalUrl,
+      isPendingLive, productType: product.productType, isGatedMedia, coursePortalUrl, locale: reqLocale,
     });
 
     const res = NextResponse.json({

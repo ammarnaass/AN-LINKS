@@ -19,6 +19,7 @@ import {
   normalizeLocale,
   getDirection,
   getFontClass,
+  getDictionary,
 } from "@/shared/i18n";
 import { CookieConsentBanner, PwaInstallPrompt } from "@/shared/ui";
 import { NotificationToastContainer } from "@/features/notifications";
@@ -56,22 +57,28 @@ const readex = Readex_Pro({
   variable: "--font-readex",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXTAUTH_URL || "https://anlinks.dev"),
-  title: "AN LINKS | أسرع منصة لروابط الـ Bio بالعربية",
-  description: "اجمع كل روابطك وحساباتك في صفحة واحدة احترافية وسريعة مصممة خصيصاً للمحتوى العربي.",
-  manifest: "/manifest.webmanifest",
-  icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
-    apple: "/logo-icon.svg",
-  },
-  openGraph: {
-    title: "AN LINKS | المنصة الأكثر تطوراً لصفحات الروابط والـ Bio",
-    description: "اجمع كل روابطك وقنواتك ومتجرك في صفحة واحدة احترافية وسريعة مصممة للمحتوى العربي.",
-    images: [{ url: "/og-image.svg", width: 1200, height: 630, alt: "AN LINKS Platform" }],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const cookieStore = await cookies();
+  const locale = normalizeLocale(cookieStore.get(LOCALE_COOKIE_NAME)?.value);
+  const dict = getDictionary(locale);
+  const title = `AN LINKS | ${dict.common.tagline}`;
+  return {
+    metadataBase: new URL(process.env.NEXTAUTH_URL || "https://anlinks.dev"),
+    title,
+    description: dict.hero.subtitle,
+    manifest: "/manifest.webmanifest",
+    icons: {
+      icon: "/favicon.svg",
+      shortcut: "/favicon.svg",
+      apple: "/logo-icon.svg",
+    },
+    openGraph: {
+      title,
+      description: dict.hero.subtitle,
+      images: [{ url: "/og-image.svg", width: 1200, height: 630, alt: "AN LINKS Platform" }],
+    },
+  };
+}
 
 export default async function RootLayout({
   children,
@@ -121,7 +128,7 @@ export default async function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="font-plex antialiased min-h-screen bg-surface-container-lowest text-on-surface selection:bg-primary-container selection:text-on-primary-container">
+      <body className={`${initialFontClass} antialiased min-h-screen bg-surface-container-lowest text-on-surface selection:bg-primary-container selection:text-on-primary-container`}>
         <AuthProvider session={session}>
           <I18nProvider initialLocale={initialLocale}>
             {children}

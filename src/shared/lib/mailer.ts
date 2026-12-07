@@ -1,3 +1,7 @@
+import { escapeHtml } from "@/shared/lib/html-escape";
+import type { Locale } from "@/shared/i18n/types/i18n.types";
+import { getMailerStrings, resolveMailLocale, wrapMailCard } from "@/shared/i18n/utils/mailer-i18n";
+
 export interface SendEmailPayload {
   to: string;
   subject: string;
@@ -80,72 +84,58 @@ function resolveAppBaseUrl(): string {
   return raw.replace(/\/$/, "");
 }
 
-/**
- * Sends a localized RTL Arabic password reset email with a 1-hour expiry notice.
- */
+/** Sends a localized password reset email with a 1-hour expiry notice. */
 export async function sendPasswordResetEmail(
   email: string,
-  token: string
+  token: string,
+  locale?: Locale | string | null
 ): Promise<SendEmailResult> {
+  const mailLocale = resolveMailLocale(locale);
+  const copy = getMailerStrings(mailLocale);
   const baseUrl = resolveAppBaseUrl();
   const resetUrl = `${baseUrl}/reset-password?token=${encodeURIComponent(token)}`;
 
-  const html = `
-    <div dir="rtl" style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 24px; background: #0f172a; color: #f8fafc; border-radius: 16px;">
-      <h2 style="color: #4edea3; margin-top: 0;">استعادة كلمة المرور | AN LINKS</h2>
-      <p style="line-height: 1.7; color: #cbd5e1;">
-        تلقينا طلباً لإعادة تعيين كلمة المرور الخاصة بحسابك. اضغط على الزر أدناه لتعيين كلمة مرور جديدة (صالح لمدة ساعة واحدة):
-      </p>
-      <div style="text-align: center; margin: 28px 0;">
-        <a href="${resetUrl}" style="background: #4edea3; color: #052e16; text-decoration: none; padding: 12px 24px; border-radius: 10px; font-weight: bold; display: inline-block;">
-          تعيين كلمة مرور جديدة
-        </a>
-      </div>
-      <p style="font-size: 12px; color: #94a3b8;">
-        إذا لم تطلب تغيير كلمة المرور، يمكنك تجاهل هذه الرسالة بأمان.
-      </p>
-    </div>
-  `;
+  const html = wrapMailCard({
+    locale: mailLocale,
+    title: copy.resetTitle,
+    bodyHtml: `<p>${escapeHtml(copy.resetBody)}</p>`,
+    ctaUrl: resetUrl,
+    ctaLabel: copy.resetCta,
+    footerHtml: `<p style="margin:0;">${escapeHtml(copy.resetOutro)}</p>`,
+  });
 
   return sendTransactionalEmail({
     to: email,
-    subject: "إعادة تعيين كلمة المرور | AN LINKS",
+    subject: copy.resetSubject,
     html,
-    text: `لإعادة تعيين كلمة المرور، افتح الرابط التالي: ${resetUrl}`,
+    text: `${copy.resetText} ${resetUrl}`,
   });
 }
 
-/**
- * Sends a localized RTL Arabic email verification message with a 24-hour expiry notice.
- */
+/** Sends a localized email verification message with a 24-hour expiry notice. */
 export async function sendVerificationEmail(
   email: string,
-  token: string
+  token: string,
+  locale?: Locale | string | null
 ): Promise<SendEmailResult> {
+  const mailLocale = resolveMailLocale(locale);
+  const copy = getMailerStrings(mailLocale);
   const baseUrl = resolveAppBaseUrl();
   const verifyUrl = `${baseUrl}/verify-email?token=${encodeURIComponent(token)}`;
 
-  const html = `
-    <div dir="rtl" style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 24px; background: #0f172a; color: #f8fafc; border-radius: 16px;">
-      <h2 style="color: #4edea3; margin-top: 0;">تأكيد البريد الإلكتروني | AN LINKS</h2>
-      <p style="line-height: 1.7; color: #cbd5e1;">
-        مرحباً بك في AN LINKS! اضغط على الزر أدناه لتأكيد بريدك الإلكتروني وتفعيل حسابك بالكامل (صالح لمدة 24 ساعة):
-      </p>
-      <div style="text-align: center; margin: 28px 0;">
-        <a href="${verifyUrl}" style="background: #4edea3; color: #052e16; text-decoration: none; padding: 12px 24px; border-radius: 10px; font-weight: bold; display: inline-block;">
-          تأكيد البريد الإلكتروني
-        </a>
-      </div>
-      <p style="font-size: 12px; color: #94a3b8;">
-        إذا لم تقم بإنشاء حساب في AN LINKS، يمكنك تجاهل هذه الرسالة بأمان.
-      </p>
-    </div>
-  `;
+  const html = wrapMailCard({
+    locale: mailLocale,
+    title: copy.verifyTitle,
+    bodyHtml: `<p>${escapeHtml(copy.verifyBody)}</p>`,
+    ctaUrl: verifyUrl,
+    ctaLabel: copy.verifyCta,
+    footerHtml: `<p style="margin:0;">${escapeHtml(copy.verifyOutro)}</p>`,
+  });
 
   return sendTransactionalEmail({
     to: email,
-    subject: "تأكيد البريد الإلكتروني | AN LINKS",
+    subject: copy.verifySubject,
     html,
-    text: `لتأكيد بريدك الإلكتروني، افتح الرابط التالي: ${verifyUrl}`,
+    text: `${copy.verifyText} ${verifyUrl}`,
   });
 }

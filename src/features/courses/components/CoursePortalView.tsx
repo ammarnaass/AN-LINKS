@@ -5,8 +5,8 @@ import {
   AlertTriangle, Award, BookOpen, CheckCircle2, Download,
   FileText, Loader2, Lock, Play, RefreshCw,
 } from "lucide-react";
-import { getFontClass, useTranslation } from "@/shared/i18n";
-import { arPortals } from "@/shared/i18n/dictionaries/ar.portals";
+import { getDictionary, getFontClass, useTranslation } from "@/shared/i18n";
+import type { Locale } from "@/shared/i18n/types/i18n.types";
 import { CourseLessonDTO, CoursePortalDataDTO } from "../types/courses.types";
 import { CourseCertificateModal } from "./CourseCertificateModal";
 import { LessonQuizPanel } from "./LessonQuizPanel";
@@ -14,18 +14,20 @@ import { LessonQuizPanel } from "./LessonQuizPanel";
 export async function fetchCoursePortal(
   productId: string,
   token?: string,
-  fetchFn: typeof fetch = fetch
+  fetchFn: typeof fetch = fetch,
+  locale: Locale = "ar"
 ): Promise<{ portal: CoursePortalDataDTO | null; error: string | null }> {
+  const dict = getDictionary(locale);
   const query = token ? `?token=${encodeURIComponent(token)}` : "";
   try {
     const res = await fetchFn(`/api/learn/${encodeURIComponent(productId)}${query}`);
     const data = await res.json().catch(() => null);
     if (!res.ok || !data?.success || !data?.portal) {
-      return { portal: null, error: data?.error || arPortals.courses.loadFailed };
+      return { portal: null, error: data?.error || dict.portals.courses.loadFailed };
     }
     return { portal: data.portal as CoursePortalDataDTO, error: null };
   } catch {
-    return { portal: null, error: arPortals.courses.connectError };
+    return { portal: null, error: dict.portals.courses.connectError };
   }
 }
 

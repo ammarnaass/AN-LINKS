@@ -109,6 +109,20 @@ export const arDashboardExtra = {
   resendingVerification: "جارٍ الإرسال...",
   verificationResentSuccess: "تم إرسال رابط التفعيل إلى بريدك الإلكتروني بنجاح.",
   verificationResentError: "تعذر إرسال رابط التفعيل حالياً. يرجى المحاولة لاحقاً.",
+  phoneReloadAria: "إعادة تحميل الصفحة",
+  phoneReloadTitle: "إعادة تحميل المعاينة",
+  phoneCopyAria: "نسخ الرابط",
+  phoneCopiedTitle: "تم النسخ!",
+  phoneCopyTitle: "نسخ رابط الصفحة",
+  phoneOpenTabAria: "فتح في تبويب مستقل",
+  phoneOpenTabTitle: "فتح في تبويب مستقل",
+  phoneMetricSalesTitle: "مبيعات فورية",
+  phoneMetricSalesValue: "+149 ر.س",
+  phoneMetricSalesDelta: "قبل قليل",
+  phoneMetricLinksTitle: "حالة الروابط",
+  phoneMetricLinksValue: "100% نشطة",
+  phoneMetricLinksDelta: "مراقبة 24/7",
+  phoneMetricVisitsTitle: "إجمالي الزيارات",
 };
 
 export const arPlan = {

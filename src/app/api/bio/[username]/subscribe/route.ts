@@ -5,6 +5,10 @@ import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { enqueueWebhookEvent } from "@/features/webhooks/server";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
 import { runInBackground } from "@/shared/lib/background-task";
+import { LOCALE_COOKIE_NAME } from "@/shared/i18n/constants/locales";
+import { resolveRequestLocale } from "@/shared/i18n/utils/accent-contrast";
+import { getDirection } from "@/shared/i18n/utils/direction";
+import { getMailerStrings } from "@/shared/i18n/utils/mailer-i18n";
 import {
   createUnsubscribeSignature,
   escapeHtml,
@@ -108,15 +112,21 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       const baseUrl = (process.env.NEXTAUTH_URL || reqOrigin || "").replace(/\/$/, "");
       const unsubSig = createUnsubscribeSignature(creator.id, email);
       const unsubUrl = `${baseUrl}/api/bio/${encodeURIComponent(cleanUsername)}/unsubscribe?email=${encodeURIComponent(email)}&sig=${encodeURIComponent(unsubSig)}`;
+      const reqLocale = resolveRequestLocale(
+        request.cookies.get(LOCALE_COOKIE_NAME)?.value,
+        request.headers.get("accept-language")
+      );
+      const mailCopy = getMailerStrings(reqLocale);
+      const mailDir = getDirection(reqLocale);
 
-      let html = `<div dir="rtl" style="font-family: sans-serif; line-height: 1.6; color: #1e293b;">
-        <h2>مرحباً بك! 🎉</h2>
+      let html = `<div dir="${mailDir}" lang="${reqLocale}" style="font-family: sans-serif; line-height: 1.6; color: #1e293b;">
+        <h2>${escapeHtml(mailCopy.welcomeHeading)}</h2>
         <p>${safeBody}</p>`;
       if (safeGiftUrl) {
-        html += `<p><a href="${escapeHtml(safeGiftUrl)}" style="display: inline-block; background-color: #4edea3; color: #003822; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: bold;">تحميل الهدية الترحيبية 🎁</a></p>`;
+        html += `<p><a href="${escapeHtml(safeGiftUrl)}" style="display: inline-block; background-color: #4edea3; color: #003822; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: bold;">${escapeHtml(mailCopy.welcomeGiftCta)}</a></p>`;
       }
-      html += `<p style="margin-top: 24px; font-size: 14px; color: #64748b;">تحياتنا،<br/>${safeCreatorName} عبر منصة AN LINKS</p>`;
-      html += `<p style="margin-top: 16px; font-size: 11px; color: #94a3b8;"><a href="${escapeHtml(unsubUrl)}" style="color: #94a3b8;">إلغاء الاشتراك في هذه النشرة</a></p></div>`;
+      html += `<p style="margin-top: 24px; font-size: 14px; color: #64748b;">${mailCopy.welcomeRegards(safeCreatorName)}</p>`;
+      html += `<p style="margin-top: 16px; font-size: 11px; color: #94a3b8;"><a href="${escapeHtml(unsubUrl)}" style="color: #94a3b8;">${escapeHtml(mailCopy.welcomeUnsub)}</a></p></div>`;
 
       await runInBackground(() =>
         sendTransactionalEmail({

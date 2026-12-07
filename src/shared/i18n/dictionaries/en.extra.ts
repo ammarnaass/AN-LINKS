@@ -109,6 +109,20 @@ export const enDashboardExtra = {
   resendingVerification: "Sending...",
   verificationResentSuccess: "Verification link sent to your email address.",
   verificationResentError: "Unable to send verification link right now. Please try again later.",
+  phoneReloadAria: "Reload preview page",
+  phoneReloadTitle: "Reload preview",
+  phoneCopyAria: "Copy link",
+  phoneCopiedTitle: "Copied!",
+  phoneCopyTitle: "Copy page link",
+  phoneOpenTabAria: "Open in new tab",
+  phoneOpenTabTitle: "Open in new tab",
+  phoneMetricSalesTitle: "Instant Sales",
+  phoneMetricSalesValue: "+149 SAR",
+  phoneMetricSalesDelta: "Just now",
+  phoneMetricLinksTitle: "Link Health",
+  phoneMetricLinksValue: "100% Active",
+  phoneMetricLinksDelta: "24/7 Watch",
+  phoneMetricVisitsTitle: "Total Visits",
 };
 
 export const enPlan = {

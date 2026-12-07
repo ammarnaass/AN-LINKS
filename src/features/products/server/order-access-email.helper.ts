@@ -1,5 +1,7 @@
 import { escapeHtml } from "@/shared/lib/html-escape";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
+import type { Locale } from "@/shared/i18n/types/i18n.types";
+import { getMailerStrings, resolveMailLocale, wrapMailCard } from "@/shared/i18n/utils/mailer-i18n";
 import type { BundleDeliverableItem } from "./bundle-fulfillment.service";
 
 function resolveBaseUrl(): string {
@@ -33,6 +35,7 @@ export async function sendCourseOrBundleAccessEmail(params: {
   productTitle: string;
   coursePortalUrl: string | null;
   bundleDeliverables: BundleDeliverableItem[];
+  locale?: Locale | string | null;
 }): Promise<void> {
   const accessLinks: Array<{ title: string; url: string }> = [];
   if (params.coursePortalUrl) {
@@ -46,18 +49,24 @@ export async function sendCourseOrBundleAccessEmail(params: {
   }
   if (accessLinks.length === 0) return;
 
+  const mailLocale = resolveMailLocale(params.locale);
+  const copy = getMailerStrings(mailLocale);
   const listHtml = accessLinks
     .map(
       (l) =>
-        `<li style="margin:8px 0;"><strong>${escapeHtml(l.title)}:</strong> <a href="${escapeHtml(l.url)}" style="color:#4edea3;">فتح بوابة الدورة</a></li>`
+        `<li style="margin:8px 0;"><strong>${escapeHtml(l.title)}:</strong> <a href="${escapeHtml(l.url)}" style="color:#4edea3;">${escapeHtml(copy.courseOpenBtn)}</a></li>`
     )
     .join("");
-  const html = `<div dir="rtl" style="font-family:Arial,sans-serif;max-width:540px;margin:auto;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;"><h2 style="color:#4edea3;margin-top:0;">تم تفعيل وصولك إلى ${escapeHtml(params.productTitle)}</h2><p>يمكنك الدخول إلى محتوى دورتك أو عضويتك عبر الرابط المحدّث التالي:</p><ul>${listHtml}</ul></div>`;
+  const html = wrapMailCard({
+    locale: mailLocale,
+    title: copy.courseTitle(params.productTitle),
+    bodyHtml: `<p>${escapeHtml(copy.courseIntro)}</p><ul>${listHtml}</ul>`,
+  });
   const text = accessLinks.map((l) => `${l.title}: ${l.url}`).join("\n");
 
   await sendTransactionalEmail({
     to: params.buyerEmail,
-    subject: `رابط الدخول المحدّث: ${params.productTitle} | AN LINKS`,
+    subject: copy.courseSubject(params.productTitle),
     html,
     text,
   }).catch(() => {});

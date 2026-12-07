@@ -66,7 +66,11 @@ export function verifyBuyerLibraryToken(
 }
 
 /** Sends a passwordless recovery link to the buyer's email if paid orders exist. */
-export async function sendBuyerLibraryRecoveryEmail(email: string, baseUrl: string): Promise<void> {
+export async function sendBuyerLibraryRecoveryEmail(
+  email: string,
+  baseUrl: string,
+  locale?: string | null
+): Promise<void> {
   const cleanEmail = email.trim().toLowerCase();
   const count = await prisma.digitalOrder.count({
     where: {
@@ -79,15 +83,20 @@ export async function sendBuyerLibraryRecoveryEmail(email: string, baseUrl: stri
 
   const token = createBuyerLibraryToken(cleanEmail);
   const accessUrl = `${baseUrl.replace(/\/$/, "")}/library?token=${encodeURIComponent(token)}`;
+  const { resolveMailLocale, getMailerStrings, wrapMailCard } = await import("@/shared/i18n/utils/mailer-i18n");
+  const mailLocale = resolveMailLocale(locale);
+  const copy = getMailerStrings(mailLocale);
 
   await sendTransactionalEmail({
     to: cleanEmail,
-    subject: "رابط استعادة مكتبة مشترياتك | AN LINKS",
-    html: `<div dir="rtl" style="font-family:sans-serif;line-height:1.8">
-      <h2>مكتبة مشترياتك الرقمية</h2>
-      <p>يمكنك استعراض جميع ملفاتك ودوراتك وفواتيرك الضريبية عبر الرابط المؤقت التالي (صالح لمدة 30 دقيقة):</p>
-      <p><a href="${accessUrl}" style="display:inline-block;padding:12px 24px;background:#4edea3;color:#090d16;border-radius:10px;text-decoration:none;font-weight:bold">فتح مكتبة المشتريات</a></p>
-    </div>`,
+    subject: copy.librarySubject,
+    html: wrapMailCard({
+      locale: mailLocale,
+      title: copy.libraryTitle,
+      bodyHtml: `<p>${copy.libraryIntro}</p>`,
+      ctaUrl: accessUrl,
+      ctaLabel: copy.libraryCta,
+    }),
   });
 }
 

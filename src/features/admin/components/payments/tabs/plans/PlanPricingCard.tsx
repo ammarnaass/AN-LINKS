@@ -4,6 +4,7 @@ import React from "react";
 import { AdminSubscriptionPlanItem } from "../../../../types/admin.types";
 import { AppCard, AppBadge } from "@/shared/ui";
 import { useTranslation } from "@/shared/i18n";
+import { localizePlanBadge } from "@/shared/i18n/utils/accent-contrast";
 import { Sparkles, Link as LinkIcon, Check, X as XIcon, Percent, Edit2, Trash2 } from "lucide-react";
 
 export interface PlanPricingCardProps {
@@ -24,16 +25,18 @@ export function PlanPricingCard({ plan, cycle, isDeleting, onEdit, onDelete }: P
     allowPrioritySupport: false, customCssAllowed: false, storeCommissionRate: 10,
   };
   const displayName = locale === "ar" ? plan.nameAr : plan.nameEn || plan.nameAr;
+  const localizedBadge = localizePlanBadge(plan.badgeAr, locale);
+  const localizedDescription = locale === "ar" ? plan.descriptionAr : "";
 
   return (
-    <AppCard className={`p-5 bg-surface-container-low border flex flex-col justify-between hover:shadow-md transition-all ${plan.badgeAr ? "border-primary/40 shadow-xs" : "border-outline-variant/30"}`}>
+    <AppCard className={`p-5 bg-surface-container-low border flex flex-col justify-between hover:shadow-md transition-all ${localizedBadge ? "border-primary/40 shadow-xs" : "border-outline-variant/30"}`}>
       <div className="space-y-4">
         <div>
           <div className="flex items-start justify-between gap-2 mb-1.5">
             <h4 className="font-bold text-base text-on-surface">{displayName}</h4>
             <div className="flex flex-col items-end gap-1">
-              {plan.badgeAr && (
-                <AppBadge variant="primary" size="sm"><Sparkles className="w-3 h-3 me-1 inline" />{plan.badgeAr}</AppBadge>
+              {localizedBadge && (
+                <AppBadge variant="primary" size="sm"><Sparkles className="w-3 h-3 me-1 inline" />{localizedBadge}</AppBadge>
               )}
               <AppBadge variant={plan.isActive ? "success" : "neutral"} size="sm">
                 {plan.isActive ? t("admin.financials.plans.active") : t("admin.financials.plans.disabled")}
@@ -41,7 +44,7 @@ export function PlanPricingCard({ plan, cycle, isDeleting, onEdit, onDelete }: P
             </div>
           </div>
           <span className="text-xs font-mono text-on-surface-variant">{plan.nameEn} ({plan.slug})</span>
-          {plan.descriptionAr && <p className="text-xs text-on-surface-variant mt-2 leading-relaxed">{plan.descriptionAr}</p>}
+          {localizedDescription && <p className="text-xs text-on-surface-variant mt-2 leading-relaxed">{localizedDescription}</p>}
         </div>
 
         <div className="p-3 rounded-xl bg-surface-container border border-outline-variant/20 space-y-1">

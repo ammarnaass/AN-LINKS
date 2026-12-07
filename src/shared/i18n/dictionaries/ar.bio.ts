@@ -81,6 +81,7 @@ export const arBioExtra = {
   storeConnectError: "حدث خطأ في الاتصال",
   storeCouponPlaceholder: "كود خصم (اختياري)",
   storeCouponApply: "تطبيق",
+  storeInvalidCoupon: "كود الخصم غير صالح",
   storeDefaultBumpHeadline: "أضف العرض المكمل بسعر حصري",
   storeTestModeSuffix: "(تجريبي)",
   storePhonePlaceholder: "رقم الجوال / واتساب (اختياري): 05XXXXXXXX",

@@ -1,26 +1,33 @@
 import { prisma } from "@/shared/db";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { escapeHtml } from "@/shared/lib/html-escape";
+import type { Locale } from "@/shared/i18n/types/i18n.types";
+import { toIntlLocale } from "@/shared/i18n/utils/direction";
+import { getMailerStrings, resolveMailLocale, wrapMailCard } from "@/shared/i18n/utils/mailer-i18n";
 
 const RENEWAL_DEADLINE_MS = 8000;
 
-export function buildMembershipRenewalEmail(courseTitle: string, expiryLabel: string): string {
-  const safeTitle = escapeHtml(courseTitle);
-  const safeExpiry = escapeHtml(expiryLabel);
-  return `
-          <div dir="rtl" style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 24px; background: #0f172a; color: #f8fafc; border-radius: 16px;">
-            <h2 style="color: #4edea3;">تنبيه تجديد العضوية ⏳</h2>
-            <p>تنتهي صلاحية وصولك إلى <strong>${safeTitle}</strong> بتاريخ <strong>${safeExpiry}</strong>.</p>
-            <p>يمكنك إعادة التجديد من صفحة صانع المحتوى للحفاظ على وصولك دون انقطاع (+30 يوماً تضاف لرصيدك الحالي).</p>
-          </div>
-        `;
+export function buildMembershipRenewalEmail(
+  courseTitle: string,
+  expiryLabel: string,
+  locale: Locale | string = "ar"
+): string {
+  const mailLocale = resolveMailLocale(locale);
+  const copy = getMailerStrings(mailLocale);
+  return wrapMailCard({
+    locale: mailLocale,
+    title: copy.renewalTitle,
+    bodyHtml: `<p>${copy.renewalBody(courseTitle, expiryLabel)}</p><p>${escapeHtml(copy.renewalNote)}</p>`,
+  });
 }
 
 /** Suspends expired memberships first, then sends 3-day expiration reminders within deadline. */
-export async function processMembershipLifecycle() {
+export async function processMembershipLifecycle(locale: Locale | string = "ar") {
   const now = new Date();
   const inThreeDays = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
   const startedAt = Date.now();
+  const mailLocale = resolveMailLocale(locale);
+  const copy = getMailerStrings(mailLocale);
 
   const suspended = await prisma.courseEnrollment.updateMany({
     where: {
@@ -46,12 +53,12 @@ export async function processMembershipLifecycle() {
   for (const enr of expiring) {
     if (Date.now() - startedAt >= RENEWAL_DEADLINE_MS) break;
     try {
-      const courseTitle = enr.product?.title || "العضوية الشهرية";
-      const expiryLabel = enr.expiresAt ? enr.expiresAt.toLocaleDateString("ar-SA") : "";
+      const courseTitle = enr.product?.title || copy.renewalFallbackTitle;
+      const expiryLabel = enr.expiresAt ? enr.expiresAt.toLocaleDateString(toIntlLocale(mailLocale)) : "";
       const emailRes = await sendTransactionalEmail({
         to: enr.buyerEmail,
-        subject: `تذكير: عضويتك في "${courseTitle}" تنتهي قريباً`,
-        html: buildMembershipRenewalEmail(courseTitle, expiryLabel),
+        subject: copy.renewalSubject(courseTitle),
+        html: buildMembershipRenewalEmail(courseTitle, expiryLabel, mailLocale),
       });
       if (emailRes && emailRes.sent === false) {
         continue;

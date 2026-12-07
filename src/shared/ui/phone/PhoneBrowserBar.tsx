@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Lock, RotateCw, Copy, Check, ExternalLink } from "lucide-react";
+import { useTranslation } from "@/shared/i18n";
 
 export interface PhoneBrowserBarProps {
   username?: string;
@@ -14,6 +15,7 @@ export function PhoneBrowserBar({
   onReload,
   className = "",
 }: PhoneBrowserBarProps) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const [isRotating, setIsRotating] = useState(false);
 
@@ -53,8 +55,8 @@ export function PhoneBrowserBar({
         <button
           type="button"
           onClick={handleReloadClick}
-          aria-label="إعادة تحميل الصفحة"
-          title="إعادة تحميل المعاينة"
+          aria-label={t("dashboard.phoneReloadAria")}
+          title={t("dashboard.phoneReloadTitle")}
           className="p-1 text-on-surface-variant hover:text-primary transition-colors cursor-pointer"
         >
           <RotateCw
@@ -67,8 +69,8 @@ export function PhoneBrowserBar({
       <button
         type="button"
         onClick={handleCopy}
-        aria-label="نسخ الرابط"
-        title={copied ? "تم النسخ!" : "نسخ رابط الصفحة"}
+        aria-label={t("dashboard.phoneCopyAria")}
+        title={copied ? t("dashboard.phoneCopiedTitle") : t("dashboard.phoneCopyTitle")}
         className="w-7 h-7 rounded-lg bg-surface-container-lowest border border-outline-variant/30 flex items-center justify-center text-on-surface hover:text-primary transition-all cursor-pointer shrink-0"
       >
         {copied ? (
@@ -83,8 +85,8 @@ export function PhoneBrowserBar({
         href={`/${username}`}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="فتح في تبويب مستقل"
-        title="فتح في تبويب مستقل"
+        aria-label={t("dashboard.phoneOpenTabAria")}
+        title={t("dashboard.phoneOpenTabTitle")}
         className="w-7 h-7 rounded-lg bg-surface-container-lowest border border-outline-variant/30 flex items-center justify-center text-on-surface hover:text-primary transition-all cursor-pointer shrink-0"
       >
         <ExternalLink className="w-3.5 h-3.5 text-on-surface-variant" />

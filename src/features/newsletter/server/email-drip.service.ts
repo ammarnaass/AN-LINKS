@@ -2,6 +2,9 @@ import { prisma } from "@/shared/db";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { createUnsubscribeSignature, escapeHtml } from "@/shared/lib/html-escape";
 import { processAbandonedCheckoutsRecovery } from "@/features/products/server/checkout-recovery.service";
+import type { Locale } from "@/shared/i18n/types/i18n.types";
+import { getDirection } from "@/shared/i18n/utils/direction";
+import { getMailerStrings, resolveMailLocale } from "@/shared/i18n/utils/mailer-i18n";
 
 export async function listCreatorDripSteps(creatorId: string) {
   return prisma.emailDripStep.findMany({
@@ -45,7 +48,10 @@ function isDuplicateClaimError(err: unknown): boolean {
 }
 
 /** Dispatches eligible scheduled drip emails to active subscribers who have not yet received that step. */
-export async function processPendingDripSequences() {
+export async function processPendingDripSequences(locale: Locale | string = "ar") {
+  const mailLocale = resolveMailLocale(locale);
+  const mailDir = getDirection(mailLocale);
+  const copy = getMailerStrings(mailLocale);
   const startedAt = Date.now();
   const steps = await prisma.emailDripStep.findMany({
     where: { isActive: true },
@@ -97,10 +103,10 @@ export async function processPendingDripSequences() {
       const sig = createUnsubscribeSignature(step.creatorId, sub.email);
       const unsubUrl = `${appBaseUrl}/api/bio/${encodeURIComponent(creatorSlug)}/unsubscribe?email=${encodeURIComponent(sub.email)}&sig=${encodeURIComponent(sig)}`;
       const html = `
-        <div dir="rtl" style="font-family: sans-serif; line-height: 1.7; color: #1e293b;">
+        <div dir="${mailDir}" lang="${mailLocale}" style="font-family: sans-serif; line-height: 1.7; color: #1e293b;">
           <p>${safeBody}</p>
-          <p style="margin-top: 20px; font-size: 13px; color: #64748b;">مع تحيات، ${escapeHtml(senderName)}</p>
-          <p style="margin-top: 12px; font-size: 11px; color: #94a3b8;"><a href="${escapeHtml(unsubUrl)}">إلغاء الاشتراك</a></p>
+          <p style="margin-top: 20px; font-size: 13px; color: #64748b;">${copy.dripRegards(senderName)}</p>
+          <p style="margin-top: 12px; font-size: 11px; color: #94a3b8;"><a href="${escapeHtml(unsubUrl)}">${escapeHtml(copy.unsubscribe)}</a></p>
         </div>
       `;
       try {

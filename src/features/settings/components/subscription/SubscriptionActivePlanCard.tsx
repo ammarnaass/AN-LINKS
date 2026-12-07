@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
+import { localizePlanBadge } from "@/shared/i18n/utils/accent-contrast";
 import { ConfirmActionModal } from "@/shared/ui";
 import { SubscriptionDTO } from "../../hooks/useSettingsSubscription";
 
@@ -37,6 +38,8 @@ export function SubscriptionActivePlanCard({
       ? plan?.nameAr || t("plan.freePlanName")
       : plan?.nameEn || t("plan.freePlanName");
 
+  const localizedBadge = localizePlanBadge(plan?.badgeAr, locale);
+
   return (
     <div className="bg-surface-container-low rounded-2xl p-6 lg:p-8 space-y-5 shadow-xl border border-outline-variant/30 flex flex-col justify-between">
       <div className="flex items-start justify-between gap-4">
@@ -49,8 +52,8 @@ export function SubscriptionActivePlanCard({
             >
               {isSubscribed ? t("settings.activePlanBadge") : t("settings.defaultPlanBadge")}
             </span>
-            {plan?.badgeAr && (
-              <span className="text-tertiary text-xs font-mono">{plan.badgeAr}</span>
+            {localizedBadge && (
+              <span className="text-tertiary text-xs font-mono">{localizedBadge}</span>
             )}
           </div>
 
@@ -82,7 +85,7 @@ export function SubscriptionActivePlanCard({
 
         <Link
           href="/pricing"
-          className="px-4 py-2 rounded-xl bg-surface-container-highest hover:bg-surface-container-high text-on-surface text-xs font-bold border border-white/5 flex items-center gap-1.5 transition-all shadow-md shrink-0"
+          className="px-4 py-2 rounded-xl bg-surface-container-highest hover:bg-surface-container-high text-on-surface text-xs font-bold border border-outline-variant/25 flex items-center gap-1.5 transition-all shadow-md shrink-0"
         >
           <span>{t("settings.upgradePlan")}</span>
           <ArrowLeft className="w-3.5 h-3.5 ltr:rotate-180" />

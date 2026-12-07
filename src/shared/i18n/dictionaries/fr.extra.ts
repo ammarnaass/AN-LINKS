@@ -109,6 +109,20 @@ export const frDashboardExtra = {
   resendingVerification: "Envoi en cours...",
   verificationResentSuccess: "Lien de vérification envoyé à votre adresse e-mail.",
   verificationResentError: "Impossible d'envoyer le lien de vérification pour le moment.",
+  phoneReloadAria: "Recharger l'aperçu",
+  phoneReloadTitle: "Recharger l'aperçu",
+  phoneCopyAria: "Copier le lien",
+  phoneCopiedTitle: "Copié !",
+  phoneCopyTitle: "Copier le lien de la page",
+  phoneOpenTabAria: "Ouvrir dans un nouvel onglet",
+  phoneOpenTabTitle: "Ouvrir dans un nouvel onglet",
+  phoneMetricSalesTitle: "Ventes instantanées",
+  phoneMetricSalesValue: "+149 SAR",
+  phoneMetricSalesDelta: "À l'instant",
+  phoneMetricLinksTitle: "État des liens",
+  phoneMetricLinksValue: "100% Actifs",
+  phoneMetricLinksDelta: "Suivi 24/7",
+  phoneMetricVisitsTitle: "Total des visites",
 };
 
 export const frPlan = {

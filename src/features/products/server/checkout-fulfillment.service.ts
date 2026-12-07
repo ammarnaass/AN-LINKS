@@ -9,6 +9,8 @@ import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.servi
 import { fulfillBundleDeliverables, type BundleDeliverableItem } from "./bundle-fulfillment.service";
 import { sendCourseOrBundleAccessEmail } from "./order-access-email.helper";
 import { runInBackground } from "@/shared/lib/background-task";
+import type { Locale } from "@/shared/i18n/types/i18n.types";
+import { getCheckoutStatusText } from "@/shared/i18n/utils/mailer-i18n";
 import {
   incrementCreatorCouponAtomicTx,
   incrementProductSalesAtomicTx,
@@ -234,12 +236,7 @@ export function buildCheckoutResponseMessage(params: {
   productType: string;
   isGatedMedia: boolean;
   coursePortalUrl: string | null;
+  locale?: Locale | string | null;
 }): string {
-  if (params.isPendingLive) return "جاري تحويلك لإتمام الدفع بأمان...";
-  if (params.productType === "TIP") return "شكراً لدعمك الكريم! تم تسجيل مساهمتك بنجاح ❤️";
-  if (params.isGatedMedia) return "تم فتح قفل المحتوى الحصري بنجاح 🎉";
-  if (params.productType === "LEAD_MAGNET") return "تم إرسال الدليل المجاني وتفعيله لك بنجاح 🎁";
-  if (params.productType === "BUNDLE") return "تم تفعيل الباقة الكاملة وجميع محتوياتها بنجاح 📦";
-  if (params.coursePortalUrl) return "تم تسجيلك بنجاح! يمكنك بدء الدراسة والوصول لجميع الدروس الآن 🎓";
-  return "تمت عملية الشراء بنجاح! يمكنك تحميل منتجك الآن 🎉";
+  return getCheckoutStatusText(params, params.locale);
 }

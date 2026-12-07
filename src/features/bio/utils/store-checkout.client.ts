@@ -1,3 +1,5 @@
+import { getDictionary, LOCALE_COOKIE_NAME, normalizeLocale } from "@/shared/i18n";
+import type { Locale } from "@/shared/i18n/types/i18n.types";
 import type { StoreReceiptBannerItem } from "../components/BioStoreReceiptBanner";
 
 export async function claimPendingStoreOrder(
@@ -55,10 +57,21 @@ export async function postStoreCheckoutRequest(params: {
   return { ok: res.ok && Boolean(data.success), data };
 }
 
+function resolveBrowserLocale(explicitLocale?: Locale): Locale {
+  if (explicitLocale) return explicitLocale;
+  if (typeof document !== "undefined") {
+    const match = document.cookie.match(new RegExp(`(?:^|; )${LOCALE_COOKIE_NAME}=([^;]*)`));
+    if (match?.[1]) return normalizeLocale(decodeURIComponent(match[1]));
+    if (document.documentElement?.lang) return normalizeLocale(document.documentElement.lang);
+  }
+  return "ar";
+}
+
 export async function validateStoreCouponRequest(
   username: string,
   productId: string,
-  code: string
+  code: string,
+  locale?: Locale
 ): Promise<{ ok: boolean; discountAmount: number; code?: string; error?: string }> {
   const res = await fetch(`/api/bio/${encodeURIComponent(username)}/checkout/validate-coupon`, {
     method: "POST",
@@ -67,7 +80,8 @@ export async function validateStoreCouponRequest(
   });
   const d = await res.json();
   if (!res.ok || !d.success) {
-    return { ok: false, discountAmount: 0, error: d.error || "كود الخصم غير صالح" };
+    const dict = getDictionary(resolveBrowserLocale(locale));
+    return { ok: false, discountAmount: 0, error: d.error || dict.bio.storeInvalidCoupon };
   }
   return { ok: true, discountAmount: Number(d.discountAmount) || 0, code: d.code };
 }
