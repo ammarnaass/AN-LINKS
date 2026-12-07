@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { getActiveSubscriptionWhere } from "@/features/subscriptions/server/active-subscription.helper";
 import { syncVercelProjectDomain } from "./vercel-domain-sync.helper";
 import {
   checkDnsRecords,
@@ -12,6 +13,33 @@ export {
   validateDomainFormat,
 } from "./dns-record-check.helper";
 export type { DomainValidationResult } from "./dns-record-check.helper";
+
+export class CustomDomainQuotaError extends Error {
+  status = 403;
+  constructor(message = "النطاق المخصص متاح لباقات المحترفين والوكالات فقط. يرجى الترقية للمتابعة.") {
+    super(message);
+  }
+}
+
+export async function assertCustomDomainQuota(userId: string): Promise<void> {
+  if (typeof prisma.userSubscription?.findFirst !== "function") {
+    return;
+  }
+  const user = await prisma.user?.findUnique?.({
+    where: { id: userId },
+    select: { role: true },
+  });
+  if (user?.role === "ADMIN" || user?.role === "PRO") {
+    return;
+  }
+  const activeSub = await prisma.userSubscription.findFirst({
+    where: { userId, ...getActiveSubscriptionWhere() },
+    include: { plan: { include: { quotas: true } } },
+  });
+  if (!activeSub?.plan?.quotas?.allowCustomDomain) {
+    throw new CustomDomainQuotaError();
+  }
+}
 
 export async function getUserCustomDomain(userId: string) {
   const profile = await prisma.profile.findUnique({
@@ -28,6 +56,8 @@ export async function getUserCustomDomain(userId: string) {
 }
 
 export async function setCustomDomain(userId: string, rawDomain: string) {
+  await assertCustomDomainQuota(userId);
+
   const validation = validateDomainFormat(rawDomain);
   if (!validation.valid || !validation.cleanDomain) {
     throw new Error(validation.error || "النطاق غير صالح");
@@ -67,6 +97,8 @@ export async function setCustomDomain(userId: string, rawDomain: string) {
 }
 
 export async function verifyCustomDomain(userId: string) {
+  await assertCustomDomainQuota(userId);
+
   const profile = await prisma.profile.findUnique({
     where: { userId },
     select: {

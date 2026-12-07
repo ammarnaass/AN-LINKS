@@ -46,6 +46,10 @@ export function DnsInstructionsBox({ verificationToken }: DnsInstructionsBoxProp
           </div>
         )}
       </div>
+
+      <p className="text-[11px] text-on-surface-variant leading-relaxed">
+        {t("settings.dnsApexHint")}
+      </p>
     </div>
   );
 }

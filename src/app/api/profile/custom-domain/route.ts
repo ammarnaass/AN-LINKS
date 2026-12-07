@@ -4,6 +4,7 @@ import { authOptions } from "@/features/auth/server/auth.options";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
+  CustomDomainQuotaError,
   getUserCustomDomain,
   setCustomDomain,
   verifyCustomDomain,
@@ -84,8 +85,9 @@ export async function POST(req: NextRequest) {
       data: result,
     });
   } catch (error: unknown) {
+    const status = error instanceof CustomDomainQuotaError ? error.status : 400;
     const msg = error instanceof Error ? error.message : "فشل حفظ النطاق المخصص";
-    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+    return NextResponse.json({ success: false, error: msg }, { status });
   }
 }
 
@@ -127,8 +129,9 @@ export async function PUT(req: NextRequest) {
       { status: 422 }
     );
   } catch (error: unknown) {
+    const status = error instanceof CustomDomainQuotaError ? error.status : 400;
     const msg = error instanceof Error ? error.message : "فشل التحقق من النطاق";
-    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+    return NextResponse.json({ success: false, error: msg }, { status });
   }
 }
 

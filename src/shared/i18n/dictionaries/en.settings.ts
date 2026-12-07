@@ -209,4 +209,6 @@ export const enSettingsPage = {
   profileSavedSuccess: "Profile details saved successfully",
   profileSaveFailed: "Save failed",
   deleteRequestConfirmTitle: "Request Account Deletion",
+  domainSyncPendingWarning: "DNS records verified, but platform hosting/SSL provisioning is pending.",
+  dnsApexHint: "For root apex (@), use CNAME flattening / ALIAS to cname.anlinks.dev or configure a subdomain like links.",
 };

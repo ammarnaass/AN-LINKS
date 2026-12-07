@@ -209,4 +209,6 @@ export const frSettingsPage = {
   profileSavedSuccess: "Profil enregistré avec succès",
   profileSaveFailed: "Échec de l'enregistrement",
   deleteRequestConfirmTitle: "Demander la suppression du compte",
+  domainSyncPendingWarning: "DNS vérifié, mais l'approvisionnement hébergement/SSL sur la plateforme est en attente.",
+  dnsApexHint: "Pour le domaine racine (@), utilisez CNAME flattening / ALIAS vers cname.anlinks.dev ou un sous-domaine comme links.",
 };

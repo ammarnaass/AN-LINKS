@@ -209,4 +209,6 @@ export const arSettingsPage = {
   profileSavedSuccess: "تم حفظ بيانات الملف الشخصي بنجاح",
   profileSaveFailed: "فشل الحفظ",
   deleteRequestConfirmTitle: "طلب حذف الحساب",
+  domainSyncPendingWarning: "تم التحقق من DNS بنجاح، لكن ربط الاستضافة وSSL في المنصة معلق مؤقتاً حتى تتوفر تهيئة مزود الاستضافة.",
+  dnsApexHint: "لربط النطاق الجذري (@)، استخدم CNAME Flattening / ALIAS إلى cname.anlinks.dev أو استخدم نطاقاً فرعياً مثل links.",
 };

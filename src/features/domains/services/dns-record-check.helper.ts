@@ -45,12 +45,11 @@ export async function checkDnsRecords(
   domain: string,
   expectedToken: string
 ): Promise<{ verified: boolean; method?: "TXT" | "CNAME" | "SIMULATED"; reason?: string }> {
-  // Test/Development simulation bypass
-  if (
-    process.env.NODE_ENV === "test" ||
-    domain.endsWith(".test") ||
-    domain.endsWith(".example.com")
-  ) {
+  // Test/Development simulation bypass (strictly disabled in production)
+  const allowSimulatedDomain =
+    process.env.NODE_ENV !== "production" &&
+    (domain.endsWith(".test") || domain.endsWith(".example.com"));
+  if (process.env.NODE_ENV === "test" || allowSimulatedDomain) {
     if (expectedToken.includes("valid") || expectedToken.startsWith("anlinks_verify_")) {
       return { verified: true, method: "SIMULATED" };
     }

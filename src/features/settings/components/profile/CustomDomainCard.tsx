@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "@/shared/i18n";
 import { ConfirmActionModal } from "@/shared/ui";
 import { DnsInstructionsBox } from "./DnsInstructionsBox";
+import { CustomDomainSyncWarning } from "./CustomDomainDnsStatus";
 
 interface DomainData {
   customDomain: string | null;
@@ -23,6 +24,7 @@ export function CustomDomainCard() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false);
+  const [hostingSyncWarning, setHostingSyncWarning] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ text: string; isError: boolean } | null>(null);
 
   const fetchDomainData = useCallback(async () => {
@@ -46,14 +48,11 @@ export function CustomDomainCard() {
     }
   }, [t]);
 
-  useEffect(() => {
-    void fetchDomainData();
-  }, [fetchDomainData]);
+  useEffect(() => { void fetchDomainData(); }, [fetchDomainData]);
 
   const handleSaveDomain = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!domainInput.trim()) return;
-
     setIsSubmitting(true);
     setStatusMessage(null);
 
@@ -64,7 +63,6 @@ export function CustomDomainCard() {
         body: JSON.stringify({ domain: domainInput }),
       });
       const json = await res.json();
-
       if (json.success) {
         setStatusMessage({ text: json.message, isError: false });
         await fetchDomainData();
@@ -87,6 +85,7 @@ export function CustomDomainCard() {
       const json = await res.json();
 
       if (json.success && json.verified) {
+        setHostingSyncWarning(json.data?.hostingSynced === false);
         setStatusMessage({ text: json.message, isError: false });
         await fetchDomainData();
       } else {
@@ -170,6 +169,8 @@ export function CustomDomainCard() {
           {statusMessage.text}
         </div>
       )}
+
+      <CustomDomainSyncWarning visible={hostingSyncWarning} />
 
       {!hasDomain ? (
         <form onSubmit={handleSaveDomain} className="space-y-4">
