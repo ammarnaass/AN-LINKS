@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { normalizeLocale, toIntlLocale } from "@/shared/i18n/utils/direction";
 import { FALLBACK_RATES_TO_USD } from "@/features/subscriptions/services/live-exchange-rates.service";
 import type { AdminAnalyticsData, AdminCreatorLeaderboardItem } from "../types/admin.types";
 import {
@@ -16,7 +17,10 @@ import {
   toSar,
 } from "./admin-analytics-metrics.helper";
 
-export async function getPlatformAnalyticsData(): Promise<AdminAnalyticsData> {
+export async function getPlatformAnalyticsData(
+  options: { locale?: string } = {}
+): Promise<AdminAnalyticsData> {
+  const intlLocale = toIntlLocale(normalizeLocale(options.locale));
   const now = new Date();
   const rangeDays = 14;
   const sinceDate = addDays(now, -rangeDays);
@@ -31,10 +35,10 @@ export async function getPlatformAnalyticsData(): Promise<AdminAnalyticsData> {
 
   const [
     totalUsers, activeUsers, totalLinks, clickAgg, viewAgg, proSubscribersCount, currencyRows,
-    currentMrrRows, prevMrrRows, recentClicks, revenueRows, userRows, topViewRows, allOrderRows, recentInvoices,
+    currentMrrRows, prevMrrRows, recentClicks, revenueRows, userRows, topViewRows, allOrderRows, bookingOrderRows, recentInvoices,
   ] = await Promise.all([
-    safeCall(prisma.user?.count ? () => prisma.user.count() : undefined, 0),
-    safeCall(prisma.user?.count ? () => prisma.user.count({ where: { isSuspended: false } }) : undefined, 0),
+    safeCall(prisma.user?.count ? () => prisma.user.count({ where: { isDeleted: false } }) : undefined, 0),
+    safeCall(prisma.user?.count ? () => prisma.user.count({ where: { isSuspended: false, isDeleted: false } }) : undefined, 0),
     safeCall(prisma.link?.count ? () => prisma.link.count() : undefined, 0),
     safeCall(prisma.dailyLinkStat?.aggregate ? () => prisma.dailyLinkStat.aggregate({ _sum: { clicks: true } }) : undefined, { _sum: { clicks: 0 } }),
     safeCall(prisma.dailyProfileStat?.aggregate ? () => prisma.dailyProfileStat.aggregate({ _sum: { views: true } }) : undefined, { _sum: { views: 0 } }),
@@ -64,6 +68,7 @@ export async function getPlatformAnalyticsData(): Promise<AdminAnalyticsData> {
     safeCall(() => fetchDailyUserRows(sinceDate, hasQueryRaw), []),
     safeCall(prisma.dailyProfileStat?.groupBy ? () => prisma.dailyProfileStat.groupBy({ by: ["username"], _sum: { views: true }, orderBy: { _sum: { views: "desc" } }, take: 10 }) : undefined, []),
     safeCall(prisma.digitalOrder?.groupBy ? () => prisma.digitalOrder.groupBy({ by: ["creatorId", "currency"], where: { status: { in: ["PAID", "DELIVERED", "COMPLETED"] }, isSandbox: false }, _sum: { amount: true } }) : undefined, []),
+    safeCall(prisma.appointmentBooking?.findMany ? () => prisma.appointmentBooking.findMany({ where: { status: { in: ["CONFIRMED", "COMPLETED"] }, isSandbox: false }, select: { creatorId: true, amountPaid: true, service: { select: { currency: true } } } }) : undefined, []),
     safeCall(prisma.financialInvoice?.findMany ? () => prisma.financialInvoice.findMany({ take: 10, orderBy: { createdAt: "desc" }, include: { user: { select: { username: true, email: true, profile: { select: { displayName: true } } } } } }) : undefined, []),
   ]);
 
@@ -88,7 +93,7 @@ export async function getPlatformAnalyticsData(): Promise<AdminAnalyticsData> {
     const d = addDays(now, -(rangeDays - 1 - i));
     const iso = toIsoDay(d);
     return {
-      date: d.toLocaleDateString("ar-SA", { month: "short", day: "numeric", timeZone: "UTC" }),
+      date: d.toLocaleDateString(intlLocale, { month: "short", day: "numeric", timeZone: "UTC" }),
       revenue: revenueMap.get(iso) ?? 0,
       users: usersMap.get(iso) ?? 0,
       clicks: clicksMap.get(iso) ?? 0,
@@ -100,6 +105,10 @@ export async function getPlatformAnalyticsData(): Promise<AdminAnalyticsData> {
   for (const r of allOrderRows ?? []) {
     const rev = toSar(Number(r._sum?.amount ?? 0), (r as { currency?: string }).currency, rateMap);
     creatorRevMap.set(r.creatorId, round2((creatorRevMap.get(r.creatorId) ?? 0) + rev));
+  }
+  for (const b of bookingOrderRows ?? []) {
+    const rev = toSar(Number(b.amountPaid ?? 0), b.service?.currency, rateMap);
+    creatorRevMap.set(b.creatorId, round2((creatorRevMap.get(b.creatorId) ?? 0) + rev));
   }
 
   const topRevIds = [...creatorRevMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([id]) => id);
@@ -137,7 +146,7 @@ export async function getPlatformAnalyticsData(): Promise<AdminAnalyticsData> {
       viewsCount: creatorViewsMap.get(c.username) ?? 0,
       revenue: creatorRevMap.get(c.id) ?? 0,
     }))
-    .sort((a, b) => b.viewsCount - a.viewsCount || b.revenue - a.revenue)
+    .sort((a, b) => b.revenue - a.revenue || b.viewsCount - a.viewsCount)
     .slice(0, 5);
 
   const mrr = sumRecurringMrrRows((currentMrrRows ?? []) as MrrRow[], rateMap);

@@ -107,9 +107,9 @@ describe("Admin Analytics Service — Multi-Currency SAR & Top Creators Ranking"
         where: expect.objectContaining({ OR: expect.any(Array) }),
       })
     );
-    expect(data.topCreators.map((c) => c.username)).toEqual(["creator_views", "creator_rev", "newest_1"]);
-    expect(data.topCreators[0].viewsCount).toBe(1500);
-    expect(data.topCreators[1].revenue).toBe(375);
+    expect(data.topCreators.map((c) => c.username)).toEqual(["creator_rev", "creator_views", "newest_1"]);
+    expect(data.topCreators[0].revenue).toBe(375);
+    expect(data.topCreators[1].viewsCount).toBe(1500);
   });
 
   it("degrades gracefully when a secondary Prisma aggregation rejects", async () => {

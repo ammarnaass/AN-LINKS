@@ -1,5 +1,7 @@
 import { prisma } from "@/shared/db";
 import {
+  BASELINE_RATES_TO_USD,
+  convertCurrencyAmount,
   PAID_ORDER_STATUSES,
   PAID_ORDER_STATUS_SET,
   summarizePaidRevenueByCurrency,
@@ -99,16 +101,72 @@ export async function getCreatorRevenueFunnel(params: GetRevenueFunnelParams): P
       });
   }
 
-  const currSummary = summarizePaidRevenueByCurrency(revenueRows);
+  const [currencyRows, bookingRecords] = await Promise.all([
+    typeof prisma.currencyConfig?.findMany === "function"
+      ? Promise.resolve(
+          prisma.currencyConfig.findMany({
+            where: { isActive: true },
+            select: { code: true, exchangeRateToUSD: true },
+          })
+        ).catch(() => [])
+      : Promise.resolve([]),
+    typeof prisma.appointmentBooking?.findMany === "function"
+      ? Promise.resolve(
+          prisma.appointmentBooking.findMany({
+            where: {
+              creatorId,
+              createdAt: { gte: sinceDate },
+              status: { in: ["CONFIRMED", "COMPLETED"] },
+              isSandbox: false,
+            },
+            select: {
+              amountPaid: true,
+              creatorNetAmount: true,
+              service: { select: { currency: true } },
+            },
+          })
+        ).catch(() => [])
+      : Promise.resolve([]),
+  ]);
+
+  const rateMap: Record<string, number> = { ...BASELINE_RATES_TO_USD };
+  for (const cfg of Array.isArray(currencyRows) ? currencyRows : []) {
+    if (cfg?.code && Number(cfg.exchangeRateToUSD) > 0) {
+      rateMap[cfg.code.toUpperCase()] = Number(cfg.exchangeRateToUSD);
+    }
+  }
+
+  const bookingRevenueRows: RevenueSourceRow[] = (Array.isArray(bookingRecords) ? bookingRecords : []).map(
+    (booking) => {
+      const gross = Number(booking.amountPaid ?? 0) || 0;
+      const net =
+        booking.creatorNetAmount != null ? Number(booking.creatorNetAmount) || 0 : gross;
+      return {
+        currency: booking.service?.currency || "SAR",
+        utmSource: null,
+        gross,
+        net,
+        count: 1,
+      };
+    }
+  );
+
+  const allRevenueRows = [...revenueRows, ...bookingRevenueRows];
+  const currSummary = summarizePaidRevenueByCurrency(allRevenueRows);
   const primaryCurrency = currSummary.primaryCurrency;
   const utmMap = new Map<string, { revenue: number; orders: number }>();
+  let normalizedGrossTotal = 0;
+  let normalizedNetTotal = 0;
 
-  for (const row of revenueRows) {
-    const orderCurrency = (row.currency || "SAR").toUpperCase();
-    if (orderCurrency !== primaryCurrency) continue;
+  for (const row of allRevenueRows) {
+    const normalizedGross = convertCurrencyAmount(row.gross, row.currency, primaryCurrency, rateMap);
+    const normalizedNet = convertCurrencyAmount(row.net, row.currency, primaryCurrency, rateMap);
+    normalizedGrossTotal += normalizedGross;
+    normalizedNetTotal += normalizedNet;
+
     const sourceKey = row.utmSource?.trim() || "مباشر";
     const existing = utmMap.get(sourceKey) ?? { revenue: 0, orders: 0 };
-    existing.revenue += row.gross;
+    existing.revenue += normalizedGross;
     existing.orders += row.count;
     utmMap.set(sourceKey, existing);
   }
@@ -150,8 +208,8 @@ export async function getCreatorRevenueFunnel(params: GetRevenueFunnelParams): P
     .sort((a, b) => b.revenue - a.revenue);
 
   return {
-    grossRevenue: currSummary.primaryGrossRevenue,
-    netRevenue: currSummary.primaryNetRevenue,
+    grossRevenue: Math.round(normalizedGrossTotal * 100) / 100,
+    netRevenue: Math.round(normalizedNetTotal * 100) / 100,
     primaryCurrency,
     currencyTotals: currSummary.currencyTotals,
     paidOrdersCount,

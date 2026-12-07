@@ -1,6 +1,41 @@
 export const PAID_ORDER_STATUSES = ["PAID", "DELIVERED", "COMPLETED"] as const;
 export const PAID_ORDER_STATUS_SET = new Set<string>(PAID_ORDER_STATUSES);
 
+export const BASELINE_RATES_TO_USD: Record<string, number> = {
+  USD: 1.0,
+  SAR: 3.7508,
+  AED: 3.6725,
+  QAR: 3.64,
+  KWD: 0.3075,
+  BHD: 0.376,
+  OMR: 0.3845,
+  JOD: 0.709,
+  EGP: 50.25,
+  EUR: 0.955,
+  GBP: 0.792,
+  TRY: 35.8,
+  CAD: 1.415,
+  AUD: 1.545,
+};
+
+export function convertCurrencyAmount(
+  amount: number,
+  fromCurrency: string | null | undefined,
+  toCurrency: string,
+  rates: Record<string, number> = BASELINE_RATES_TO_USD
+): number {
+  const val = Number(amount) || 0;
+  if (!val) return 0;
+  const fromCode = (fromCurrency || "SAR").toUpperCase();
+  const toCode = (toCurrency || "SAR").toUpperCase();
+  if (fromCode === toCode) return Math.round(val * 100) / 100;
+
+  const fromRate = rates[fromCode] > 0 ? rates[fromCode] : BASELINE_RATES_TO_USD[fromCode];
+  const toRate = rates[toCode] > 0 ? rates[toCode] : BASELINE_RATES_TO_USD[toCode];
+  if (!(fromRate > 0) || !(toRate > 0)) return Math.round(val * 100) / 100;
+  return Math.round(((val / fromRate) * toRate) * 100) / 100;
+}
+
 export interface CurrencyRevenueBucket {
   currency: string;
   gross: number;

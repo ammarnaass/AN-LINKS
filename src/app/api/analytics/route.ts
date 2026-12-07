@@ -6,6 +6,7 @@ import { UserAnalyticsSummary } from "@/features/analytics/types/analytics.types
 import { aggregateAnalyticsBreakdowns } from "@/features/analytics/services/analytics-breakdown.service";
 import { getCreatorRevenueFunnel } from "@/features/analytics/services/revenue-analytics.service";
 import { getNormalizedDate } from "@/features/analytics/services/tracking.service";
+import { normalizeLocale, toIntlLocale } from "@/shared/i18n/utils/direction";
 
 export async function GET(request: NextRequest) {
   try {
@@ -25,6 +26,9 @@ export async function GET(request: NextRequest) {
 
     const rawRange = Number(request.nextUrl.searchParams.get("range"));
     const rangeDays = rawRange === 7 || rawRange === 30 ? rawRange : 14;
+    const intlLocale = toIntlLocale(
+      normalizeLocale(request.nextUrl.searchParams.get("locale") || request.cookies.get("anlinks_locale")?.value)
+    );
     const todayUtc = getNormalizedDate(new Date());
     const sinceDate = new Date(todayUtc);
     sinceDate.setUTCDate(sinceDate.getUTCDate() - (rangeDays - 1));
@@ -73,7 +77,7 @@ export async function GET(request: NextRequest) {
       d.setUTCDate(d.getUTCDate() - (rangeDays - 1 - i));
       return {
         iso: d.toISOString().split("T")[0],
-        label: d.toLocaleDateString("ar-SA", { month: "short", day: "numeric", timeZone: "UTC" }),
+        label: d.toLocaleDateString(intlLocale, { month: "short", day: "numeric", timeZone: "UTC" }),
       };
     });
 
