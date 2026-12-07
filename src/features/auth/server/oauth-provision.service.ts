@@ -25,6 +25,7 @@ export interface ProvisionOAuthOptions {
 export type ProvisionOAuthFailureReason =
   | "MISSING_EMAIL"
   | "SUSPENDED"
+  | "ACCOUNT_DELETED"
   | "ACCOUNT_NOT_LINKED"
   | "REGISTRATION_DISABLED"
   | "CONFLICT";
@@ -83,6 +84,7 @@ export async function provisionOAuthUserWithReason(
   });
 
   if (existing) {
+    if (existing.isDeleted) return { ok: false, reason: "ACCOUNT_DELETED" };
     if (existing.isSuspended) return { ok: false, reason: "SUSPENDED" };
 
     const alreadyBound = await hasBoundOAuthIdentity(

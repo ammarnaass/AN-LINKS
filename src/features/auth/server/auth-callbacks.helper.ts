@@ -195,12 +195,16 @@ export async function syncActiveUserAndSession(token: JWT, isInitialSignIn: bool
           email: true,
           emailVerified: true,
           isSuspended: true,
+          isDeleted: true,
           profile: { select: { avatarUrl: true, displayName: true } },
         },
       });
-      if (!dbUser || dbUser.isSuspended) {
-        if (dbUser?.isSuspended) {
-          await markUserAuthStateInEdge(token.id as string, { isSuspended: true }).catch(() => {});
+      if (!dbUser || dbUser.isSuspended || dbUser.isDeleted) {
+        if (dbUser?.isSuspended || dbUser?.isDeleted) {
+          await markUserAuthStateInEdge(token.id as string, {
+            isSuspended: Boolean(dbUser.isSuspended),
+            isDeleted: Boolean(dbUser.isDeleted),
+          }).catch(() => {});
         }
         return { revoked: true };
       }

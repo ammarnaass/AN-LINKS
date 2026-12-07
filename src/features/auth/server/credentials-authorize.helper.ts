@@ -108,6 +108,10 @@ export async function authorizeCredentials(
     throw new Error("بيانات الاعتماد غير صحيحة");
   }
 
+  if (user.isDeleted) {
+    throw new Error("بيانات الاعتماد غير صحيحة");
+  }
+
   if (user.isSuspended) {
     void logSecurityEvent(
       user.id,

@@ -193,31 +193,42 @@ describe("Phase 32 Post-Audit Remediation Suite", () => {
     expect(res.error).toContain("مسبقاً");
   });
 
-  it("cleans ConsultationService appointments before deleting user account", async () => {
+  it("anonymizes account and cancels open bookings cleanly without deleting user or ledger history", async () => {
     mockUserFindUnique.mockResolvedValueOnce({
       id: "u_del",
       email: "del@example.com",
       username: "deluser",
+      isDeleted: false,
     });
-    const txServiceFind = vi.fn().mockResolvedValue([{ id: "svc_1" }]);
-    const txBookingDel = vi.fn().mockResolvedValue({ count: 2 });
+    const txServiceUpdate = vi.fn().mockResolvedValue({ count: 1 });
+    const txBookingUpdate = vi.fn().mockResolvedValue({ count: 2 });
+    const txUserUpdate = vi.fn().mockResolvedValue({});
     const txUserDel = vi.fn().mockResolvedValue({});
     mockTransaction.mockImplementationOnce(async (fn: (tx: unknown) => Promise<void>) => {
       await fn({
-        consultationService: { findMany: txServiceFind },
-        appointmentBooking: { deleteMany: txBookingDel },
-        user: { delete: txUserDel },
+        consultationService: { updateMany: txServiceUpdate },
+        appointmentBooking: { updateMany: txBookingUpdate },
+        user: { update: txUserUpdate, delete: txUserDel },
       });
     });
 
     const out = await executeAccountDeletion("u_del", "admin_1");
     expect(out.ok).toBe(true);
-    expect(txServiceFind).toHaveBeenCalledWith({
+    expect(txServiceUpdate).toHaveBeenCalledWith({
       where: { creatorId: "u_del" },
-      select: { id: true },
+      data: { isActive: false },
     });
-    expect(txBookingDel).toHaveBeenCalledWith({ where: { serviceId: { in: ["svc_1"] } } });
-    expect(txUserDel).toHaveBeenCalledWith({ where: { id: "u_del" } });
+    expect(txBookingUpdate).toHaveBeenCalledWith({
+      where: { creatorId: "u_del", status: { in: ["PENDING_PAYMENT", "CONFIRMED"] } },
+      data: { status: "CANCELLED", cancelReason: "ACCOUNT_DELETED" },
+    });
+    expect(txUserUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "u_del" },
+        data: expect.objectContaining({ isDeleted: true, isSuspended: true }),
+      })
+    );
+    expect(txUserDel).not.toHaveBeenCalled();
   });
 
   it("rejects oversized passwords in validatePasswordChange", () => {

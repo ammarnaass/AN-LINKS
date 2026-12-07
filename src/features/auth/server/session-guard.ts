@@ -61,7 +61,10 @@ export async function getServerAuthStatus(): Promise<AuthStatusResult> {
       return UNAUTHENTICATED_RESULT;
     }
 
-    const user = session.user as unknown as AuthUser;
+    const user = session.user as unknown as AuthUser & { isDeleted?: boolean; isSuspended?: boolean };
+    if (user.isDeleted || user.isSuspended) {
+      return UNAUTHENTICATED_RESULT;
+    }
     const symbolSessionToken = (session as unknown as Record<symbol, unknown>)[SESSION_TOKEN_SYMBOL];
     const sessionToken =
       user.sessionToken ||
@@ -93,11 +96,15 @@ export async function getServerAuthStatus(): Promise<AuthStatusResult> {
 
       const dbSession = await prisma.userSession.findUnique({
         where: { sessionToken },
-        select: { isActive: true, expiresAt: true },
+        select: {
+          isActive: true,
+          expiresAt: true,
+          user: { select: { isSuspended: true, isDeleted: true } },
+        },
       });
 
       const isExpired = dbSession?.expiresAt ? dbSession.expiresAt < new Date() : false;
-      if (!dbSession || !dbSession.isActive || isExpired) {
+      if (!dbSession || !dbSession.isActive || isExpired || dbSession.user?.isSuspended || dbSession.user?.isDeleted) {
         return UNAUTHENTICATED_RESULT;
       }
     }

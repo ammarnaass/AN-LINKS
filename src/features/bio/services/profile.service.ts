@@ -24,7 +24,7 @@ export async function getPublicProfileData(username: string) {
     },
   });
 
-  if (!user || user.isSuspended || !user.profile || !user.profile.isPublished) {
+  if (!user || user.isSuspended || user.isDeleted || !user.profile || !user.profile.isPublished) {
     return null;
   }
 

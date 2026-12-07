@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { anonymizeDeletedAccountTx } from "./account-anonymization.helper";
 import type {
   AdminUsersQuery,
   AdminUserItem,
@@ -21,7 +22,9 @@ export async function getAdminUsersList(
       : DEFAULT_PAGE_SIZE;
   const skip = (page - 1) * pageSize;
 
-  const where: Record<string, unknown> = {};
+  const where: Record<string, unknown> = {
+    isDeleted: (status as string | undefined) === "deleted",
+  };
   if (status === "active") where.isSuspended = false;
   if (status === "suspended") where.isSuspended = true;
   if (status === "admin") where.role = "ADMIN";
@@ -150,13 +153,13 @@ async function syncEdgeAuthState(
   state: { isDeleted?: boolean; isSuspended?: boolean; role?: string; minIatMs?: number },
   revokeSessions = false
 ) {
-  if (revokeSessions) {
-    await prisma.userSession
-      ?.updateMany?.({ where: { userId, isActive: true }, data: { isActive: false } })
-      .catch(() => {});
+  if (revokeSessions && typeof prisma.userSession?.updateMany === "function") {
+    await Promise.resolve(
+      prisma.userSession.updateMany({ where: { userId, isActive: true }, data: { isActive: false } })
+    ).catch(() => {});
   }
   const { markUserAuthStateInEdge } = await import("@/features/auth/server/session-revocation.service");
-  await markUserAuthStateInEdge(userId, state).catch(() => {});
+  await Promise.resolve(markUserAuthStateInEdge(userId, state)).catch(() => {});
 }
 
 export async function executeAccountDeletion(targetUserId: string, currentAdminId: string) {
@@ -165,23 +168,14 @@ export async function executeAccountDeletion(targetUserId: string, currentAdminI
   }
   const user = await prisma.user.findUnique({
     where: { id: targetUserId },
-    select: { id: true, email: true, username: true },
+    select: { id: true, email: true, username: true, isDeleted: true },
   });
-  if (!user) return { ok: false, status: 404, error: "المستخدم غير موجود" };
+  if (!user || user.isDeleted) return { ok: false, status: 404, error: "المستخدم غير موجود" };
 
   await prisma.$transaction(async (tx) => {
-    const services = await tx.consultationService?.findMany?.({
-      where: { creatorId: targetUserId },
-      select: { id: true },
-    });
-    if (Array.isArray(services) && services.length > 0) {
-      await tx.appointmentBooking?.deleteMany?.({
-        where: { serviceId: { in: services.map((s) => s.id) } },
-      });
-    }
-    await tx.user.delete({ where: { id: targetUserId } });
+    await anonymizeDeletedAccountTx(tx, targetUserId, user.email, currentAdminId);
   });
-  await syncEdgeAuthState(targetUserId, { isDeleted: true, minIatMs: Date.now() });
+  await syncEdgeAuthState(targetUserId, { isDeleted: true, isSuspended: true, minIatMs: Date.now() }, true);
   return { ok: true, status: 200, deletedUsername: user.username };
 }
 
@@ -194,7 +188,7 @@ export async function toggleUserSuspension(
     return { ok: false, status: 400, error: "لا يمكن للمشغّل إيقاف حسابه الشخصي" };
   }
   const user = await prisma.user.findUnique({ where: { id: targetUserId } });
-  if (!user) return { ok: false, status: 404, error: "المستخدم غير موجود" };
+  if (!user || user.isDeleted) return { ok: false, status: 404, error: "المستخدم غير موجود" };
 
   const updated = await prisma.user.update({ where: { id: targetUserId }, data: { isSuspended } });
   await syncEdgeAuthState(
@@ -214,7 +208,7 @@ export async function toggleUserRole(
     return { ok: false, status: 400, error: "لا يمكن للمشغّل تغيير رتبة حسابه الشخصي" };
   }
   const user = await prisma.user.findUnique({ where: { id: targetUserId } });
-  if (!user) return { ok: false, status: 404, error: "المستخدم غير موجود" };
+  if (!user || user.isDeleted) return { ok: false, status: 404, error: "المستخدم غير موجود" };
 
   const updated = await prisma.user.update({ where: { id: targetUserId }, data: { role: newRole } });
   await syncEdgeAuthState(targetUserId, { role: newRole, minIatMs: Date.now() }, true);

@@ -15,6 +15,8 @@ model User {
   role          String       @default("USER")
   emailVerified DateTime?
   isSuspended   Boolean      @default(false)
+  isDeleted     Boolean      @default(false)
+  deletedAt     DateTime?
   newsletterOptOut Boolean   @default(false)
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
@@ -399,7 +401,7 @@ model FinancialInvoice {
   id             String    @id @default(cuid())
   invoiceNumber  String    @unique // INV-2026-0001
   userId         String
-  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User      @relation(fields: [userId], references: [id], onDelete: Restrict)
   planId         String?
   billingCycle   String?
   couponCode     String?
@@ -434,7 +436,7 @@ model FinancialAuditLog {
   details   Json?
   ipAddress String?
   createdAt DateTime @default(now())
-  user      User     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [adminId], references: [id], onDelete: Restrict)
 
   @@index([adminId])
   @@index([entity, entityId])
@@ -456,7 +458,7 @@ model CreatorPayoutProfile {
 model PayoutRequest {
   id                 String    @id @default(cuid())
   userId             String
-  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user               User      @relation(fields: [userId], references: [id], onDelete: Restrict)
   amount             Float
   currency           String    @default("SAR")
   status             String    @default("PENDING") // PENDING, APPROVED, TRANSFERRED, REJECTED
@@ -598,7 +600,7 @@ model DigitalOrder {
   productId              String
   product                DigitalProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
   creatorId              String
-  creator                User           @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  creator                User           @relation(fields: [creatorId], references: [id], onDelete: Restrict)
   buyerEmail             String
   buyerPhone             String?
   amount                 Float
@@ -779,7 +781,7 @@ model AppointmentBooking {
   serviceId          String
   service            ConsultationService @relation(fields: [serviceId], references: [id], onDelete: Restrict)
   creatorId          String
-  creator            User                @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  creator            User                @relation(fields: [creatorId], references: [id], onDelete: Restrict)
   clientName         String
   clientEmail        String
   clientPhone        String?
@@ -851,9 +853,9 @@ model WebhookOutbox {
 model AffiliateCommissionLog {
   id               String    @id @default(cuid())
   referrerId       String
-  referrer         User      @relation("ReferrerCommissions", fields: [referrerId], references: [id], onDelete: Cascade)
+  referrer         User      @relation("ReferrerCommissions", fields: [referrerId], references: [id], onDelete: Restrict)
   referredUserId   String
-  referredUser     User      @relation("ReferredUserCommissions", fields: [referredUserId], references: [id], onDelete: Cascade)
+  referredUser     User      @relation("ReferredUserCommissions", fields: [referredUserId], references: [id], onDelete: Restrict)
   subscriptionId   String
   invoiceId        String    @unique
   planSlug         String
@@ -875,7 +877,7 @@ model AffiliateCommissionLog {
 model CreatorLedgerEntry {
   id             String   @id @default(cuid())
   userId         String
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Restrict)
   type           String   // CREDIT | DEBIT
   sourceType     String   // DIGITAL_ORDER | APPOINTMENT | AFFILIATE | PAYOUT_REQUEST | REFUND | ADJUSTMENT
   sourceId       String
@@ -902,7 +904,7 @@ enum NfcOrderStatus {
 model NfcCardOrder {
   id              String         @id @default(cuid())
   userId          String
-  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User           @relation(fields: [userId], references: [id], onDelete: Restrict)
   cardId          String?
   card            NfcCard?       @relation(fields: [cardId], references: [id], onDelete: SetNull)
   designSnapshot  Json?
