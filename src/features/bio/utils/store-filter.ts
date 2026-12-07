@@ -14,14 +14,14 @@ export interface StoreFilterableProduct {
   productType: string;
 }
 
-export const STORE_CATEGORY_TABS: { id: StoreCategoryFilter; label: string }[] = [
-  { id: "ALL", label: "الكل" },
-  { id: "LEAD_MAGNET", label: "مجاني 🎁" },
-  { id: "BUNDLE", label: "باقات مخفضة" },
-  { id: "DIGITAL", label: "ملفات رقمية" },
-  { id: "COURSE", label: "دورات وعضويات" },
-  { id: "LOCKED_MEDIA", label: "محتوى حصري" },
-  { id: "TIP", label: "دعم" },
+export const STORE_CATEGORY_TABS: { id: StoreCategoryFilter; labelKey: string }[] = [
+  { id: "ALL", labelKey: "bio.storeTabs.ALL" },
+  { id: "LEAD_MAGNET", labelKey: "bio.storeTabs.LEAD_MAGNET" },
+  { id: "BUNDLE", labelKey: "bio.storeTabs.BUNDLE" },
+  { id: "DIGITAL", labelKey: "bio.storeTabs.DIGITAL" },
+  { id: "COURSE", labelKey: "bio.storeTabs.COURSE" },
+  { id: "LOCKED_MEDIA", labelKey: "bio.storeTabs.LOCKED_MEDIA" },
+  { id: "TIP", labelKey: "bio.storeTabs.TIP" },
 ];
 
 /**

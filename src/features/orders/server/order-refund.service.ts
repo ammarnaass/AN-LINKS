@@ -113,13 +113,19 @@ export async function refundDigitalOrderByCreatorOrAdmin(
     currency: order.currency,
   });
   if (!pspRes.ok) {
-    await orderApi.updateMany?.({ where: { id: order.id, status: "REFUND_PENDING" }, data: { status: "PAID" } }).catch((err) => {
+    try {
+      await orderApi.updateMany?.({ where: { id: order.id, status: "REFUND_PENDING" }, data: { status: "PAID" } });
+    } catch (err) {
       console.error("Failed reverting order from REFUND_PENDING to PAID:", order.id, err);
-    });
+    }
     if (typeof prisma.financialAuditLog?.create === "function") {
-      await prisma.financialAuditLog.create({
-        data: { adminId: params.actorUserId, action: "ORDER_REFUND_FAILED", entity: "DigitalOrder", entityId: order.id, details: { error: pspRes.error || "PSP_REFUND_FAILED", amount: totalRefundAmount } },
-      }).catch((err) => console.error("Failed recording ORDER_REFUND_FAILED audit:", order.id, err));
+      try {
+        await prisma.financialAuditLog.create({
+          data: { adminId: params.actorUserId, action: "ORDER_REFUND_FAILED", entity: "DigitalOrder", entityId: order.id, details: { error: pspRes.error || "PSP_REFUND_FAILED", amount: totalRefundAmount } },
+        });
+      } catch (err) {
+        console.error("Failed recording ORDER_REFUND_FAILED audit:", order.id, err);
+      }
     }
     return { ok: false, refundedAmount: 0, error: pspRes.error || "PSP_REFUND_FAILED" };
   }

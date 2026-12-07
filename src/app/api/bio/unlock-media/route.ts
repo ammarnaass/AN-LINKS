@@ -45,6 +45,27 @@ export async function POST(req: NextRequest) {
     if (token) {
       const verified = verifyEntitlementToken(token, secret);
       if (verified.valid && verified.productId === productId && verified.buyerEmail) {
+        const cleanBuyerEmail = verified.buyerEmail.toLowerCase().trim();
+        const activeOrder = await prisma.digitalOrder.findFirst({
+          where: {
+            buyerEmail: cleanBuyerEmail,
+            status: { in: [...PAID_ORDER_STATUSES] },
+            ...(process.env.NODE_ENV === "production" ? { isSandbox: false } : {}),
+            OR: [
+              { productId },
+              { product: { productType: "BUNDLE", bundleProductIds: { has: productId } } },
+            ],
+          },
+          select: { id: true },
+        });
+
+        if (!activeOrder) {
+          return NextResponse.json(
+            { success: false, unlocked: false, error: "ORDER_REFUNDED_OR_INACTIVE" },
+            { status: 403 }
+          );
+        }
+
         const mediaUrl = product.vaultAssetKey
           ? createSignedDownloadUrl(product.id, verified.buyerEmail)
           : product.fileUrl;
