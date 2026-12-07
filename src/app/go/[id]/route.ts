@@ -31,7 +31,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const link = await prisma.link.findUnique({
       where: { id },
       include: {
-        user: { select: { isSuspended: true, profile: { select: { isPublished: true } } } },
+        user: { select: { isSuspended: true, isDeleted: true, profile: { select: { isPublished: true } } } },
         platform: { select: { isEnabled: true } },
       },
     });
@@ -41,6 +41,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       !link.isActive ||
       link.isArchived ||
       link.user?.isSuspended ||
+      link.user?.isDeleted ||
       link.user?.profile?.isPublished === false ||
       !isLinkWithinSchedule(link)
     ) {

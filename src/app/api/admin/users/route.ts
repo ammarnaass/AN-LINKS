@@ -14,7 +14,8 @@ export async function GET(request: NextRequest) {
     statusParam === "suspended" ||
     statusParam === "admin" ||
     statusParam === "pro" ||
-    statusParam === "deletion_requested"
+    statusParam === "deletion_requested" ||
+    statusParam === "deleted"
       ? statusParam
       : "all";
   const pageParam = searchParams.get("page");

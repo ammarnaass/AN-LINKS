@@ -4,6 +4,7 @@ import { authOptions } from "@/features/auth/server/auth.options";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
+  createDigitalVaultPresignedUpload,
   uploadDigitalVaultFile,
   validateDigitalAssetFile,
 } from "@/features/products/server/digital-vault.service";
@@ -26,6 +27,29 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
 
   try {
+    const contentType = req.headers.get("content-type") || "";
+    if (contentType.includes("application/json")) {
+      const body = (await req.json().catch(() => null)) as {
+        mode?: string;
+        fileName?: string;
+        mimeType?: string;
+        size?: number;
+      } | null;
+      if (body?.mode !== "presign" || !body.fileName) {
+        return NextResponse.json({ success: false, error: "بيانات الرفع غير صالحة" }, { status: 400 });
+      }
+      const presigned = createDigitalVaultPresignedUpload({
+        creatorId: session.user.id,
+        originalName: body.fileName,
+        mimeType: body.mimeType || "application/octet-stream",
+        byteLength: Number(body.size || 0),
+      });
+      if (!presigned) {
+        return NextResponse.json({ success: false, mode: "direct_required", error: "التخزين السحابي غير مهيأ" }, { status: 409 });
+      }
+      return NextResponse.json({ success: true, mode: "presign", ...presigned });
+    }
+
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
     if (!file) {
@@ -46,7 +70,7 @@ export async function POST(req: NextRequest) {
       mimeType,
     });
 
-    return NextResponse.json({ success: true, ...uploaded });
+    return NextResponse.json({ success: true, mode: "direct", ...uploaded });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "فشل رفع الملف الرقمي";
     return NextResponse.json({ success: false, error: msg }, { status: 400 });

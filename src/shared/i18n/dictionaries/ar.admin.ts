@@ -89,6 +89,7 @@ export const arAdminCore = {
     filterAdmin: "المدراء",
     filterPro: "مشتركو Pro",
     filterDeletion: "طلبات الحذف",
+    filterDeleted: "المحذوفون",
     colUser: "المستخدم",
     colEmail: "البريد الإلكتروني",
     colEmailShort: "البريد",

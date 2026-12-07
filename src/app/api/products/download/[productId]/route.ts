@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
+  createDigitalVaultPresignedDownloadUrl,
   readDigitalVaultFile,
   verifySignedDownloadToken,
 } from "@/features/products/server/digital-vault.service";
@@ -78,6 +79,21 @@ export async function GET(
         }
       }
       return NextResponse.json({ success: false, error: "لا يوجد ملف مرفق لهذا المنتج" }, { status: 404 });
+    }
+
+    const presignedDownloadUrl = createDigitalVaultPresignedDownloadUrl({
+      objectKey: product.vaultAssetKey,
+      fileName: product.vaultFileName,
+      contentType: product.vaultContentType,
+    });
+    if (presignedDownloadUrl) {
+      return NextResponse.redirect(presignedDownloadUrl, {
+        status: 302,
+        headers: {
+          "Cache-Control": "private, no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
+      });
     }
 
     const buffer = await readDigitalVaultFile(product.vaultAssetKey);

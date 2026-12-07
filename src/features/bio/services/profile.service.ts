@@ -159,7 +159,7 @@ export async function getPublicProfileByDomain(domain: string) {
       customDomain: cleanDomain,
       domainVerified: true,
       isPublished: true,
-      user: { isSuspended: false },
+      user: { isSuspended: false, isDeleted: false },
     },
     include: {
       user: {

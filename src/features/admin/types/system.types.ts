@@ -52,7 +52,7 @@ export interface UserLocationUpdateInput { location: string | null; }
 export interface ReportUpdateInput { status: "RESOLVED" | "DISMISSED"; }
 export interface AdminUsersQuery {
   search?: string;
-  status?: "all" | "active" | "suspended" | "admin" | "pro" | "deletion_requested";
+  status?: "all" | "active" | "suspended" | "admin" | "pro" | "deletion_requested" | "deleted";
   page?: number;
   pageSize?: number;
 }

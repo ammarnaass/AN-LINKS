@@ -1,20 +1,27 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
 import { prisma } from "@/shared/db";
+import { resolvePublicLocale } from "@/shared/i18n/utils/public-html-locale";
 
 interface RouteParams {
   params: Promise<{ username: string }>;
 }
 
-export async function GET(_request: NextRequest, { params }: RouteParams) {
+export async function GET(request: NextRequest, { params }: RouteParams) {
   const { username } = await params;
   const cleanUsername = decodeURIComponent(username).toLowerCase().trim();
+  const locale = resolvePublicLocale({
+    langParam: request.nextUrl.searchParams.get("lang"),
+    cookieHeader: request.headers.get("cookie"),
+    acceptLanguage: request.headers.get("accept-language"),
+  });
 
   const user = await prisma.user.findUnique({
     where: { username: cleanUsername },
     select: {
       username: true,
       isSuspended: true,
+      isDeleted: true,
       profile: {
         select: {
           displayName: true,
@@ -33,19 +40,26 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
     },
   });
 
-  const displayName =
-    user && !user.isSuspended && user.profile?.isPublished
-      ? user.profile.displayName
-      : `@${cleanUsername}`;
-  const bio =
-    user && !user.isSuspended && user.profile?.isPublished
-      ? user.profile.bio || "صفحة الروابط والمتجر الرقمي الرسمية"
-      : "منصة AN LINKS للروابط والتجارة الرقمية";
-  const accent = user?.profile?.accentColor || "#4edea3";
-  const linksCount = user?._count?.links ?? 0;
-  const isVerified = Boolean(user?.profile?.badgeEnabled);
+  const isPublic = Boolean(user && !user.isSuspended && !user.isDeleted && user.profile?.isPublished);
+  const displayName = isPublic ? user!.profile!.displayName : `@${cleanUsername}`;
+  const fallbackBio =
+    locale === "en"
+      ? "Official Creator Links & Storefront"
+      : locale === "fr"
+        ? "Page officielle de liens et boutique"
+        : "صفحة الروابط والمتجر الرقمي الرسمية";
+  const defaultBrandBio =
+    locale === "en"
+      ? "AN LINKS Creator Links & Digital Commerce"
+      : locale === "fr"
+        ? "AN LINKS — Liens et commerce numérique"
+        : "منصة AN LINKS للروابط والتجارة الرقمية";
+  const bio = isPublic ? user!.profile!.bio || fallbackBio : defaultBrandBio;
+  const accent = (isPublic ? user?.profile?.accentColor : null) || "#4edea3";
+  const linksCount = isPublic ? (user?._count?.links ?? 0) : 0;
+  const isVerified = isPublic && Boolean(user?.profile?.badgeEnabled);
   const safeAvatar =
-    user?.profile?.avatarUrl && /^https?:\/\//i.test(user.profile.avatarUrl)
+    isPublic && user?.profile?.avatarUrl && /^https?:\/\//i.test(user.profile.avatarUrl)
       ? user.profile.avatarUrl
       : null;
 
@@ -185,10 +199,12 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
-            <span>{linksCount} Links Active</span>
-            <span style={{ color: accent }}>Creator Store & Bookings Ready</span>
+            <span>{linksCount} {locale === "fr" ? "liens actifs" : locale === "ar" ? "روابط نشطة" : "Links Active"}</span>
+            <span style={{ color: accent }}>
+              {locale === "fr" ? "Boutique & Réservations" : locale === "ar" ? "المتجر وحجز المواعيد" : "Creator Store & Bookings Ready"}
+            </span>
           </div>
-          <span style={{ color: "#e2e8f0", fontWeight: 700 }}>anlinks.sa/@{cleanUsername}</span>
+          <span style={{ color: "#e2e8f0", fontWeight: 700 }}>anlinks.dev/@{cleanUsername}</span>
         </div>
       </div>
     ),

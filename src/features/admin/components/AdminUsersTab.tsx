@@ -81,6 +81,7 @@ export function AdminUsersTab({
     { key: "admin", label: t("admin.users.filterAdmin") },
     { key: "pro", label: t("admin.users.filterPro") },
     { key: "deletion_requested", label: t("admin.users.filterDeletion") },
+    { key: "deleted", label: t("admin.users.filterDeleted") },
   ];
 
   return (

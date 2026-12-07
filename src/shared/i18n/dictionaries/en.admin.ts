@@ -89,6 +89,7 @@ export const enAdminCore = {
     filterAdmin: "Admins",
     filterPro: "Pro",
     filterDeletion: "Deletion Requests",
+    filterDeleted: "Deleted",
     colUser: "User",
     colEmail: "Email",
     colEmailShort: "Email",

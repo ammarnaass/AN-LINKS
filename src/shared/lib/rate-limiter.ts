@@ -127,6 +127,14 @@ export async function checkRateLimitAsync(
       const data = (await res.json()) as Array<{ result?: number }>;
       const count = Number(data?.[0]?.result ?? 1);
       const ttl = Number(data?.[2]?.result ?? windowSec);
+      if (ttl === -1) {
+        await fetch(`${redisUrl.replace(/\/$/, "")}/pipeline`, {
+          method: "POST",
+          signal: AbortSignal.timeout(1000),
+          headers: { Authorization: `Bearer ${redisToken}`, "Content-Type": "application/json" },
+          body: JSON.stringify([["EXPIRE", redisKey, String(windowSec)]]),
+        }).catch(() => {});
+      }
       const retryAfterSeconds = Number.isFinite(ttl) && ttl > 0 ? ttl : windowSec;
       return {
         allowed: count <= options.maxAttempts,
@@ -134,8 +142,13 @@ export async function checkRateLimitAsync(
         retryAfterSeconds,
       };
     }
-  } catch {
-    // Fallback cleanly if Redis REST is transiently unreachable
+    if (process.env.NODE_ENV === "production") {
+      console.warn("[SECURITY] Upstash Redis rate-limiter HTTP error; falling back to local limiter:", res.status);
+    }
+  } catch (err) {
+    if (process.env.NODE_ENV === "production") {
+      console.warn("[SECURITY] Upstash Redis rate-limiter unreachable; falling back to local limiter:", err);
+    }
   }
   return checkRateLimit(key, options);
 }

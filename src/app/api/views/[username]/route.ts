@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/shared/db";
 import { recordPageView } from "@/features/analytics/server";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 
@@ -17,6 +18,17 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
   if (!username) {
     return NextResponse.json({ success: false, error: "Username is required" }, { status: 400 });
+  }
+
+  if (typeof prisma.user?.findUnique === "function") {
+    const clean = decodeURIComponent(username).toLowerCase().trim();
+    const user = await prisma.user.findUnique({
+      where: { username: clean },
+      select: { isSuspended: true, isDeleted: true },
+    });
+    if (!user || user.isSuspended || user.isDeleted) {
+      return NextResponse.json({ success: false, error: "Not found" }, { status: 404 });
+    }
   }
 
   const userAgent = request.headers.get("user-agent");

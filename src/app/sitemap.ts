@@ -48,6 +48,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const publishedUsers = await prisma.user.findMany({
       where: {
         isSuspended: false,
+        isDeleted: false,
         profile: {
           isPublished: true,
           seoIndexing: true,
