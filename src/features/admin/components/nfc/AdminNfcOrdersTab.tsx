@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Package, RefreshCw, Loader2 } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
+import { ConfirmActionModal } from "@/shared/ui";
 import {
   exportNfcCardToHighResPng,
   exportNfcCardToSvg,
@@ -20,6 +21,7 @@ export function AdminNfcOrdersTab() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [trackingDrafts, setTrackingDrafts] = useState<Record<string, string>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [refundTarget, setRefundTarget] = useState<AdminNfcOrderRow | null>(null);
 
   const loadOrders = (filter = statusFilter) => {
     setLoading(true);
@@ -73,6 +75,31 @@ export function AdminNfcOrdersTab() {
       if (d.order.trackingNumber) {
         setTrackingDrafts((prev) => ({ ...prev, [id]: d.order.trackingNumber }));
       }
+    } catch {
+      setError(t("admin.nfc.updateNetworkError"));
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const handleRefundOrder = async (reason?: string) => {
+    if (!refundTarget) return;
+    const id = refundTarget.id;
+    setRefundTarget(null);
+    setUpdatingId(id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/nfc-orders/${encodeURIComponent(id)}/refund`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason }),
+      });
+      const d = await res.json().catch(() => null);
+      if (!res.ok || !d?.success || !d.order) {
+        setError(d?.error || t("admin.nfc.refundError"));
+        return;
+      }
+      setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status: d.order.status } : o)));
     } catch {
       setError(t("admin.nfc.updateNetworkError"));
     } finally {
@@ -164,11 +191,25 @@ export function AdminNfcOrdersTab() {
           copiedKey={copiedKey}
           onToggleExpand={(id) => setExpandedId((prev) => (prev === id ? null : id))}
           onPatchOrder={(id, payload) => void handlePatchOrder(id, payload)}
+          onRefundOrder={(ord) => setRefundTarget(ord)}
           onDraftChange={(id, val) => setTrackingDrafts((prev) => ({ ...prev, [id]: val }))}
           onCopy={handleCopy}
           onExportSnapshot={(o, side, fmt) => void handleExportSnapshot(o, side, fmt)}
         />
       )}
+
+      <ConfirmActionModal
+        isOpen={Boolean(refundTarget)}
+        title={t("admin.nfc.refundTitle")}
+        description={t("admin.nfc.refundDesc")}
+        confirmLabel={t("admin.nfc.refundBtn")}
+        variant="danger"
+        inputLabel={t("admin.nfc.refundReasonLabel")}
+        defaultValue={t("admin.nfc.refundDefaultReason")}
+        isLoading={Boolean(refundTarget && updatingId === refundTarget.id)}
+        onClose={() => setRefundTarget(null)}
+        onConfirm={(val) => void handleRefundOrder(val)}
+      />
     </div>
   );
 }

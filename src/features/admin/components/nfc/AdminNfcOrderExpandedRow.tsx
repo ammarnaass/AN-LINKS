@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Copy, Check, Download, Printer } from "lucide-react";
+import { Copy, Check, Download, Printer, RotateCcw } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { NfcDesignSnapshot, NfcOrderDTO } from "@/features/nfc-card/types/nfc-orders.types";
 import { NfcCardConfigDTO } from "@/features/nfc-card/types/nfc.types";
@@ -32,14 +32,17 @@ interface AdminNfcOrderExpandedRowProps {
   copiedKey: string | null;
   onDraftChange: (value: string) => void;
   onSaveTracking: () => void;
+  onRefund: () => void;
   onCopy: (key: string, value: string) => void;
   onExportSnapshot: (order: AdminNfcOrderRow, side: "front" | "back", format: "png" | "svg") => void;
 }
 
 export function AdminNfcOrderExpandedRow({
-  order, draftTrack, updatingId, copiedKey, onDraftChange, onSaveTracking, onCopy, onExportSnapshot,
+  order, draftTrack, updatingId, copiedKey, onDraftChange, onSaveTracking, onRefund, onCopy, onExportSnapshot,
 }: AdminNfcOrderExpandedRowProps) {
   const { t } = useTranslation();
+  const canRefund =
+    order.status === "PAID_PENDING_PRINT" || order.status === "PRINTED" || order.status === "IN_TRANSIT";
 
   return (
     <tr className="bg-surface-container/30">
@@ -74,6 +77,17 @@ export function AdminNfcOrderExpandedRow({
               >
                 {t("admin.nfc.saveTrackingBtn")}
               </button>
+              {canRefund && (
+                <button
+                  type="button"
+                  disabled={updatingId === order.id}
+                  onClick={onRefund}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-error/15 text-error text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>{t("admin.nfc.refundBtn")}</span>
+                </button>
+              )}
             </div>
           </div>
 

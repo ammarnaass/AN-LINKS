@@ -1,11 +1,13 @@
 import { prisma } from "@/shared/db";
 import { resolveCapturedGatewayTxId } from "./psp-webhook-parsers.service";
+import { refundLivePspPayment } from "./psp-refund.service";
 import { generateZatcaPhase1TlvBase64, resolvePlatformTaxConfig } from "./zatca-tlv.service";
 
 export interface CaptureExpectedAmounts {
   paidAmount?: number | null;
   paidCurrency?: string | null;
   resolvedPaymentId?: string | null;
+  gatewayCode?: string | null;
 }
 
 /** Validates webhook-reported currency and amount against expected order totals. */
@@ -31,6 +33,56 @@ export function assertExpectedPayment(
   }
 }
 
+async function handleLateCancelledNfcPayment(
+  nfcOrder: {
+    id: string;
+    userId: string;
+    amountTotal: number;
+    currency: string;
+    gatewayCode?: string | null;
+    paymentTxId: string | null;
+    isSandbox?: boolean;
+  },
+  gatewayTxId: string,
+  expected?: CaptureExpectedAmounts
+) {
+  const gatewayCode = (expected?.gatewayCode || nfcOrder.gatewayCode || "").toLowerCase();
+  let lateRefunded = false;
+  if (!nfcOrder.isSandbox && nfcOrder.amountTotal > 0 && gatewayCode) {
+    const pg = await prisma.paymentGateway?.findUnique?.({
+      where: { code: gatewayCode },
+      select: { isTestMode: true, secretKeyEncrypted: true },
+    });
+    const rawTx = expected?.resolvedPaymentId || nfcOrder.paymentTxId || gatewayTxId;
+    const refundRes = await refundLivePspPayment({
+      gatewayCode,
+      secretKeyEncrypted: pg?.secretKeyEncrypted,
+      providerTxId: rawTx,
+      amount: nfcOrder.amountTotal,
+      currency: nfcOrder.currency || "SAR",
+    });
+    lateRefunded = refundRes.ok;
+    if (refundRes.ok) {
+      await prisma.nfcCardOrder.updateMany?.({
+        where: { id: nfcOrder.id, status: "CANCELLED" },
+        data: { status: "REFUNDED" },
+      });
+    }
+    await Promise.resolve(
+      prisma.financialAuditLog?.create?.({
+        data: {
+          adminId: nfcOrder.userId,
+          action: refundRes.ok ? "NFC_LATE_PAYMENT_REFUNDED" : "NFC_LATE_PAYMENT_REFUND_FAILED",
+          entity: "NfcCardOrder",
+          entityId: nfcOrder.id,
+          details: { gatewayCode, providerTxId: rawTx, error: refundRes.error ?? null },
+        },
+      })
+    ).catch((err: unknown) => console.error("NFC late-refund audit log error:", err));
+  }
+  return { kind: "NFC_ORDER" as const, alreadyClosed: true, lateRefunded, order: nfcOrder };
+}
+
 /** Captures a pending NFC card order atomically and records its financial invoice. */
 export async function captureNfcCardOrder(
   gatewayTxId: string,
@@ -41,7 +93,7 @@ export async function captureNfcCardOrder(
   });
   if (!nfcOrder) return null;
   if (nfcOrder.status === "CANCELLED") {
-    return { kind: "NFC_ORDER" as const, alreadyClosed: true, order: nfcOrder };
+    return handleLateCancelledNfcPayment(nfcOrder, gatewayTxId, expected);
   }
   if (nfcOrder.status !== "PENDING_PAYMENT") {
     return { kind: "NFC_ORDER" as const, alreadyPaid: true, order: nfcOrder };
@@ -53,7 +105,11 @@ export async function captureNfcCardOrder(
     existingTxId: nfcOrder.paymentTxId,
     resolvedPaymentId: expected?.resolvedPaymentId,
   });
-  const txUpdate = resolvedTx ? { paymentTxId: resolvedTx } : {};
+  const resolvedGateway = (expected?.gatewayCode || (nfcOrder as { gatewayCode?: string | null }).gatewayCode || "psp").toLowerCase();
+  const txUpdate = {
+    ...(resolvedTx ? { paymentTxId: resolvedTx } : {}),
+    ...(resolvedGateway !== "psp" ? { gatewayCode: resolvedGateway } : {}),
+  };
 
   if (typeof (prisma.nfcCardOrder as unknown as { updateMany?: unknown })?.updateMany === "function") {
     const claimed = await prisma.nfcCardOrder.updateMany({
@@ -64,7 +120,10 @@ export async function captureNfcCardOrder(
       return { kind: "NFC_ORDER" as const, alreadyPaid: true, order: nfcOrder };
     }
     const updatedNfc = await prisma.nfcCardOrder.findUnique({ where: { id: nfcOrder.id } });
-    await recordNfcFinancialInvoice(updatedNfc ?? nfcOrder, resolvedTx || gatewayTxId).catch(() => {});
+    await recordNfcFinancialInvoice(
+      { ...(updatedNfc ?? nfcOrder), gatewayCode: resolvedGateway },
+      resolvedTx || gatewayTxId
+    );
     return { kind: "NFC_ORDER" as const, order: updatedNfc ?? nfcOrder };
   }
 
@@ -72,13 +131,23 @@ export async function captureNfcCardOrder(
     where: { id: nfcOrder.id },
     data: { status: "PAID_PENDING_PRINT", paidAt: new Date(), ...txUpdate },
   });
-  await recordNfcFinancialInvoice(updatedNfc, resolvedTx || gatewayTxId).catch(() => {});
+  await recordNfcFinancialInvoice(
+    { ...updatedNfc, gatewayCode: resolvedGateway },
+    resolvedTx || gatewayTxId
+  );
   return { kind: "NFC_ORDER" as const, order: updatedNfc };
 }
 
 /** Records or updates the financial invoice for a captured NFC order using platform tax config. */
 export async function recordNfcFinancialInvoice(
-  nfcOrder: { id: string; userId: string; amountTotal: number; currency: string; paymentTxId: string | null },
+  nfcOrder: {
+    id: string;
+    userId: string;
+    amountTotal: number;
+    currency: string;
+    gatewayCode?: string | null;
+    paymentTxId: string | null;
+  },
   gatewayTxId: string
 ) {
   if (!prisma.financialInvoice?.upsert || nfcOrder.amountTotal <= 0) return;
@@ -101,24 +170,29 @@ export async function recordNfcFinancialInvoice(
           vatAmount: tax,
         })
       : null;
+  const safeGateway = (nfcOrder.gatewayCode || "psp").toLowerCase();
 
-  await prisma.financialInvoice.upsert({
-    where: { clientReferenceId: `nfc:${nfcOrder.id}` },
-    update: { status: "PAID", paidAt },
-    create: {
-      invoiceNumber: `INV-NFC-${nfcOrder.id.slice(-8).toUpperCase()}`,
-      userId: nfcOrder.userId,
-      amountSubtotal: subtotal,
-      vatRate,
-      taxAmount: tax,
-      amountTotal: nfcOrder.amountTotal,
-      zatcaQr,
-      currency: safeCurrency,
-      gatewayCode: "psp",
-      gatewayTxId: nfcOrder.paymentTxId || gatewayTxId,
-      clientReferenceId: `nfc:${nfcOrder.id}`,
-      status: "PAID",
-      paidAt,
-    },
-  });
+  try {
+    await prisma.financialInvoice.upsert({
+      where: { clientReferenceId: `nfc:${nfcOrder.id}` },
+      update: { status: "PAID", paidAt, gatewayCode: safeGateway },
+      create: {
+        invoiceNumber: `INV-NFC-${nfcOrder.id.slice(-8).toUpperCase()}`,
+        userId: nfcOrder.userId,
+        amountSubtotal: subtotal,
+        vatRate,
+        taxAmount: tax,
+        amountTotal: nfcOrder.amountTotal,
+        zatcaQr,
+        currency: safeCurrency,
+        gatewayCode: safeGateway,
+        gatewayTxId: nfcOrder.paymentTxId || gatewayTxId,
+        clientReferenceId: `nfc:${nfcOrder.id}`,
+        status: "PAID",
+        paidAt,
+      },
+    });
+  } catch (err) {
+    console.error("NFC financial invoice upsert failed:", err);
+  }
 }

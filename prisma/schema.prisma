@@ -896,6 +896,7 @@ enum NfcOrderStatus {
   IN_TRANSIT
   DELIVERED
   CANCELLED
+  REFUNDED
 }
 
 model NfcCardOrder {
@@ -919,6 +920,7 @@ model NfcCardOrder {
   amountTotal     Float          @default(99.0)
   shippingCost    Float          @default(25.0)
   currency        String         @default("SAR")
+  gatewayCode     String?
   paymentTxId     String?
   paidAt          DateTime?
   shippedAt       DateTime?

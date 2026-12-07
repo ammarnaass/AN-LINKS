@@ -13,7 +13,8 @@ export type NfcOrderStatus =
   | "PRINTED"
   | "IN_TRANSIT"
   | "DELIVERED"
-  | "CANCELLED";
+  | "CANCELLED"
+  | "REFUNDED";
 
 export interface NfcCarrierOption {
   code: NfcCarrier;

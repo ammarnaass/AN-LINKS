@@ -12,6 +12,7 @@ export const ORDER_STATUSES = [
   "IN_TRANSIT",
   "DELIVERED",
   "CANCELLED",
+  "REFUNDED",
 ];
 
 interface AdminNfcOrdersTableProps {
@@ -22,6 +23,7 @@ interface AdminNfcOrdersTableProps {
   copiedKey: string | null;
   onToggleExpand: (id: string) => void;
   onPatchOrder: (id: string, payload: { status?: string; trackingNumber?: string }) => void;
+  onRefundOrder: (order: AdminNfcOrderRow) => void;
   onDraftChange: (id: string, val: string) => void;
   onCopy: (key: string, value: string) => void;
   onExportSnapshot: (order: AdminNfcOrderRow, side: "front" | "back", format: "png" | "svg") => void;
@@ -29,7 +31,7 @@ interface AdminNfcOrdersTableProps {
 
 export function AdminNfcOrdersTable({
   orders, expandedId, updatingId, trackingDrafts, copiedKey,
-  onToggleExpand, onPatchOrder, onDraftChange, onCopy, onExportSnapshot,
+  onToggleExpand, onPatchOrder, onRefundOrder, onDraftChange, onCopy, onExportSnapshot,
 }: AdminNfcOrdersTableProps) {
   const { t } = useTranslation();
 
@@ -79,7 +81,7 @@ export function AdminNfcOrdersTable({
                   <td className="py-3 px-4">
                     <select
                       aria-label={t("admin.nfc.orderStatusAria").replace("{id}", ord.id)}
-                      disabled={updatingId === ord.id}
+                      disabled={updatingId === ord.id || ord.status === "REFUNDED"}
                       value={ord.status}
                       onChange={(e) =>
                         onPatchOrder(ord.id, {
@@ -90,7 +92,7 @@ export function AdminNfcOrdersTable({
                       className="px-2.5 py-1.5 rounded-xl bg-surface-container border border-outline-variant/30 text-xs font-semibold text-on-surface"
                     >
                       {ORDER_STATUSES.map((st) => (
-                        <option key={st} value={st}>
+                        <option key={st} value={st} disabled={st === "REFUNDED"}>
                           {t(`admin.nfc.statuses.${st}`)}
                         </option>
                       ))}
@@ -121,6 +123,7 @@ export function AdminNfcOrdersTable({
                         status: ord.status === "PRINTED" ? "IN_TRANSIT" : ord.status,
                       })
                     }
+                    onRefund={() => onRefundOrder(ord)}
                     onCopy={onCopy}
                     onExportSnapshot={onExportSnapshot}
                   />

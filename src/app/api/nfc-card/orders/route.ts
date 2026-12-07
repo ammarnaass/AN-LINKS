@@ -136,6 +136,7 @@ export async function POST(req: NextRequest) {
           amountTotal: totalAmount,
           shippingCost: carrierInfo.cost,
           currency: "SAR",
+          gatewayCode: liveGateway.code,
         },
       });
       const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || req.nextUrl.origin || "").replace(/\/$/, "");

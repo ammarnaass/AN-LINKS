@@ -121,7 +121,12 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     let captured = null;
     try {
       for (const ref of refs) {
-        captured = await captureStoreOrBookingPayment(ref, { paidAmount, paidCurrency, resolvedPaymentId });
+        captured = await captureStoreOrBookingPayment(ref, {
+          paidAmount,
+          paidCurrency,
+          resolvedPaymentId,
+          gatewayCode: gateway,
+        });
         if (captured) break;
       }
     } catch (capErr) {
