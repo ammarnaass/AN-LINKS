@@ -51,7 +51,7 @@ async function handleLateCancelledNfcPayment(
   if (!nfcOrder.isSandbox && nfcOrder.amountTotal > 0 && gatewayCode) {
     const pg = await prisma.paymentGateway?.findUnique?.({
       where: { code: gatewayCode },
-      select: { isTestMode: true, secretKeyEncrypted: true },
+      select: { secretKeyEncrypted: true },
     });
     const rawTx = expected?.resolvedPaymentId || nfcOrder.paymentTxId || gatewayTxId;
     const refundRes = await refundLivePspPayment({

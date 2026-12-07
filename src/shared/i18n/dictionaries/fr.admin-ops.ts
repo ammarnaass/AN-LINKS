@@ -39,6 +39,7 @@ export const frAdminOps = {
       IN_TRANSIT: "En transit",
       DELIVERED: "Livrée",
       CANCELLED: "Annulée",
+      REFUND_PENDING: "Remboursement en cours",
       REFUNDED: "Remboursée",
     },
     colRecipient: "Destinataire",

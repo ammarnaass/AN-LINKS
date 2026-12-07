@@ -39,6 +39,7 @@ export const enAdminOps = {
       IN_TRANSIT: "In Transit",
       DELIVERED: "Delivered",
       CANCELLED: "Cancelled",
+      REFUND_PENDING: "Refunding",
       REFUNDED: "Refunded",
     },
     colRecipient: "Recipient",

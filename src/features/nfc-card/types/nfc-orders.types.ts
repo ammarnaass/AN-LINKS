@@ -14,6 +14,7 @@ export type NfcOrderStatus =
   | "IN_TRANSIT"
   | "DELIVERED"
   | "CANCELLED"
+  | "REFUND_PENDING"
   | "REFUNDED";
 
 export interface NfcCarrierOption {

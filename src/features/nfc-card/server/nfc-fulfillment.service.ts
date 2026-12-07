@@ -153,6 +153,12 @@ export async function updateNfcOrderStatusByAdmin(
     if (existing.status === "CANCELLED") {
       throw new Error("لا يمكن تغيير حالة طلب ملغى");
     }
+    if (existing.status === "REFUNDED" || existing.status === "REFUND_PENDING") {
+      throw new Error("لا يمكن تغيير حالة طلب مسترد");
+    }
+    if (nextStatus === "REFUNDED" || nextStatus === "REFUND_PENDING") {
+      throw new Error("يجب تنفيذ الاسترداد عبر مسار الاسترداد المعتمد");
+    }
     if (existing.status === "DELIVERED") {
       throw new Error("لا يمكن تغيير حالة طلب تم تسليمه بالفعل");
     }

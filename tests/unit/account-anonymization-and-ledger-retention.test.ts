@@ -7,6 +7,7 @@ const { mockPrisma, mockSyncEdge, mockGetServerSession } = vi.hoisted(() => ({
     link: { deleteMany: vi.fn() },
     socialLink: { deleteMany: vi.fn() },
     userSession: { findUnique: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() },
+    userSubscription: { updateMany: vi.fn() },
     userTwoFactorAuth: { deleteMany: vi.fn() },
     creatorWebhookEndpoint: { deleteMany: vi.fn() },
     creatorCalendarIntegration: { deleteMany: vi.fn() },
@@ -94,6 +95,18 @@ describe("Plan 6 Task 3: Account Anonymization & Financial/ZATCA Ledger Retentio
     expect(mockSyncEdge).toHaveBeenCalledWith(
       "user_fin_1",
       expect.objectContaining({ isDeleted: true, isSuspended: true, minIatMs: expect.any(Number) })
+    );
+    expect(mockPrisma.userSubscription.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "user_fin_1", status: "ACTIVE" },
+        data: { status: "CANCELLED" },
+      })
+    );
+    expect(mockPrisma.nfcCard.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "user_fin_1" },
+        data: expect.objectContaining({ isEnabled: false, vcardEmail: null, vcardPhone: null }),
+      })
     );
   });
 

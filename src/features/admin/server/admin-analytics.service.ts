@@ -43,7 +43,12 @@ export async function getPlatformAnalyticsData(
     safeCall(prisma.dailyLinkStat?.aggregate ? () => prisma.dailyLinkStat.aggregate({ _sum: { clicks: true } }) : undefined, { _sum: { clicks: 0 } }),
     safeCall(prisma.dailyProfileStat?.aggregate ? () => prisma.dailyProfileStat.aggregate({ _sum: { views: true } }) : undefined, { _sum: { views: 0 } }),
     safeCall(prisma.userSubscription?.count ? () => prisma.userSubscription.count({
-      where: { status: "ACTIVE", OR: [{ billingCycle: "LIFETIME" }, { currentPeriodEnd: { gt: now } }], plan: { slug: { not: "free" } } },
+      where: {
+        status: "ACTIVE",
+        user: { isDeleted: false },
+        OR: [{ billingCycle: "LIFETIME" }, { currentPeriodEnd: { gt: now } }],
+        plan: { slug: { not: "free" } },
+      },
     }) : undefined, 0),
     safeCall(prisma.currencyConfig?.findMany ? () => prisma.currencyConfig.findMany({ where: { isActive: true }, select: { code: true, exchangeRateToUSD: true } }) : undefined, []),
     hasSubMrrSource
@@ -121,8 +126,8 @@ export async function getPlatformAnalyticsData(
   const creators = await safeCall(
     prisma.user?.findMany
       ? candidateOr.length > 0
-        ? () => prisma.user.findMany({ where: { OR: candidateOr }, include: { profile: true, _count: { select: { links: true } } } })
-        : () => prisma.user.findMany({ take: 5, orderBy: { createdAt: "desc" }, include: { profile: true, _count: { select: { links: true } } } })
+        ? () => prisma.user.findMany({ where: { isDeleted: false, OR: candidateOr }, include: { profile: true, _count: { select: { links: true } } } })
+        : () => prisma.user.findMany({ where: { isDeleted: false }, take: 5, orderBy: { createdAt: "desc" }, include: { profile: true, _count: { select: { links: true } } } })
       : undefined,
     []
   );

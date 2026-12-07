@@ -57,6 +57,7 @@ export const VALID_NFC_ORDER_STATUSES = new Set<NfcOrderStatus>([
   "IN_TRANSIT",
   "DELIVERED",
   "CANCELLED",
+  "REFUNDED",
 ]);
 
 export function resolveCountryCode(rawCountry?: unknown): string {

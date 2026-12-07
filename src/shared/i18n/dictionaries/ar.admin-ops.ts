@@ -39,6 +39,7 @@ export const arAdminOps = {
       IN_TRANSIT: "قيد الشحن",
       DELIVERED: "تم التسليم",
       CANCELLED: "ملغي",
+      REFUND_PENDING: "قيد الاسترداد",
       REFUNDED: "مسترد",
     },
     colRecipient: "المستفيد",

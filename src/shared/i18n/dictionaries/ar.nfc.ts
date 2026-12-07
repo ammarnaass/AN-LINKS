@@ -167,5 +167,7 @@ export const arNfcStudio = {
     IN_TRANSIT: "في الطريق مع مندوب الشحن",
     DELIVERED: "تم التوصيل بنجاح",
     CANCELLED: "ملغي",
+    REFUND_PENDING: "قيد الاسترداد",
+    REFUNDED: "مسترد",
   },
 };

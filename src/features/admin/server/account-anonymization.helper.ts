@@ -46,6 +46,10 @@ export async function anonymizeDeletedAccountTx(
   });
 
   await tx.userSession?.updateMany?.({ where: { userId: targetUserId }, data: { isActive: false } });
+  await tx.userSubscription?.updateMany?.({
+    where: { userId: targetUserId, status: "ACTIVE" },
+    data: { status: "CANCELLED" },
+  });
   await tx.userTwoFactorAuth?.deleteMany?.({ where: { userId: targetUserId } });
   await tx.link?.deleteMany?.({ where: { userId: targetUserId } });
   await tx.socialLink?.deleteMany?.({ where: { userId: targetUserId } });
@@ -62,7 +66,16 @@ export async function anonymizeDeletedAccountTx(
     where: { creatorId: targetUserId, status: { in: ["PENDING_PAYMENT", "CONFIRMED"] } },
     data: { status: "CANCELLED", cancelReason: "ACCOUNT_DELETED" },
   });
-  await tx.nfcCard?.updateMany?.({ where: { userId: targetUserId }, data: { isEnabled: false } });
+  await tx.nfcCard?.updateMany?.({
+    where: { userId: targetUserId },
+    data: {
+      isEnabled: false,
+      vcardPhone: null,
+      vcardEmail: null,
+      vcardCompany: null,
+      customTargetUrl: null,
+    },
+  });
 
   if (typeof tx.financialAuditLog?.create === "function") {
     await tx.financialAuditLog.create({

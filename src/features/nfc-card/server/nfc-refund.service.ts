@@ -21,52 +21,59 @@ export async function refundNfcOrderByAdmin(
   const existing = await prisma.nfcCardOrder.findUnique({ where: { id: orderId } });
   if (!existing) throw new NfcRefundError("طلب بطاقة NFC غير موجود", 404);
   if (existing.status === "REFUNDED") throw new NfcRefundError("تم استرداد الطلب مسبقاً", 400);
+  if (existing.status === "REFUND_PENDING") {
+    throw new NfcRefundError("عملية الاسترداد قيد التنفيذ بالفعل", 409);
+  }
   if (!REFUNDABLE_NFC_STATUSES.has(existing.status)) {
     throw new NfcRefundError("لا يمكن استرداد طلب بهذه الحالة", 400);
   }
 
-  const claimed = await prisma.nfcCardOrder.updateMany({
-    where: { id: orderId, status: existing.status },
-    data: { status: "CANCELLED" },
-  });
-  if (claimed.count === 0) {
-    throw new NfcRefundError("الطلب قيد التحديث حالياً؛ أعد المحاولة", 409);
-  }
+  let gatewayCode = "";
+  let secretKeyEncrypted: string | null | undefined;
+  let rawTx = existing.paymentTxId || "";
 
   if (!existing.isSandbox && existing.amountTotal > 0) {
     const invoice = await prisma.financialInvoice?.findFirst?.({
       where: { clientReferenceId: `nfc:${orderId}` },
       select: { gatewayCode: true, gatewayTxId: true },
     });
-    const gatewayCode = (
+    gatewayCode = (
       (existing as { gatewayCode?: string | null }).gatewayCode ||
       invoice?.gatewayCode ||
       ""
     ).toLowerCase();
 
     if (!gatewayCode || gatewayCode === "psp") {
-      await prisma.nfcCardOrder.updateMany({
-        where: { id: orderId, status: "CANCELLED" },
-        data: { status: existing.status },
-      });
       throw new NfcRefundError("بوابة الدفع الخاصة بهذا الطلب غير محددة للاسترداد الآلي", 400);
     }
 
     const pg = await prisma.paymentGateway?.findUnique?.({
       where: { code: gatewayCode },
-      select: { isTestMode: true, secretKeyEncrypted: true },
+      select: { secretKeyEncrypted: true },
     });
-    const rawTx = existing.paymentTxId || invoice?.gatewayTxId || "";
+    secretKeyEncrypted = pg?.secretKeyEncrypted;
+    rawTx = rawTx || invoice?.gatewayTxId || "";
+  }
+
+  const claimed = await prisma.nfcCardOrder.updateMany({
+    where: { id: orderId, status: existing.status },
+    data: { status: "REFUND_PENDING" },
+  });
+  if (claimed.count === 0) {
+    throw new NfcRefundError("الطلب قيد التحديث حالياً؛ أعد المحاولة", 409);
+  }
+
+  if (!existing.isSandbox && existing.amountTotal > 0) {
     const refundRes = await refundLivePspPayment({
       gatewayCode,
-      secretKeyEncrypted: pg?.secretKeyEncrypted,
+      secretKeyEncrypted,
       providerTxId: rawTx,
       amount: existing.amountTotal,
       currency: existing.currency || "SAR",
     });
     if (!refundRes.ok) {
       await prisma.nfcCardOrder.updateMany({
-        where: { id: orderId, status: "CANCELLED" },
+        where: { id: orderId, status: "REFUND_PENDING" },
         data: { status: existing.status },
       });
       throw new NfcRefundError(refundRes.error || "تعذر تنفيذ استرداد البطاقة لدى بوابة الدفع", 502);
@@ -74,7 +81,7 @@ export async function refundNfcOrderByAdmin(
   }
 
   await prisma.nfcCardOrder.updateMany({
-    where: { id: orderId, status: "CANCELLED" },
+    where: { id: orderId, status: "REFUND_PENDING" },
     data: { status: "REFUNDED" },
   });
   await prisma.financialInvoice?.updateMany?.({

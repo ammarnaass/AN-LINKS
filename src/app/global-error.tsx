@@ -25,7 +25,7 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <html lang={copy.lang} dir={copy.dir} className="dark">
+    <html lang={copy.lang} dir={copy.dir} className="dark" suppressHydrationWarning>
       <body className="min-h-screen bg-[#0a0e17] text-slate-100 flex items-center justify-center p-4 font-sans antialiased">
         <div className="max-w-md w-full p-8 rounded-3xl bg-slate-900/90 border border-white/10 text-center space-y-6 shadow-2xl">
           <div className="w-16 h-16 rounded-2xl bg-amber-500/15 text-amber-400 mx-auto flex items-center justify-center">

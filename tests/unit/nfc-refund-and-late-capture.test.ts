@@ -6,6 +6,8 @@ const { mockPrisma, mockRefundLive, mockRequireAdmin, mockRateLimit } = vi.hoist
     nfcCardOrder: {
       findFirst: vi.fn(),
       findUnique: vi.fn(),
+      findMany: vi.fn(),
+      count: vi.fn(),
       update: vi.fn(),
       updateMany: vi.fn(),
     },
@@ -182,7 +184,7 @@ describe("Plan 6 Task 1: NFC Card Refunds, Late Cancel Refunds & Real Gateway In
     expect(failRes.status).toBe(502);
     expect(mockPrisma.nfcCardOrder.updateMany).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        where: { id: "nfc_1", status: "CANCELLED" },
+        where: { id: "nfc_1", status: "REFUND_PENDING" },
         data: { status: "PAID_PENDING_PRINT" },
       })
     );
@@ -229,5 +231,33 @@ describe("Plan 6 Task 1: NFC Card Refunds, Late Cancel Refunds & Real Gateway In
         data: { status: "REFUNDED" },
       })
     );
+  });
+
+  it("supports REFUNDED admin status filter and blocks PATCH overrides on REFUNDED/REFUND_PENDING orders", async () => {
+    const fulfillment = await import("@/features/nfc-card/server/nfc-fulfillment.service");
+    mockPrisma.nfcCardOrder.findMany.mockResolvedValueOnce([]);
+    mockPrisma.nfcCardOrder.count.mockResolvedValueOnce(0);
+
+    const filtered = await fulfillment.listAdminNfcOrders("REFUNDED", 1, 20);
+    expect(filtered.total).toBe(0);
+    expect(mockPrisma.nfcCardOrder.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { status: "REFUNDED" } })
+    );
+
+    mockPrisma.nfcCardOrder.findUnique.mockResolvedValueOnce({
+      id: "nfc_ref_1",
+      status: "REFUNDED",
+    });
+    await expect(
+      fulfillment.updateNfcOrderStatusByAdmin("nfc_ref_1", { status: "PRINTED" })
+    ).rejects.toThrow("مسترد");
+
+    mockPrisma.nfcCardOrder.findUnique.mockResolvedValueOnce({
+      id: "nfc_paid_1",
+      status: "PAID_PENDING_PRINT",
+    });
+    await expect(
+      fulfillment.updateNfcOrderStatusByAdmin("nfc_paid_1", { status: "REFUNDED" })
+    ).rejects.toThrow("الاسترداد");
   });
 });

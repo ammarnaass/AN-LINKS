@@ -12,6 +12,8 @@ const STATUS_STYLE_MAP: Record<string, { color: string; step: number }> = {
   IN_TRANSIT: { color: "text-indigo-400 bg-indigo-400/10 border-indigo-400/20", step: 4 },
   DELIVERED: { color: "text-emerald-400 bg-emerald-400/10 border-emerald-400/20", step: 5 },
   CANCELLED: { color: "text-rose-400 bg-rose-400/10 border-rose-400/20", step: 0 },
+  REFUND_PENDING: { color: "text-amber-400 bg-amber-400/10 border-amber-400/20", step: 0 },
+  REFUNDED: { color: "text-purple-400 bg-purple-400/10 border-purple-400/20", step: 0 },
 };
 
 export function NfcOrdersTrackerCard() {

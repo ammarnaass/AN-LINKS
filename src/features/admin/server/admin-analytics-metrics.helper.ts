@@ -113,6 +113,7 @@ export function sumRecurringMrrRows(rows: MrrRow[], rateMap: Record<string, numb
 export async function fetchActiveSubscriptionMrrRows(now: Date): Promise<MrrRow[]> {
   const activeWhere = {
     ...getActiveSubscriptionWhere(now),
+    user: { isDeleted: false },
     billingCycle: { not: "LIFETIME" },
     plan: { slug: { not: "free" } },
   };

@@ -167,5 +167,7 @@ export const frNfcStudio = {
     IN_TRANSIT: "En cours de livraison",
     DELIVERED: "Livré avec succès",
     CANCELLED: "Annulé",
+    REFUND_PENDING: "Remboursement en cours",
+    REFUNDED: "Remboursée",
   },
 };

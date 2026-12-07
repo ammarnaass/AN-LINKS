@@ -100,9 +100,6 @@ export function getClientIp(request: Request): string {
 
   if (process.env.TRUST_PROXY_HEADERS === "true") {
     return (
-      (process.env.TRUST_CLOUDFLARE_HEADERS === "true"
-        ? sanitizeIpToken(request.headers.get("cf-connecting-ip"))
-        : null) ||
       (process.env.TRUST_X_REAL_IP === "true"
         ? sanitizeIpToken(request.headers.get("x-real-ip"))
         : null) ||
