@@ -151,6 +151,7 @@ export async function persistBioCheckoutOrderTx(params: {
   gatewayFeeAmount: number;
   creatorNetAmount: number;
   affiliateCode: string | null;
+  preferredLocale?: string | null;
   bumpRes: { hasBump: boolean; bumpProduct: DigitalProduct | null; bumpPrice: number };
 }) {
   const { product, input } = params;
@@ -185,6 +186,7 @@ export async function persistBioCheckoutOrderTx(params: {
               vaultAssetKey: product.vaultAssetKey,
               fileUrl: product.fileUrl,
             }),
+        ...(params.preferredLocale ? { preferredLocale: params.preferredLocale } : {}),
         affiliateCode: params.affiliateCode,
       },
     });

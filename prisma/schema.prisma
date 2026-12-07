@@ -17,6 +17,7 @@ model User {
   isSuspended   Boolean      @default(false)
   isDeleted     Boolean      @default(false)
   deletedAt     DateTime?
+  preferredLocale String   @default("ar")
   newsletterOptOut Boolean   @default(false)
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
@@ -529,6 +530,7 @@ model CreatorSubscriber {
   email     String
   name      String?
   source    String?  @default("bio_page")
+  preferredLocale String @default("ar")
   status    String   @default("ACTIVE") // ACTIVE | UNSUBSCRIBED
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
@@ -607,6 +609,7 @@ model DigitalOrder {
   currency               String         @default("SAR")
   status                 String         @default("PAID")
   gatewayCode            String?
+  preferredLocale        String         @default("ar")
   gatewayTxId            String?
   clientReferenceId      String?        @unique
   isSandbox              Boolean        @default(false)
@@ -787,6 +790,7 @@ model AppointmentBooking {
   clientPhone        String?
   clientNotes        String?
   clientTimezone     String              @default("Asia/Riyadh")
+  preferredLocale    String              @default("ar")
   startTime          DateTime
   endTime            DateTime
   status             String              @default("PENDING_PAYMENT") // PENDING_PAYMENT | CONFIRMED | COMPLETED | CANCELLED | EXPIRED

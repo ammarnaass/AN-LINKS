@@ -39,7 +39,6 @@ export async function processAbandonedCheckoutsRecovery(params: {
   const baseUrl = (process.env.NEXTAUTH_URL || "https://anlinks.dev").replace(/\/$/, "");
   const storeUrl = `${baseUrl}/${encodeURIComponent(params.creatorUsername)}`;
   const mailLocale = resolveMailLocale(params.locale);
-  const copy = getMailerStrings(mailLocale);
 
   let sentCount = 0;
 
@@ -52,19 +51,23 @@ export async function processAbandonedCheckoutsRecovery(params: {
     });
     if (claim.count === 0) continue;
 
-    const title = order.product?.title || copy.recoveryFallbackTitle;
+    const orderLocale = resolveMailLocale(
+      (order as { preferredLocale?: string | null }).preferredLocale || mailLocale
+    );
+    const orderCopy = getMailerStrings(orderLocale);
+    const title = order.product?.title || orderCopy.recoveryFallbackTitle;
     const html = wrapMailCard({
-      locale: mailLocale,
-      title: copy.recoveryTitle,
-      bodyHtml: `<p>${copy.recoveryBody(title, String(order.amount), order.currency)}</p>`,
+      locale: orderLocale,
+      title: orderCopy.recoveryTitle,
+      bodyHtml: `<p>${orderCopy.recoveryBody(title, String(order.amount), order.currency)}</p>`,
       ctaUrl: storeUrl,
-      ctaLabel: copy.recoveryCta,
+      ctaLabel: orderCopy.recoveryCta,
     });
 
     try {
       const emailRes = await sendTransactionalEmail({
         to: order.buyerEmail,
-        subject: copy.recoverySubject(title),
+        subject: orderCopy.recoverySubject(title),
         html,
       });
       if (emailRes && emailRes.sent === false) {
@@ -74,7 +77,7 @@ export async function processAbandonedCheckoutsRecovery(params: {
       if (params.whatsappEnabled && order.buyerPhone) {
         void sendWhatsAppMessage({
           to: order.buyerPhone,
-          text: copy.recoveryWa(title, String(order.amount), order.currency, storeUrl),
+          text: orderCopy.recoveryWa(title, String(order.amount), order.currency, storeUrl),
         }).catch(() => {});
       }
 

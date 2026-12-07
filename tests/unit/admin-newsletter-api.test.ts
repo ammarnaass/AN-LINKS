@@ -69,6 +69,7 @@ describe("Admin Newsletter API Suite", () => {
         creatorId: "creator-99",
         status: "ACTIVE",
         source: "bio_page",
+        preferredLocale: "ar",
         createdAt: new Date(),
         updatedAt: new Date(),
       },

@@ -3,6 +3,7 @@ import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { normalizeTimezone } from "@/features/appointments";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import {
   cancelBookingAtomic,
   dispatchBookingSideEffects,
@@ -125,6 +126,7 @@ export async function PATCH(
     const { id } = await params;
     const body = await req.json();
     const rawToken = extractToken(req, body.token);
+    const reqLocale = resolveApiLocale(req, typeof body?.locale === "string" ? body.locale : undefined);
 
     if (body.action === "reschedule") {
       const nextStart = new Date(body.newStartTime);
@@ -137,9 +139,11 @@ export async function PATCH(
         select: {
           email: true,
           username: true,
+          preferredLocale: true,
           profile: { select: { displayName: true, whatsappAlertsEnabled: true } },
         },
       });
+      const mailLocale = (booking as { preferredLocale?: string | null }).preferredLocale || reqLocale || creator?.preferredLocale;
 
       await dispatchBookingSideEffects({
         kind: "rescheduled",
@@ -158,6 +162,7 @@ export async function PATCH(
         startTime: booking.startTime,
         endTime: booking.endTime,
         creatorTimezone,
+        locale: mailLocale,
       }).catch((err) => console.error("Client reschedule side effects error:", err));
 
       return NextResponse.json({ success: true, booking });
@@ -167,8 +172,9 @@ export async function PATCH(
       const updated = await cancelBookingAtomic(id, rawToken, body.cancelReason);
       const creator = await prisma.user.findUnique({
         where: { id: updated.creatorId },
-        select: { email: true, username: true, profile: { select: { displayName: true, timezone: true } } },
+        select: { email: true, username: true, preferredLocale: true, profile: { select: { displayName: true, timezone: true } } },
       });
+      const mailLocale = (updated as { preferredLocale?: string | null }).preferredLocale || reqLocale || creator?.preferredLocale;
 
       await dispatchBookingSideEffects({
         kind: "cancelled",
@@ -182,6 +188,7 @@ export async function PATCH(
         endTime: updated.endTime,
         creatorTimezone: normalizeTimezone(creator?.profile?.timezone),
         cancelReason: updated.cancelReason,
+        locale: mailLocale,
       }).catch((err) => console.error("Client cancel side effects error:", err));
 
       return NextResponse.json({ success: true, booking: updated });

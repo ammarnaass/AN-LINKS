@@ -140,6 +140,16 @@ describe("Post-Audit Market, Security & Financial Remediation Suite", () => {
       })
     );
 
+    const digitalOrdersSpy = vi.spyOn(prisma.digitalOrder, "findMany").mockResolvedValueOnce([] as never);
+    const bookingsSpy = vi.spyOn(prisma.appointmentBooking, "findMany").mockResolvedValueOnce([] as never);
+    const activeSubSpy = vi.spyOn(prisma.userSubscription, "findFirst").mockResolvedValueOnce(null as never);
+    const payoutsListSpy = vi.spyOn(prisma.payoutRequest, "findMany").mockResolvedValueOnce([] as never);
+    const affCommSpy = vi
+      .spyOn(prisma.affiliateCommissionLog, "findMany")
+      .mockResolvedValueOnce([{ commissionAmount: 200, currency: "SAR" }] as never);
+    const ledgerSpy = vi.spyOn(prisma.creatorLedgerEntry, "findMany").mockResolvedValueOnce([] as never);
+    const currencySpy = vi.spyOn(prisma.currencyConfig, "findMany").mockResolvedValueOnce([] as never);
+
     const res = await adminPayoutPatch(
       new NextRequest("http://localhost/api/admin/payouts", {
         method: "PATCH",
@@ -150,6 +160,13 @@ describe("Post-Audit Market, Security & Financial Remediation Suite", () => {
     touchSessionSpy.mockRestore();
     findPayoutSpy.mockRestore();
     txSpy.mockRestore();
+    digitalOrdersSpy.mockRestore();
+    bookingsSpy.mockRestore();
+    activeSubSpy.mockRestore();
+    payoutsListSpy.mockRestore();
+    affCommSpy.mockRestore();
+    ledgerSpy.mockRestore();
+    currencySpy.mockRestore();
 
     expect(res.status).toBe(200);
     expect(updateManySpy).toHaveBeenCalledWith({

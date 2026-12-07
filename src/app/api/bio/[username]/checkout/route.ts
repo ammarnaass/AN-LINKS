@@ -23,8 +23,7 @@ import {
   resolveBioGatewayAndSession,
 } from "@/features/products/server/bio-checkout.helper";
 import { assertProductStockAvailableWithPending } from "@/features/products/server/atomic-commerce-guards.helper";
-import { LOCALE_COOKIE_NAME } from "@/shared/i18n/constants/locales";
-import { resolveRequestLocale } from "@/shared/i18n/utils/accent-contrast";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 
 interface RouteParams {
   params: Promise<{ username: string }>;
@@ -141,6 +140,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       : Math.max(0, Math.round((finalUnitAmount - parentCommission - gatewayFeeAmount) * 100) / 100);
 
     const isPendingLive = Boolean(liveCheckoutUrl);
+    const reqLocale = resolveApiLocale(request, typeof (body as { locale?: unknown })?.locale === "string" ? (body as { locale: string }).locale : null);
     const eligibleRefCode = !isSandboxOrder && totalPayableAmount > 0 ? rawRefCode : null;
     const isGatedMedia = product.productType === "LOCKED_MEDIA";
     const entitlementToken = !isPendingLive && isGatedMedia
@@ -166,6 +166,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       gatewayFeeAmount,
       creatorNetAmount,
       affiliateCode: eligibleRefCode,
+      preferredLocale: reqLocale,
       bumpRes,
     });
 
@@ -180,7 +181,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
         bundleProductIds: product.bundleProductIds,
         buyerEmail: input.buyerEmail, buyerPhone: input.buyerPhone, amount: totalPayableAmount, currency: product.currency,
         gatewayCode: resolvedGatewayCode, isSandbox: isSandboxOrder, hasOrderBump: bumpRes.hasBump,
-        affiliateCode: eligibleRefCode, deliveryUrl: order.deliveryUrl,
+        affiliateCode: eligibleRefCode, deliveryUrl: order.deliveryUrl, locale: reqLocale,
       });
       coursePortalUrl = sideEffects.coursePortalUrl;
       bundleDeliverables = sideEffects.bundleDeliverables;
@@ -193,10 +194,6 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       }
     }
 
-    const reqLocale = resolveRequestLocale(
-      request.cookies.get(LOCALE_COOKIE_NAME)?.value,
-      request.headers.get("accept-language")
-    );
     const message = buildCheckoutResponseMessage({
       isPendingLive, productType: product.productType, isGatedMedia, coursePortalUrl, locale: reqLocale,
     });

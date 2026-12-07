@@ -222,6 +222,10 @@ export async function confirmPendingBookingAtomic(
       startTime: result.booking.startTime,
       endTime: result.booking.endTime,
       creatorTimezone: ex.creator?.profile?.timezone || "Asia/Riyadh",
+      locale:
+        (result.booking as { preferredLocale?: string | null }).preferredLocale ??
+        (ex as { preferredLocale?: string | null }).preferredLocale ??
+        (ex.creator as { preferredLocale?: string | null } | undefined)?.preferredLocale,
     }).catch((err) => console.error("Booking confirmation email dispatch failed:", err));
   }
 

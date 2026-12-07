@@ -3,8 +3,10 @@ import { getDirection, getFontClass, normalizeLocale } from "./direction";
 
 function readCookieLocale(cookieHeader: string | null | undefined): string | null {
   if (!cookieHeader) return null;
-  const match = cookieHeader.match(/(?:^|;\s*)anlinks_locale=([a-zA-Z-]+)/);
-  return match?.[1] ?? null;
+  const nextMatch = cookieHeader.match(/(?:^|;\s*)NEXT_LOCALE=([a-zA-Z-]+)/);
+  if (nextMatch?.[1]) return nextMatch[1];
+  const legacyMatch = cookieHeader.match(/(?:^|;\s*)anlinks_locale=([a-zA-Z-]+)/);
+  return legacyMatch?.[1] ?? null;
 }
 
 function readAcceptLanguageLocale(header: string | null | undefined): string | null {
@@ -30,6 +32,24 @@ export function resolvePublicLocale(input?: {
   const acceptVal = readAcceptLanguageLocale(input?.acceptLanguage);
   if (acceptVal) return normalizeLocale(acceptVal);
   return "ar";
+}
+
+export function resolveApiLocale(
+  request?: { headers?: { get?: (name: string) => string | null }; cookies?: { get?: (name: string) => { value?: string } | undefined } } | null,
+  explicitLocale?: string | null
+): Locale {
+  const nextCookie = request?.cookies?.get?.("NEXT_LOCALE")?.value;
+  const legacyCookie = request?.cookies?.get?.("anlinks_locale")?.value;
+  const cookieHeader = nextCookie
+    ? `NEXT_LOCALE=${nextCookie}`
+    : legacyCookie
+    ? `anlinks_locale=${legacyCookie}`
+    : request?.headers?.get?.("cookie") ?? null;
+  return resolvePublicLocale({
+    langParam: explicitLocale ?? null,
+    cookieHeader,
+    acceptLanguage: request?.headers?.get?.("accept-language") ?? null,
+  });
 }
 
 export function resolveClientBrowserLocale(): Locale {
@@ -91,6 +111,12 @@ export function getPublicHtmlCopy(locale: Locale) {
   return {
     lang: locale,
     dir,
+    invalidUnsubSig:
+      locale === "en"
+        ? "Invalid or expired unsubscribe link"
+        : locale === "fr"
+        ? "Lien de désinscription invalide ou expiré"
+        : "رابط إلغاء الاشتراك غير صالح أو منتهي الصلاحية",
     nfc: (safeTitle: string) =>
       ({
         ar: {

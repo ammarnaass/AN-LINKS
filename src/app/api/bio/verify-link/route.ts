@@ -36,6 +36,7 @@ export async function POST(request: NextRequest) {
         user: {
           select: {
             isSuspended: true,
+            isDeleted: true,
             profile: { select: { isPublished: true } },
           },
         },
@@ -47,6 +48,7 @@ export async function POST(request: NextRequest) {
       !link.isActive ||
       link.isArchived ||
       link.user?.isSuspended ||
+      link.user?.isDeleted ||
       link.user?.profile?.isPublished === false ||
       !isLinkWithinSchedule(link)
     ) {

@@ -7,6 +7,7 @@ import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { recordReferralAttribution } from "@/features/affiliate/server/affiliate.service";
 import { getPlatformSettingsAsync } from "@/features/admin/services/admin.service";
 import { createAndSendVerificationToken } from "@/features/auth/services/email-verification.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 
 function readCookieValue(cookieHeader: string | null, name: string): string | undefined {
   if (!cookieHeader) return undefined;
@@ -64,6 +65,7 @@ export async function POST(request: Request) {
 
     const cleanEmail = email.toLowerCase().trim();
     const cleanUsername = username.toLowerCase().trim();
+    const reqLocale = resolveApiLocale(request, typeof body.locale === "string" ? body.locale : undefined);
 
     const existingEmail = await prisma.user.findUnique({
       where: { email: cleanEmail },
@@ -92,6 +94,7 @@ export async function POST(request: Request) {
         email: cleanEmail,
         passwordHash,
         username: cleanUsername,
+        preferredLocale: reqLocale,
         profile: {
           create: {
             displayName: displayName.trim(),
@@ -116,7 +119,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const verificationResult = await createAndSendVerificationToken(newUser.email).catch(
+    const verificationResult = await createAndSendVerificationToken(newUser.email, reqLocale).catch(
       (err) => {
         console.error("Email verification dispatch error on register:", err);
         return { sent: false };

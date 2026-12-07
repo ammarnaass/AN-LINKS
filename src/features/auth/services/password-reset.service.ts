@@ -28,7 +28,10 @@ async function enforceTimingFloor(startedAtMs: number): Promise<void> {
 /**
  * Creates a secure time-limited password reset token for a registered user.
  */
-export async function createPasswordResetToken(email: string): Promise<PasswordResetResult> {
+export async function createPasswordResetToken(
+  email: string,
+  locale?: string | null
+): Promise<PasswordResetResult> {
   const startedAtMs = Date.now();
   const cleanEmail = email.toLowerCase().trim();
   const user = await prisma.user.findUnique({
@@ -58,7 +61,8 @@ export async function createPasswordResetToken(email: string): Promise<PasswordR
     },
   });
 
-  const mailResult = await sendPasswordResetEmail(cleanEmail, token);
+  const targetLocale = locale || (user as { preferredLocale?: string | null }).preferredLocale || "ar";
+  const mailResult = await sendPasswordResetEmail(cleanEmail, token, targetLocale);
   if (!mailResult.sent) {
     console.warn("[PasswordReset] Email dispatch failed:", mailResult.error);
     await prisma.passwordResetToken.deleteMany({

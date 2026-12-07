@@ -7,6 +7,8 @@ import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { buildBroadcastHtml } from "@/features/newsletter/server/broadcast-html";
 import { dispatchCreatorNewsletterBroadcast } from "@/features/newsletter/server/broadcast-dispatch.helper";
+import { getMailerStrings } from "@/shared/i18n/utils/mailer-i18n";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 
 export async function GET() {
   try {
@@ -61,9 +63,10 @@ export async function POST(request: NextRequest) {
 
     const creator = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { email: true, username: true, profile: { select: { displayName: true } } },
+      select: { email: true, username: true, preferredLocale: true, profile: { select: { displayName: true } } },
     });
     const creatorName = creator?.profile?.displayName || creator?.username || "صانع المحتوى";
+    const reqLocale = resolveApiLocale(request, typeof body.locale === "string" ? body.locale : creator?.preferredLocale);
 
     if (testOnly) {
       const recipient = creator?.email || session.user.email;
@@ -71,10 +74,11 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ success: false, error: "لم يتم العثور على بريد لحسابك لإرسال التجربة" }, { status: 400 });
       }
 
-      const html = buildBroadcastHtml({ creatorName, subject, content, isTest: true });
+      const mailCopy = getMailerStrings(reqLocale);
+      const html = buildBroadcastHtml({ creatorName, subject, content, isTest: true, locale: reqLocale });
       await sendTransactionalEmail({
         to: recipient,
-        subject: `[تجربة] ${subject}`,
+        subject: `[${mailCopy.broadcastTestLabel}] ${subject}`,
         html,
         text: content,
       });
@@ -94,6 +98,7 @@ export async function POST(request: NextRequest) {
       subject,
       content,
       resumeBroadcastId,
+      locale: reqLocale,
     });
 
     return NextResponse.json(result.body, { status: result.status });

@@ -13,7 +13,8 @@ function hashVerificationToken(rawToken: string): string {
  * and emails the raw token link to the user without throwing on mail failure.
  */
 export async function createAndSendVerificationToken(
-  email: string
+  email: string,
+  locale?: string | null
 ): Promise<{ sent: boolean; error?: string }> {
   const cleanEmail = email.toLowerCase().trim();
   if (!cleanEmail) {
@@ -22,7 +23,7 @@ export async function createAndSendVerificationToken(
 
   const user = await prisma.user.findUnique({
     where: { email: cleanEmail },
-    select: { id: true, isSuspended: true, emailVerified: true },
+    select: { id: true, isSuspended: true, emailVerified: true, preferredLocale: true },
   });
 
   // Do not leak user existence or send tokens for suspended / already-verified accounts
@@ -46,7 +47,8 @@ export async function createAndSendVerificationToken(
     },
   });
 
-  const mailResult = await sendVerificationEmail(cleanEmail, rawToken);
+  const targetLocale = locale || user.preferredLocale || "ar";
+  const mailResult = await sendVerificationEmail(cleanEmail, rawToken, targetLocale);
   if (!mailResult.sent) {
     console.warn("[EmailVerification] Email dispatch failed:", mailResult.error);
   }

@@ -1,7 +1,6 @@
 // AN LINKS - Progressive Web App Service Worker (RFC PWA / Mobile Cache)
 const CACHE_NAME = "an-links-cache-v1";
 const PRECACHE_ASSETS = [
-  "/",
   "/manifest.webmanifest",
   "/favicon.svg",
   "/logo-icon.svg",
@@ -61,9 +60,11 @@ self.addEventListener("fetch", (event) => {
 
   // Network-first with cache fallback for other requests
   event.respondWith(
-    fetch(event.request).catch(() => {
-      return caches.match(event.request);
-    })
+    fetch(event.request).catch(() =>
+      caches
+        .match(event.request)
+        .then((cached) => cached || new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain" } }))
+    )
   );
 });
 

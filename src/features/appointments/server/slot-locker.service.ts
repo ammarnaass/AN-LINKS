@@ -199,6 +199,7 @@ export async function reserveSlotAtomic(input: ReserveSlotInput) {
         bufferMinutes,
         manageTokenHash: tokenHash,
         meetingUrl,
+        ...(input.preferredLocale ? { preferredLocale: input.preferredLocale } : {}),
         ...(input.affiliateCode ? { affiliateCode: input.affiliateCode } : {}),
       },
     });

@@ -10,7 +10,7 @@ import { fulfillBundleDeliverables, type BundleDeliverableItem } from "./bundle-
 import { sendCourseOrBundleAccessEmail } from "./order-access-email.helper";
 import { runInBackground } from "@/shared/lib/background-task";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
-import { getCheckoutStatusText } from "@/shared/i18n/utils/mailer-i18n";
+import { getCheckoutStatusText, getMailerStrings, resolveMailLocale } from "@/shared/i18n/utils/mailer-i18n";
 import {
   incrementCreatorCouponAtomicTx,
   incrementProductSalesAtomicTx,
@@ -34,6 +34,7 @@ export interface CompletedOrderFulfillmentParams {
   hasOrderBump: boolean;
   affiliateCode?: string | null;
   deliveryUrl?: string | null;
+  locale?: Locale | string | null;
 }
 
 /** Runs post-payment fulfillment: LMS enrollment, bundle items, lead magnet capture, CRM, Push, WhatsApp, affiliate, and webhook. */
@@ -113,6 +114,7 @@ export async function runPaidOrderSideEffects(
         productTitle: params.productTitle,
         coursePortalUrl,
         bundleDeliverables,
+        locale: params.locale,
       }).catch(() => {})
     );
   }
@@ -136,10 +138,11 @@ export async function runPaidOrderSideEffects(
   );
 
   if (params.whatsappEnabled && params.buyerPhone) {
+    const waCopy = getMailerStrings(resolveMailLocale(params.locale));
     const finalLink = coursePortalUrl || params.deliveryUrl || "";
     const msg = finalLink
-      ? `تم تأكيد طلبك لـ "${params.productTitle}" بنجاح! رابط الوصول: ${finalLink}`
-      : `شكراً لشرائك "${params.productTitle}" (${params.amount} ${params.currency}). تم تأكيد طلبك بنجاح.`;
+      ? waCopy.orderWaWithUrl(params.productTitle, finalLink)
+      : waCopy.orderWaPaid(params.productTitle, params.amount, params.currency);
     const buyerPhone = params.buyerPhone;
     await runInBackground(() => sendWhatsAppMessage({ to: buyerPhone, text: msg }));
   }

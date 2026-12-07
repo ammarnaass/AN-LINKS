@@ -49,14 +49,12 @@ function isDuplicateClaimError(err: unknown): boolean {
 
 /** Dispatches eligible scheduled drip emails to active subscribers who have not yet received that step. */
 export async function processPendingDripSequences(locale: Locale | string = "ar") {
-  const mailLocale = resolveMailLocale(locale);
-  const mailDir = getDirection(mailLocale);
-  const copy = getMailerStrings(mailLocale);
+  const defaultLocale = resolveMailLocale(locale);
   const startedAt = Date.now();
   const steps = await prisma.emailDripStep.findMany({
     where: { isActive: true },
     include: {
-      creator: { select: { username: true, profile: { select: { displayName: true } } } },
+      creator: { select: { username: true, preferredLocale: true, profile: { select: { displayName: true } } } },
     },
   });
 
@@ -102,8 +100,15 @@ export async function processPendingDripSequences(locale: Locale | string = "ar"
 
       const sig = createUnsubscribeSignature(step.creatorId, sub.email);
       const unsubUrl = `${appBaseUrl}/api/bio/${encodeURIComponent(creatorSlug)}/unsubscribe?email=${encodeURIComponent(sub.email)}&sig=${encodeURIComponent(sig)}`;
+      const subLocale = resolveMailLocale(
+        (sub as { preferredLocale?: string | null }).preferredLocale ||
+          (step.creator as { preferredLocale?: string | null } | undefined)?.preferredLocale ||
+          defaultLocale
+      );
+      const mailDir = getDirection(subLocale);
+      const copy = getMailerStrings(subLocale);
       const html = `
-        <div dir="${mailDir}" lang="${mailLocale}" style="font-family: sans-serif; line-height: 1.7; color: #1e293b;">
+        <div dir="${mailDir}" lang="${subLocale}" style="font-family: sans-serif; line-height: 1.7; color: #1e293b;">
           <p>${safeBody}</p>
           <p style="margin-top: 20px; font-size: 13px; color: #64748b;">${copy.dripRegards(senderName)}</p>
           <p style="margin-top: 12px; font-size: 11px; color: #94a3b8;"><a href="${escapeHtml(unsubUrl)}">${escapeHtml(copy.unsubscribe)}</a></p>
@@ -158,7 +163,7 @@ export async function processAllCreatorsAbandonedRecovery() {
 
   const creators = await prisma.user.findMany({
     where: { id: { in: creatorIdsRows.map((r) => r.creatorId) } },
-    select: { id: true, username: true, profile: { select: { whatsappAlertsEnabled: true } } },
+    select: { id: true, username: true, preferredLocale: true, profile: { select: { whatsappAlertsEnabled: true } } },
   });
 
   let totalRecovered = 0;
@@ -170,6 +175,7 @@ export async function processAllCreatorsAbandonedRecovery() {
       creatorUsername: c.username,
       whatsappEnabled: Boolean(c.profile?.whatsappAlertsEnabled),
       deadlineAt,
+      locale: (c as { preferredLocale?: string | null }).preferredLocale,
     });
     totalRecovered += res.sentCount;
     creatorsProcessed += 1;

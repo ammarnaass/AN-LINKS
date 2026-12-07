@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createPasswordResetToken } from "@/features/auth/services/password-reset.service";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -34,7 +35,8 @@ export async function POST(request: NextRequest) {
     );
     if (emailLimited) return emailLimited;
 
-    const result = await createPasswordResetToken(cleanEmail);
+    const reqLocale = resolveApiLocale(request, typeof body?.locale === "string" ? body.locale : undefined);
+    const result = await createPasswordResetToken(cleanEmail, reqLocale);
     if (!result.ok) {
       return NextResponse.json(
         {

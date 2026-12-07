@@ -27,7 +27,6 @@ export async function processMembershipLifecycle(locale: Locale | string = "ar")
   const inThreeDays = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
   const startedAt = Date.now();
   const mailLocale = resolveMailLocale(locale);
-  const copy = getMailerStrings(mailLocale);
 
   const suspended = await prisma.courseEnrollment.updateMany({
     where: {
@@ -44,7 +43,15 @@ export async function processMembershipLifecycle(locale: Locale | string = "ar")
       expiresAt: { gt: now, lte: inThreeDays },
     },
     include: {
-      product: { select: { title: true, price: true, currency: true, creatorId: true } },
+      product: {
+        select: {
+          title: true,
+          price: true,
+          currency: true,
+          creatorId: true,
+          creator: { select: { preferredLocale: true } },
+        },
+      },
     },
     take: 50,
   });
@@ -53,12 +60,17 @@ export async function processMembershipLifecycle(locale: Locale | string = "ar")
   for (const enr of expiring) {
     if (Date.now() - startedAt >= RENEWAL_DEADLINE_MS) break;
     try {
-      const courseTitle = enr.product?.title || copy.renewalFallbackTitle;
-      const expiryLabel = enr.expiresAt ? enr.expiresAt.toLocaleDateString(toIntlLocale(mailLocale)) : "";
+      const enrCreatorLocale = (
+        enr.product as { creator?: { preferredLocale?: string | null } } | undefined
+      )?.creator?.preferredLocale;
+      const itemLocale = resolveMailLocale(enrCreatorLocale || mailLocale);
+      const itemCopy = getMailerStrings(itemLocale);
+      const courseTitle = enr.product?.title || itemCopy.renewalFallbackTitle;
+      const expiryLabel = enr.expiresAt ? enr.expiresAt.toLocaleDateString(toIntlLocale(itemLocale)) : "";
       const emailRes = await sendTransactionalEmail({
         to: enr.buyerEmail,
-        subject: copy.renewalSubject(courseTitle),
-        html: buildMembershipRenewalEmail(courseTitle, expiryLabel, mailLocale),
+        subject: itemCopy.renewalSubject(courseTitle),
+        html: buildMembershipRenewalEmail(courseTitle, expiryLabel, itemLocale),
       });
       if (emailRes && emailRes.sent === false) {
         continue;

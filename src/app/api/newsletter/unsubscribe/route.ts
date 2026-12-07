@@ -37,8 +37,18 @@ async function handleNewsletterUnsubscribe(request: NextRequest) {
   const scope = await resolveCreatorIdScope(request);
 
   const scopeKey = scope.scoped ? scope.creatorId || "" : "platform";
+  const locale = resolvePublicLocale({
+    langParam: request.nextUrl.searchParams.get("lang"),
+    cookieHeader: request.headers.get("cookie"),
+    acceptLanguage: request.headers.get("accept-language"),
+  });
+  const ui = getPublicHtmlCopy(locale);
+
   if (!email || !sig || !scopeKey || !verifyUnsubscribeSignature(scopeKey, email, sig)) {
-    return new NextResponse("رابط إلغاء الاشتراك غير صالح أو منتهي الصلاحية", { status: 400 });
+    return new NextResponse(ui.invalidUnsubSig, {
+      status: 400,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "X-Content-Type-Options": "nosniff" },
+    });
   }
 
   if (scope.scoped && scope.creatorId) {
@@ -81,12 +91,6 @@ async function handleNewsletterUnsubscribe(request: NextRequest) {
     });
   }
 
-  const locale = resolvePublicLocale({
-    langParam: request.nextUrl.searchParams.get("lang"),
-    cookieHeader: request.headers.get("cookie"),
-    acceptLanguage: request.headers.get("accept-language"),
-  });
-  const ui = getPublicHtmlCopy(locale);
   const safeEmail = escapeHtml(email);
   const copy = ui.newsletterUnsub(scope.scoped, safeEmail);
 

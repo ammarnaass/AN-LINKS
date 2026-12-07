@@ -15,6 +15,7 @@ import { notifyNewBooking } from "@/features/notifications/server/web-push.servi
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
 import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate-conversion.helper";
 import { runInBackground } from "@/shared/lib/background-task";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 
 export async function POST(
   req: NextRequest,
@@ -130,6 +131,7 @@ export async function POST(
     }
 
     const rawRefCode = req.cookies.get("anlinks_ref")?.value?.trim() || null;
+    const reqLocale = resolveApiLocale(req, typeof body?.locale === "string" ? body.locale : undefined);
     const eligibleRefCode = !isSandbox && service.price > 0 ? rawRefCode : null;
     const isPendingLive = Boolean(liveCheckoutUrl);
     const { booking, manageToken, creatorTimezone } = await reserveSlotAtomic({
@@ -148,6 +150,7 @@ export async function POST(
       paymentId,
       clientReferenceId,
       affiliateCode: eligibleRefCode,
+      preferredLocale: reqLocale,
       gatewayFeePercentage,
       gatewayFeeFixed,
     });
@@ -161,6 +164,7 @@ export async function POST(
       await dispatchBookingSideEffects({
         kind: "confirmed", bookingId: booking.id, manageToken, clientName: booking.clientName, clientEmail: booking.clientEmail, clientPhone: booking.clientPhone, whatsappEnabled: Boolean(user.profile?.whatsappAlertsEnabled),
         creatorEmail: user.email, creatorName: user.profile.displayName || user.username, serviceTitle: service.title, meetingType: service.meetingType, meetingUrl: booking.meetingUrl, meetingLocation: service.meetingLocation, startTime: booking.startTime, endTime: booking.endTime, creatorTimezone,
+        locale: reqLocale,
       });
     }
 

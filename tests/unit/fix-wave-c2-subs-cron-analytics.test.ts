@@ -208,10 +208,8 @@ describe("Fix Wave C2: Subscriptions, Cron, Analytics & Newsletter Remediation",
 
     // Late webhook coupon overuse logs FinancialAuditLog and returns 200 instead of 500
     mocks.prisma.paymentGateway.findUnique.mockResolvedValueOnce({ code: "mada", webhookSecret: null });
-    mocks.prisma.financialInvoice.findFirst
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({
-        id: "inv_late_coupon",
+    mocks.prisma.financialInvoice.findFirst.mockResolvedValueOnce({
+      id: "inv_late_coupon",
         userId: "u_late",
         planId: "plan_pro",
         billingCycle: "MONTHLY",

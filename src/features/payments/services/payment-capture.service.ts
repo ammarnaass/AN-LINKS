@@ -184,6 +184,7 @@ export async function captureDigitalOrderByGatewayTxId(
     hasOrderBump: capturedBumpsCount > 0,
     affiliateCode: existing.affiliateCode,
     deliveryUrl: updated.deliveryUrl,
+    locale: (updated as { preferredLocale?: string | null }).preferredLocale ?? (existing as { preferredLocale?: string | null }).preferredLocale,
   });
 
   const persistedDeliveryUrl = resolvePrimaryCoursePortalUrl(coursePortalUrl, bundleDeliverables);

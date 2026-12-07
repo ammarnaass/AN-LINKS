@@ -2,6 +2,8 @@ import { prisma } from "@/shared/db";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { createUnsubscribeSignature } from "@/shared/lib/html-escape";
 import { buildBroadcastHtml } from "@/features/newsletter/server/broadcast-html";
+import type { Locale } from "@/shared/i18n/types/i18n.types";
+import { getMailerStrings, resolveMailLocale } from "@/shared/i18n/utils/mailer-i18n";
 
 const BROADCAST_DEADLINE_MS = 7500;
 const BATCH_SIZE = 20;
@@ -14,6 +16,7 @@ export interface DispatchBroadcastParams {
   subject: string;
   content: string;
   resumeBroadcastId?: string;
+  locale?: Locale | string | null;
 }
 
 export async function dispatchCreatorNewsletterBroadcast(params: DispatchBroadcastParams) {
@@ -65,7 +68,7 @@ export async function dispatchCreatorNewsletterBroadcast(params: DispatchBroadca
             },
             orderBy: { email: "asc" },
             take: BATCH_SIZE,
-            select: { email: true },
+            select: { email: true, preferredLocale: true },
           });
 
     if (batch.length === 0) {
@@ -98,16 +101,18 @@ export async function dispatchCreatorNewsletterBroadcast(params: DispatchBroadca
         break;
       }
 
+      const subLocale = resolveMailLocale((sub as { preferredLocale?: string | null }).preferredLocale || params.locale);
+      const subCopy = getMailerStrings(subLocale);
       const sig = createUnsubscribeSignature(creatorId, sub.email);
       const unsubscribeUrl = `${baseUrl}/api/bio/${encodeURIComponent(creatorSlug)}/unsubscribe?email=${encodeURIComponent(sub.email)}&sig=${encodeURIComponent(sig)}`;
-      const html = buildBroadcastHtml({ creatorName, subject, content, isTest: false, unsubscribeUrl });
+      const html = buildBroadcastHtml({ creatorName, subject, content, isTest: false, unsubscribeUrl, locale: subLocale });
 
       try {
         const emailRes = await sendTransactionalEmail({
           to: sub.email,
           subject,
           html,
-          text: `${content}\n\nلإلغاء الاشتراك: ${unsubscribeUrl}`,
+          text: `${content}\n\n${subCopy.unsubscribe}: ${unsubscribeUrl}`,
           headers: { "List-Unsubscribe": `<${unsubscribeUrl}>` },
         });
         if (!emailRes?.sent) {

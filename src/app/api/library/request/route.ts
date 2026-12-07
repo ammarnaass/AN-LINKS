@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { sendBuyerLibraryRecoveryEmail } from "@/features/orders/server/buyer-library.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -22,8 +23,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const reqLocale = resolveApiLocale(request, typeof body.locale === "string" ? body.locale : undefined);
     const baseUrl = (process.env.NEXTAUTH_URL || request.nextUrl.origin || "").replace(/\/$/, "");
-    await sendBuyerLibraryRecoveryEmail(email, baseUrl);
+    await sendBuyerLibraryRecoveryEmail(email, baseUrl, reqLocale);
 
     return NextResponse.json({
       success: true,

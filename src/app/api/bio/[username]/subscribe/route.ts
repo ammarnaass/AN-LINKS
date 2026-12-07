@@ -5,8 +5,7 @@ import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { enqueueWebhookEvent } from "@/features/webhooks/server";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
 import { runInBackground } from "@/shared/lib/background-task";
-import { LOCALE_COOKIE_NAME } from "@/shared/i18n/constants/locales";
-import { resolveRequestLocale } from "@/shared/i18n/utils/accent-contrast";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getDirection } from "@/shared/i18n/utils/direction";
 import { getMailerStrings } from "@/shared/i18n/utils/mailer-i18n";
 import {
@@ -80,6 +79,8 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       );
     }
 
+    const reqLocale = resolveApiLocale(request, typeof body.locale === "string" ? body.locale : null);
+
     // Upsert subscriber to prevent duplicate unique constraint error
     const subscriber = await prisma.creatorSubscriber.upsert({
       where: {
@@ -91,12 +92,14 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       update: {
         name: name || undefined,
         status: "ACTIVE",
+        preferredLocale: reqLocale,
       },
       create: {
         creatorId: creator.id,
         email,
         name,
         source: "bio_page",
+        preferredLocale: reqLocale,
         status: "ACTIVE",
       },
     });
@@ -112,10 +115,6 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       const baseUrl = (process.env.NEXTAUTH_URL || reqOrigin || "").replace(/\/$/, "");
       const unsubSig = createUnsubscribeSignature(creator.id, email);
       const unsubUrl = `${baseUrl}/api/bio/${encodeURIComponent(cleanUsername)}/unsubscribe?email=${encodeURIComponent(email)}&sig=${encodeURIComponent(unsubSig)}`;
-      const reqLocale = resolveRequestLocale(
-        request.cookies.get(LOCALE_COOKIE_NAME)?.value,
-        request.headers.get("accept-language")
-      );
       const mailCopy = getMailerStrings(reqLocale);
       const mailDir = getDirection(reqLocale);
 
