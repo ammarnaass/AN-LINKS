@@ -1,15 +1,18 @@
 import { sanitizeUrl } from "@/shared/utils";
+import type { Locale } from "@/shared/i18n/types/i18n.types";
+import { getLinkValidatorCopy, resolveLocaleArg } from "@/shared/i18n/utils/api-messages";
 import { LinkValidationInput, LinkValidationResult } from "../types/links.types";
 import { extractYouTubeEmbedUrl, extractSpotifyEmbedUrl } from "../utils/media-embed";
 
-export function validateLinkInput(input: LinkValidationInput): LinkValidationResult {
+export function validateLinkInput(input: LinkValidationInput, locale?: Locale): LinkValidationResult {
+  const copy = getLinkValidatorCopy(resolveLocaleArg(locale));
   if (!input.title || input.title.trim().length === 0) {
-    return { valid: false, error: input.type === "HEADER" ? "عنوان القسم مطلوب" : "عنوان الرابط مطلوب" };
+    return { valid: false, error: input.type === "HEADER" ? copy.headerRequired : copy.titleRequired };
   }
 
   const cleanTitle = input.title.trim();
   if (cleanTitle.length > 100) {
-    return { valid: false, error: "يجب ألا يتجاوز عنوان الرابط 100 حرف" };
+    return { valid: false, error: copy.titleMax };
   }
 
   if (input.type === "HEADER") {
@@ -22,14 +25,14 @@ export function validateLinkInput(input: LinkValidationInput): LinkValidationRes
 
   const urlCheck = sanitizeUrl(input.url);
   if (!urlCheck.valid || !urlCheck.normalizedUrl) {
-    return { valid: false, error: urlCheck.error || "الرابط غير صالح" };
+    return { valid: false, error: copy.invalidUrl };
   }
 
   if (input.type === "YOUTUBE" && !extractYouTubeEmbedUrl(urlCheck.normalizedUrl)) {
-    return { valid: false, error: "رابط فيديو يوتيوب غير صالح للتضمين" };
+    return { valid: false, error: copy.invalidYoutube };
   }
   if (input.type === "SPOTIFY" && !extractSpotifyEmbedUrl(urlCheck.normalizedUrl)) {
-    return { valid: false, error: "رابط سبوتيفاي غير صالح للتضمين" };
+    return { valid: false, error: copy.invalidSpotify };
   }
 
   return {

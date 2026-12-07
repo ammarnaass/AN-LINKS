@@ -1,12 +1,14 @@
 import React from "react";
 import { Metadata } from "next";
 import { FeaturesPageClient } from "@/features/landing";
+import { resolveServerLocale } from "@/shared/i18n/utils/server-locale";
+import { getPublicMetadataCopy } from "@/shared/i18n/utils/api-messages";
 
-export const metadata: Metadata = {
-  title: "المميزات المتقدمة | منصة AN LINKS",
-  description:
-    "استكشف كافة مزايا منصة AN LINKS: فاحص الروابط الذكي (Link Sentinel)، بيع المنتجات الرقمية، إحصاءات خالية من البوتات، وتصميم بينتو عربي متطور.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await resolveServerLocale();
+  const copy = getPublicMetadataCopy(locale);
+  return { title: copy.featuresTitle, description: copy.featuresDesc };
+}
 
 export default function FeaturesPage() {
   return <FeaturesPageClient />;

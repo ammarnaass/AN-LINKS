@@ -5,12 +5,14 @@ import {
   NewsletterBroadcastItem,
   BroadcastPayload,
 } from "../types/newsletter.types";
+import { resolveLocaleArg } from "@/shared/i18n/utils/api-messages";
+import { getClientFallbackCopy } from "@/shared/i18n/utils/settings-validation-i18n";
 
 export async function fetchNewsletterSettings(): Promise<NewsletterSettings | null> {
   const res = await fetch("/api/settings/newsletter");
   const data = await res.json().catch(() => null);
   if (!res.ok || !data?.success) {
-    throw new Error(data?.error || "تعذر تحميل إعدادات النشرة");
+    throw new Error(data?.error || getClientFallbackCopy(resolveLocaleArg()).nlSettingsLoad);
   }
   return data.newsletter || null;
 }
@@ -38,7 +40,7 @@ export async function fetchSubscribers(
   const res = await fetch(`/api/settings/subscribers?${params.toString()}`);
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(data?.error || "تعذر تحميل قائمة المشتركين");
+    throw new Error(data?.error || getClientFallbackCopy(resolveLocaleArg()).nlSubsLoad);
   }
   return {
     subscribers: Array.isArray(data?.subscribers) ? data.subscribers : [],
@@ -88,7 +90,7 @@ export async function fetchBroadcasts(): Promise<NewsletterBroadcastItem[]> {
   const res = await fetch("/api/settings/newsletter/broadcast");
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(data?.error || "تعذر تحميل سجل الحملات");
+    throw new Error(data?.error || getClientFallbackCopy(resolveLocaleArg()).nlBroadcastsLoad);
   }
   return Array.isArray(data?.broadcasts) ? data.broadcasts : [];
 }

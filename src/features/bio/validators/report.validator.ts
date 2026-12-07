@@ -1,3 +1,5 @@
+import type { Locale } from "@/shared/i18n/types/i18n.types";
+import { getReportValidatorCopy, resolveLocaleArg } from "@/shared/i18n/utils/api-messages";
 import { ReportValidationInput, ReportValidationResult } from "../types/bio.types";
 
 export const VALID_REPORT_REASONS = new Set([
@@ -9,22 +11,23 @@ export const VALID_REPORT_REASONS = new Set([
   "other",
 ]);
 
-export function validateReportInput(input: ReportValidationInput): ReportValidationResult {
+export function validateReportInput(input: ReportValidationInput, locale?: Locale): ReportValidationResult {
+  const copy = getReportValidatorCopy(resolveLocaleArg(locale));
   if (!input.username || input.username.trim().length === 0) {
-    return { valid: false, error: "اسم المستخدم مطلوب" };
+    return { valid: false, error: copy.usernameRequired };
   }
 
   if (!input.reason || input.reason.trim().length === 0) {
-    return { valid: false, error: "سبب البلاغ مطلوب" };
+    return { valid: false, error: copy.reasonRequired };
   }
 
   const cleanReason = input.reason.trim().toLowerCase();
   if (!VALID_REPORT_REASONS.has(cleanReason)) {
-    return { valid: false, error: "فئة البلاغ غير صالحة" };
+    return { valid: false, error: copy.invalidCategory };
   }
 
   if (input.details && input.details.trim().length > 500) {
-    return { valid: false, error: "يجب ألا تتجاوز تفاصيل البلاغ 500 حرف" };
+    return { valid: false, error: copy.detailsMax };
   }
 
   return {

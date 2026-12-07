@@ -12,7 +12,7 @@ import {
   PRICING_PLANS,
   PricingPlan,
 } from "@/features/landing";
-import { useTranslation } from "@/shared/i18n";
+import { getDictionary, useTranslation } from "@/shared/i18n";
 import { localizePlanBadge } from "@/shared/i18n/utils/accent-contrast";
 import { LiveSubscriptionPlan } from "@/features/subscriptions/utils/pricing-calculator";
 
@@ -33,11 +33,11 @@ export default function PricingPage() {
   });
 
   useEffect(() => {
-    setActiveCurrency((prev) =>
-      prev.code === "SAR" || prev.code === "USD"
-        ? { code: isAr ? "SAR" : "USD", symbol: isAr ? "ر.س" : "$" }
-        : prev
-    );
+    setActiveCurrency((prev) => {
+      if (prev.code === "SAR") return { code: "SAR", symbol: isAr ? "ر.س" : "SAR" };
+      if (prev.code === "USD") return { code: isAr ? "SAR" : "USD", symbol: isAr ? "ر.س" : "$" };
+      return prev;
+    });
   }, [isAr]);
 
   useEffect(() => {
@@ -49,9 +49,10 @@ export default function PricingPage() {
         if (!active || !json?.success) return;
         if (Array.isArray(json.plans)) setLivePlans(json.plans);
         if (json.currency?.code) {
+          const code = String(json.currency.code).toUpperCase();
           setActiveCurrency({
-            code: String(json.currency.code).toUpperCase(),
-            symbol: json.currency.symbol || String(json.currency.code),
+            code,
+            symbol: json.currency.symbol || code,
           });
         }
       })
@@ -63,18 +64,23 @@ export default function PricingPage() {
 
   const displayPlans = useMemo(() => {
     if (!livePlans.length) return PRICING_PLANS;
+    const dictPlans = getDictionary(locale).pricingPage.plans as Record<
+      string,
+      { name?: string; tag?: string; description?: string; features?: string[] }
+    >;
     return livePlans.map((lp): PricingPlan => {
       const staticMatch = PRICING_PLANS.find((p) => p.id === lp.slug);
       if (staticMatch) return staticMatch;
+      const localized = locale === "ar" ? null : dictPlans[lp.slug];
       return {
         id: lp.slug,
-        name: (isAr ? lp.nameAr : lp.nameEn) || lp.nameAr || lp.slug,
-        tag: localizePlanBadge(lp.badgeAr, locale),
+        name: localized?.name || (isAr ? lp.nameAr : lp.nameEn) || lp.nameAr || lp.slug,
+        tag: localized?.tag || localizePlanBadge(lp.badgeAr, locale),
         priceMonthly: lp.prices?.find((p) => p.currency === "USD" && p.billingCycle === "MONTHLY")?.amount ?? 0,
         priceYearly: Math.round((lp.prices?.find((p) => p.currency === "USD" && p.billingCycle === "YEARLY")?.amount ?? 0) / 12),
         prices: lp.prices,
-        description: isAr ? (lp.descriptionAr || "") : "",
-        features: [],
+        description: localized?.description || (isAr ? (lp.descriptionAr || "") : ""),
+        features: localized?.features || [],
         ctaText: t("pricingPage.card.choosePlanBtn"),
         ctaLink: `/register?plan=${lp.slug}`,
       };
@@ -103,7 +109,7 @@ export default function PricingPage() {
                   isYearly={isYearly}
                   onSelectPlan={setSelectedPlan}
                   currencyCode={activeCurrency.code}
-                  currencySymbol={activeCurrency.symbol}
+                  currencySymbol={!isAr && activeCurrency.code === "SAR" ? "SAR" : activeCurrency.symbol}
                   livePrices={liveMatch?.prices}
                 />
               );

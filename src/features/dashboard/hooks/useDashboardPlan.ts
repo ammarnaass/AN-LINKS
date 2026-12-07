@@ -19,6 +19,7 @@ export interface DashboardPlanQuotas {
 
 export interface DashboardPlanData {
   planName: string;
+  planNameEn?: string | null;
   planSlug: string;
   isSubscribed: boolean;
   billingCycle: string;
@@ -34,6 +35,7 @@ let memoryPlan: DashboardPlanData | null = null;
 
 const DEFAULT_PLAN: DashboardPlanData = {
   planName: "الباقة المجانية",
+  planNameEn: "Free Tier",
   planSlug: "free",
   isSubscribed: false,
   billingCycle: "MONTHLY",
@@ -119,6 +121,7 @@ export function useDashboardPlan() {
 
           const data: DashboardPlanData = {
             planName: plan?.nameAr || (isSub ? "باقة مدفوعة" : "الباقة المجانية"),
+            planNameEn: plan?.nameEn || (isSub ? "Paid Plan" : "Free Tier"),
             planSlug: (plan?.slug || (isSub ? "pro" : "free")).toLowerCase(),
             isSubscribed: isSub,
             billingCycle: sub.billingCycle || "MONTHLY",

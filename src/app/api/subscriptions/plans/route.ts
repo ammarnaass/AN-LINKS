@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { resolvePlatformTaxConfig } from "@/features/payments/services/zatca-tlv.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getCommercialApiCopy } from "@/shared/i18n/utils/commerce-api-i18n";
 
 export async function GET(request: NextRequest) {
+  const reqLocale = resolveApiLocale(request);
+  const copy = getCommercialApiCopy(reqLocale);
   try {
     // 1. Resolve country from query param, Cloudflare header, Vercel header, or fallback to "SA"
     const searchCountry = request.nextUrl.searchParams.get("country");
@@ -17,31 +21,28 @@ export async function GET(request: NextRequest) {
     });
 
     // 3. Find matching currency:
-    // Check if autoDetectCountries contains the resolved country (case-insensitive)
     let selectedCurrency = activeCurrencies.find((curr) =>
       curr.autoDetectCountries?.some((c) => c.trim().toUpperCase() === country)
     );
-
-    // Fallback to base currency (isBaseCurrency: true)
     if (!selectedCurrency) {
       selectedCurrency = activeCurrencies.find((curr) => curr.isBaseCurrency);
     }
-
-    // Fallback to SAR
     if (!selectedCurrency) {
       selectedCurrency = activeCurrencies.find((curr) => curr.code.toUpperCase() === "SAR");
     }
 
-    // Ultimate fallback if no currencies are configured
     const currency = selectedCurrency
       ? {
           code: selectedCurrency.code,
-          symbol: selectedCurrency.symbol,
+          symbol:
+            reqLocale !== "ar" && selectedCurrency.code.toUpperCase() === "SAR"
+              ? "SAR"
+              : selectedCurrency.symbol,
           exchangeRateToUSD: selectedCurrency.exchangeRateToUSD,
         }
       : {
           code: "SAR",
-          symbol: "ر.س",
+          symbol: reqLocale === "ar" ? "ر.س" : "SAR",
           exchangeRateToUSD: 3.7508,
         };
 
@@ -70,7 +71,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error: "فشل في جلب باقات الاشتراك",
+        error: copy.plansFetchErr,
       },
       { status: 500 }
     );

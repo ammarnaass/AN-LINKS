@@ -19,7 +19,7 @@ export interface MarketingFormState {
 interface ProductMarketingOptionsProps {
   state: MarketingFormState;
   onChange: (next: MarketingFormState) => void;
-  existingProducts: { id: string; title: string; price: number }[];
+  existingProducts: { id: string; title: string; price: number; currency?: string }[];
 }
 
 export function ProductMarketingOptions({
@@ -107,7 +107,7 @@ export function ProductMarketingOptions({
             <option value="">{t("settings.optBumpSelect")}</option>
             {existingProducts.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.title} ({p.price} SAR)
+                {p.title} ({p.price} {p.currency || "SAR"})
               </option>
             ))}
           </select>

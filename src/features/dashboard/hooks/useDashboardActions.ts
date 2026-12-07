@@ -9,10 +9,13 @@ import {
   deleteLinkClient,
   batchReorderLinksClient,
 } from "@/features/links/services/links.client";
+import { resolveLocaleArg } from "@/shared/i18n/utils/api-messages";
+import { getClientFallbackCopy } from "@/shared/i18n/utils/settings-validation-i18n";
 
 /** Encapsulates queued link/social mutations and rollback handling for DashboardPage. */
 export function useDashboardActions() {
   const { preview, updateProfile, updateLinks, updateSocials } = usePreview();
+  const c = getClientFallbackCopy(resolveLocaleArg());
   const [actionError, setActionError] = useState<string | null>(null);
   const [summaryRefreshTick, setSummaryRefreshTick] = useState(0);
   const batchQueueRef = useRef<Promise<void>>(Promise.resolve());
@@ -48,7 +51,7 @@ export function useDashboardActions() {
         "",
         (err) => {
           setActionError(null);
-          reject(err instanceof Error ? err : new Error("تعذر إضافة الرابط"));
+          reject(err instanceof Error ? err : new Error(c.addLinkErr));
         }
       );
     });
@@ -87,7 +90,7 @@ export function useDashboardActions() {
           updateLinks((prev) => prev.map((l) => (l.id === saved.id ? { ...l, ...saved } : l)));
         }
       },
-      "تعذر حفظ تعديلات الرابط. تم التراجع عن التغيير.",
+      c.saveLinkRollback,
       () => {
         if (prevTarget) {
           updateLinks((prev) => prev.map((l) => (l.id === id ? prevTarget : l)));
@@ -106,7 +109,7 @@ export function useDashboardActions() {
         await deleteLinkClient(id);
         setSummaryRefreshTick((n) => n + 1);
       },
-      "تعذر حذف الرابط. يرجى المحاولة مرة أخرى.",
+      c.deleteLinkRetry,
       () => {
         if (removedLink) {
           updateLinks((prev) => {
@@ -134,7 +137,7 @@ export function useDashboardActions() {
       if (!res.ok) throw new Error("Failed to update publish status");
     } catch {
       updateProfile({ isPublished: prevState });
-      setActionError("تعذر تحديث حالة نشر الصفحة.");
+      setActionError(c.publishStatusErr);
     }
   };
 
@@ -148,7 +151,7 @@ export function useDashboardActions() {
           links: newLinks.map((l, idx) => ({ id: l.id, position: idx, isActive: l.isActive })),
         });
       },
-      "تعذر حفظ ترتيب الروابط الجديد.",
+      c.saveOrderErr,
       () => {
         updateLinks((prev) => {
           const rankMap = new Map(prevOrder.map((id, idx) => [id, idx]));
@@ -171,7 +174,7 @@ export function useDashboardActions() {
           updateSocials(res.socials);
         }
       },
-      "تعذر حفظ شبكات التواصل الاجتماعي.",
+      c.saveSocialsErr,
       () => updateSocials(previousSocials)
     );
   };

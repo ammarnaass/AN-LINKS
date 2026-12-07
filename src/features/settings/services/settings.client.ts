@@ -1,10 +1,12 @@
 import { ProfileSettingsInput } from "../validators/settings.validator";
+import { resolveLocaleArg } from "@/shared/i18n/utils/api-messages";
+import { getClientFallbackCopy } from "@/shared/i18n/utils/settings-validation-i18n";
 
 export async function fetchProfileSettings() {
   const res = await fetch("/api/settings/profile");
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || "فشل جلب بيانات الملف الشخصي");
+    throw new Error(err.error || getClientFallbackCopy(resolveLocaleArg()).fetchProfile);
   }
   return res.json();
 }
@@ -17,7 +19,7 @@ export async function updateProfileSettings(input: ProfileSettingsInput) {
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || "فشل تحديث بيانات الملف الشخصي");
+    throw new Error(err.error || getClientFallbackCopy(resolveLocaleArg()).updateProfile);
   }
   return res.json();
 }
@@ -34,7 +36,7 @@ export async function changeAccountPassword(
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.success) {
-    throw new Error(data.error || data.message || "فشل تغيير كلمة المرور");
+    throw new Error(data.error || data.message || getClientFallbackCopy(resolveLocaleArg()).changePassword);
   }
   return data;
 }
@@ -43,7 +45,7 @@ export async function fetchTwoFactorStatus() {
   const res = await fetch("/api/settings/security/2fa");
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || "فشل جلب حالة التحقق الثنائي");
+    throw new Error(err.error || getClientFallbackCopy(resolveLocaleArg()).fetch2fa);
   }
   return res.json();
 }
@@ -56,7 +58,7 @@ export async function setupTwoFactorAuth() {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.success) {
-    throw new Error(data.error || "فشل بدء إعداد المصادقة الثنائية");
+    throw new Error(data.error || getClientFallbackCopy(resolveLocaleArg()).setup2fa);
   }
   return data.data;
 }
@@ -69,7 +71,7 @@ export async function verifyTwoFactorAuth(token: string) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.success) {
-    throw new Error(data.error || "رمز التحقق غير صحيح");
+    throw new Error(data.error || getClientFallbackCopy(resolveLocaleArg()).invalid2faCode);
   }
   return data;
 }
@@ -82,7 +84,7 @@ export async function disableTwoFactorAuth(password: string) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.success) {
-    throw new Error(data.error || "فشل تعطيل المصادقة الثنائية");
+    throw new Error(data.error || getClientFallbackCopy(resolveLocaleArg()).disable2fa);
   }
   return data;
 }

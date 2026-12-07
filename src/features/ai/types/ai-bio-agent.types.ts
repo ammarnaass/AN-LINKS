@@ -1,3 +1,5 @@
+import type { Locale } from "@/shared/i18n/types/i18n.types";
+
 export interface BioAgentMessage {
   role: "user" | "assistant";
   content: string;
@@ -23,4 +25,5 @@ export interface QueryBioAgentInput {
   username: string;
   message: string;
   history?: BioAgentMessage[];
+  locale?: Locale | string | null;
 }

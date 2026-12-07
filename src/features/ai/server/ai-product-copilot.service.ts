@@ -1,5 +1,7 @@
 import { prisma } from "@/shared/db";
 import { getS3Config, uploadToS3 } from "@/shared/lib/storage";
+import { resolveMailLocale } from "@/shared/i18n/utils/mailer-i18n";
+import { getCommercialApiCopy } from "@/shared/i18n/utils/commerce-api-i18n";
 import {
   GenerateBlueprintInput,
   ProductBlueprintDTO,
@@ -7,69 +9,31 @@ import {
   PublishedProductResult,
 } from "../types/ai-product-copilot.types";
 import { renderBlueprintHtmlGuide } from "./pdf-synthesizer";
-
-function buildDeterministicBlueprint(cleanTopic: string, audience: string): ProductBlueprintDTO {
-  const title = cleanTopic.startsWith("دليل") || cleanTopic.startsWith("كتاب")
-    ? cleanTopic
-    : `دليل ${cleanTopic} الشامل 2026`;
-
-  return {
-    title,
-    subtitle: `دليلك العملي المتكامل لاحتراف ${cleanTopic} وتحقيق نتائج ملموسة`,
-    description: `كتاب ودليل رقمي تطبيقي يغطي أهم استراتيجيات وأدوات ${cleanTopic} خطوة بخطوة مع قوالب جاهزة للتنفيذ الفوري.`,
-    targetAudience: audience,
-    suggestedPrice: 149.0,
-    currency: "SAR",
-    chapters: [
-      {
-        chapterNumber: 1,
-        title: `مقدمة وأساسيات ${cleanTopic}`,
-        summary: `تأسيس المفاهيم المحورية والتعريف بالفرص المتاحة وأهمية ${cleanTopic} في السوق الحالي.`,
-        keyTakeaways: ["فهم الإطار النظري", "أبرز التحديات الشائعة", "المصطلحات الأساسية"],
-        contentMarkdown: `# الفصل الأول: مقدمة وأساسيات\n\nيستعرض هذا الفصل الركائز الأساسية التي يحتاجها كل مبتدئ ومحترف في ${cleanTopic}.`,
-      },
-      {
-        chapterNumber: 2,
-        title: `الاستراتيجيات المتقدمة وخطوات التنفيذ`,
-        summary: `خارطة طريق تنفيذية بالأدوات والخطوات العملية لتحقيق أقصى عائد في ${cleanTopic}.`,
-        keyTakeaways: ["أفضل الممارسات الميدانية", "أدوات الأتمتة الموصى بها", "أخطاء يجب تفاديها"],
-        contentMarkdown: `# الفصل الثاني: الاستراتيجيات العملية\n\nخطوات قابلة للتطبيق خطوة بخطوة للانطلاق العملي والنتائج السريعة.`,
-      },
-      {
-        chapterNumber: 3,
-        title: `نماذج العمل ودراسات الحالة الواقعية`,
-        summary: `تحليل سيناريوهات تطبيقية ونماذج سريعة جاهزة لإعادة الاستخدام الفوري.`,
-        keyTakeaways: ["قوالب عمل جاهزة", "تحليل دراسة حالة ناجحة", "مؤشرات قياس الأداء"],
-        contentMarkdown: `# الفصل الثالث: نماذج وقوالب العمل\n\nأمثلة عملية واقعية تضمن سرعة التطبيق ووضوح الرؤية.`,
-      },
-    ],
-    marketingCopy: {
-      headline: `احصل على دليلك الشامل في ${cleanTopic} الآن وانطلق بنتائج مثبتة`,
-      highlights: [
-        "فصول تطبيقية خطوة بخطوة دون حشو نظري",
-        "قوالب عمل واستراتيجيات جاهزة للتنفيذ فوراً",
-        "تحميل رقمي فوري وقراءة متاحة على جميع الأجهزة",
-      ],
-      callToAction: "اشترِ الدليل وحمّله فوراً",
-    },
-  };
-}
+import { buildDeterministicBlueprintByLocale } from "./ai-product-blueprint.helper";
 
 export async function generateProductBlueprint(
   input: GenerateBlueprintInput
 ): Promise<ProductBlueprintDTO> {
+  const locale = resolveMailLocale(input.language);
+  const copy = getCommercialApiCopy(locale);
   const cleanTopic = input.topic.trim();
   if (!cleanTopic) {
-    throw new Error("عنوان أو موضوع المنتج الرقمي مطلوب");
+    throw new Error(copy.aiTopicReq);
   }
 
-  const audience = input.targetAudience?.trim() || "المهتمون والراغبون في تطوير مهاراتهم العملية";
+  const defaultAudience =
+    locale === "en"
+      ? "Creators and professionals looking to build practical skills"
+      : locale === "fr"
+      ? "Créateurs et professionnels souhaitant monter en compétences"
+      : "المهتمون والراغبون في تطوير مهاراتهم العملية";
+  const audience = input.targetAudience?.trim() || defaultAudience;
   const apiKey = process.env.GEMINI_API_KEY?.trim();
 
   if (apiKey) {
     try {
-      const langLabel = input.language === "en" ? "English" : "العربية الفصحى";
-      const prompt = `أنت خبير تأليف منتجات رقمية. أنشئ مخطط كتاب/دليل رقمي متكامل بلغة ${langLabel} حول: "${cleanTopic}" للجمهور: "${audience}". أعد JSON فقط بنفس الحقول: {"title":string,"subtitle":string,"description":string,"targetAudience":string,"suggestedPrice":number,"currency":"SAR","chapters":[{"chapterNumber":number,"title":string,"summary":string,"keyTakeaways":[string],"contentMarkdown":string}],"marketingCopy":{"headline":string,"highlights":[string,string,string],"callToAction":string}}.`;
+      const langLabel = locale === "en" ? "English" : locale === "fr" ? "French" : "Arabic";
+      const prompt = `Create a digital ebook/guide blueprint in ${langLabel} about "${cleanTopic}" for "${audience}". Return JSON only with keys: {"title":string,"subtitle":string,"description":string,"targetAudience":string,"suggestedPrice":number,"currency":"SAR","chapters":[{"chapterNumber":number,"title":string,"summary":string,"keyTakeaways":[string],"contentMarkdown":string}],"marketingCopy":{"headline":string,"highlights":[string,string,string],"callToAction":string}}.`;
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
         {
@@ -97,7 +61,7 @@ export async function generateProductBlueprint(
     }
   }
 
-  return buildDeterministicBlueprint(cleanTopic, audience);
+  return buildDeterministicBlueprintByLocale(cleanTopic, audience, locale);
 }
 
 export async function publishAiProductDirectly(

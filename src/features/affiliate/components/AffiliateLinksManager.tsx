@@ -87,6 +87,7 @@ export function AffiliateLinksManager() {
         <input
           type="text"
           required
+          aria-label={t("affiliate.creatorUsernamePlaceholder")}
           value={creatorUsername}
           onChange={(e) => setCreatorUsername(e.target.value)}
           placeholder={t("affiliate.creatorUsernamePlaceholder")}
@@ -96,6 +97,7 @@ export function AffiliateLinksManager() {
         <input
           type="text"
           required
+          aria-label={t("affiliate.codePlaceholder")}
           value={affiliateCode}
           onChange={(e) => setAffiliateCode(e.target.value.toUpperCase())}
           placeholder={t("affiliate.codePlaceholder")}

@@ -11,17 +11,22 @@ import {
   recordAiUsage,
 } from "@/features/ai/ai-copilot.service";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getAiCopilotCopy } from "@/shared/i18n/utils/ai-i18n-copy";
 
 interface CopilotRequestBody {
   mode: "bio_suggest" | "link_suggest";
   niche?: string;
   url?: string;
   currentBio?: string;
+  locale?: string;
 }
 
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const reqLocale = resolveApiLocale(req);
+  const copy = getAiCopilotCopy(reqLocale);
 
   try {
     const limited = await enforceRateLimitAsync(req, "ai_copilot", { maxAttempts: 10, windowMs: 60 * 1000 });
@@ -29,7 +34,7 @@ export async function POST(req: NextRequest) {
 
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "يجب تسجيل الدخول لاستخدام الذكاء الاصطناعي" }, { status: 401 });
+      return NextResponse.json({ success: false, error: copy.authRequired }, { status: 401 });
     }
 
     const userId = session.user.id;
@@ -44,10 +49,7 @@ export async function POST(req: NextRequest) {
 
       if (!activeSub?.plan?.quotas?.allowAiCopilot) {
         return NextResponse.json(
-          {
-            success: false,
-            error: "ميزة مساعد الذكاء الاصطناعي مخصصة لباقات المبدعين والمحترفين والوكالات. يرجى ترقية حسابك للاستفادة منها.",
-          },
+          { success: false, error: copy.upgradeRequired },
           { status: 403 }
         );
       }
@@ -57,25 +59,25 @@ export async function POST(req: NextRequest) {
     const quotaCheck = await readAiPrefsAndCheckQuota(userId, planSlug, userRole);
     if (!quotaCheck.allowed) {
       return NextResponse.json(
-        {
-          success: false,
-          error: `تم الوصول إلى الحد اليومي لاستخدام الذكاء الاصطناعي (${quotaCheck.dailyLimit} طلب يومياً).`,
-        },
+        { success: false, error: copy.dailyLimit(quotaCheck.dailyLimit) },
         { status: 429 }
       );
     }
 
     const body: CopilotRequestBody = await req.json().catch(() => ({ mode: "bio_suggest" }));
+    const activeLocale = body.locale ? resolveApiLocale(req, body.locale) : reqLocale;
+    const activeCopy = getAiCopilotCopy(activeLocale);
     const { mode, niche, url } = body;
     const apiKey = process.env.GEMINI_API_KEY?.trim();
 
     if (mode === "bio_suggest") {
-      const cleanNiche = (niche || quotaCheck.prefs.niche || "صناعة المحتوى والأعمال").trim();
+      const cleanNiche = (niche || quotaCheck.prefs.niche || activeCopy.defaultNiche).trim();
       const toneHint = quotaCheck.prefs.tone || "professional";
 
       if (apiKey) {
         try {
-          const prompt = `أنت خبير تسويق لصفحات البايو الشخصية (Bio Link). بنبرة ${toneHint}، اقترح 3 نصوص نبذة تعريفية (Bio) قصيرة وجذابة باللغة العربية لشخص يعمل في: "${cleanNiche}". كل نبذة 15 إلى 25 كلمة مع إيموجي مناسب. أعد النتيجة كـ JSON مصفوفة نصوص فقط: ["نص 1", "نص 2", "نص 3"].`;
+          const langWord = activeLocale === "fr" ? "French" : activeLocale === "en" ? "English" : "Arabic";
+          const prompt = `As a Bio Link marketing copywriter, using a ${toneHint} tone, suggest 3 short engaging bio texts in ${langWord} for someone working in "${cleanNiche}" (15-25 words each, with an emoji). Return JSON array of 3 strings only.`;
           const geminiRes = await fetch(
             `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
             {
@@ -110,11 +112,7 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      const fallbackSuggestions = [
-        `✨ شغوف بـ ${cleanNiche} | أشارككم أحدث التجارب والأفكار العملية لتحقيق نتائج استثنائية.`,
-        `🚀 خبير ومستشار في ${cleanNiche} | أساعدك على بناء حضورك الرقمي وتطوير مهاراتك خطوة بخطوة.`,
-        `💡 صانع محتوى في مجالات ${cleanNiche} | مرحباً بك في مساحتي، تصفح روابطي وأحدث مشروعاتي بالأسفل 👇`,
-      ];
+      const fallbackSuggestions = activeCopy.bioSuggestions(cleanNiche);
       await recordAiUsage(userId, 0);
       return NextResponse.json({
         success: true,
@@ -127,34 +125,27 @@ export async function POST(req: NextRequest) {
       const rawUrl = (url || "").trim();
       const targetUrl = rawUrl.toLowerCase();
 
-      let title = "رابط جديد ومميز";
+      let [title, description] = activeCopy.linkDefaults.generic;
       let suggestedIcon = "ExternalLink";
-      let description = "اضغط للاطلاع على التفاصيل الكاملة";
 
       if (targetUrl.includes("youtube.com") || targetUrl.includes("youtu.be")) {
-        title = "شاهد أحدث الفيديوهات على قناتي";
+        [title, description] = activeCopy.linkDefaults.youtube;
         suggestedIcon = "Youtube";
-        description = "محتوى مرئي حصري ودروس أسبوعية";
       } else if (targetUrl.includes("instagram.com")) {
-        title = "تابع يومياتي وأحدث كواليسي";
+        [title, description] = activeCopy.linkDefaults.instagram;
         suggestedIcon = "Instagram";
-        description = "ستوريات وتغطيات مباشرة";
       } else if (targetUrl.includes("twitter.com") || targetUrl.includes("x.com")) {
-        title = "حسابي الرسمي على منصة X";
+        [title, description] = activeCopy.linkDefaults.twitter;
         suggestedIcon = "Twitter";
-        description = "نقاشات مهنية وتغريدات يومية";
       } else if (targetUrl.includes("tiktok.com")) {
-        title = "مقاطع قصيرة ومفيدة على تيك توك";
+        [title, description] = activeCopy.linkDefaults.tiktok;
         suggestedIcon = "Video";
-        description = "فيديوهات سريعة ونصائح دقيقة";
       } else if (targetUrl.includes("salla.sa") || targetUrl.includes("zid.sa") || targetUrl.includes("store")) {
-        title = "متجري الإلكتروني لطلب المنتجات";
+        [title, description] = activeCopy.linkDefaults.store;
         suggestedIcon = "ShoppingBag";
-        description = "شحن سريع وعروض وتخفيضات حصرية";
       } else if (targetUrl.includes("podcasts") || targetUrl.includes("spotify.com")) {
-        title = "استمع إلى بودكاست أسبوعي ملهم";
+        [title, description] = activeCopy.linkDefaults.podcast;
         suggestedIcon = "Mic";
-        description = "حوارات مع رواد الأعمال والمتخصصين";
       }
 
       if (rawUrl) {
@@ -173,8 +164,8 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    return NextResponse.json({ success: false, error: "وضع غير مدعوم" }, { status: 400 });
+    return NextResponse.json({ success: false, error: activeCopy.unsupportedMode }, { status: 400 });
   } catch (err: unknown) {
-    return safeApiErrorResponse(err, "حدث خطأ أثناء معالجة الطلب", 500, "AI Copilot handler error");
+    return safeApiErrorResponse(err, copy.serverError, 500, "AI Copilot handler error");
   }
 }

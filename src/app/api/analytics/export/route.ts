@@ -4,15 +4,19 @@ import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
 import { escapeCsvCell } from "@/shared/utils/csv";
 import { getNormalizedDate } from "@/features/analytics/services/tracking.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getCsvExportCopy } from "@/shared/i18n/utils/api-messages";
 
 /**
- * Exports the authenticated creator's analytics (views & link clicks) as an Arabic-ready UTF-8 BOM CSV.
+ * Exports the authenticated creator's analytics (views & link clicks) as a localized UTF-8 BOM CSV.
  */
 export async function GET(request: NextRequest) {
+  const reqLocale = resolveApiLocale(request, request.nextUrl.searchParams.get("lang"));
+  const copy = getCsvExportCopy(reqLocale);
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: copy.unauthorized }, { status: 401 });
     }
 
     const user = await prisma.user.findUnique({
@@ -20,7 +24,7 @@ export async function GET(request: NextRequest) {
       select: { username: true },
     });
     if (!user) {
-      return NextResponse.json({ success: false, error: "المستخدم غير موجود" }, { status: 404 });
+      return NextResponse.json({ success: false, error: copy.userNotFound }, { status: 404 });
     }
 
     const rawRange = Number(request.nextUrl.searchParams.get("range"));
@@ -41,20 +45,20 @@ export async function GET(request: NextRequest) {
     ]);
 
     const lines: string[] = [];
-    lines.push("التاريخ,مشاهدات الصفحة");
+    lines.push(copy.viewsHeader);
     for (const v of dailyViews) {
       lines.push([escapeCsvCell(v.date.toISOString().split("T")[0]), escapeCsvCell(v.views)].join(","));
     }
 
     lines.push("");
-    lines.push("عنوان الرابط,الرابط,إجمالي النقرات,الحالة");
+    lines.push(copy.linksHeader);
     for (const l of userLinks) {
       lines.push(
         [
           escapeCsvCell(l.title),
           escapeCsvCell(l.url),
           escapeCsvCell(l.clicksCount),
-          escapeCsvCell(l.isActive ? "نشط" : "مخفي"),
+          escapeCsvCell(l.isActive ? copy.active : copy.hidden),
         ].join(",")
       );
     }
@@ -70,6 +74,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Analytics CSV export error:", error);
-    return NextResponse.json({ success: false, error: "فشل تصدير التحليلات" }, { status: 500 });
+    return NextResponse.json({ success: false, error: copy.exportFailed }, { status: 500 });
   }
 }

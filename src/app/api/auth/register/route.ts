@@ -8,6 +8,7 @@ import { recordReferralAttribution } from "@/features/affiliate/server/affiliate
 import { getPlatformSettingsAsync } from "@/features/admin/services/admin.service";
 import { createAndSendVerificationToken } from "@/features/auth/services/email-verification.service";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getCommercialApiCopy } from "@/shared/i18n/utils/commerce-api-i18n";
 
 function readCookieValue(cookieHeader: string | null, name: string): string | undefined {
   if (!cookieHeader) return undefined;
@@ -32,14 +33,18 @@ export async function POST(request: Request) {
     });
     if (limited) return limited;
 
+    const rawBody = await request.json().catch(() => ({}));
+    const body = rawBody && typeof rawBody === "object" ? rawBody : {};
+    const reqLocale = resolveApiLocale(request, typeof body.locale === "string" ? body.locale : undefined);
+    const copy = getCommercialApiCopy(reqLocale);
+
     if (!(await getPlatformSettingsAsync()).allowRegistration) {
       return NextResponse.json(
-        { success: false, errors: ["تسجيل الحسابات الجديدة مغلق مؤقتاً من إدارة المنصة"] },
+        { success: false, errors: [copy.regClosed] },
         { status: 403 }
       );
     }
 
-    const body = await request.json().catch(() => ({}));
     const email = typeof body.email === "string" ? body.email : "";
     const password = typeof body.password === "string" ? body.password : "";
     const username = typeof body.username === "string" ? body.username : "";
@@ -65,14 +70,13 @@ export async function POST(request: Request) {
 
     const cleanEmail = email.toLowerCase().trim();
     const cleanUsername = username.toLowerCase().trim();
-    const reqLocale = resolveApiLocale(request, typeof body.locale === "string" ? body.locale : undefined);
 
     const existingEmail = await prisma.user.findUnique({
       where: { email: cleanEmail },
     });
     if (existingEmail) {
       return NextResponse.json(
-        { success: false, errors: ["البريد الإلكتروني مسجل بالفعل"] },
+        { success: false, errors: [copy.emailExists] },
         { status: 409 }
       );
     }
@@ -82,7 +86,7 @@ export async function POST(request: Request) {
     });
     if (existingUsername) {
       return NextResponse.json(
-        { success: false, errors: ["اسم المستخدم مأخوذ بالفعل، يرجى اختيار اسم آخر"] },
+        { success: false, errors: [copy.usernameTaken] },
         { status: 409 }
       );
     }
@@ -98,12 +102,12 @@ export async function POST(request: Request) {
         profile: {
           create: {
             displayName: displayName.trim(),
-            bio: "مرحباً بكم في صفحتي!",
+            bio: copy.defaultBio,
             themeKey: "layanDark",
             accentColor: "#4edea3",
             buttonStyle: "filled",
             borderRadius: "rounded-xl",
-            font: "Cairo",
+            font: reqLocale === "ar" ? "Cairo" : "Inter",
             isPublished: true,
           },
         },
@@ -141,15 +145,16 @@ export async function POST(request: Request) {
       { status: 201 }
     );
   } catch (error) {
+    const fallbackCopy = getCommercialApiCopy(resolveApiLocale(request));
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return NextResponse.json(
-        { success: false, errors: ["البريد الإلكتروني أو اسم المستخدم مسجل بالفعل"] },
+        { success: false, errors: [fallbackCopy.duplicateAccount] },
         { status: 409 }
       );
     }
     console.error("Registration error:", error);
     return NextResponse.json(
-      { success: false, errors: ["حدث خطأ أثناء إنشاء الحساب. يرجى المحاولة لاحقاً"] },
+      { success: false, errors: [fallbackCopy.registerErr] },
       { status: 500 }
     );
   }

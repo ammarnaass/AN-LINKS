@@ -1,9 +1,11 @@
 import { ProfileMetadataInput } from "../types/bio.types";
+import type { Locale } from "@/shared/i18n/types/i18n.types";
+import { getPublicMetadataCopy } from "@/shared/i18n/utils/api-messages";
 
 /** Builds OpenGraph and Twitter SEO metadata for a public bio profile. */
-export function generateProfileMetadata(input: ProfileMetadataInput) {
+export function generateProfileMetadata(input: ProfileMetadataInput, locale: Locale = "ar") {
   const title = `${input.displayName} (@${input.username}) | AN LINKS`;
-  const description = input.bio || `صفحة الروابط الرسمية لـ ${input.displayName}`;
+  const description = input.bio || getPublicMetadataCopy(locale).officialLinks(input.displayName);
   const ogUrl = `/api/og/${encodeURIComponent(input.username.toLowerCase().trim())}`;
   const images = input.avatarUrl ? [ogUrl, input.avatarUrl] : [ogUrl];
 

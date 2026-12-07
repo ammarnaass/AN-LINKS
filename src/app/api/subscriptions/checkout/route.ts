@@ -17,6 +17,8 @@ import {
 } from "@/features/subscriptions/server/subscription-checkout.helper";
 import { computeVatBreakdown } from "@/features/payments/services/zatca-tlv.service";
 import { createLivePspCheckoutSession } from "@/features/payments/services/psp-adapters.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getCommercialApiCopy } from "@/shared/i18n/utils/commerce-api-i18n";
 
 interface CheckoutRequestBody {
   planId?: string;
@@ -32,12 +34,14 @@ interface CheckoutRequestBody {
 export async function POST(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
+  const reqLocale = resolveApiLocale(request);
+  const copy = getCommercialApiCopy(reqLocale);
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
       return NextResponse.json(
-        { success: false, error: "غير مصرح، يرجى تسجيل الدخول أولاً" },
+        { success: false, error: copy.checkoutAuth },
         { status: 401 }
       );
     }
@@ -52,7 +56,7 @@ export async function POST(request: NextRequest) {
 
     const body: CheckoutRequestBody | null = await request.json().catch(() => null);
     if (!body) {
-      return NextResponse.json({ success: false, error: "صيغة الطلب غير صحيحة" }, { status: 400 });
+      return NextResponse.json({ success: false, error: copy.checkoutBodyInvalid }, { status: 400 });
     }
 
     const cycle = normalizeBillingCycle(body.billingCycle || body.interval);
@@ -69,19 +73,20 @@ export async function POST(request: NextRequest) {
         : null;
 
     if (!plan || !plan.isActive) {
-      return NextResponse.json({ success: false, error: "الباقة المطلوبة غير متوفرة أو غير نشطة" }, { status: 400 });
+      return NextResponse.json({ success: false, error: copy.checkoutPlanMissing }, { status: 400 });
     }
 
     const gateway = await prisma.paymentGateway.findFirst({
       where: { code: rawGateway, isEnabled: true },
     });
     if (!gateway) {
-      return NextResponse.json({ success: false, error: "بوابة الدفع المطلوبة غير مفعلة" }, { status: 400 });
+      return NextResponse.json({ success: false, error: copy.checkoutGatewayMissing }, { status: 400 });
     }
 
+    const gwLabel = reqLocale === "ar" ? gateway.nameAr : (gateway.nameEn || gateway.nameAr);
     if (gateway.supportedCurrencies?.length > 0 && !gateway.supportedCurrencies.includes(currency)) {
       return NextResponse.json(
-        { success: false, error: `بوابة ${gateway.nameAr} لا تدعم عملة ${currency}` },
+        { success: false, error: copy.checkoutUnsupportedCurr(gwLabel, currency) },
         { status: 400 }
       );
     }
@@ -89,7 +94,7 @@ export async function POST(request: NextRequest) {
     const currConfig = await prisma.currencyConfig.findUnique({ where: { code: currency } });
     if (!currConfig?.exchangeRateToUSD && currency !== "USD" && currency !== "SAR") {
       return NextResponse.json(
-        { success: false, error: `تعذر تحديد سعر صرف العملة المطلوبة (${currency})` },
+        { success: false, error: copy.checkoutFxErr(currency) },
         { status: 400 }
       );
     }
@@ -118,11 +123,12 @@ export async function POST(request: NextRequest) {
     });
     if (hasExplicitCoupon && (!validCouponCode || couponError)) {
       return NextResponse.json(
-        { success: false, error: couponError || "الكوبون غير صالح أو منتهي الصلاحية" },
+        { success: false, error: couponError || copy.checkoutInvalidCoupon },
         { status: 400 }
       );
     }
 
+    const localizedPlanName = reqLocale === "ar" ? plan.nameAr : (plan.nameEn || plan.nameAr);
     const netSubtotal = Math.max(0, Math.round((amountSubtotal - discountAmount) * 100) / 100);
     const vat = computeVatBreakdown({ netSubtotal, currency, timestamp: now });
     const amountTotal = vat.amountTotal;
@@ -138,7 +144,7 @@ export async function POST(request: NextRequest) {
         referenceId: clientReferenceId,
         amount: amountTotal,
         currency,
-        title: `اشتراك ${plan.nameAr}`,
+        title: copy.subPrefix(localizedPlanName),
         buyerEmail: session.user.email || `${userId}@anlinks.local`,
         successUrl: `${baseUrl}/dashboard/settings?tab=subscription&ref=${encodeURIComponent(clientReferenceId)}`,
         cancelUrl: `${baseUrl}/pricing?cancelled=1`,
@@ -149,7 +155,7 @@ export async function POST(request: NextRequest) {
       });
       if (!psp.ok || !psp.checkoutUrl) {
         return NextResponse.json(
-          { success: false, error: psp.error || "تتطلب بوابات الدفع الحية إتمام جلسة مزود الدفع الخارجي" },
+          { success: false, error: psp.error || copy.checkoutLivePspReq },
           { status: 402 }
         );
       }
@@ -165,7 +171,7 @@ export async function POST(request: NextRequest) {
     });
     if (blocked) {
       return NextResponse.json(
-        { success: false, error: "بوابات الدفع الاختبارية غير مسموح بها للاشتراكات في بيئة الإنتاج" },
+        { success: false, error: copy.checkoutProdSandboxErr },
         { status: 402 }
       );
     }
@@ -220,7 +226,7 @@ export async function POST(request: NextRequest) {
         vatRate: vat.vatRate,
         zatcaQr: vat.zatcaQr,
         currency: invoice.currency,
-        planName: plan.nameAr,
+        planName: localizedPlanName,
       },
       gatewayTxId,
     });
@@ -229,6 +235,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: error.message }, { status: 400 });
     }
     console.error("Error creating checkout session:", error);
-    return NextResponse.json({ success: false, error: "فشل في إنشاء جلسة الدفع" }, { status: 500 });
+    return NextResponse.json({ success: false, error: copy.checkoutCreateErr }, { status: 500 });
   }
 }

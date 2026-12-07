@@ -8,6 +8,7 @@ import { NfcCarrier, NfcCarrierOption } from "../types/nfc-orders.types";
 export interface CountryOption {
   code: string;
   labelAr: string;
+  labelEn?: string;
 }
 
 export const DEFAULT_CARRIERS: NfcCarrierOption[] = [
@@ -17,12 +18,12 @@ export const DEFAULT_CARRIERS: NfcCarrierOption[] = [
 ];
 
 export const DEFAULT_COUNTRIES: CountryOption[] = [
-  { code: "SA", labelAr: "المملكة العربية السعودية" },
-  { code: "AE", labelAr: "الإمارات العربية المتحدة" },
-  { code: "KW", labelAr: "دولة الكويت" },
-  { code: "BH", labelAr: "مملكة البحرين" },
-  { code: "QA", labelAr: "دولة قطر" },
-  { code: "OM", labelAr: "سلطنة عُمان" },
+  { code: "SA", labelAr: "المملكة العربية السعودية", labelEn: "Saudi Arabia" },
+  { code: "AE", labelAr: "الإمارات العربية المتحدة", labelEn: "United Arab Emirates" },
+  { code: "KW", labelAr: "دولة الكويت", labelEn: "Kuwait" },
+  { code: "BH", labelAr: "مملكة البحرين", labelEn: "Bahrain" },
+  { code: "QA", labelAr: "دولة قطر", labelEn: "Qatar" },
+  { code: "OM", labelAr: "سلطنة عُمان", labelEn: "Oman" },
 ];
 
 interface NfcOrderFormFieldsProps {
@@ -106,13 +107,16 @@ export function NfcOrderFormFields({
         <div className="space-y-1">
           <label className="text-[11px] font-semibold text-on-surface-variant">{t("portals.nfcModal.countryLabel")}</label>
           <select
+            aria-label={t("portals.nfcModal.countryLabel")}
             value={country}
             onChange={(e) => setCountry(e.target.value)}
             className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs text-on-surface"
           >
             {countries.map((c) => {
               const translated = t(`portals.nfcModal.countries.${c.code}`);
-              const label = translated.startsWith("portals.") ? c.labelAr : translated;
+              const label = translated.startsWith("portals.")
+                ? (locale === "ar" ? c.labelAr : c.labelEn || c.labelAr)
+                : translated;
               return (
                 <option key={c.code} value={c.code}>
                   {label}
@@ -185,7 +189,7 @@ export function NfcOrderFormFields({
                     : "border-outline-variant/30 bg-surface-container-high text-on-surface-variant"
                 }`}
               >
-                <div className="font-bold text-xs">{c.nameEn}</div>
+                <div className="font-bold text-xs">{locale === "ar" ? c.nameAr : c.nameEn}</div>
                 <div className="text-[10px] mt-0.5 opacity-80">{daysLabel}</div>
                 <div className="text-xs font-mono font-bold mt-1">{c.cost} {unit}</div>
               </button>
@@ -200,7 +204,7 @@ export function NfcOrderFormFields({
           <span className="font-mono">{cardPrice} {unit}</span>
         </div>
         <div className="flex justify-between text-on-surface-variant">
-          <span>{t("portals.nfcModal.shippingFeeLabel", { carrier: selectedCarrier.nameEn })}</span>
+          <span>{t("portals.nfcModal.shippingFeeLabel", { carrier: locale === "ar" ? selectedCarrier.nameAr : selectedCarrier.nameEn })}</span>
           <span className="font-mono">{selectedCarrier.cost} {unit}</span>
         </div>
         <div className="pt-1.5 border-t border-outline-variant/20 flex justify-between font-bold text-on-surface">

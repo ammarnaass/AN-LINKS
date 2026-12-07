@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { Sparkles, Crown, Zap, ArrowUpRight, Calendar, Sliders } from "lucide-react";
-import { useTranslation, getFontClass, toIntlLocale } from "@/shared/i18n";
+import { useTranslation, getDictionary, getFontClass, toIntlLocale } from "@/shared/i18n";
 import { DashboardPlanData } from "../hooks/useDashboardPlan";
 
 export interface DashboardPlanPopoverProps {
@@ -34,10 +34,13 @@ export function DashboardPlanPopover({ planData, onClose }: DashboardPlanPopover
   const isAnnual = planData.billingCycle === "ANNUAL" || planData.billingCycle === "YEARLY";
   const cycleLabel = isAnnual ? t("plan.yearly") : t("plan.monthly");
 
+  const dictPlans = getDictionary(locale).pricingPage.plans as Record<string, { name?: string }>;
   const displayPlanName =
-    planData.planSlug === "free" && planData.planName === "الباقة المجانية"
+    planData.planSlug === "free"
       ? t("plan.freePlanName")
-      : planData.planName;
+      : locale === "ar"
+        ? planData.planName
+        : dictPlans[planData.planSlug]?.name || planData.planNameEn || planData.planName;
 
   return (
     <div

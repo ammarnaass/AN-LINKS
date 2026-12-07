@@ -1,5 +1,7 @@
 import { signIn } from "next-auth/react";
 import { RegistrationInput } from "../types/auth.types";
+import { resolveLocaleArg } from "@/shared/i18n/utils/api-messages";
+import { getClientFallbackCopy } from "@/shared/i18n/utils/settings-validation-i18n";
 
 export interface RegisterResponse {
   ok: boolean;
@@ -14,6 +16,7 @@ export interface RegisterResponse {
 }
 
 export async function registerAccount(formData: RegistrationInput): Promise<RegisterResponse> {
+  const copy = getClientFallbackCopy(resolveLocaleArg());
   try {
     const res = await fetch("/api/auth/register", {
       method: "POST",
@@ -23,7 +26,7 @@ export async function registerAccount(formData: RegistrationInput): Promise<Regi
 
     const data = await res.json();
     if (!res.ok) {
-      return { ok: false, errors: data.errors || ["فشل إنشاء الحساب"] };
+      return { ok: false, errors: data.errors || [copy.registerFailed] };
     }
 
     return {
@@ -33,7 +36,7 @@ export async function registerAccount(formData: RegistrationInput): Promise<Regi
       verificationEmailSent: Boolean(data.verificationEmailSent),
     };
   } catch {
-    return { ok: false, errors: ["حدث خطأ في الاتصال، يرجى المحاولة مرة أخرى"] };
+    return { ok: false, errors: [copy.networkRetry] };
   }
 }
 

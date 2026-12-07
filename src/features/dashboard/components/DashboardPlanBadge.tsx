@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { Sparkles, Crown, Zap, ChevronDown } from "lucide-react";
-import { useTranslation, getFontClass } from "@/shared/i18n";
+import { useTranslation, getDictionary, getFontClass } from "@/shared/i18n";
 import { useDashboardPlan } from "../hooks/useDashboardPlan";
 import { DashboardPlanPopover } from "./DashboardPlanPopover";
 
@@ -36,10 +36,13 @@ export function DashboardPlanBadge() {
 
   const isVip = planData.planSlug === "vip";
   const isPro = planData.planSlug === "pro" || (planData.isSubscribed && !isVip);
+  const dictPlans = getDictionary(locale).pricingPage.plans as Record<string, { name?: string }>;
   const displayPlanName =
-    planData.planSlug === "free" && planData.planName === "الباقة المجانية"
+    planData.planSlug === "free"
       ? t("plan.freePlanName")
-      : planData.planName;
+      : locale === "ar"
+        ? planData.planName
+        : dictPlans[planData.planSlug]?.name || planData.planNameEn || planData.planName;
 
   const containerClasses = isVip
     ? "border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/15 hover:border-amber-500/60"

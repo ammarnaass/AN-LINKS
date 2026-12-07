@@ -5,6 +5,8 @@ import {
 } from "@/features/bio/services/profile.service";
 import { BioPageContent } from "@/features/bio/components/BioPageContent";
 import { ProfileJsonLd } from "@/features/bio/components/ProfileJsonLd";
+import { resolveServerLocale } from "@/shared/i18n/utils/server-locale";
+import { getPublicMetadataCopy } from "@/shared/i18n/utils/api-messages";
 import type { Metadata } from "next";
 
 interface PageProps {
@@ -13,12 +15,16 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { username } = await params;
-  const data = await getPublicProfileData(username);
+  const [data, locale] = await Promise.all([
+    getPublicProfileData(username),
+    resolveServerLocale(),
+  ]);
 
   if (!data) {
+    const copy = getPublicMetadataCopy(locale);
     return {
-      title: "الصفحة غير موجودة | AN LINKS",
-      description: "المستخدم غير موجود أو تم إيقاف حسابه",
+      title: copy.notFoundTitle,
+      description: copy.notFoundDesc,
     };
   }
 
@@ -27,7 +33,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     bio: data.profile.bio,
     username: data.user.username,
     avatarUrl: data.profile.avatarUrl,
-  });
+  }, locale);
 
   return {
     title: meta.title,

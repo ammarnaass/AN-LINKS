@@ -1,6 +1,8 @@
 import { prisma } from "@/shared/db";
 import { generateZatcaPhase1TlvBase64 } from "@/features/payments/services/zatca-tlv.service";
 import { PAID_ORDER_STATUSES } from "@/features/orders/server/revenue-aggregation.helper";
+import type { Locale } from "@/shared/i18n/types/i18n.types";
+import { getCommercialApiCopy } from "@/shared/i18n/utils/commerce-api-i18n";
 
 export interface CreatorOrderReceipt {
   orderId: string;
@@ -25,13 +27,14 @@ async function formatOrderReceipt(order: {
   buyerEmail: string;
   createdAt: Date;
   product?: { title: string } | null;
-}): Promise<CreatorOrderReceipt> {
+}, locale: Locale = "ar"): Promise<CreatorOrderReceipt> {
+  const copy = getCommercialApiCopy(locale);
   const profile = await prisma.profile.findUnique({
     where: { userId: order.creatorId },
     select: { displayName: true, vatNumber: true },
   });
 
-  const sellerName = profile?.displayName?.trim() || "متجر صانع المحتوى | AN LINKS";
+  const sellerName = profile?.displayName?.trim() || copy.defaultSeller;
   const vatNumber = profile?.vatNumber?.trim() || null;
   const totalWithVat = Math.max(0, Math.round(Number(order.amount) * 100) / 100);
   const hasVat = Boolean(vatNumber && order.currency.toUpperCase() === "SAR");
@@ -59,7 +62,7 @@ async function formatOrderReceipt(order: {
     orderId: order.id,
     sellerName,
     vatNumber,
-    productTitle: order.product?.title || "منتج رقمي",
+    productTitle: order.product?.title || copy.defaultProduct,
     buyerEmail: order.buyerEmail,
     currency: order.currency,
     subtotal,
@@ -74,25 +77,29 @@ async function formatOrderReceipt(order: {
 /** Builds a creator-scoped tax receipt with Saudi ZATCA Phase 1 TLV QR when vatNumber is present. */
 export async function buildCreatorOrderReceipt(
   orderId: string,
-  creatorId: string
+  creatorId: string,
+  locale: Locale = "ar"
 ): Promise<CreatorOrderReceipt> {
+  const copy = getCommercialApiCopy(locale);
   const order = await prisma.digitalOrder.findFirst({
     where: { id: orderId, creatorId },
     include: { product: { select: { title: true } } },
   });
 
   if (!order) {
-    throw new Error("الطلب غير موجود");
+    throw new Error(copy.orderNotFound);
   }
 
-  return formatOrderReceipt(order);
+  return formatOrderReceipt(order, locale);
 }
 
 /** Builds a buyer-scoped ZATCA tax receipt for paid orders matching the verified library email. */
 export async function buildBuyerOrderReceipt(
   orderId: string,
-  buyerEmail: string
+  buyerEmail: string,
+  locale: Locale = "ar"
 ): Promise<CreatorOrderReceipt> {
+  const copy = getCommercialApiCopy(locale);
   const cleanEmail = buyerEmail.trim().toLowerCase();
   const order = await prisma.digitalOrder.findFirst({
     where: {
@@ -105,8 +112,8 @@ export async function buildBuyerOrderReceipt(
   });
 
   if (!order) {
-    throw new Error("الطلب غير موجود");
+    throw new Error(copy.orderNotFound);
   }
 
-  return formatOrderReceipt(order);
+  return formatOrderReceipt(order, locale);
 }

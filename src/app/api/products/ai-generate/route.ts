@@ -9,6 +9,7 @@ import {
   generateProductBlueprint,
   publishAiProductDirectly,
 } from "@/features/ai/server/ai-product-copilot.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 
 async function assertAiProductQuota(userId: string, role?: string | null) {
   if (role === "ADMIN") return null;
@@ -81,12 +82,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "يرجى تحديد موضوع المنتج الرقمي" }, { status: 400 });
     }
 
+    const reqLocale = resolveApiLocale(req);
     const blueprint = await generateProductBlueprint({
       topic: body.topic,
       targetAudience: body.targetAudience,
       category: body.category,
       tone: body.tone,
-      language: body.language,
+      language: body.language || reqLocale,
     });
     await recordAiUsage(session.user.id, 650);
 

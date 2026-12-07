@@ -17,7 +17,7 @@ import { BarChart3 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 
 export default function AnalyticsPage() {
-  const { t } = useTranslation();
+  const { locale, t } = useTranslation();
   const tRef = useRef(t);
   tRef.current = t;
   const [range, setRange] = useState<7 | 30>(7);
@@ -70,7 +70,7 @@ export default function AnalyticsPage() {
   }));
 
   const handleExportCsv = () => {
-    window.open(`/api/analytics/export?range=${range}`, "_blank");
+    window.open(`/api/analytics/export?range=${range}&lang=${encodeURIComponent(locale)}`, "_blank");
   };
 
   if (isLoading) {

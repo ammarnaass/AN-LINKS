@@ -42,7 +42,7 @@ export function AddLinkForm({ onAdd, onCancel, existingCount }: AddLinkFormProps
     setError(null);
 
     const targetUrl = linkType === "HEADER" ? (newUrl.trim() || "https://header.anlinks.dev") : newUrl;
-    const validation = validateLinkInput({ title: newTitle, url: targetUrl, type: linkType });
+    const validation = validateLinkInput({ title: newTitle, url: targetUrl, type: linkType }, locale);
     if (!validation.valid || !validation.normalizedUrl) {
       setError(validation.error || t("links.invalidInput"));
       return;

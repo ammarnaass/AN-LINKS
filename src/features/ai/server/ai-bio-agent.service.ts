@@ -1,5 +1,7 @@
 import { prisma } from "@/shared/db";
 import { getCreatorQuotaEntitlements } from "@/features/subscriptions/server";
+import { resolveMailLocale } from "@/shared/i18n/utils/mailer-i18n";
+import { getAiCopilotCopy } from "@/shared/i18n/utils/ai-i18n-copy";
 import {
   QueryBioAgentInput,
   BioAgentResponse,
@@ -30,6 +32,8 @@ export function detectUserIntent(msg: string): "APPOINTMENT" | "PRODUCT" | "LINK
 export async function processBioAgentQuery(
   input: QueryBioAgentInput
 ): Promise<BioAgentResponse & { blocked?: boolean }> {
+  const locale = resolveMailLocale(input.locale);
+  const copy = getAiCopilotCopy(locale);
   const cleanUsername = input.username.toLowerCase().trim();
   const user = await prisma.user.findUnique({
     where: { username: cleanUsername },
@@ -42,7 +46,7 @@ export async function processBioAgentQuery(
 
   if (!user || user.isSuspended || user.isDeleted === true || !user.profile || user.profile.isPublished === false) {
     return {
-      reply: "عذراً، هذا الحساب غير متاح حالياً.",
+      reply: copy.agentUnavailable,
       intent: "GENERAL",
       actions: [],
       blocked: true,
@@ -54,7 +58,7 @@ export async function processBioAgentQuery(
     const quotas = await getCreatorQuotaEntitlements(user.id);
     if (!quotas.allowAiCopilot) {
       return {
-        reply: "المساعد الذكي لهذه الصفحة متاح حصراً في الباقات المدفوعة.",
+        reply: copy.agentPaidOnly,
         intent: "GENERAL",
         actions: [],
         blocked: true,
@@ -79,7 +83,7 @@ export async function processBioAgentQuery(
       type: "APPOINTMENT",
       id: topService.id,
       title: topService.title,
-      subtitle: `${topService.durationMinutes} دقيقة`,
+      subtitle: `${topService.durationMinutes} ${copy.agentMinuteSuffix}`,
       price: topService.price,
       currency: topService.currency,
       url: `/${user.username}?service=${topService.id}`,
@@ -90,7 +94,7 @@ export async function processBioAgentQuery(
       type: "PRODUCT",
       id: topProduct.id,
       title: topProduct.title,
-      subtitle: topProduct.description || "منتج رقمي متاح للتحميل الفوري",
+      subtitle: topProduct.description || copy.agentProductDesc,
       price: topProduct.price,
       currency: topProduct.currency,
       url: `/${user.username}?product=${topProduct.id}`,
@@ -110,14 +114,15 @@ export async function processBioAgentQuery(
     try {
       const historyText = (input.history || [])
         .slice(-6)
-        .map((m) => `${m.role === "user" ? "الزائر" : "المساعد"}: ${m.content}`)
+        .map((m) => `${m.role === "user" ? "Visitor" : "Assistant"}: ${m.content}`)
         .join("\n");
-      const prompt = `أنت المساعد الذكي لصفحة "${displayName}" (@${user.username}). النبذة: ${user.profile.bio || "صانع محتوى"}.
-المنتجات المتاحة: ${products.map((p) => `${p.title} (${p.price} ${p.currency})`).join("، ") || "لا يوجد"}.
-الاستشارات المتاحة: ${user.consultations.map((c) => `${c.title} (${c.price} ${c.currency}, ${c.durationMinutes}د)`).join("، ") || "لا يوجد"}.
-سجل المحادثة السابق:\n${historyText || "بداية المحادثة"}
-سؤال الزائر الحالي: "${input.message}"
-أجب بالعربية بأسلوب ودود ومختصر (2-3 جمل فقط) واستند للبيانات الحقيقية أعلاه.`;
+      const langWord = locale === "fr" ? "French" : locale === "en" ? "English" : "Arabic";
+      const prompt = `You are the AI bio assistant for "${displayName}" (@${user.username}). Bio: ${user.profile.bio || "Creator"}.
+Products: ${products.map((p) => `${p.title} (${p.price} ${p.currency})`).join(", ") || "None"}.
+Consultations: ${user.consultations.map((c) => `${c.title} (${c.price} ${c.currency}, ${c.durationMinutes}m)`).join(", ") || "None"}.
+History:\n${historyText || "Start"}
+Visitor question: "${input.message}"
+Answer in ${langWord} politely and concisely (2-3 sentences max) using only real details above.`;
       const gRes = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
         {
@@ -141,20 +146,20 @@ export async function processBioAgentQuery(
 
   if (intent === "APPOINTMENT") {
     reply = user.consultations.length > 0
-      ? `يسعدني مساعدتك! يمكنك حجز جلسة استشارة مباشرة مع ${displayName} (${user.consultations[0].title}) في الموعد الذي يناسبك عبر الزر أدناه:`
-      : `حالياً لا توجد باقات استشارات نشطة، ولكن يمكنك متابعة الروابط أو إرسال استفسارك مباشرة عبر النشرة البريدية.`;
+      ? copy.agentReplies.appointmentHit(displayName, user.consultations[0].title)
+      : copy.agentReplies.appointmentMiss;
   } else if (intent === "PRODUCT") {
     reply = products.length > 0
-      ? `يتوفر لدى ${displayName} منتجات رقمية وقوالب متميزة مثل "${products[0].title}". يمكنك الاطلاع عليها وإتمام الطلب فورياً:`
-      : `لا توجد منتجات رقمية معروضة للبيع حالياً، ترقب التحديثات القادمة!`;
+      ? copy.agentReplies.productHit(displayName, products[0].title)
+      : copy.agentReplies.productMiss;
   } else if (intent === "ABOUT") {
-    reply = `${displayName}: ${user.profile.bio || "صانع محتوى وخبير في مجاله"}.\nيسعدني استقبال استفساراتك واقتراح الأنسب لك من الخدمات والروابط المتاحة.`;
+    reply = copy.agentReplies.about(displayName, user.profile.bio);
   } else if (intent === "LINK") {
     reply = user.links.length > 0
-      ? `يمكنك زيارة أبرز الروابط الرسمية لـ ${displayName} مثل: ${user.links[0].title}`
-      : `يمكنك تصفح الروابط المتاحة في الصفحة أعلاه.`;
+      ? copy.agentReplies.linkHit(displayName, user.links[0].title)
+      : copy.agentReplies.linkMiss;
   } else {
-    reply = `أهلاً بك! أنا المساعد الذكي الخاص بـ ${displayName}. يمكنك سؤالي عن حجز الاستشارات، المنتجات الرقمية، أو نبذة عن الخبرات والخدمات المتاحة. كيف يمكنني خدمتك اليوم؟`;
+    reply = copy.agentReplies.welcome(displayName);
   }
 
   return { reply, intent, actions };

@@ -9,6 +9,11 @@ vi.mock("next-auth/react", () => ({
   signOut: vi.fn(),
 }));
 
+vi.mock("next/headers", () => ({
+  cookies: vi.fn().mockResolvedValue({ get: () => undefined }),
+  headers: vi.fn().mockResolvedValue({ get: () => null }),
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
@@ -102,11 +107,12 @@ describe("HowItWorksSection Component", () => {
 });
 
 describe("Root Landing Page Integration", () => {
-  it("should export metadata and default LandingPage component", async () => {
+  it("should export generateMetadata and default LandingPage component", async () => {
     const pageModule = await import("@/app/page");
     expect(pageModule.default).toBeDefined();
     expect(typeof pageModule.default).toBe("function");
-    expect(pageModule.metadata).toBeDefined();
-    expect(pageModule.metadata.title).toContain("AN LINKS");
+    expect(typeof pageModule.generateMetadata).toBe("function");
+    const meta = await pageModule.generateMetadata();
+    expect(String(meta.title)).toContain("AN LINKS");
   });
 });

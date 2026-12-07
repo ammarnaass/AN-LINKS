@@ -3,7 +3,7 @@ export interface GenerateBlueprintInput {
   targetAudience?: string;
   category?: string;
   tone?: "professional" | "conversational" | "academic";
-  language?: "ar" | "en";
+  language?: "ar" | "en" | "fr";
 }
 
 export interface GeneratedChapterDTO {

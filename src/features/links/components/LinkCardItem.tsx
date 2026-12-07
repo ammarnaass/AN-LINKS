@@ -68,7 +68,7 @@ export function LinkCardItem({
   const handleSave = () => {
     const isHeader = link.type === "HEADER";
     const targetUrl = isHeader ? (editUrl.trim() || "https://header.anlinks.dev") : editUrl;
-    const validation = validateLinkInput({ title: editTitle, url: targetUrl, type: link.type });
+    const validation = validateLinkInput({ title: editTitle, url: targetUrl, type: link.type }, locale);
     if (!validation.valid || !validation.normalizedUrl) {
       setError(validation.error || t("links.editError"));
       return;
