@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { shouldOverwriteSeedPasswords } from "./seed-guard.helper.ts";
 
 const prisma = new PrismaClient();
 
@@ -12,12 +13,13 @@ export async function seedFathiAccount(prismaClient: PrismaClient = prisma) {
   console.log("🚗 Seeding Fathi Elkashti (فتحي القشطي) account...");
 
   const passwordHash = await hashPassword("Password@123456");
+  const overwritePasswords = shouldOverwriteSeedPasswords();
 
   // 1. Create or Update User & Profile
   const user = await prismaClient.user.upsert({
     where: { email: "fathi@anlinks.dev" },
     update: {
-      passwordHash,
+      ...(overwritePasswords ? { passwordHash } : {}),
       username: "fathi",
       role: "USER",
       isSuspended: false,

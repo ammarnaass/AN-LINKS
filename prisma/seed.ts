@@ -5,6 +5,7 @@ import { seedPlatforms } from "./seed-platforms.ts";
 import { seedFathiAccount } from "./seed-fathi.ts";
 import { seedFamousCreators } from "./seed-creators.ts";
 import { seedNotifications } from "./seed-notifications.ts";
+import { assertSeedAllowed, shouldOverwriteSeedPasswords } from "./seed-guard.helper.ts";
 
 const prisma = new PrismaClient();
 
@@ -14,6 +15,8 @@ async function hashPassword(password: string): Promise<string> {
 }
 
 async function main() {
+  assertSeedAllowed();
+  const overwritePasswords = shouldOverwriteSeedPasswords();
   console.log("🌱 Starting AN LINKS database seeding...");
 
   const adminHash = await hashPassword("Admin@123456");
@@ -23,7 +26,7 @@ async function main() {
   const admin = await prisma.user.upsert({
     where: { email: "admin@anlinks.dev" },
     update: {
-      passwordHash: adminHash,
+      ...(overwritePasswords ? { passwordHash: adminHash } : {}),
       username: "sysadmin",
       role: "ADMIN",
       isSuspended: false,
@@ -100,7 +103,7 @@ async function main() {
   const client = await prisma.user.upsert({
     where: { email: "client@anlinks.dev" },
     update: {
-      passwordHash: clientHash,
+      ...(overwritePasswords ? { passwordHash: clientHash } : {}),
       username: "faisal_client",
       role: "USER",
       isSuspended: false,
