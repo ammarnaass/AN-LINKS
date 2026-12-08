@@ -4,6 +4,8 @@ import {
   getBuyerPurchasedOrders,
   verifyBuyerLibraryToken,
 } from "@/features/orders/server/buyer-library.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
 export async function GET(request: NextRequest) {
   const limited = await enforceRateLimitAsync(request, "library_orders_get", {
@@ -12,13 +14,14 @@ export async function GET(request: NextRequest) {
   });
   if (limited) return limited;
 
+  const t = getPublicApiCopy(resolveApiLocale(request));
   try {
     const token = request.nextUrl.searchParams.get("token")?.trim();
     const check = verifyBuyerLibraryToken(token);
 
     if (!check.valid || !check.email) {
       return NextResponse.json(
-        { success: false, error: "رابط الجلسة غير صالح أو منتهي الصلاحية" },
+        { success: false, error: t.sessionInvalid },
         { status: 401 }
       );
     }
@@ -31,6 +34,6 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Buyer library orders fetch error:", error);
-    return NextResponse.json({ success: false, error: "تعذر جلب سجل المشتريات" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.libraryFetchErr }, { status: 500 });
   }
 }

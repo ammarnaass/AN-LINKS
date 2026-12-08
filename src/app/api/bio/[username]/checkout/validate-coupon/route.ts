@@ -3,6 +3,8 @@ import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { resolveEffectiveProductPrice } from "@/features/scarcity/server/geo-pricing.service";
 import { validateCreatorCoupon } from "@/features/products/server/creator-coupon.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
 export async function POST(
   req: NextRequest,
@@ -14,6 +16,7 @@ export async function POST(
   });
   if (limited) return limited;
 
+  const t = getPublicApiCopy(resolveApiLocale(req));
   const { username } = await params;
   const body = await req.json().catch(() => ({}));
   const productId = typeof body?.productId === "string" ? body.productId.trim() : "";
@@ -24,14 +27,14 @@ export async function POST(
     select: { id: true, isSuspended: true },
   });
   if (!creator || creator.isSuspended) {
-    return NextResponse.json({ success: false, error: "المتجر غير متاح" }, { status: 404 });
+    return NextResponse.json({ success: false, error: t.storeUnavailable }, { status: 404 });
   }
 
   const product = await prisma.digitalProduct.findFirst({
     where: { id: productId, creatorId: creator.id, isActive: true },
   });
   if (!product) {
-    return NextResponse.json({ success: false, error: "المنتج غير موجود" }, { status: 404 });
+    return NextResponse.json({ success: false, error: t.productMissing }, { status: 404 });
   }
 
   const effectivePrice = resolveEffectiveProductPrice(product);

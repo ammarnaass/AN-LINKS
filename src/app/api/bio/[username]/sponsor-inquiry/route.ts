@@ -3,6 +3,8 @@ import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
 import { enqueueWebhookEvent } from "@/features/webhooks/server";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
 interface RouteParams {
   params: Promise<{ username: string }>;
@@ -20,6 +22,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     const { username } = await params;
     const body = await request.json().catch(() => ({}));
+    const t = getPublicApiCopy(resolveApiLocale(request));
     const brandName = typeof body.brandName === "string" ? body.brandName.trim() : "";
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const budget = typeof body.budget === "string" ? body.budget.trim() : "";
@@ -27,7 +30,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     if (!brandName || !email || !EMAIL_REGEX.test(email) || message.length < 5) {
       return NextResponse.json(
-        { success: false, error: "يرجى إدخال اسم العلامة التجارية، بريد إلكتروني صحيح، وتفاصيل العرض" },
+        { success: false, error: t.sponsorFieldsReq },
         { status: 400 }
       );
     }
@@ -38,7 +41,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     });
 
     if (!creator || creator.isSuspended) {
-      return NextResponse.json({ success: false, error: "الحساب غير متاح" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.accountUnavailable }, { status: 404 });
     }
 
     await upsertAudienceCustomer({
@@ -62,10 +65,10 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     return NextResponse.json({
       success: true,
-      message: "تم إرسال طلب الرعاية التجارية بنجاح! سيتواصل معك صانع المحتوى قريباً.",
+      message: t.sponsorSentOk,
     });
   } catch (error) {
     console.error("Sponsor inquiry error:", error);
-    return NextResponse.json({ success: false, error: "تعذر إرسال طلب الرعاية" }, { status: 500 });
+    return NextResponse.json({ success: false, error: getPublicApiCopy(resolveApiLocale(request)).sponsorSendErr }, { status: 500 });
   }
 }

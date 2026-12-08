@@ -6,6 +6,8 @@ import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { resolveMediaEntitlementSecret } from "@/features/bio/services/gated-media.service";
 import { PAID_ORDER_STATUSES, PAID_ORDER_STATUS_SET } from "@/features/orders/server/revenue-aggregation.helper";
 import { fulfillDigitalOrderItem } from "@/features/products/server/order-fulfillment.helper";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
 function verifyClaimCookie(cookieVal: string | undefined, ref: string): boolean {
   if (!cookieVal || !ref) return false;
@@ -30,6 +32,7 @@ export async function POST(
   if (limited) return limited;
 
   try {
+    const t = getPublicApiCopy(resolveApiLocale(request));
     const { username } = await params;
     const body = await request.json().catch(() => ({}));
     const ref = typeof body.ref === "string" ? body.ref.trim() : "";
@@ -37,7 +40,7 @@ export async function POST(
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
 
     if (!ref) {
-      return NextResponse.json({ success: false, error: "مرجع المعاملة مطلوب" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.txRefRequired }, { status: 400 });
     }
 
     const cookieMatch = verifyClaimCookie(request.cookies.get("anlinks_claim_sig")?.value, ref);
@@ -47,7 +50,7 @@ export async function POST(
       select: { id: true },
     });
     if (!creator) {
-      return NextResponse.json({ success: false, error: "الحساب غير موجود" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.accountMissing }, { status: 404 });
     }
 
     if (kind === "booking") {
@@ -59,10 +62,10 @@ export async function POST(
         include: { service: true },
       });
       if (!booking) {
-        return NextResponse.json({ success: false, error: "الحجز غير موجود" }, { status: 404 });
+        return NextResponse.json({ success: false, error: t.bookingNotFound }, { status: 404 });
       }
       if (!cookieMatch && (!email || booking.clientEmail.toLowerCase() !== email)) {
-        return NextResponse.json({ success: false, error: "تعذر التحقق من ملكية الحجز" }, { status: 403 });
+        return NextResponse.json({ success: false, error: t.bookingOwnershipErr }, { status: 403 });
       }
       if (booking.status === "PENDING_PAYMENT") {
         return NextResponse.json({ success: true, pending: true, status: booking.status });
@@ -105,10 +108,10 @@ export async function POST(
       include: { product: true },
     });
     if (!order) {
-      return NextResponse.json({ success: false, error: "الطلب غير موجود" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.orderNotFound }, { status: 404 });
     }
     if (!cookieMatch && (!email || order.buyerEmail.toLowerCase() !== email)) {
-      return NextResponse.json({ success: false, error: "تعذر التحقق من ملكية الطلب" }, { status: 403 });
+      return NextResponse.json({ success: false, error: t.orderOwnershipErr }, { status: 403 });
     }
     if (!PAID_ORDER_STATUS_SET.has(order.status)) {
       return NextResponse.json({ success: true, pending: true, status: order.status });
@@ -174,11 +177,11 @@ export async function POST(
       hasBumpItems: bumpItems.length > 0,
       bumpItems,
       message: isGated
-        ? "تم فتح قفل المحتوى الحصري بنجاح 🎉"
-        : "تم تأكيد شرائك! يمكنك تحميل منتجك الآن 🎉",
+        ? t.unlockMediaOk
+        : t.checkoutPaidOk,
     });
   } catch (err) {
     console.error("Claim checkout error:", err);
-    return NextResponse.json({ success: false, error: "فشل التحقق من حالة الدفع" }, { status: 500 });
+    return NextResponse.json({ success: false, error: getPublicApiCopy(resolveApiLocale(request)).claimVerifyErr }, { status: 500 });
   }
 }

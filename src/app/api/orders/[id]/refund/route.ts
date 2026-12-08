@@ -4,6 +4,8 @@ import { authOptions } from "@/features/auth/server/auth.options";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { refundDigitalOrderByCreatorOrAdmin } from "@/features/orders/server/order-refund.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -13,9 +15,10 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
 
+  const t = getPublicApiCopy(resolveApiLocale(request));
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
-    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+    return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
 
   const limited = await enforceRateLimitAsync(
@@ -56,6 +59,6 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     });
   } catch (err) {
     console.error("POST /api/orders/[id]/refund error:", err);
-    return NextResponse.json({ success: false, error: "فشل تنفيذ استرجاع الطلب" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.orderRefundErr }, { status: 500 });
   }
 }

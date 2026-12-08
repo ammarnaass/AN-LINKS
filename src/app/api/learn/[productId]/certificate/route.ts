@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { issueCourseCertificate } from "@/features/courses/server/course-certificate.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
 export async function POST(
   req: NextRequest,
@@ -12,13 +14,14 @@ export async function POST(
   });
   if (limited) return limited;
 
+  const t = getPublicApiCopy(resolveApiLocale(req));
   try {
     const { productId } = await params;
     const body = await req.json().catch(() => ({}));
     const rawName = typeof body.studentName === "string" ? body.studentName.trim() : undefined;
     if (rawName && rawName.length > 100) {
       return NextResponse.json(
-        { success: false, error: "اسم الطالب يجب ألا يتجاوز 100 حرف" },
+        { success: false, error: t.certNameMax },
         { status: 400 }
       );
     }
@@ -34,7 +37,7 @@ export async function POST(
       verifyUrl: `/certificates/${encodeURIComponent(cert.certificateCode)}`,
     });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "تعذر إصدار الشهادة";
+    const msg = err instanceof Error ? err.message : t.certIssueErr;
     const status = msg.includes("صلاحية") || msg.includes("رمز الاشتراك")
       ? 403
       : msg.includes("غير موجودة")

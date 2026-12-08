@@ -24,6 +24,7 @@ import {
 } from "@/features/products/server/bio-checkout.helper";
 import { assertProductStockAvailableWithPending } from "@/features/products/server/atomic-commerce-guards.helper";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
 interface RouteParams {
   params: Promise<{ username: string }>;
@@ -37,11 +38,13 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     });
     if (limited) return limited;
 
-    const { username } = await params;
     const body = await request.json().catch(() => ({}));
+    const reqLocale = resolveApiLocale(request, typeof (body as { locale?: unknown })?.locale === "string" ? (body as { locale: string }).locale : null);
+    const t = getPublicApiCopy(reqLocale);
+    const { username } = await params;
     const input = parseBioCheckoutInput(body && typeof body === "object" ? body : {});
     if (!input) {
-      return NextResponse.json({ success: false, error: "يرجى إدخال بريد إلكتروني صحيح لإتمام الطلب" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.checkoutBadEmail }, { status: 400 });
     }
 
     const creator = await prisma.user.findUnique({
@@ -49,20 +52,20 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       select: { id: true, isSuspended: true, profile: { select: { whatsappAlertsEnabled: true } } },
     });
     if (!creator || creator.isSuspended) {
-      return NextResponse.json({ success: false, error: "الحساب غير متاح" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.accountUnavailable }, { status: 404 });
     }
 
     const product = await prisma.digitalProduct.findFirst({
       where: { id: input.productId, creatorId: creator.id, isActive: true },
     });
     if (!product) {
-      return NextResponse.json({ success: false, error: "المنتج غير متاح حالياً" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.productUnavailable }, { status: 404 });
     }
 
     try {
       await assertProductStockAvailableWithPending(product);
     } catch {
-      return NextResponse.json({ success: false, error: "نفدت الكمية المتاحة لهذا المنتج" }, { status: 409 });
+      return NextResponse.json({ success: false, error: t.stockExhausted }, { status: 409 });
     }
 
     const countryHeader = request.headers.get("cf-ipcountry") || request.headers.get("x-vercel-ip-country");
@@ -73,7 +76,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       couponCodeInput: input.couponCode,
     });
     if (!pricing.ok) {
-      return NextResponse.json({ success: false, error: pricing.error || "كود الخصم غير صالح" }, { status: 400 });
+      return NextResponse.json({ success: false, error: pricing.error || t.invalidCoupon }, { status: 400 });
     }
     const { finalUnitAmount, discountAmount, appliedCouponCode } = pricing;
     const pricedProduct = { ...product, price: finalUnitAmount };
@@ -82,7 +85,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       try {
         await assertProductStockAvailableWithPending(bumpRes.bumpProduct);
       } catch {
-        return NextResponse.json({ success: false, error: "نفدت الكمية المتاحة للمنتج الإضافي" }, { status: 409 });
+        return NextResponse.json({ success: false, error: t.bumpStockExhausted }, { status: 409 });
       }
     }
 
@@ -140,7 +143,6 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       : Math.max(0, Math.round((finalUnitAmount - parentCommission - gatewayFeeAmount) * 100) / 100);
 
     const isPendingLive = Boolean(liveCheckoutUrl);
-    const reqLocale = resolveApiLocale(request, typeof (body as { locale?: unknown })?.locale === "string" ? (body as { locale: string }).locale : null);
     const eligibleRefCode = !isSandboxOrder && totalPayableAmount > 0 ? rawRefCode : null;
     const isGatedMedia = product.productType === "LOCKED_MEDIA";
     const entitlementToken = !isPendingLive && isGatedMedia
@@ -210,16 +212,17 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     }
     return res;
   } catch (error) {
+    const t = getPublicApiCopy(resolveApiLocale(request));
     if (error instanceof Error && error.message === "STOCK_EXHAUSTED") {
-      return NextResponse.json({ success: false, error: "نفدت الكمية المتاحة لهذا المنتج" }, { status: 409 });
+      return NextResponse.json({ success: false, error: t.stockExhausted }, { status: 409 });
     }
     if (error instanceof Error && error.message === "COUPON_LIMIT_REACHED") {
-      return NextResponse.json({ success: false, error: "تم استنفاد الحد الأقصى لاستخدام كود الخصم" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.couponLimitReached }, { status: 400 });
     }
     if (error instanceof Error && error.message === "CURRENCY_MISMATCH") {
-      return NextResponse.json({ success: false, error: "عملة العرض الإضافي لا تطابق عملة المنتج الرئيسي" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.currencyMismatch }, { status: 400 });
     }
     console.error("Digital checkout error:", error);
-    return NextResponse.json({ success: false, error: "حدث خطأ أثناء إتمام العملية" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.checkoutFailed }, { status: 500 });
   }
 }

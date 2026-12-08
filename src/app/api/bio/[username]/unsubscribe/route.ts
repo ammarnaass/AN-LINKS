@@ -3,6 +3,7 @@ import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { verifyUnsubscribeSignature } from "@/shared/lib/html-escape";
 import { getPublicHtmlCopy, resolvePublicLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
 interface RouteParams {
   params: Promise<{ username: string }>;
@@ -18,13 +19,20 @@ async function handleUnsubscribe(
   });
   if (limited) return limited;
 
+  const locale = resolvePublicLocale({
+    langParam: request.nextUrl.searchParams.get("lang"),
+    cookieHeader: request.headers.get("cookie"),
+    acceptLanguage: request.headers.get("accept-language"),
+  });
+  const t = getPublicApiCopy(locale);
+
   const { username } = await params;
   const email = request.nextUrl.searchParams.get("email")?.trim().toLowerCase() || "";
   const sig = request.nextUrl.searchParams.get("sig")?.trim() || "";
 
   if (!username || !email || !sig) {
     return NextResponse.json(
-      { success: false, error: "رابط إلغاء الاشتراك غير مكتمل" },
+      { success: false, error: t.unsubIncomplete },
       { status: 400 }
     );
   }
@@ -36,7 +44,7 @@ async function handleUnsubscribe(
 
   if (!creator || !verifyUnsubscribeSignature(creator.id, email, sig)) {
     return NextResponse.json(
-      { success: false, error: "توقيع إلغاء الاشتراك غير صالح أو منتهي" },
+      { success: false, error: t.unsubInvalidSig },
       { status: 403 }
     );
   }
@@ -46,11 +54,6 @@ async function handleUnsubscribe(
     data: { status: "UNSUBSCRIBED" },
   });
 
-  const locale = resolvePublicLocale({
-    langParam: request.nextUrl.searchParams.get("lang"),
-    cookieHeader: request.headers.get("cookie"),
-    acceptLanguage: request.headers.get("accept-language"),
-  });
   const ui = getPublicHtmlCopy(locale);
   const copy = ui.bioUnsub();
 

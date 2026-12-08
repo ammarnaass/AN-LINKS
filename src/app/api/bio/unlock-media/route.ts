@@ -7,6 +7,8 @@ import {
 } from "@/features/bio/services/gated-media.service";
 import { createSignedDownloadUrl } from "@/features/products/server/digital-vault.service";
 import { PAID_ORDER_STATUSES } from "@/features/orders/server/revenue-aggregation.helper";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
 export async function POST(req: NextRequest) {
   const limited = await enforceRateLimitAsync(req, "bio_unlock_media", {
@@ -15,12 +17,13 @@ export async function POST(req: NextRequest) {
   });
   if (limited) return limited;
 
+  const t = getPublicApiCopy(resolveApiLocale(req));
   try {
     const body = await req.json().catch(() => ({}));
     const { productId, token, orderId, email } = body;
 
     if (!productId) {
-      return NextResponse.json({ success: false, error: "معرف المحتوى مطلوب" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.mediaIdReq }, { status: 400 });
     }
 
     const product = await prisma.digitalProduct.findUnique({
@@ -37,7 +40,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (!product) {
-      return NextResponse.json({ success: false, error: "المحتوى غير موجود" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.mediaMissing }, { status: 404 });
     }
 
     const secret = resolveMediaEntitlementSecret();
@@ -105,11 +108,11 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json(
-      { success: false, unlocked: false, error: "رمز الوصول غير صالح أو منتهي الصلاحية" },
+      { success: false, unlocked: false, error: t.accessTokenInvalid },
       { status: 403 }
     );
   } catch (error: unknown) {
     console.error("Unlock media error:", error);
-    return NextResponse.json({ success: false, error: "تعذر التحقق من صلاحية الوصول" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.accessVerifyErr }, { status: 500 });
   }
 }

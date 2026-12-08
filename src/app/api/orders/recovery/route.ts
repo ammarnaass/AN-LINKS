@@ -8,11 +8,14 @@ import {
   listRecoverablePendingOrders,
   processAbandonedCheckoutsRecovery,
 } from "@/features/products/server/checkout-recovery.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const t = getPublicApiCopy(resolveApiLocale(req));
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
-    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+    return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
 
   const pending = await listRecoverablePendingOrders(session.user.id);
@@ -24,7 +27,7 @@ export async function GET() {
       buyerEmail: o.buyerEmail,
       amount: o.amount,
       currency: o.currency,
-      productTitle: o.product?.title || "منتج رقمي",
+      productTitle: o.product?.title || t.digitalProductFallback,
       createdAt: o.createdAt,
     })),
   });
@@ -34,9 +37,10 @@ export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
 
+  const t = getPublicApiCopy(resolveApiLocale(req));
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
-    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+    return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
 
   const limited = await enforceRateLimitAsync(
@@ -56,7 +60,7 @@ export async function POST(req: NextRequest) {
   });
 
   if (!user) {
-    return NextResponse.json({ success: false, error: "المستخدم غير موجود" }, { status: 404 });
+    return NextResponse.json({ success: false, error: t.userNotFound }, { status: 404 });
   }
 
   const result = await processAbandonedCheckoutsRecovery({

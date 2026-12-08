@@ -8,6 +8,7 @@ import { runInBackground } from "@/shared/lib/background-task";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getDirection } from "@/shared/i18n/utils/direction";
 import { getMailerStrings } from "@/shared/i18n/utils/mailer-i18n";
+import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 import {
   createUnsubscribeSignature,
   escapeHtml,
@@ -28,21 +29,23 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     });
     if (limited) return limited;
 
+    const body = await request.json().catch(() => ({}));
+    const reqLocale = resolveApiLocale(request, typeof body.locale === "string" ? body.locale : null);
+    const t = getPublicApiCopy(reqLocale);
     const { username } = await params;
     if (!username) {
       return NextResponse.json(
-        { success: false, error: "اسم المستخدم مطلوب" },
+        { success: false, error: t.usernameReq },
         { status: 400 }
       );
     }
 
-    const body = await request.json().catch(() => ({}));
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const name = typeof body.name === "string" ? body.name.trim() : null;
 
     if (!email || !EMAIL_REGEX.test(email)) {
       return NextResponse.json(
-        { success: false, error: "الرجاء إدخال بريد إلكتروني صالح" },
+        { success: false, error: t.invalidEmailReq },
         { status: 400 }
       );
     }
@@ -67,19 +70,17 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     if (!creator || creator.isSuspended) {
       return NextResponse.json(
-        { success: false, error: "صانع المحتوى غير موجود" },
+        { success: false, error: t.creatorMissing },
         { status: 404 }
       );
     }
 
     if (creator.profile && creator.profile.newsletterEnabled === false) {
       return NextResponse.json(
-        { success: false, error: "النشرة البريدية غير مفعلة لهذا الحساب حالياً" },
+        { success: false, error: t.newsletterDisabled },
         { status: 400 }
       );
     }
-
-    const reqLocale = resolveApiLocale(request, typeof body.locale === "string" ? body.locale : null);
 
     // Upsert subscriber to prevent duplicate unique constraint error
     const subscriber = await prisma.creatorSubscriber.upsert({
@@ -162,13 +163,13 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
     return NextResponse.json({
       success: true,
-      message: "تم الاشتراك في النشرة بنجاح! شكراً لانضمامك 🎉",
+      message: t.subscribedOk,
       subscriberId: subscriber.id,
     });
   } catch (error) {
     console.error("Newsletter subscription error:", error);
     return NextResponse.json(
-      { success: false, error: "حدث خطأ أثناء معالجة الاشتراك" },
+      { success: false, error: getPublicApiCopy(resolveApiLocale(request)).subscribeErr },
       { status: 500 }
     );
   }

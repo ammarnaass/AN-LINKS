@@ -8,6 +8,8 @@ import {
 } from "@/features/appointments";
 import { calculateAvailableSlots } from "@/features/appointments/server";
 import { fetchGoogleCalendarBusySlots } from "@/features/appointments/server/google-calendar.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
 export async function GET(
   req: NextRequest,
@@ -19,6 +21,7 @@ export async function GET(
   });
   if (rateLimit) return rateLimit;
 
+  const t = getPublicApiCopy(resolveApiLocale(req));
   try {
     const { username } = await params;
     const cleanUsername = username.toLowerCase().trim();
@@ -29,7 +32,7 @@ export async function GET(
     });
 
     if (!user || user.isSuspended || !user.profile?.isPublished) {
-      return NextResponse.json({ success: false, error: "المستخدم غير متاح" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.accountUnavailable }, { status: 404 });
     }
 
     const creatorTimezone = normalizeTimezone(user.profile.timezone);
@@ -39,7 +42,7 @@ export async function GET(
 
     if (!serviceId || !dateStr || !isValidCalendarDateStr(dateStr)) {
       return NextResponse.json(
-        { success: false, error: "معرف الخدمة وتاريخ الحجز الصالح مطلوبان" },
+        { success: false, error: t.slotsParamsReq },
         { status: 400 }
       );
     }
@@ -48,7 +51,7 @@ export async function GET(
       where: { id: serviceId, creatorId: user.id, isActive: true },
     });
     if (!service) {
-      return NextResponse.json({ success: false, error: "الخدمة غير متوفرة" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.serviceMissing }, { status: 404 });
     }
 
     const { dayStartUtc, dayEndUtc, dayOfWeek } = getUtcBoundsForCreatorDate(
@@ -143,7 +146,7 @@ export async function GET(
   } catch (error) {
     console.error("Calculate slots error:", error);
     return NextResponse.json(
-      { success: false, error: "فشل استخراج الفترات المتاحة" },
+      { success: false, error: t.slotsFetchErr },
       { status: 500 }
     );
   }

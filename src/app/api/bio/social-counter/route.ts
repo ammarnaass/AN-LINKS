@@ -5,6 +5,8 @@ import {
   SupportedSocialPlatform,
 } from "@/features/bio/services/social-counter.service";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
 const VALID_PLATFORMS = new Set<SupportedSocialPlatform>([
   "youtube",
@@ -22,6 +24,7 @@ export async function GET(req: NextRequest) {
   });
   if (limited) return limited;
 
+  const t = getPublicApiCopy(resolveApiLocale(req));
   try {
     const { searchParams } = new URL(req.url);
     const platform = searchParams.get("platform")?.toLowerCase() as SupportedSocialPlatform;
@@ -31,7 +34,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: "منصة غير مدعومة. المنصات المدعومة: youtube, github, twitter, x, tiktok, instagram",
+          error: t.unsupportedPlatform,
         },
         { status: 400 }
       );
@@ -39,7 +42,7 @@ export async function GET(req: NextRequest) {
 
     if (!handle || handle.trim().length === 0) {
       return NextResponse.json(
-        { success: false, error: "اسم الحساب (handle) مطلوب" },
+        { success: false, error: t.handleReq },
         { status: 400 }
       );
     }
@@ -51,6 +54,6 @@ export async function GET(req: NextRequest) {
       data: result,
     });
   } catch (error) {
-    return safeApiErrorResponse(error, "فشل جلب عداد المنصة", 500, "Social counter GET error");
+    return safeApiErrorResponse(error, t.counterFetchErr, 500, "Social counter GET error");
   }
 }

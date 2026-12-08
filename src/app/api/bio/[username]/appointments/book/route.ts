@@ -16,6 +16,7 @@ import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.servi
 import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate-conversion.helper";
 import { runInBackground } from "@/shared/lib/background-task";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
 export async function POST(
   req: NextRequest,
@@ -28,6 +29,9 @@ export async function POST(
   if (rateLimit) return rateLimit;
 
   try {
+    const body = await req.json();
+    const reqLocale = resolveApiLocale(req, typeof body?.locale === "string" ? body.locale : undefined);
+    const t = getPublicApiCopy(reqLocale);
     const { username } = await params;
     const cleanUsername = username.toLowerCase().trim();
 
@@ -41,29 +45,28 @@ export async function POST(
     });
 
     if (!user || user.isSuspended || !user.profile?.isPublished) {
-      return NextResponse.json({ success: false, error: "المستخدم غير متاح" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.accountUnavailable }, { status: 404 });
     }
 
-    const body = await req.json();
     const { serviceId, clientName, clientEmail, clientPhone, clientNotes, clientTimezone, gatewayCode, startTime } = body;
 
     if (!serviceId || !clientName || clientName.trim().length < 2 || !startTime) {
-      return NextResponse.json({ success: false, error: "الاسم ووقت البدء والخدمة مطلوبة" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.bookFieldsReq }, { status: 400 });
     }
     if (!clientEmail || !BOOKING_EMAIL_REGEX.test(String(clientEmail).trim())) {
-      return NextResponse.json({ success: false, error: "صيغة البريد الإلكتروني غير صالحة" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.invalidEmail }, { status: 400 });
     }
 
     const start = new Date(startTime);
     if (isNaN(start.getTime())) {
-      return NextResponse.json({ success: false, error: "وقت بدء الموعد غير صالح" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.bookStartInvalid }, { status: 400 });
     }
 
     const service = await prisma.consultationService.findFirst({
       where: { id: serviceId, creatorId: user.id, isActive: true },
     });
     if (!service) {
-      return NextResponse.json({ success: false, error: "باقة الخدمة غير متوفرة" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.serviceUnavailable }, { status: 404 });
     }
 
     const serviceDurationMinutes = Math.max(5, Number(service.durationMinutes) || 30);
@@ -86,14 +89,14 @@ export async function POST(
     if (service.price > 0) {
       const quota = await getCreatorAppointmentQuota(user.id);
       if (!quota.allowPaidServices) {
-        return NextResponse.json({ success: false, error: "الاستشارات المدفوعة غير مفعلة على باقة هذا الحساب حالياً" }, { status: 403 });
+        return NextResponse.json({ success: false, error: t.paidConsultDisabled }, { status: 403 });
       }
       const gwCode = typeof gatewayCode === "string" ? gatewayCode.trim() : "";
       const gateway = await prisma.paymentGateway.findFirst({
         where: { code: gwCode, isEnabled: true, supportedCurrencies: { has: service.currency } },
       });
       if (!gateway) {
-        return NextResponse.json({ success: false, error: "يرجى اختيار بوابة دفع متاحة ومفعلة لهذه العملة" }, { status: 400 });
+        return NextResponse.json({ success: false, error: t.gatewayCurrencyReq }, { status: 400 });
       }
       gatewayFeePercentage = gateway.feePercentage || 0;
       gatewayFeeFixed = gateway.feeFixed || 0;
@@ -116,7 +119,7 @@ export async function POST(
         });
         if (!psp.ok || !psp.checkoutUrl) {
           return NextResponse.json(
-            { success: false, error: psp.error || "تتطلب بوابات الدفع الحية إتمام المصادقة عبر مزود الدفع الخارجي" },
+            { success: false, error: psp.error || t.livePspAuthReq },
             { status: 402 }
           );
         }
@@ -124,7 +127,7 @@ export async function POST(
         paymentId = psp.providerTxId || clientReferenceId;
       } else if (process.env.NODE_ENV === "production" && process.env.ALLOW_SANDBOX_CHECKOUT !== "true") {
         return NextResponse.json(
-          { success: false, error: "بوابات الدفع الاختبارية غير مسموح بها لحجز المواعيد في بيئة الإنتاج" },
+          { success: false, error: t.sandboxBookingDisabled },
           { status: 402 }
         );
       } else {
@@ -133,7 +136,6 @@ export async function POST(
     }
 
     const rawRefCode = req.cookies.get("anlinks_ref")?.value?.trim() || null;
-    const reqLocale = resolveApiLocale(req, typeof body?.locale === "string" ? body.locale : undefined);
     const eligibleRefCode = !isSandbox && service.price > 0 ? rawRefCode : null;
     const isPendingLive = Boolean(liveCheckoutUrl);
     const { booking, manageToken, creatorTimezone } = await reserveSlotAtomic({
@@ -213,12 +215,13 @@ export async function POST(
     }
     return res;
   } catch (error) {
-    const msg = error instanceof Error ? error.message : "فشل حجز الموعد";
+    const t = getPublicApiCopy(resolveApiLocale(req));
+    const msg = error instanceof Error ? error.message : t.bookFailed;
     if (msg === "SLOT_BUSY_CALENDAR") {
-      return NextResponse.json({ success: false, code: "SLOT_BUSY_CALENDAR", error: "هذا الموعد مشغول في تقويم مقدم الخدمة، يرجى اختيار موعد آخر" }, { status: 409 });
+      return NextResponse.json({ success: false, code: "SLOT_BUSY_CALENDAR", error: t.slotBusyCalendar }, { status: 409 });
     }
     if (msg === "SLOT_ALREADY_RESERVED") {
-      return NextResponse.json({ success: false, error: "هذا الموعد محجوز مسبقاً، يرجى اختيار موعد آخر" }, { status: 409 });
+      return NextResponse.json({ success: false, error: t.slotReserved }, { status: 409 });
     }
     return NextResponse.json({ success: false, error: msg }, { status: 400 });
   }

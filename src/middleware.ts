@@ -1,23 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getToken, type JWT } from "next-auth/jwt";
 import { resolveAuthSecret } from "@/features/auth/server/auth-secret";
-import {
-  OAUTH_2FA_COOKIE,
-  isSecureCookieEnvironment,
-} from "@/features/auth/server/auth-constants";
+import { OAUTH_2FA_COOKIE, isSecureCookieEnvironment } from "@/features/auth/server/auth-constants";
 import { resolvePostAuthDestination } from "@/features/auth/utils/auth-ui.utils";
+import { enforceApiMutationCsrf, isPublicTokenOrVisitorApiRoute } from "@/shared/lib/edge-api-csrf";
+import { getEdgeAuthErrorCopy, resolveEdgeLocale } from "@/features/auth/server/edge-locale.helper";
 import {
-  enforceApiMutationCsrf,
-  isPublicTokenOrVisitorApiRoute,
-} from "@/shared/lib/edge-api-csrf";
-import {
-  applyEdgeSecurityHeaders,
-  createMaintenanceResponse,
-  getEdgeMaintenanceState,
-  getEdgeSessionAuthOverlay,
-  isInternalOrLocalHost,
-  verifyEdge2faProof,
-  type EdgeAuthState,
+  applyEdgeSecurityHeaders, createMaintenanceResponse, getEdgeMaintenanceState,
+  getEdgeSessionAuthOverlay, isInternalOrLocalHost, verifyEdge2faProof, type EdgeAuthState,
 } from "@/features/auth/server/edge-middleware.helper";
 
 const MAINTENANCE_EXEMPT_EXACT = new Set([
@@ -48,6 +38,8 @@ export async function middleware(request: NextRequest) {
   const hostHeader = request.headers.get("host") || "";
   const hostname = hostHeader.split(":")[0]?.toLowerCase();
   const pathname = request.nextUrl.pathname;
+  const edgeLocale = resolveEdgeLocale(request);
+  const edgeCopy = getEdgeAuthErrorCopy(edgeLocale);
 
   const csrfBlocked = enforceApiMutationCsrf(request);
   if (csrfBlocked) return csrfBlocked;
@@ -122,7 +114,7 @@ export async function middleware(request: NextRequest) {
       const token = await getTokenOnce();
       const edgeAuth = await getEdgeAuthStateOnce();
       if (!token || edgeAuth.effectiveRevoked || edgeAuth.pending2fa || edgeAuth.effectiveRole !== "ADMIN") {
-        return createMaintenanceResponse(pathname, maintenance.message);
+        return createMaintenanceResponse(pathname, maintenance.message, edgeLocale);
       }
     }
   }
@@ -148,15 +140,14 @@ export async function middleware(request: NextRequest) {
     } = await getEdgeAuthStateOnce();
 
     if (isProtectedApiRoute && (!token || !hasValidIdentity)) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: edgeCopy.unauthorized }, { status: 401 });
     }
-
     if (isProtectedApiRoute && token) {
       if (effectiveRevoked) {
-        return NextResponse.json({ success: false, error: "تم إنهاء الجلسة" }, { status: 401 });
+        return NextResponse.json({ success: false, error: edgeCopy.sessionRevoked }, { status: 401 });
       }
       if (isPendingOAuth2fa) {
-        return NextResponse.json({ success: false, error: "يتطلب إكمال التحقق الثنائي" }, { status: 401 });
+        return NextResponse.json({ success: false, error: edgeCopy.requires2fa }, { status: 401 });
       }
     }
 

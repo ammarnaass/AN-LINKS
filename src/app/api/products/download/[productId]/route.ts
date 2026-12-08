@@ -7,6 +7,8 @@ import {
   verifySignedDownloadToken,
 } from "@/features/products/server/digital-vault.service";
 import { PAID_ORDER_STATUSES } from "@/features/orders/server/revenue-aggregation.helper";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
 export async function GET(
   req: NextRequest,
@@ -18,6 +20,7 @@ export async function GET(
   });
   if (limited) return limited;
 
+  const t = getPublicApiCopy(resolveApiLocale(req));
   try {
     const { productId } = await params;
     const token = req.nextUrl.searchParams.get("token");
@@ -25,7 +28,7 @@ export async function GET(
     const check = verifySignedDownloadToken(token, productId);
     if (!check.valid || !check.buyerEmail) {
       return NextResponse.json(
-        { success: false, error: "رابط التحميل غير صالح أو منتهي الصلاحية" },
+        { success: false, error: t.downloadInvalidToken },
         { status: 403 }
       );
     }
@@ -45,7 +48,7 @@ export async function GET(
 
     if (!paidOrder) {
       return NextResponse.json(
-        { success: false, error: "لا يوجد طلب مدفوع نشط يتيح تحميل هذا الملف" },
+        { success: false, error: t.downloadNoPaidOrder },
         { status: 403 }
       );
     }
@@ -56,7 +59,7 @@ export async function GET(
     });
 
     if (!product) {
-      return NextResponse.json({ success: false, error: "المنتج غير موجود" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.productMissing }, { status: 404 });
     }
 
     if (!product.vaultAssetKey) {
@@ -78,7 +81,7 @@ export async function GET(
           // Fall through to 404 below for malformed fileUrl
         }
       }
-      return NextResponse.json({ success: false, error: "لا يوجد ملف مرفق لهذا المنتج" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.downloadNoFile }, { status: 404 });
     }
 
     const presignedDownloadUrl = createDigitalVaultPresignedDownloadUrl({
@@ -98,7 +101,7 @@ export async function GET(
 
     const buffer = await readDigitalVaultFile(product.vaultAssetKey);
     if (!buffer) {
-      return NextResponse.json({ success: false, error: "تعذر الوصول للملف من الخزنة" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.downloadVaultErr }, { status: 404 });
     }
 
     const fileName = product.vaultFileName || "download.bin";
@@ -116,6 +119,6 @@ export async function GET(
     });
   } catch (error) {
     console.error("Vault download error:", error);
-    return NextResponse.json({ success: false, error: "تعذر تحميل الملف حالياً" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.downloadErr }, { status: 500 });
   }
 }

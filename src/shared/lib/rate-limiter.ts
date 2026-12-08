@@ -1,5 +1,12 @@
 import { NextResponse } from "next/server";
 import { getClientIp, normalizeRateLimitIdentity } from "./rate-limit-ip";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+
+const RATE_LIMIT_MSG = {
+  ar: "تم تجاوز الحد المسموح من الطلبات. يرجى الانتظار قليلاً والمحاولة لاحقاً.",
+  en: "Too many requests. Please wait a moment and try again.",
+  fr: "Trop de requêtes. Veuillez patienter un instant avant de réessayer.",
+} as const;
 
 export { getClientIp };
 
@@ -85,10 +92,11 @@ export function enforceRateLimit(
   const res = checkRateLimit(`${namespace}:${identity}`, options);
   if (res.allowed) return null;
 
+  const locale = resolveApiLocale(request);
   return NextResponse.json(
     {
       success: false,
-      error: "تم تجاوز الحد المسموح من الطلبات. يرجى الانتظار قليلاً والمحاولة لاحقاً.",
+      error: RATE_LIMIT_MSG[locale],
       retryAfterSeconds: res.retryAfterSeconds,
     },
     {
@@ -167,10 +175,11 @@ export async function enforceRateLimitAsync(
   const res = await checkRateLimitAsync(`${namespace}:${identity}`, options);
   if (res.allowed) return null;
 
+  const locale = resolveApiLocale(request);
   return NextResponse.json(
     {
       success: false,
-      error: "تم تجاوز الحد المسموح من الطلبات. يرجى الانتظار قليلاً والمحاولة لاحقاً.",
+      error: RATE_LIMIT_MSG[locale],
       retryAfterSeconds: res.retryAfterSeconds,
     },
     { status: 429, headers: { "Retry-After": String(res.retryAfterSeconds) } }

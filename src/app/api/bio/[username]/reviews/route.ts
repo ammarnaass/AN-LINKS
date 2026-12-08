@@ -9,6 +9,8 @@ import {
   createVerifiedProductReview,
   listStorefrontProductReviews,
 } from "@/features/products/server/product-reviews.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
 export async function GET(
   req: NextRequest,
@@ -16,13 +18,14 @@ export async function GET(
 ) {
   const { username } = await params;
   const productId = req.nextUrl.searchParams.get("productId") || undefined;
+  const t = getPublicApiCopy(resolveApiLocale(req));
 
   const creator = await prisma.user.findUnique({
     where: { username: username.toLowerCase().trim() },
     select: { id: true, isSuspended: true },
   });
   if (!creator || creator.isSuspended) {
-    return NextResponse.json({ success: false, error: "الحساب غير متاح" }, { status: 404 });
+    return NextResponse.json({ success: false, error: t.accountUnavailable }, { status: 404 });
   }
 
   const summary = await listStorefrontProductReviews(creator.id, productId);
@@ -44,13 +47,14 @@ export async function POST(
 
   const { username } = await params;
   const body = await req.json().catch(() => ({}));
+  const t = getPublicApiCopy(resolveApiLocale(req));
 
   const creator = await prisma.user.findUnique({
     where: { username: username.toLowerCase().trim() },
     select: { id: true, isSuspended: true },
   });
   if (!creator || creator.isSuspended) {
-    return NextResponse.json({ success: false, error: "الحساب غير متاح" }, { status: 404 });
+    return NextResponse.json({ success: false, error: t.accountUnavailable }, { status: 404 });
   }
 
   const buyerEmail = String(body.buyerEmail || "").trim().toLowerCase();
@@ -69,7 +73,7 @@ export async function POST(
     return NextResponse.json(
       {
         success: false,
-        error: "يرجى إدخال رقم الطلب (Order ID) أو استخدام رابط مكتبة المشتريات لتأكيد ملكية التقييم",
+        error: t.reviewOwnershipErr,
       },
       { status: 403 }
     );
@@ -88,7 +92,7 @@ export async function POST(
     });
     return NextResponse.json({ success: true, review });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "تعذر حفظ التقييم";
+    const msg = err instanceof Error ? err.message : t.reviewSaveErr;
     return NextResponse.json({ success: false, error: msg }, { status: 400 });
   }
 }

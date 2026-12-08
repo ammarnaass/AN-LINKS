@@ -4,6 +4,7 @@ import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { normalizeTimezone } from "@/features/appointments";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 import {
   cancelBookingAtomic,
   dispatchBookingSideEffects,
@@ -30,6 +31,7 @@ export async function GET(
   });
   if (rateLimit) return rateLimit;
 
+  const t = getPublicApiCopy(resolveApiLocale(req));
   try {
     const { id } = await params;
     const rawToken = extractToken(req);
@@ -49,10 +51,10 @@ export async function GET(
     });
 
     if (!booking) {
-      return NextResponse.json({ success: false, error: "الحجز غير موجود" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.bookingNotFound }, { status: 404 });
     }
     if (!verifyBookingOrHashManageToken(rawToken, booking.manageTokenHash, booking)) {
-      return NextResponse.json({ success: false, error: "رمز الإدارة غير صالح" }, { status: 403 });
+      return NextResponse.json({ success: false, error: t.invalidManageToken }, { status: 403 });
     }
 
     const tokenParam = encodeURIComponent(rawToken);
@@ -105,7 +107,7 @@ export async function GET(
     );
   } catch (error) {
     console.error("Client manage portal GET error:", error);
-    return NextResponse.json({ success: false, error: "فشل جلب بيانات الموعد" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.bookingFetchErr }, { status: 500 });
   }
 }
 
@@ -127,11 +129,12 @@ export async function PATCH(
     const body = await req.json();
     const rawToken = extractToken(req, body.token);
     const reqLocale = resolveApiLocale(req, typeof body?.locale === "string" ? body.locale : undefined);
+    const t = getPublicApiCopy(reqLocale);
 
     if (body.action === "reschedule") {
       const nextStart = new Date(body.newStartTime);
       if (isNaN(nextStart.getTime())) {
-        return NextResponse.json({ success: false, error: "الموعد الجديد غير صالح" }, { status: 400 });
+        return NextResponse.json({ success: false, error: t.rescheduleInvalid }, { status: 400 });
       }
       const { booking, creatorTimezone } = await rescheduleBookingAtomic(id, rawToken, nextStart);
       const creator = await prisma.user.findUnique({
@@ -154,7 +157,7 @@ export async function PATCH(
         clientPhone: booking.clientPhone,
         whatsappEnabled: Boolean(creator?.profile?.whatsappAlertsEnabled),
         creatorEmail: creator?.email,
-        creatorName: creator?.profile?.displayName || creator?.username || "مقدم الاستشارة",
+        creatorName: creator?.profile?.displayName || creator?.username || t.consultantFallback,
         serviceTitle: booking.service.title,
         meetingType: booking.service.meetingType,
         meetingUrl: booking.meetingUrl,
@@ -182,7 +185,7 @@ export async function PATCH(
         clientName: updated.clientName,
         clientEmail: updated.clientEmail,
         creatorEmail: creator?.email,
-        creatorName: creator?.profile?.displayName || creator?.username || "مقدم الاستشارة",
+        creatorName: creator?.profile?.displayName || creator?.username || t.consultantFallback,
         serviceTitle: updated.service.title,
         startTime: updated.startTime,
         endTime: updated.endTime,
@@ -194,9 +197,10 @@ export async function PATCH(
       return NextResponse.json({ success: true, booking: updated });
     }
 
-    return NextResponse.json({ success: false, error: "إجراء غير مدعوم" }, { status: 400 });
+    return NextResponse.json({ success: false, error: t.unsupportedAction }, { status: 400 });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : "فشل تحديث الحجز";
+    const t = getPublicApiCopy(resolveApiLocale(req));
+    const msg = error instanceof Error ? error.message : t.bookingUpdateErr;
     const status =
       msg === "UNAUTHORIZED_TOKEN"
         ? 403
@@ -211,11 +215,11 @@ export async function PATCH(
         : 400;
     const errorText =
       msg === "PAST_BOOKING_CANNOT_CANCEL"
-        ? "لا يمكن إلغاء موعد بدأ أو انتهى بالفعل"
+        ? t.pastBookingCancelErr
         : msg === "SLOT_BUSY_CALENDAR"
-        ? "هذا الموعد مشغول في تقويم مقدم الخدمة، يرجى اختيار موعد آخر"
+        ? t.slotBusyCalendar
         : msg === "NOTICE_WINDOW_PASSED"
-        ? "لا يمكن تعديل الموعد قبل بدايته بأقل من ساعتين"
+        ? t.noticeWindowErr
         : msg;
     return NextResponse.json({ success: false, error: errorText, code: msg }, { status });
   }
