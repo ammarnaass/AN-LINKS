@@ -142,8 +142,10 @@ export function AudienceCrmStudio() {
   const presetTags = [
     { value: "", label: t("crm.filterAll") },
     { value: "مشتري-منتج", label: t("crm.tagProductBuyer") },
+    { value: "طالب-دورة", label: t("crm.tagCourseStudent") },
     { value: "حجز-موعد", label: t("crm.tagAppointment") },
     { value: "مشترك-نشرة", label: t("crm.tagNewsletter") },
+    { value: "راعي-تجاري", label: t("crm.tagSponsor") },
     { value: "VIP", label: t("crm.tagVip") },
   ];
 

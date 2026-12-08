@@ -42,8 +42,8 @@ describe("Creator Real Payout Ledger Engine", () => {
 
     // Mock appointment bookings: 2 bookings at 250 SAR each = 500 SAR
     vi.mocked(prisma.appointmentBooking.findMany).mockResolvedValue([
-      { service: { price: 250.0 } },
-      { service: { price: 250.0 } },
+      { amountPaid: 250.0, creatorNetAmount: 237.5, isSandbox: false, service: { price: 250.0, currency: "SAR" } },
+      { amountPaid: 250.0, creatorNetAmount: 237.5, isSandbox: false, service: { price: 250.0, currency: "SAR" } },
     ] as any);
 
     // Mock active subscription with 5% commission rate

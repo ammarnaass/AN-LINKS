@@ -142,6 +142,7 @@ import {
 describe("Task 7: Auth Step-Up, Facebook OAuth Linking, Username Check, verifyNotice & Honest UX", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockPrisma.user.findUnique.mockReset();
     resetRateLimitStore();
     mockPrisma.$transaction.mockImplementation(async (cb: (tx: unknown) => Promise<unknown>) =>
       cb(mockPrisma)
@@ -306,7 +307,7 @@ describe("Task 7: Auth Step-Up, Facebook OAuth Linking, Username Check, verifyNo
       })
     );
     expect(mockPrisma.emailVerificationToken.create).toHaveBeenCalled();
-    expect(mockSendVerificationEmail).toHaveBeenCalledWith("new@example.com", expect.any(String));
+    expect(mockSendVerificationEmail).toHaveBeenCalledWith("new@example.com", expect.any(String), "ar");
 
     // Profile update WITHOUT changing email succeeds without currentPassword
     mockPrisma.user.findUnique.mockResolvedValueOnce({

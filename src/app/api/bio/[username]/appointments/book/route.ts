@@ -66,11 +66,13 @@ export async function POST(
       return NextResponse.json({ success: false, error: "باقة الخدمة غير متوفرة" }, { status: 404 });
     }
 
+    const serviceDurationMinutes = Math.max(5, Number(service.durationMinutes) || 30);
+    const serviceBufferMinutes = Math.max(0, Number(service.bufferMinutes) || 0);
     await assertNoGoogleCalendarConflict({
       creatorId: user.id,
       startTime: start,
-      endTime: new Date(start.getTime() + service.durationMinutes * 60_000),
-      bufferMinutes: service.bufferMinutes,
+      endTime: new Date(start.getTime() + serviceDurationMinutes * 60_000),
+      bufferMinutes: serviceBufferMinutes,
       creatorTimezone: user.profile.timezone,
     });
 

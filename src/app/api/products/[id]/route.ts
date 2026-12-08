@@ -31,7 +31,8 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     const body = await request.json().catch(() => ({}));
     if (typeof body.price !== "undefined") {
       const numericPrice = Number(body.price);
-      if (existing.productType !== "LEAD_MAGNET" && (!Number.isFinite(numericPrice) || numericPrice <= 0 || numericPrice > 100000)) {
+      const allowsFree = existing.productType === "LEAD_MAGNET" || existing.productType === "COURSE" || existing.productType === "BUNDLE";
+      if (!Number.isFinite(numericPrice) || (!allowsFree && numericPrice <= 0) || numericPrice < 0 || numericPrice > 100000) {
         return NextResponse.json({ success: false, error: "يرجى إدخال سعر صالح أكبر من 0" }, { status: 400 });
       }
     }

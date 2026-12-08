@@ -1,11 +1,14 @@
 "use client";
 
 import React, { useEffect, useState, useCallback, useId } from "react";
-import { X, Plus, Trash2, BookOpen, Video, Loader2 } from "lucide-react";
+import { X, Plus, BookOpen, Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { ConfirmActionModal } from "@/shared/ui";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
 import { CourseModuleDTO } from "../types/courses.types";
+import { CourseCurriculumModuleList } from "./CourseCurriculumModuleList";
+import { CourseLessonForm } from "./CourseLessonForm";
+import { buildQuizPayload, curriculumRequest } from "../services/course-curriculum.client";
 
 interface CourseCurriculumEditorProps {
   productId: string | null;
@@ -23,6 +26,7 @@ export function CourseCurriculumEditor({ productId, productTitle, onClose }: Cou
   const [videoUrl, setVideoUrl] = useState("");
   const [quizQuestion, setQuizQuestion] = useState("");
   const [quizOptionsText, setQuizOptionsText] = useState("");
+  const [quizCorrectIndex, setQuizCorrectIndex] = useState(0);
   const [isFreePreview, setIsFreePreview] = useState(false);
   const [loading, setLoading] = useState(false);
   const [deletingModId, setDeletingModId] = useState<string | null>(null);
@@ -42,16 +46,13 @@ export function CourseCurriculumEditor({ productId, productTitle, onClose }: Cou
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/courses/${encodeURIComponent(productId)}/curriculum`);
-      const d = await res.json().catch(() => null);
-      if (res.ok && d?.success) {
-        const mods: CourseModuleDTO[] = d.modules || [];
+      const { ok, data } = await curriculumRequest<{ success?: boolean; modules?: CourseModuleDTO[]; error?: string }>(productId);
+      if (ok && data?.success) {
+        const mods = data.modules || [];
         setModules(mods);
-        setSelectedModId((prev) =>
-          prev && mods.some((m) => m.id === prev) ? prev : mods[0]?.id || ""
-        );
+        setSelectedModId((prev) => (prev && mods.some((m) => m.id === prev) ? prev : mods[0]?.id || ""));
       } else {
-        setError(d?.error || t("courses.loadFailed"));
+        setError(data?.error || t("courses.loadFailed"));
       }
     } catch {
       setError(t("courses.loadNetworkError"));
@@ -71,17 +72,15 @@ export function CourseCurriculumEditor({ productId, productTitle, onClose }: Cou
     if (!moduleTitle.trim()) return;
     setError(null);
     try {
-      const res = await fetch(`/api/courses/${encodeURIComponent(productId)}/curriculum`, {
+      const { ok, data } = await curriculumRequest<{ success?: boolean; error?: string }>(productId, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title: moduleTitle }),
       });
-      const d = await res.json().catch(() => null);
-      if (res.ok && d?.success) {
+      if (ok && data?.success) {
         setModuleTitle("");
         await loadCurriculum();
       } else {
-        setError(d?.error || t("courses.addModuleFailed"));
+        setError(data?.error || t("courses.addModuleFailed"));
       }
     } catch {
       setError(t("courses.addModuleNetworkError"));
@@ -92,26 +91,22 @@ export function CourseCurriculumEditor({ productId, productTitle, onClose }: Cou
     e.preventDefault();
     if (!selectedModId || !lessonTitle.trim()) return;
     setError(null);
-    const opts = quizOptionsText.split(/[،,]/).map((s) => s.trim()).filter(Boolean);
-    const quizJson = quizQuestion.trim() && opts.length >= 2
-      ? { question: quizQuestion.trim(), options: opts, correctIndex: 0 }
-      : null;
+    const quizJson = buildQuizPayload(quizQuestion, quizOptionsText, quizCorrectIndex);
     try {
-      const res = await fetch(`/api/courses/${encodeURIComponent(productId)}/curriculum`, {
+      const { ok, data } = await curriculumRequest<{ success?: boolean; error?: string }>(productId, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ kind: "lesson", moduleId: selectedModId, title: lessonTitle, videoUrl, isFreePreview, quizJson }),
       });
-      const d = await res.json().catch(() => null);
-      if (res.ok && d?.success) {
+      if (ok && data?.success) {
         setLessonTitle("");
         setVideoUrl("");
         setQuizQuestion("");
         setQuizOptionsText("");
+        setQuizCorrectIndex(0);
         setIsFreePreview(false);
         await loadCurriculum();
       } else {
-        setError(d?.error || t("courses.addLessonFailed"));
+        setError(data?.error || t("courses.addLessonFailed"));
       }
     } catch {
       setError(t("courses.addLessonNetworkError"));
@@ -123,10 +118,12 @@ export function CourseCurriculumEditor({ productId, productTitle, onClose }: Cou
     setIsDeleting(true);
     setError(null);
     try {
-      const res = await fetch(`/api/courses/${encodeURIComponent(productId)}/curriculum?moduleId=${encodeURIComponent(deletingModId)}`, { method: "DELETE" });
-      const d = await res.json().catch(() => null);
-      if (!res.ok || !d?.success) {
-        setError(d?.error || t("courses.deleteModuleFailed"));
+      const { ok, data } = await curriculumRequest<{ success?: boolean; error?: string }>(productId, {
+        method: "DELETE",
+        query: `moduleId=${encodeURIComponent(deletingModId)}`,
+      });
+      if (!ok || !data?.success) {
+        setError(data?.error || t("courses.deleteModuleFailed"));
         return;
       }
       setDeletingModId(null);
@@ -136,6 +133,32 @@ export function CourseCurriculumEditor({ productId, productTitle, onClose }: Cou
     } finally {
       setIsDeleting(false);
     }
+  };
+
+  const handleUpdateLesson = async (lessonId: string, nextTitle: string) => {
+    setError(null);
+    const { ok, data } = await curriculumRequest<{ success?: boolean; error?: string }>(productId, {
+      method: "PATCH",
+      body: JSON.stringify({ kind: "lesson", lessonId, title: nextTitle }),
+    });
+    if (!ok || !data?.success) {
+      setError(data?.error || t("courses.updateLessonFailed"));
+      return;
+    }
+    await loadCurriculum();
+  };
+
+  const handleDeleteLesson = async (lessonId: string) => {
+    setError(null);
+    const { ok, data } = await curriculumRequest<{ success?: boolean; error?: string }>(productId, {
+      method: "DELETE",
+      query: `lessonId=${encodeURIComponent(lessonId)}`,
+    });
+    if (!ok || !data?.success) {
+      setError(data?.error || t("courses.deleteLessonFailed"));
+      return;
+    }
+    await loadCurriculum();
   };
 
   return (
@@ -180,45 +203,35 @@ export function CourseCurriculumEditor({ productId, productTitle, onClose }: Cou
         </form>
 
         {modules.length > 0 && (
-          <form onSubmit={handleAddLesson} className="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/25 space-y-2.5 text-xs">
-            <div className="font-bold text-on-surface flex items-center gap-1.5"><Video className="w-3.5 h-3.5 text-primary" /><span>{t("courses.addLessonTitle")}</span></div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <select value={selectedModId} onChange={(e) => setSelectedModId(e.target.value)} className="px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface">
-                {modules.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
-              </select>
-              <input type="text" required value={lessonTitle} onChange={(e) => setLessonTitle(e.target.value)} placeholder={t("courses.lessonTitlePlaceholder")} className="px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface" />
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <input type="url" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder={t("courses.videoUrlPlaceholder")} dir="ltr" className="flex-1 px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface" />
-              <label className="flex items-center gap-1.5 cursor-pointer px-2"><input type="checkbox" checked={isFreePreview} onChange={(e) => setIsFreePreview(e.target.checked)} /><span>{t("courses.freePreview")}</span></label>
-              <button type="submit" className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold cursor-pointer">{t("courses.saveLessonBtn")}</button>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input type="text" value={quizQuestion} onChange={(e) => setQuizQuestion(e.target.value)} placeholder={t("courses.quizQuestionPlaceholder")} className="px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface" />
-              <input type="text" value={quizOptionsText} onChange={(e) => setQuizOptionsText(e.target.value)} placeholder={t("courses.quizOptionsPlaceholder")} className="px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/30 text-on-surface" />
-            </div>
-          </form>
+          <CourseLessonForm
+            modules={modules}
+            selectedModId={selectedModId}
+            setSelectedModId={setSelectedModId}
+            lessonTitle={lessonTitle}
+            setLessonTitle={setLessonTitle}
+            videoUrl={videoUrl}
+            setVideoUrl={setVideoUrl}
+            isFreePreview={isFreePreview}
+            setIsFreePreview={setIsFreePreview}
+            quizQuestion={quizQuestion}
+            setQuizQuestion={setQuizQuestion}
+            quizOptionsText={quizOptionsText}
+            setQuizOptionsText={setQuizOptionsText}
+            quizCorrectIndex={quizCorrectIndex}
+            setQuizCorrectIndex={setQuizCorrectIndex}
+            onSubmit={handleAddLesson}
+          />
         )}
 
         {loading ? (
           <div className="py-6 flex justify-center"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>
         ) : (
-          <div className="space-y-3">
-            {modules.map((m) => (
-              <div key={m.id} className="p-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/25 space-y-2 text-xs">
-                <div className="flex items-center justify-between font-bold text-on-surface">
-                  <span>{m.title} {t("courses.lessonsCount", { count: m.lessons.length })}</span>
-                  <button type="button" onClick={() => setDeletingModId(m.id)} aria-label={t("courses.deleteModuleAria")} className="text-error p-1 cursor-pointer"><Trash2 className="w-4 h-4" /></button>
-                </div>
-                {m.lessons.map((l) => (
-                  <div key={l.id} className="px-3 py-1.5 rounded-lg bg-surface-container text-[11px] flex items-center justify-between">
-                    <span>• {l.title}</span>
-                    {l.isFreePreview && <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 text-[10px]">{t("courses.freeBadge")}</span>}
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
+          <CourseCurriculumModuleList
+            modules={modules}
+            onDeleteModule={(id) => setDeletingModId(id)}
+            onUpdateLesson={handleUpdateLesson}
+            onDeleteLesson={handleDeleteLesson}
+          />
         )}
       </div>
 

@@ -98,7 +98,7 @@ export function DigitalProductCreateForm({
       <input
         type="number"
         aria-label={t("settings.productPricePlaceholder")}
-        min={productType === "LEAD_MAGNET" ? 0 : 1}
+        min={productType === "LEAD_MAGNET" || productType === "COURSE" || productType === "BUNDLE" ? 0 : 1}
         step="0.01"
         required
         disabled={productType === "LEAD_MAGNET"}
@@ -112,7 +112,7 @@ export function DigitalProductCreateForm({
         <BundleProductsSelector existingProducts={products} selectedIds={bundleProductIds} onChange={setBundleProductIds} />
       )}
 
-      {productType !== "TIP" && productType !== "BUNDLE" && (
+      {(productType === "DIGITAL" || productType === "LOCKED_MEDIA" || productType === "LEAD_MAGNET") && (
         <div className="sm:col-span-9 space-y-2">
           <input
             type="url"

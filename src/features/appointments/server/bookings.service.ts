@@ -61,7 +61,7 @@ export async function getCreatorBookingsOverview(creatorId: string) {
       select: { currency: true },
     }),
     typeof prisma.currencyConfig?.findMany === "function"
-      ? prisma.currencyConfig.findMany({ select: { code: true, exchangeRateToUSD: true } }).catch(() => [])
+      ? Promise.resolve(prisma.currencyConfig.findMany({ select: { code: true, exchangeRateToUSD: true } })).catch(() => [])
       : Promise.resolve([]),
   ]);
 

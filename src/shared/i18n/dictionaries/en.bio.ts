@@ -145,6 +145,7 @@ export const enBioExtra = {
   bookingRiyadhTz: "Riyadh (GMT+3)",
   bookingBlockedDay: "{reason} — please pick another day",
   bookingNoSlots: "No available slots on this date, please select another day.",
+  bookingLoadError: "Unable to load available time slots right now. Please try again.",
   bookingChangeTime: "Change time",
   bookingConfirmDetailsTitle: "Confirm Booking Details",
   bookingYourTime: "Your time:",

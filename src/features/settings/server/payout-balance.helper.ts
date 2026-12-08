@@ -82,7 +82,7 @@ export async function computeBalanceWithDb(
           })
         : Promise.resolve([]),
       typeof db.currencyConfig?.findMany === "function"
-        ? db.currencyConfig.findMany({ select: { code: true, exchangeRateToUSD: true } })
+        ? Promise.resolve(db.currencyConfig.findMany({ select: { code: true, exchangeRateToUSD: true } })).catch(() => [])
         : Promise.resolve([]),
     ]);
 

@@ -6,7 +6,10 @@ import {
   getCourseCurriculumForCreator,
   createCourseModule,
   createCourseLesson,
+  updateCourseModule,
+  updateCourseLesson,
   deleteCourseModule,
+  deleteCourseLesson,
 } from "@/features/courses/server/course-curriculum.service";
 
 export async function GET(
@@ -58,7 +61,10 @@ export async function POST(
   }
 }
 
-export async function DELETE(req: NextRequest) {
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ productId: string }> }
+) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
 
@@ -67,8 +73,47 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
   }
   try {
+    const { productId } = await params;
+    const body = await req.json().catch(() => ({}));
+    if (body.kind === "lesson" && body.lessonId) {
+      const lesson = await updateCourseLesson(session.user.id, String(body.lessonId), {
+        ...body,
+        expectedProductId: productId,
+      });
+      return NextResponse.json({ success: true, lesson });
+    }
+    const mod = await updateCourseModule(session.user.id, String(body.moduleId || ""), {
+      title: body.title,
+      position: body.position,
+      expectedProductId: productId,
+    });
+    return NextResponse.json({ success: true, module: mod });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "فشل التحديث";
+    return NextResponse.json({ success: false, error: message }, { status: 400 });
+  }
+}
+
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ productId: string }> }
+) {
+  const csrfBlocked = enforceSameOrigin(req);
+  if (csrfBlocked) return csrfBlocked;
+
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) {
+    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+  }
+  try {
+    const { productId } = await params;
+    const lessonId = req.nextUrl.searchParams.get("lessonId")?.trim();
+    if (lessonId) {
+      await deleteCourseLesson(session.user.id, lessonId, productId);
+      return NextResponse.json({ success: true });
+    }
     const moduleId = req.nextUrl.searchParams.get("moduleId") || "";
-    await deleteCourseModule(session.user.id, moduleId);
+    await deleteCourseModule(session.user.id, moduleId, productId);
     return NextResponse.json({ success: true });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "فشل الحذف";

@@ -40,13 +40,13 @@ describe("Webhook Subscription Lifecycle Hardening", () => {
     it("processPaymentFailure marks invoice as FAILED and subscription as PAST_DUE", async () => {
       await processPaymentFailure("inv_fail_1", "user_1");
 
-      expect(prisma.financialInvoice.update).toHaveBeenCalledWith({
-        where: { id: "inv_fail_1" },
+      expect(prisma.financialInvoice.updateMany).toHaveBeenCalledWith({
+        where: { id: "inv_fail_1", status: { not: "PAID" } },
         data: { status: "FAILED" },
       });
 
       expect(prisma.userSubscription.updateMany).toHaveBeenCalledWith({
-        where: { userId: "user_1" },
+        where: expect.objectContaining({ userId: "user_1" }),
         data: { status: "PAST_DUE" },
       });
     });
@@ -73,13 +73,11 @@ describe("Webhook Subscription Lifecycle Hardening", () => {
         webhookSecret: null,
       } as any);
 
-      vi.mocked(prisma.financialInvoice.findFirst)
-        .mockResolvedValueOnce(null) // idempotency check
-        .mockResolvedValueOnce({
-          id: "inv_stripe_fail",
-          userId: "user_subscriber_9",
-          status: "PENDING",
-        } as any);
+      vi.mocked(prisma.financialInvoice.findFirst).mockResolvedValueOnce({
+        id: "inv_stripe_fail",
+        userId: "user_subscriber_9",
+        status: "PENDING",
+      } as any);
 
       const req = new NextRequest("http://localhost:3000/api/subscriptions/webhooks/stripe", {
         method: "POST",
@@ -98,13 +96,13 @@ describe("Webhook Subscription Lifecycle Hardening", () => {
       expect(json.success).toBe(true);
       expect(json.event).toBe("payment.failed");
 
-      expect(prisma.financialInvoice.update).toHaveBeenCalledWith({
-        where: { id: "inv_stripe_fail" },
+      expect(prisma.financialInvoice.updateMany).toHaveBeenCalledWith({
+        where: { id: "inv_stripe_fail", status: { not: "PAID" } },
         data: { status: "FAILED" },
       });
 
       expect(prisma.userSubscription.updateMany).toHaveBeenCalledWith({
-        where: { userId: "user_subscriber_9" },
+        where: expect.objectContaining({ userId: "user_subscriber_9" }),
         data: { status: "PAST_DUE" },
       });
     });
@@ -115,13 +113,11 @@ describe("Webhook Subscription Lifecycle Hardening", () => {
         webhookSecret: null,
       } as any);
 
-      vi.mocked(prisma.financialInvoice.findFirst)
-        .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce({
-          id: "inv_moyasar_sub",
-          userId: "user_creator_sa",
-          status: "PAID",
-        } as any);
+      vi.mocked(prisma.financialInvoice.findFirst).mockResolvedValueOnce({
+        id: "inv_moyasar_sub",
+        userId: "user_creator_sa",
+        status: "PAID",
+      } as any);
 
       const req = new NextRequest("http://localhost:3000/api/subscriptions/webhooks/moyasar", {
         method: "POST",
@@ -154,19 +150,17 @@ describe("Webhook Subscription Lifecycle Hardening", () => {
 
     it("preserves LIFETIME billingCycle and sets far-future periodEnd on payment success", async () => {
       vi.mocked(prisma.paymentGateway.findUnique).mockResolvedValue({ code: "stripe", webhookSecret: null } as any);
-      vi.mocked(prisma.financialInvoice.findFirst)
-        .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce({
-          id: "inv_lifetime_1",
-          userId: "user_life_1",
-          planId: "plan_pro",
-          billingCycle: "LIFETIME",
-          currency: "SAR",
-          amountSubtotal: 999,
-          discountAmount: 0,
-          amountTotal: 1148.85,
-          status: "PENDING",
-        } as any);
+      vi.mocked(prisma.financialInvoice.findFirst).mockResolvedValueOnce({
+        id: "inv_lifetime_1",
+        userId: "user_life_1",
+        planId: "plan_pro",
+        billingCycle: "LIFETIME",
+        currency: "SAR",
+        amountSubtotal: 999,
+        discountAmount: 0,
+        amountTotal: 1148.85,
+        status: "PENDING",
+      } as any);
       vi.mocked(prisma.financialInvoice.updateMany).mockResolvedValue({ count: 1 } as any);
       vi.mocked(prisma.subscriptionPlan.findUnique).mockResolvedValue({ id: "plan_pro", slug: "pro" } as any);
       vi.mocked(prisma.userSubscription.upsert).mockResolvedValue({ id: "sub_life_1" } as any);

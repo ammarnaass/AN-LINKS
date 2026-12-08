@@ -138,9 +138,9 @@ describe("PSP Refund ID Resolution, Minor-Unit Scaling & Recurring Webhook Scopi
     expect(await dupOrderRes.json()).toMatchObject({ received: true, idempotent: true, kind: "DIGITAL_ORDER" });
 
     // FinancialInvoice preserves inv_sub_9 and handles duplicate retry idempotently
-    vi.mocked(prisma.financialInvoice.findFirst)
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: "fin_1", userId: "u1", planId: "plan_1", billingCycle: "MONTHLY", currency: "SAR", amountSubtotal: 50, discountAmount: 0, amountTotal: 50, gatewayTxId: "inv_sub_9", clientReferenceId: "tx_mada_1", status: "PENDING" } as any);
+    vi.mocked(prisma.financialInvoice.findFirst).mockResolvedValueOnce({
+      id: "fin_1", userId: "u1", planId: "plan_1", billingCycle: "MONTHLY", currency: "SAR", amountSubtotal: 50, discountAmount: 0, amountTotal: 50, gatewayTxId: "inv_sub_9", clientReferenceId: "tx_mada_1", status: "PENDING",
+    } as any);
     vi.mocked(prisma.subscriptionPlan.findUnique).mockResolvedValue({ id: "plan_1", slug: "pro" } as any);
     vi.mocked(prisma.$transaction).mockImplementationOnce(async (cb: any) => cb(prisma));
     vi.mocked(prisma.financialInvoice.updateMany).mockResolvedValueOnce({ count: 1 } as any);
@@ -171,8 +171,9 @@ describe("PSP Refund ID Resolution, Minor-Unit Scaling & Recurring Webhook Scopi
   });
 
   it("refundAdminInvoice skips synthetic tx_sub_/tx_sandbox_ IDs and calls live PSP for cs_/inv_ IDs", async () => {
+    vi.mocked(prisma.financialInvoice.updateMany).mockResolvedValue({ count: 1 } as any);
     vi.mocked(prisma.financialInvoice.findUnique).mockResolvedValueOnce({ id: "inv_sbx", invoiceNumber: "INV-SBX", userId: "u1", amountTotal: 99, currency: "SAR", gatewayCode: "stripe", gatewayTxId: "tx_sandbox_123", status: "PAID" } as any);
-    vi.mocked(prisma.$transaction).mockImplementationOnce(async (cb: any) => cb({ financialInvoice: { update: vi.fn().mockResolvedValue({ id: "inv_sbx", status: "REFUNDED", amountTotal: 99 }) } }));
+    vi.mocked(prisma.$transaction).mockImplementationOnce(async (cb: any) => cb({ financialInvoice: { updateMany: vi.fn().mockResolvedValue({ count: 1 }), update: vi.fn().mockResolvedValue({ id: "inv_sbx", status: "REFUNDED", amountTotal: 99 }) } }));
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     expect((await refundAdminInvoice("inv_sbx", "test", "admin_1")).success).toBe(true);
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -182,7 +183,7 @@ describe("PSP Refund ID Resolution, Minor-Unit Scaling & Recurring Webhook Scopi
     fetchSpy
       .mockResolvedValueOnce(new Response(JSON.stringify({ id: "cs_live_abc", payment_intent: "pi_live_abc" }), { status: 200 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ id: "re_live_1" }), { status: 200 }));
-    vi.mocked(prisma.$transaction).mockImplementationOnce(async (cb: any) => cb({ financialInvoice: { update: vi.fn().mockResolvedValue({ id: "inv_live", status: "REFUNDED", amountTotal: 150 }) } }));
+    vi.mocked(prisma.$transaction).mockImplementationOnce(async (cb: any) => cb({ financialInvoice: { updateMany: vi.fn().mockResolvedValue({ count: 1 }), update: vi.fn().mockResolvedValue({ id: "inv_live", status: "REFUNDED", amountTotal: 150 }) } }));
     expect((await refundAdminInvoice("inv_live", "customer request", "admin_1")).success).toBe(true);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   formatSocialCountEn,
   formatSocialCountArabic,
@@ -9,6 +9,10 @@ import {
 describe("Live Social Counters & TTL Cache Engine Suite", () => {
   beforeEach(() => {
     clearSocialCounterCache();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("formats counts accurately in English K and M notation", () => {
@@ -28,10 +32,16 @@ describe("Live Social Counters & TTL Cache Engine Suite", () => {
   });
 
   it("fetches counter and verifies TTL caching behavior", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ followers: 420 }),
+    } as unknown as Response);
+
     const res1 = await fetchSocialCounter("github", "ammarnaass", 60000);
     expect(res1.cached).toBe(false);
     expect(res1.platform).toBe("github");
     expect(res1.handle).toBe("ammarnaass");
+    expect(res1.available).toBe(true);
     expect(res1.count).toBeGreaterThan(0);
 
     // Second call within TTL should return cached result
@@ -41,13 +51,16 @@ describe("Live Social Counters & TTL Cache Engine Suite", () => {
     expect(res2.formattedAr).toBe(res1.formattedAr);
   });
 
-  it("invalidates cache after clearSocialCounterCache is called", async () => {
+  it("invalidates cache after clearSocialCounterCache and returns available:false when unconfigured", async () => {
     const res1 = await fetchSocialCounter("youtube", "anlinks_official", 60000);
     expect(res1.cached).toBe(false);
+    expect(res1.isSimulated).toBe(false);
+    expect(res1.available).toBe(false);
 
     clearSocialCounterCache();
 
     const res2 = await fetchSocialCounter("youtube", "anlinks_official", 60000);
     expect(res2.cached).toBe(false);
+    expect(res2.available).toBe(false);
   });
 });

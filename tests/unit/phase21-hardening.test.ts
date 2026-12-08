@@ -135,10 +135,8 @@ describe("Phase 21 Security, Entitlement, Billing & LMS Hardening", () => {
 
   it("subscription webhook rejects underpayment and ignores payload.couponCode in favor of invoice.couponCode", async () => {
     vi.mocked(prisma.paymentGateway.findUnique).mockResolvedValue({ code: "stripe", webhookSecret: null } as any);
-    vi.mocked(prisma.financialInvoice.findFirst)
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({
-        id: "inv_sub_1",
+    vi.mocked(prisma.financialInvoice.findFirst).mockResolvedValueOnce({
+      id: "inv_sub_1",
         userId: "u1",
         planId: "plan_pro",
         billingCycle: "MONTHLY",

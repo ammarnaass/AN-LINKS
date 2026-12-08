@@ -145,6 +145,7 @@ export const arBioExtra = {
   bookingRiyadhTz: "الرياض (GMT+3)",
   bookingBlockedDay: "{reason} — يرجى اختيار يوم آخر",
   bookingNoSlots: "لا توجد فترات متاحة في هذا اليوم، يرجى اختيار تاريخ آخر.",
+  bookingLoadError: "تعذر تحميل المواعيد المتاحة حالياً، يرجى المحاولة مرة أخرى.",
   bookingChangeTime: "تغيير الوقت",
   bookingConfirmDetailsTitle: "تأكيد بيانات الحجز",
   bookingYourTime: "بتوقيتك:",

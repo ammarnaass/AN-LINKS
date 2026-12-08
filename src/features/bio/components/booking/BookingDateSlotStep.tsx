@@ -47,6 +47,7 @@ export function BookingDateSlotStep({
   const [selectedDate, setSelectedDate] = useState(() => dates[0]);
   const [slots, setSlots] = useState<ConsultationSlot[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [availableDaysMask, setAvailableDaysMask] = useState<number[] | null>(null);
   const [blockedDates, setBlockedDates] = useState<string[]>([]);
   const [blockReason, setBlockReason] = useState<string | null>(null);
@@ -68,24 +69,35 @@ export function BookingDateSlotStep({
     async function loadSlots() {
       try {
         setLoading(true);
+        setLoadError(null);
         const res = await fetch(
           `/api/bio/${encodeURIComponent(username)}/appointments/slots?serviceId=${encodeURIComponent(service.id)}&date=${encodeURIComponent(selectedDate)}`
         );
-        if (res.ok && isMounted) {
-          const data = await res.json();
-          if (data.success) {
-            const normalized = (data.slots || []).map((s: ConsultationSlot) => ({
-              ...s,
-              startDateTime: new Date(s.startDateTime),
-              endDateTime: new Date(s.endDateTime),
-            }));
-            setSlots(normalized);
-            if (data.creatorTimezone || data.timezone) setTimezone(data.creatorTimezone || data.timezone);
-            if (Array.isArray(data.availableDaysMask)) setAvailableDaysMask(data.availableDaysMask);
-            if (Array.isArray(data.blockedDates)) setBlockedDates(data.blockedDates);
-            setBlockReason(data.isBlockedDate ? data.blockReason || t("bio.bookingScheduledHoliday") : null);
-            setGateways(Array.isArray(data.gateways) ? data.gateways : []);
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.success) {
+          if (isMounted) {
+            setSlots([]);
+            setLoadError(data?.error || t("bio.bookingLoadError"));
           }
+          return;
+        }
+        if (isMounted) {
+          const normalized = (data.slots || []).map((s: ConsultationSlot) => ({
+            ...s,
+            startDateTime: new Date(s.startDateTime),
+            endDateTime: new Date(s.endDateTime),
+          }));
+          setSlots(normalized);
+          if (data.creatorTimezone || data.timezone) setTimezone(data.creatorTimezone || data.timezone);
+          if (Array.isArray(data.availableDaysMask)) setAvailableDaysMask(data.availableDaysMask);
+          if (Array.isArray(data.blockedDates)) setBlockedDates(data.blockedDates);
+          setBlockReason(data.isBlockedDate ? data.blockReason || t("bio.bookingScheduledHoliday") : null);
+          setGateways(Array.isArray(data.gateways) ? data.gateways : []);
+        }
+      } catch {
+        if (isMounted) {
+          setSlots([]);
+          setLoadError(t("bio.bookingLoadError"));
         }
       } finally {
         if (isMounted) setLoading(false);
@@ -164,6 +176,10 @@ export function BookingDateSlotStep({
         {loading ? (
           <div className="py-6 flex justify-center items-center">
             <Loader2 className="w-5 h-5 text-primary animate-spin" />
+          </div>
+        ) : loadError ? (
+          <div role="alert" className="text-center py-4 px-3 text-xs text-error bg-error/10 rounded-xl border border-error/25">
+            {loadError}
           </div>
         ) : blockReason ? (
           <div className="text-center py-4 px-3 text-xs text-error bg-error/10 rounded-xl border border-error/25 flex items-center justify-center gap-2">

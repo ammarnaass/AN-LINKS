@@ -64,8 +64,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: "اسم المنتج أو الدعم مطلوب" }, { status: 400 });
     }
 
+    const allowsFree = productType === "LEAD_MAGNET" || productType === "COURSE" || productType === "BUNDLE";
     const effectivePrice = productType === "LEAD_MAGNET" ? 0 : price;
-    if (productType !== "LEAD_MAGNET" && (!Number.isFinite(effectivePrice) || effectivePrice <= 0 || effectivePrice > 100000)) {
+    if (!Number.isFinite(effectivePrice) || (!allowsFree && effectivePrice <= 0) || effectivePrice < 0 || effectivePrice > 100000) {
       return NextResponse.json({ success: false, error: "يرجى إدخال سعر صالح أكبر من 0" }, { status: 400 });
     }
 

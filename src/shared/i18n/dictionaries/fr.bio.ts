@@ -145,6 +145,7 @@ export const frBioExtra = {
   bookingRiyadhTz: "Riyad (GMT+3)",
   bookingBlockedDay: "{reason} — veuillez choisir un autre jour",
   bookingNoSlots: "Aucun créneau disponible ce jour-là, veuillez choisir une autre date.",
+  bookingLoadError: "Impossible de charger les créneaux disponibles. Veuillez réessayer.",
   bookingChangeTime: "Changer d'horaire",
   bookingConfirmDetailsTitle: "Confirmer les informations",
   bookingYourTime: "Votre heure :",

@@ -96,13 +96,115 @@ export async function createCourseLesson(
   });
 }
 
-export async function deleteCourseModule(creatorId: string, moduleId: string) {
+export async function deleteCourseModule(creatorId: string, moduleId: string, expectedProductId?: string) {
   const mod = await prisma.courseModule.findFirst({
     where: { id: moduleId },
     include: { product: { select: { creatorId: true } } },
   });
-  if (!mod || mod.product.creatorId !== creatorId) {
+  if (
+    !mod ||
+    mod.product.creatorId !== creatorId ||
+    (expectedProductId && mod.productId !== expectedProductId)
+  ) {
     throw new Error("الوحدة التعليمية غير موجودة");
   }
   return prisma.courseModule.delete({ where: { id: moduleId } });
+}
+
+export async function updateCourseModule(
+  creatorId: string,
+  moduleId: string,
+  input: { title?: string; position?: number; expectedProductId?: string }
+) {
+  const mod = await prisma.courseModule.findFirst({
+    where: { id: moduleId },
+    include: { product: { select: { creatorId: true } } },
+  });
+  if (
+    !mod ||
+    mod.product.creatorId !== creatorId ||
+    (input.expectedProductId && mod.productId !== input.expectedProductId)
+  ) {
+    throw new Error("الوحدة التعليمية غير موجودة");
+  }
+  const cleanTitle = typeof input.title === "string" ? input.title.trim() : undefined;
+  if (typeof input.title === "string" && !cleanTitle) {
+    throw new Error("عنوان الوحدة التعليمية مطلوب");
+  }
+  return prisma.courseModule.update({
+    where: { id: moduleId },
+    data: {
+      ...(cleanTitle ? { title: cleanTitle } : {}),
+      ...(typeof input.position === "number" && Number.isFinite(input.position)
+        ? { position: Math.max(0, Math.floor(input.position)) }
+        : {}),
+    },
+  });
+}
+
+export async function updateCourseLesson(
+  creatorId: string,
+  lessonId: string,
+  input: Partial<CreateLessonInput> & { position?: number; expectedProductId?: string }
+) {
+  const lesson = await prisma.courseLesson.findFirst({
+    where: { id: lessonId },
+    include: { module: { select: { productId: true, product: { select: { creatorId: true } } } } },
+  });
+  if (
+    !lesson ||
+    lesson.module.product.creatorId !== creatorId ||
+    (input.expectedProductId && lesson.module.productId !== input.expectedProductId)
+  ) {
+    throw new Error("الدرس غير موجود");
+  }
+  const cleanTitle = typeof input.title === "string" ? input.title.trim() : undefined;
+  if (typeof input.title === "string" && !cleanTitle) {
+    throw new Error("عنوان الدرس مطلوب");
+  }
+  let cleanVideoUrl: string | null | undefined;
+  if (typeof input.videoUrl !== "undefined") {
+    if (!input.videoUrl?.trim()) {
+      cleanVideoUrl = null;
+    } else {
+      const check = sanitizeUrl(input.videoUrl.trim());
+      if (!check.valid || !check.normalizedUrl) {
+        throw new Error(check.error || "رابط الفيديو غير صالح");
+      }
+      cleanVideoUrl = check.normalizedUrl;
+    }
+  }
+  return prisma.courseLesson.update({
+    where: { id: lessonId },
+    data: {
+      ...(cleanTitle ? { title: cleanTitle } : {}),
+      ...(cleanVideoUrl !== undefined ? { videoUrl: cleanVideoUrl } : {}),
+      ...(typeof input.isFreePreview === "boolean" ? { isFreePreview: input.isFreePreview } : {}),
+      ...(typeof input.position === "number" && Number.isFinite(input.position)
+        ? { position: Math.max(0, Math.floor(input.position)) }
+        : {}),
+      ...(input.quizJson !== undefined
+        ? {
+            quizJson: input.quizJson
+              ? (input.quizJson as unknown as Prisma.InputJsonValue)
+              : Prisma.JsonNull,
+          }
+        : {}),
+    },
+  });
+}
+
+export async function deleteCourseLesson(creatorId: string, lessonId: string, expectedProductId?: string) {
+  const lesson = await prisma.courseLesson.findFirst({
+    where: { id: lessonId },
+    include: { module: { select: { productId: true, product: { select: { creatorId: true } } } } },
+  });
+  if (
+    !lesson ||
+    lesson.module.product.creatorId !== creatorId ||
+    (expectedProductId && lesson.module.productId !== expectedProductId)
+  ) {
+    throw new Error("الدرس غير موجود");
+  }
+  return prisma.courseLesson.delete({ where: { id: lessonId } });
 }
