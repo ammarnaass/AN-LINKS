@@ -1,16 +1,22 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import fs from "fs";
 import path from "path";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+
+vi.mock("next/headers", () => ({
+  cookies: vi.fn().mockResolvedValue({ get: () => undefined }),
+  headers: vi.fn().mockResolvedValue({ get: () => null }),
+}));
+
 import { PwaInstallPrompt } from "@/shared/ui/PwaInstallPrompt";
 import manifestFn from "@/app/manifest";
 
 describe("Progressive Web App (PWA) Manifest & Service Worker Suite", () => {
   const swPath = path.join(process.cwd(), "public", "sw.js");
 
-  it("verifies dynamic Next.js manifest() meets PWA installability criteria", () => {
-    const manifest = manifestFn();
+  it("verifies dynamic Next.js manifest() meets PWA installability criteria", async () => {
+    const manifest = await manifestFn();
 
     // Basic app identity
     expect(manifest.name).toContain("AN LINKS");

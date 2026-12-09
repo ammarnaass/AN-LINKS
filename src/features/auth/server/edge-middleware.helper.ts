@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { resolveAuthSecret } from "@/features/auth/server/auth-secret";
 import { getEdgeAuthErrorCopy, type EdgeLocale } from "@/features/auth/server/edge-locale.helper";
+import { buildContentSecurityPolicy } from "@/features/auth/server/edge-csp.helper";
 
 export interface EdgeOverlayResult {
   invalidated: boolean;
@@ -225,19 +226,7 @@ export function applyEdgeSecurityHeaders(response: NextResponse, pathname: strin
     );
   }
 
-  response.headers.set(
-    "Content-Security-Policy",
-    [
-      "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://connect.facebook.net https://analytics.tiktok.com https://www.googletagmanager.com https://sc-static.net",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      "font-src 'self' data: https://fonts.gstatic.com",
-      "img-src 'self' data: blob: https:",
-      "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://open.spotify.com",
-      "connect-src 'self' https:",
-      "frame-ancestors 'self'",
-    ].join("; ")
-  );
+  response.headers.set("Content-Security-Policy", buildContentSecurityPolicy());
 
   if (pathname.startsWith("/go/")) {
     response.headers.set("Cache-Control", "no-store, max-age=0");
