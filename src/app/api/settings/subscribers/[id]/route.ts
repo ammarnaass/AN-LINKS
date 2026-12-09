@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { prisma } from "@/shared/db";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -11,11 +13,12 @@ interface RouteParams {
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
+  const t = getSettingsApiCopy(resolveApiLocale(request));
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const { id } = await params;
@@ -27,7 +30,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     });
 
     if (!existing) {
-      return NextResponse.json({ success: false, error: "المشترك غير موجود" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.subscriberNotFound }, { status: 404 });
     }
 
     const updated = await prisma.creatorSubscriber.update({
@@ -38,18 +41,19 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ success: true, subscriber: updated });
   } catch (error) {
     console.error("Update subscriber error:", error);
-    return NextResponse.json({ success: false, error: "فشل تحديث حالة المشترك" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.subscriberUpdateErr }, { status: 500 });
   }
 }
 
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
+  const t = getSettingsApiCopy(resolveApiLocale(request));
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const { id } = await params;
@@ -58,16 +62,16 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     });
 
     if (!existing) {
-      return NextResponse.json({ success: false, error: "المشترك غير موجود" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.subscriberNotFound }, { status: 404 });
     }
 
     await prisma.creatorSubscriber.delete({
       where: { id },
     });
 
-    return NextResponse.json({ success: true, message: "تم حذف المشترك بنجاح" });
+    return NextResponse.json({ success: true, message: t.subscriberDeletedOk });
   } catch (error) {
     console.error("Delete subscriber error:", error);
-    return NextResponse.json({ success: false, error: "فشل حذف المشترك" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.subscriberDeleteErr }, { status: 500 });
   }
 }

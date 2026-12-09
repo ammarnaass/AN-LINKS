@@ -9,12 +9,14 @@ import { buildBroadcastHtml } from "@/features/newsletter/server/broadcast-html"
 import { dispatchCreatorNewsletterBroadcast } from "@/features/newsletter/server/broadcast-dispatch.helper";
 import { getMailerStrings } from "@/shared/i18n/utils/mailer-i18n";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const t = getSettingsApiCopy(resolveApiLocale(request));
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const broadcasts = await prisma.newsletterBroadcast.findMany({
@@ -26,18 +28,20 @@ export async function GET() {
     return NextResponse.json({ success: true, broadcasts });
   } catch (error) {
     console.error("Fetch broadcasts error:", error);
-    return NextResponse.json({ success: false, error: "فشل جلب سجل الحملات" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.campaignsFetchErr }, { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
+  const reqLocale = resolveApiLocale(request);
+  const t = getSettingsApiCopy(reqLocale);
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const limited = await enforceRateLimitAsync(
@@ -55,27 +59,28 @@ export async function POST(request: NextRequest) {
     const resumeBroadcastId = typeof body.resumeBroadcastId === "string" ? body.resumeBroadcastId.trim() : "";
 
     if (!subject) {
-      return NextResponse.json({ success: false, error: "عنوان الرسالة مطلوب" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.campaignTitleReq }, { status: 400 });
     }
     if (!content) {
-      return NextResponse.json({ success: false, error: "محتوى الرسالة مطلوب" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.campaignBodyReq }, { status: 400 });
     }
 
     const creator = await prisma.user.findUnique({
       where: { id: session.user.id },
       select: { email: true, username: true, preferredLocale: true, profile: { select: { displayName: true } } },
     });
-    const creatorName = creator?.profile?.displayName || creator?.username || "صانع المحتوى";
-    const reqLocale = resolveApiLocale(request, typeof body.locale === "string" ? body.locale : creator?.preferredLocale);
+    const creatorName = creator?.profile?.displayName || creator?.username || "Creator";
+    const resolvedMailLocale = resolveApiLocale(request, typeof body.locale === "string" ? body.locale : creator?.preferredLocale);
+    const tMail = getSettingsApiCopy(resolvedMailLocale);
 
     if (testOnly) {
       const recipient = creator?.email || session.user.email;
       if (!recipient) {
-        return NextResponse.json({ success: false, error: "لم يتم العثور على بريد لحسابك لإرسال التجربة" }, { status: 400 });
+        return NextResponse.json({ success: false, error: tMail.noTestEmail }, { status: 400 });
       }
 
-      const mailCopy = getMailerStrings(reqLocale);
-      const html = buildBroadcastHtml({ creatorName, subject, content, isTest: true, locale: reqLocale });
+      const mailCopy = getMailerStrings(resolvedMailLocale);
+      const html = buildBroadcastHtml({ creatorName, subject, content, isTest: true, locale: resolvedMailLocale });
       await sendTransactionalEmail({
         to: recipient,
         subject: `[${mailCopy.broadcastTestLabel}] ${subject}`,
@@ -85,7 +90,7 @@ export async function POST(request: NextRequest) {
 
       return NextResponse.json({
         success: true,
-        message: `تم إرسال نسخة تجريبية إلى بريدك (${recipient}) بنجاح`,
+        message: tMail.testSentOk(recipient),
       });
     }
 
@@ -98,12 +103,12 @@ export async function POST(request: NextRequest) {
       subject,
       content,
       resumeBroadcastId,
-      locale: reqLocale,
+      locale: resolvedMailLocale,
     });
 
     return NextResponse.json(result.body, { status: result.status });
   } catch (error) {
     console.error("Broadcast dispatch error:", error);
-    return NextResponse.json({ success: false, error: "فشل إرسال الحملة البريدية" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.broadcastSendErr }, { status: 500 });
   }
 }

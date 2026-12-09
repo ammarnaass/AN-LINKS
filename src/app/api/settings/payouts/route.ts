@@ -17,12 +17,15 @@ import {
   getPayoutHistory,
 } from "@/features/settings/server/payouts.service";
 import { getCreatorAffiliateSummary } from "@/features/affiliate/server/affiliate.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const t = getSettingsApiCopy(resolveApiLocale(req));
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const [profile, balance, history, affiliate, userRecord] = await Promise.all([
@@ -47,18 +50,19 @@ export async function GET() {
       },
     });
   } catch (err: unknown) {
-    return safeApiErrorResponse(err, "فشل جلب بيانات تحصيل الأرباح", 500, "Settings payouts GET error");
+    return safeApiErrorResponse(err, t.payoutsFetchErr, 500, "Settings payouts GET error");
   }
 }
 
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getSettingsApiCopy(resolveApiLocale(req));
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const limited = await enforceRateLimitAsync(
@@ -71,7 +75,7 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {
-      return NextResponse.json({ success: false, error: "صيغة الطلب غير صالحة" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.invalidRequest }, { status: 400 });
     }
     const { action, iban, beneficiaryName, amount, currentPassword } = body;
 
@@ -83,18 +87,18 @@ export async function POST(req: NextRequest) {
         await requirePasswordStepUp(session.user.id, currentPassword);
       }
       const updated = await updatePayoutProfile(session.user.id, iban, beneficiaryName);
-      return NextResponse.json({ success: true, data: updated, message: "تم حفظ بيانات الحساب البنكي بنجاح" });
+      return NextResponse.json({ success: true, data: updated, message: t.payoutBankSavedOk });
     }
 
     if (action === "withdraw") {
       const payout = await requestPayout(session.user.id, Number(amount));
-      return NextResponse.json({ success: true, data: payout, message: "تم إرسال طلب السحب بنجاح وهو قيد المعالجة" });
+      return NextResponse.json({ success: true, data: payout, message: t.payoutRequestedOk });
     }
 
-    return NextResponse.json({ success: false, error: "إجراء غير صالح" }, { status: 400 });
+    return NextResponse.json({ success: false, error: t.invalidAction }, { status: 400 });
   } catch (err: unknown) {
     const status = err instanceof PasswordStepUpError ? err.status : 400;
-    const msg = err instanceof Error ? err.message : "فشل معالجة طلب تحصيل الأرباح";
+    const msg = err instanceof Error ? err.message : t.payoutProcessErr;
     return NextResponse.json({ success: false, error: msg }, { status });
   }
 }

@@ -8,6 +8,8 @@ import {
   updateCreatorBookingStatus,
   dispatchBookingSideEffects,
 } from "@/features/appointments/server";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
 export async function PATCH(
   req: NextRequest,
@@ -15,11 +17,13 @@ export async function PATCH(
 ) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const locale = resolveApiLocale(req);
+  const t = getStudioApiCopy(locale);
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const { id } = await params;
@@ -27,7 +31,7 @@ export async function PATCH(
 
     if (body.status !== "COMPLETED" && body.status !== "CANCELLED") {
       return NextResponse.json(
-        { success: false, error: "حالة الموعد غير صالحة" },
+        { success: false, error: t.bookingStatusInvalid },
         { status: 400 }
       );
     }
@@ -45,9 +49,12 @@ export async function PATCH(
         select: {
           email: true,
           username: true,
+          preferredLocale: true,
           profile: { select: { displayName: true, timezone: true, whatsappAlertsEnabled: true } },
         },
       });
+      const mailLocale = (updated as { preferredLocale?: string | null }).preferredLocale || creator?.preferredLocale || locale;
+      const tMail = getStudioApiCopy(resolveApiLocale(req, mailLocale));
 
       await dispatchBookingSideEffects({
         kind: "cancelled",
@@ -57,19 +64,20 @@ export async function PATCH(
         clientPhone: updated.clientPhone,
         whatsappEnabled: Boolean(creator?.profile?.whatsappAlertsEnabled),
         creatorEmail: creator?.email,
-        creatorName: creator?.profile?.displayName || creator?.username || "مقدم الاستشارة",
-        serviceTitle: updated.service?.title || "جلسة استشارية",
+        creatorName: creator?.profile?.displayName || creator?.username || tMail.consultantFallback,
+        serviceTitle: updated.service?.title || tMail.consultationFallback,
         meetingUrl: updated.meetingUrl,
         startTime: updated.startTime,
         endTime: updated.endTime,
         creatorTimezone: normalizeTimezone(creator?.profile?.timezone),
         cancelReason: updated.cancelReason,
+        locale: mailLocale,
       }).catch((err) => console.error("Creator cancel side effects error:", err));
     }
 
     return NextResponse.json({ success: true, booking: updated });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : "فشل تحديث حالة الموعد";
+    const msg = error instanceof Error ? error.message : t.bookingStatusUpdateErr;
     return NextResponse.json({ success: false, error: msg }, { status: 400 });
   }
 }

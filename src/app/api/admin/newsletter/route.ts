@@ -5,10 +5,13 @@ import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { prisma } from "@/shared/db";
 import { dispatchAdminNewsletterBroadcast } from "@/features/admin/server/admin-newsletter-broadcast.helper";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
 export async function GET(req: NextRequest) {
+  const t = getAdminApiCopy(resolveApiLocale(req));
   try {
-    const guard = await requireAdminSession();
+    const guard = await requireAdminSession(req);
     if (!guard.authorized) return guard.response;
 
     const url = req?.url ? new URL(req.url) : null;
@@ -56,15 +59,16 @@ export async function GET(req: NextRequest) {
       broadcasts,
     });
   } catch (error) {
-    return safeApiErrorResponse(error, "فشل جلب بيانات النشرة البريدية للمنصة", 500, "Admin newsletter GET error");
+    return safeApiErrorResponse(error, t.newsletterFetchErr, 500, "Admin newsletter GET error");
   }
 }
 
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getAdminApiCopy(resolveApiLocale(req));
   try {
-    const guard = await requireAdminSession();
+    const guard = await requireAdminSession(req);
     if (!guard.authorized) return guard.response;
     const limited = await enforceRateLimitAsync(
       req,
@@ -81,7 +85,7 @@ export async function POST(req: NextRequest) {
       const { subject, content, targetAudience = "ALL_SUBSCRIBERS", resumeBroadcastId } = body;
       if (!subject || !String(subject).trim() || !content || !String(content).trim()) {
         return NextResponse.json(
-          { success: false, error: "عنوان الحملة ومحتواها مطلوبان" },
+          { success: false, error: t.campaignFieldsReq },
           { status: 400 }
         );
       }
@@ -101,7 +105,7 @@ export async function POST(req: NextRequest) {
       const { subscriberId } = body;
       if (!subscriberId) {
         return NextResponse.json(
-          { success: false, error: "معرّف المشترك مطلوب" },
+          { success: false, error: t.subscriberIdReq },
           { status: 400 }
         );
       }
@@ -112,7 +116,7 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json({
         success: true,
-        message: "تم حذف المشترك من المنظومة بنجاح",
+        message: t.subscriberDeleted,
       });
     }
 
@@ -120,7 +124,7 @@ export async function POST(req: NextRequest) {
       const { subscriberId, currentStatus } = body;
       if (!subscriberId) {
         return NextResponse.json(
-          { success: false, error: "معرّف المشترك مطلوب" },
+          { success: false, error: t.subscriberIdReq },
           { status: 400 }
         );
       }
@@ -133,16 +137,18 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json({
         success: true,
-        message: `تم تحديث حالة المشترك إلى ${nextStatus === "ACTIVE" ? "نشط" : "ملغى"}`,
+        message: t.subscriberStatusUpdated(
+          nextStatus === "ACTIVE" ? t.subscriberActiveStatus : t.subscriberUnsubStatus
+        ),
         subscriber: updated,
       });
     }
 
     return NextResponse.json(
-      { success: false, error: "الإجراء المطلوب غير صالح" },
+      { success: false, error: t.invalidAdminAction },
       { status: 400 }
     );
   } catch (error) {
-    return safeApiErrorResponse(error, "فشل تنفيذ العملية الإدارية", 500, "Admin newsletter POST error");
+    return safeApiErrorResponse(error, t.adminOpErr, 500, "Admin newsletter POST error");
   }
 }

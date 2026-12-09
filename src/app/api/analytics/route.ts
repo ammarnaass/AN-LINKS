@@ -8,12 +8,15 @@ import { getCreatorRevenueFunnel } from "@/features/analytics/services/revenue-a
 import { getNormalizedDate } from "@/features/analytics/services/tracking.service";
 import { getCreatorQuotaEntitlements } from "@/features/subscriptions/server";
 import { normalizeLocale, toIntlLocale } from "@/shared/i18n/utils/direction";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
 export async function GET(request: NextRequest) {
+  const t = getStudioApiCopy(resolveApiLocale(request));
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const user = await prisma.user.findUnique({
@@ -22,7 +25,7 @@ export async function GET(request: NextRequest) {
     });
 
     if (!user) {
-      return NextResponse.json({ success: false, error: "المستخدم غير موجود" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.userNotFound }, { status: 404 });
     }
 
     const canViewDetailed =
@@ -161,7 +164,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: true, analytics: summary });
   } catch (error) {
     console.error("User analytics fetch error:", error);
-    return NextResponse.json({ success: false, error: "فشل جلب الإحصاءات" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.analyticsFetchErr }, { status: 500 });
   }
 }
 

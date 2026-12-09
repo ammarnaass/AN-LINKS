@@ -7,22 +7,17 @@ import { CreateLinkInput, BatchReorderInput } from "@/features/links/types/links
 import { resolvePlatformIdFromInput, resolvePlatformIdCached } from "@/features/links/server/platform-lookup.helper";
 import { getActiveSubscription } from "@/features/settings/server/subscription.service";
 import { sanitizeUrl } from "@/shared/utils/url-sanitizer";
-import {
-  ALLOWED_BENTO_SPANS,
-  MAX_BATCH_LINKS,
-  MAX_BATCH_SOCIALS,
-} from "@/features/links/server/link-validation.helper";
-import {
-  prepareBatchLinkOps,
-  serializePlatform,
-  validateCreateLinkBody,
-} from "@/features/links/server/links-route.helper";
+import { ALLOWED_BENTO_SPANS, MAX_BATCH_LINKS, MAX_BATCH_SOCIALS } from "@/features/links/server/link-validation.helper";
+import { prepareBatchLinkOps, serializePlatform, validateCreateLinkBody } from "@/features/links/server/links-route.helper";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const t = getStudioApiCopy(resolveApiLocale(request));
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const [links, socials] = await Promise.all([
@@ -85,18 +80,19 @@ export async function GET() {
     });
   } catch (error) {
     console.error("Fetch links error:", error);
-    return NextResponse.json({ success: false, error: "فشل جلب الروابط" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.linksFetchErr }, { status: 500 });
   }
 }
 
 export async function POST(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
+  const t = getStudioApiCopy(resolveApiLocale(request));
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const body: CreateLinkInput = await request.json();
@@ -111,7 +107,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
           {
             success: false,
-            error: `لقد وصلت إلى الحد الأقصى للروابط (${sub.quotas.links.max}) في باقتك الحالية. قم بالترقية لإضافة المزيد.`,
+            error: t.linksMaxQuota(sub.quotas.links.max),
           },
           { status: 403 }
         );
@@ -163,18 +159,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, link: newLink }, { status: 201 });
   } catch (error) {
     console.error("Create link error:", error);
-    return NextResponse.json({ success: false, error: "فشل إنشاء الرابط" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.linkCreateErr }, { status: 500 });
   }
 }
 
 export async function PUT(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
+  const t = getStudioApiCopy(resolveApiLocale(request));
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const body: BatchReorderInput = await request.json();
@@ -184,7 +181,7 @@ export async function PUT(request: NextRequest) {
     if (Array.isArray(body.links)) {
       if (body.links.length > MAX_BATCH_LINKS) {
         return NextResponse.json(
-          { success: false, error: `تجاوز الحد الأقصى لحجم الدفعة (${MAX_BATCH_LINKS} رابط)` },
+          { success: false, error: t.linksBatchMax(MAX_BATCH_LINKS) },
           { status: 400 }
         );
       }
@@ -198,7 +195,7 @@ export async function PUT(request: NextRequest) {
     if (Array.isArray(body.socials)) {
       if (body.socials.length > MAX_BATCH_SOCIALS) {
         return NextResponse.json(
-          { success: false, error: `الحد الأقصى لروابط التواصل هو ${MAX_BATCH_SOCIALS} رابطاً` },
+          { success: false, error: t.socialsBatchMax(MAX_BATCH_SOCIALS) },
           { status: 400 }
         );
       }
@@ -206,7 +203,7 @@ export async function PUT(request: NextRequest) {
         const sub = await getActiveSubscription(session.user.id);
         if (body.socials.length > sub.quotas.socials.max) {
           return NextResponse.json(
-            { success: false, error: `الحد الأقصى لروابط التواصل في باقتك هو ${sub.quotas.socials.max}` },
+            { success: false, error: t.socialsPlanMax(sub.quotas.socials.max) },
             { status: 403 }
           );
         }
@@ -216,7 +213,7 @@ export async function PUT(request: NextRequest) {
         const s = body.socials[idx];
         const checkedSocialUrl = sanitizeUrl(s.url);
         if (!checkedSocialUrl.valid || !checkedSocialUrl.normalizedUrl) {
-          return NextResponse.json({ success: false, error: checkedSocialUrl.error || "رابط منصة التواصل غير صالح" }, { status: 400 });
+          return NextResponse.json({ success: false, error: checkedSocialUrl.error || t.socialBadUrl }, { status: 400 });
         }
         resolvedSocials.push({
           userId: session.user.id,
@@ -240,9 +237,9 @@ export async function PUT(request: NextRequest) {
           include: { platform: true },
         })
       : undefined;
-    return NextResponse.json({ success: true, message: "تم تحديث الترتيب بنجاح", ...(socials ? { socials } : {}) });
+    return NextResponse.json({ success: true, message: t.linksOrderOk, ...(socials ? { socials } : {}) });
   } catch (error) {
     console.error("Batch update links error:", error);
-    return NextResponse.json({ success: false, error: "فشل تحديث الروابط" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.linksOrderErr }, { status: 500 });
   }
 }

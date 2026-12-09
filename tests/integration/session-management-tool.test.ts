@@ -114,7 +114,7 @@ describe("Session Management Tool (Task 4)", () => {
     const token = `admin_audit_${Date.now()}`;
     await recordSession(user1.id, token, "1.1.1.1", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)");
 
-    const adminGetRes = await getAdminSessions();
+    const adminGetRes = await getAdminSessions(new NextRequest("http://localhost:3000/api/admin/sessions"));
     const adminGetData = await adminGetRes.json();
     expect(adminGetRes.status).toBe(200);
     expect(adminGetData.success).toBe(true);

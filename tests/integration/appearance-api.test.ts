@@ -69,7 +69,7 @@ describe("Appearance API & CSS Sanitizer (Task 1)", () => {
   describe("GET /api/profile", () => {
     it("should return 401 when unauthenticated", async () => {
       vi.mocked(nextAuth.getServerSession).mockResolvedValue(null);
-      const res = await getProfile();
+      const res = await getProfile(new NextRequest("http://localhost:3000/api/profile"));
       expect(res.status).toBe(401);
     });
 
@@ -78,7 +78,7 @@ describe("Appearance API & CSS Sanitizer (Task 1)", () => {
         user: { id: testUser.id, email: testUser.email, name: "مستخدم", username: testUser.username, role: "USER" },
       });
 
-      const res = await getProfile();
+      const res = await getProfile(new NextRequest("http://localhost:3000/api/profile"));
       const data = await res.json();
       expect(res.status).toBe(200);
       expect(data.success).toBe(true);

@@ -22,16 +22,19 @@ import { CreateNfcOrderInput } from "@/features/nfc-card/types/nfc-orders.types"
 import { LOCALE_COOKIE_NAME } from "@/shared/i18n/constants/locales";
 import { resolveRequestLocale } from "@/shared/i18n/utils/accent-contrast";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getCommerceExtraApiCopy } from "@/shared/i18n/utils/commerce-extra-api-i18n";
 
 function asTrimmedString(val: unknown): string {
   return typeof val === "string" ? val.trim() : "";
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const t = getCommerceExtraApiCopy(resolveApiLocale(req));
   try {
     const auth = await getServerAuthStatus();
     if (!auth.isAuthenticated || !auth.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const orders = await getUserNfcOrders(auth.user.id);
@@ -44,13 +47,14 @@ export async function GET() {
     });
   } catch (error) {
     console.error("GET /api/nfc-card/orders error:", error);
-    return NextResponse.json({ success: false, error: "فشل جلب طلبات البطاقات" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.nfcOrdersFetchErr }, { status: 500 });
   }
 }
 
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getCommerceExtraApiCopy(resolveApiLocale(req));
 
   const rateLimit = await enforceRateLimitAsync(req, "nfc_order_create", { maxAttempts: 10, windowMs: 60 * 1000 });
   if (rateLimit) return rateLimit;
@@ -58,12 +62,12 @@ export async function POST(req: NextRequest) {
   try {
     const auth = await getServerAuthStatus();
     if (!auth.isAuthenticated || !auth.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
     if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return NextResponse.json({ success: false, error: "صيغة الطلب غير صالحة" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.invalidRequest }, { status: 400 });
     }
 
     const recipientName = asTrimmedString(body.recipientName);
@@ -75,16 +79,16 @@ export async function POST(req: NextRequest) {
     const country = resolveCountryCode(body.country);
 
     if (!recipientName) {
-      return NextResponse.json({ success: false, error: "اسم المستلم مطلوب" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.nfcRecipientReq }, { status: 400 });
     }
     if (!phoneNumber) {
-      return NextResponse.json({ success: false, error: "رقم الجوال للتوصيل مطلوب" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.nfcPhoneReq }, { status: 400 });
     }
     if (!city) {
-      return NextResponse.json({ success: false, error: "المدينة مطلوبة" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.nfcCityReq }, { status: 400 });
     }
     if (!streetAddress) {
-      return NextResponse.json({ success: false, error: "العنوان الوطني أو اسم الشارع مطلوب" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.nfcAddressReq }, { status: 400 });
     }
 
     if (typeof body.cardId === "string" && body.cardId.trim()) {
@@ -93,7 +97,7 @@ export async function POST(req: NextRequest) {
         select: { id: true },
       });
       if (!ownedCard) {
-        return NextResponse.json({ success: false, error: "البطاقة غير موجودة أو غير مصرح بطلبها" }, { status: 403 });
+        return NextResponse.json({ success: false, error: t.nfcForbiddenCard }, { status: 403 });
       }
     }
 
@@ -162,7 +166,7 @@ export async function POST(req: NextRequest) {
       if (!psp.ok || !psp.checkoutUrl) {
         await prisma.nfcCardOrder.delete({ where: { id: order.id } }).catch(() => {});
         return NextResponse.json(
-          { success: false, error: psp.error || "يتطلب طلب البطاقة إتمام الدفع عبر البوابة المعتمدة" },
+          { success: false, error: psp.error || t.nfcLivePspReq },
           { status: 402 }
         );
       }
@@ -177,7 +181,7 @@ export async function POST(req: NextRequest) {
 
     if (process.env.NODE_ENV === "production" && process.env.ALLOW_NFC_SANDBOX_CHECKOUT !== "true") {
       return NextResponse.json(
-        { success: false, error: "يرجى تفعيل بوابة دفع حية لإتمام طلب البطاقة الفيزيائية" },
+        { success: false, error: t.nfcLiveGatewayReq },
         { status: 402 }
       );
     }
@@ -196,24 +200,25 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, order }, { status: 201 });
   } catch (error) {
     console.error("POST /api/nfc-card/orders error:", error);
-    return NextResponse.json({ success: false, error: "فشل إنشاء طلب البطاقة" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.nfcOrderCreateErr }, { status: 500 });
   }
 }
 
 export async function DELETE(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getCommerceExtraApiCopy(resolveApiLocale(req));
 
   try {
     const auth = await getServerAuthStatus();
     if (!auth.isAuthenticated || !auth.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
     const rateLimit = await enforceRateLimitAsync(req, "nfc_order_cancel", { maxAttempts: 15, windowMs: 60 * 1000 }, auth.user.id);
     if (rateLimit) return rateLimit;
     const orderId = req.nextUrl.searchParams.get("id")?.trim();
     if (!orderId) {
-      return NextResponse.json({ success: false, error: "معرف الطلب مطلوب" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.nfcOrderIdReq }, { status: 400 });
     }
     const cancelled = await cancelPendingNfcOrderByUser(auth.user.id, orderId);
     return NextResponse.json({ success: true, order: cancelled });
@@ -224,6 +229,6 @@ export async function DELETE(req: NextRequest) {
         : error instanceof Error && error.message.includes("لا يمكن")
           ? 400
           : 500;
-    return safeApiErrorResponse(error, "تعذر إلغاء الطلب", status, "NFC orders DELETE error");
+    return safeApiErrorResponse(error, t.nfcCancelErr, status, "NFC orders DELETE error");
   }
 }

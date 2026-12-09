@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAndResetPassword } from "@/features/auth/services/password-reset.service";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getAuthApiCopy } from "@/shared/i18n/utils/auth-api-i18n";
 
 export async function POST(request: NextRequest) {
+  const t = getAuthApiCopy(resolveApiLocale(request));
   try {
     const limited = await enforceRateLimitAsync(request, "reset_password", {
       maxAttempts: 10,
@@ -13,7 +16,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object") {
       return NextResponse.json(
-        { success: false, error: "صيغة الطلب غير صالحة" },
+        { success: false, error: t.invalidPayload },
         { status: 400 }
       );
     }
@@ -23,7 +26,7 @@ export async function POST(request: NextRequest) {
 
     if (!token.trim() || !newPassword) {
       return NextResponse.json(
-        { success: false, error: "رمز الاستعادة وكلمة المرور الجديدة مطلوبان" },
+        { success: false, error: t.resetTokenPassReq },
         { status: 400 }
       );
     }
@@ -32,7 +35,7 @@ export async function POST(request: NextRequest) {
 
     if (!result.ok) {
       return NextResponse.json(
-        { success: false, error: result.error || "فشل تعيين كلمة المرور" },
+        { success: false, error: result.error || t.resetFailErr },
         { status: 400 }
       );
     }
@@ -40,14 +43,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        message: "تم تحديث كلمة المرور بنجاح. يمكنك الآن تسجيل الدخول بكلمة المرور الجديدة.",
+        message: t.resetOk,
       },
       { status: 200 }
     );
   } catch (error) {
     console.error("Reset password API error:", error);
     return NextResponse.json(
-      { success: false, error: "حدث خطأ غير متوقع. يرجى المحاولة لاحقاً." },
+      { success: false, error: t.unexpectedErr },
       { status: 500 }
     );
   }

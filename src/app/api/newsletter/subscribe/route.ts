@@ -2,10 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(req: NextRequest) {
+  const t = getStudioApiCopy(resolveApiLocale(req));
   try {
     const limited = await enforceRateLimitAsync(req, "newsletter_footer", {
       maxAttempts: 10,
@@ -19,7 +22,7 @@ export async function POST(req: NextRequest) {
 
     if (!rawEmail || typeof rawEmail !== "string") {
       return NextResponse.json(
-        { success: false, error: "يرجى إدخال البريد الإلكتروني" },
+        { success: false, error: t.emailReq },
         { status: 400 }
       );
     }
@@ -27,7 +30,7 @@ export async function POST(req: NextRequest) {
     const cleanEmail = rawEmail.trim().toLowerCase();
     if (!EMAIL_REGEX.test(cleanEmail)) {
       return NextResponse.json(
-        { success: false, error: "صيغة البريد الإلكتروني غير صالحة" },
+        { success: false, error: t.emailInvalid },
         { status: 400 }
       );
     }
@@ -46,7 +49,7 @@ export async function POST(req: NextRequest) {
 
     if (!adminUser) {
       return NextResponse.json(
-        { success: false, error: "خدمة النشرة غير مهيأة حالياً" },
+        { success: false, error: t.newsletterUnconfigured },
         { status: 503 }
       );
     }
@@ -73,9 +76,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: "تم انضمامك إلى النشرة البريدية الحصرية بنجاح! تفقد بريدك قريباً 🎉",
+      message: t.newsletterJoinedOk,
     });
   } catch (error) {
-    return safeApiErrorResponse(error, "فشل تسجيل الاشتراك في النشرة", 500, "Newsletter subscribe error");
+    return safeApiErrorResponse(error, t.newsletterJoinErr, 500, "Newsletter subscribe error");
   }
 }

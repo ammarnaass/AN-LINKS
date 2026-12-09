@@ -4,6 +4,7 @@ import { getServerAuthStatus } from "@/features/auth/server/session-guard";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getAuthApiCopy } from "@/shared/i18n/utils/auth-api-i18n";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -23,6 +24,8 @@ export async function POST(request: NextRequest) {
     if (limited) return limited;
 
     const body = await request.json().catch(() => ({}));
+    const reqLocale = resolveApiLocale(request, typeof body?.locale === "string" ? body.locale : undefined);
+    const t = getAuthApiCopy(reqLocale);
     const rawBodyEmail = typeof body?.email === "string" ? body.email.trim() : "";
 
     const auth = await getServerAuthStatus();
@@ -31,7 +34,7 @@ export async function POST(request: NextRequest) {
 
     if (!candidateEmail || !EMAIL_REGEX.test(candidateEmail)) {
       return NextResponse.json(
-        { success: false, error: "يرجى إدخال بريد إلكتروني صالح" },
+        { success: false, error: t.invalidEmail },
         { status: 400 }
       );
     }
@@ -45,11 +48,10 @@ export async function POST(request: NextRequest) {
     );
     if (emailLimited) return emailLimited;
 
-    const reqLocale = resolveApiLocale(request, typeof body?.locale === "string" ? body.locale : undefined);
     const result = await createAndSendVerificationToken(cleanEmail, reqLocale);
     if (!result.sent && result.error) {
       return NextResponse.json(
-        { success: false, error: "تعذر إرسال رابط التفعيل حالياً. يرجى المحاولة لاحقاً." },
+        { success: false, error: t.resendSendErr },
         { status: 503 }
       );
     }
@@ -57,14 +59,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        message: "إذا كان هذا البريد مسجلاً وغير مؤكد، فسيصلك رابط التفعيل خلال لحظات.",
+        message: t.resendSentOk,
       },
       { status: 200 }
     );
   } catch (error) {
     console.error("Resend verification API error:", error);
     return NextResponse.json(
-      { success: false, error: "حدث خطأ غير متوقع. يرجى المحاولة لاحقاً." },
+      { success: false, error: getAuthApiCopy(resolveApiLocale(request)).unexpectedErr },
       { status: 500 }
     );
   }

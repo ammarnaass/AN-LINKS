@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import { prisma } from "@/shared/db";
@@ -8,12 +8,15 @@ import {
   PAID_ORDER_STATUS_SET,
   summarizePaidRevenueByCurrency,
 } from "@/features/orders/server/revenue-aggregation.helper";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getCommerceExtraApiCopy } from "@/shared/i18n/utils/commerce-extra-api-i18n";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const t = getCommerceExtraApiCopy(resolveApiLocale(request));
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const rows = await prisma.digitalOrder.findMany({
@@ -104,6 +107,6 @@ export async function GET() {
     return NextResponse.json({ success: true, orders, stats });
   } catch (err) {
     console.error("GET /api/orders error:", err);
-    return NextResponse.json({ success: false, error: "تعذر جلب سجل الطلبات" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.ordersFetchErr }, { status: 500 });
   }
 }

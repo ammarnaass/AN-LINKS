@@ -5,15 +5,18 @@ import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { prisma } from "@/shared/db";
 import { sanitizeUrl } from "@/shared/utils/url-sanitizer";
 import { extractProductMarketingData, validateOwnedProductReferences } from "@/features/products/server/product-marketing.helper";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getCommerceExtraApiCopy } from "@/shared/i18n/utils/commerce-extra-api-i18n";
 
 /**
  * Lists and creates Digital Products / Tip Jar items for the authenticated creator.
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const t = getCommerceExtraApiCopy(resolveApiLocale(request));
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const products = await prisma.digitalProduct.findMany({
@@ -25,7 +28,7 @@ export async function GET() {
   } catch (error) {
     console.error("Fetch products error:", error);
     return NextResponse.json(
-      { success: false, error: "فشل جلب المنتجات الرقمية" },
+      { success: false, error: t.productsFetchErr },
       { status: 500 }
     );
   }
@@ -34,11 +37,12 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
+  const t = getCommerceExtraApiCopy(resolveApiLocale(request));
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const body = await request.json().catch(() => ({}));
@@ -61,24 +65,24 @@ export async function POST(request: NextRequest) {
         : [];
 
     if (!title || title.length < 2) {
-      return NextResponse.json({ success: false, error: "اسم المنتج أو الدعم مطلوب" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.productTitleReq }, { status: 400 });
     }
 
     const allowsFree = productType === "LEAD_MAGNET" || productType === "COURSE" || productType === "BUNDLE";
     const effectivePrice = productType === "LEAD_MAGNET" ? 0 : price;
     if (!Number.isFinite(effectivePrice) || (!allowsFree && effectivePrice <= 0) || effectivePrice < 0 || effectivePrice > 100000) {
-      return NextResponse.json({ success: false, error: "يرجى إدخال سعر صالح أكبر من 0" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.priceGreaterZero }, { status: 400 });
     }
 
     if (productType === "BUNDLE" && bundleProductIds.length < 2) {
-      return NextResponse.json({ success: false, error: "يجب اختيار منتجين على الأقل لتكوين باقة" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.bundleMinTwo }, { status: 400 });
     }
 
     let cleanFileUrl: string | null = null;
     if ((productType === "DIGITAL" || productType === "LOCKED_MEDIA" || productType === "LEAD_MAGNET") && rawFileUrl) {
       const check = sanitizeUrl(rawFileUrl);
       if (!check.valid || !check.normalizedUrl) {
-        return NextResponse.json({ success: false, error: check.error || "رابط الملف غير صالح" }, { status: 400 });
+        return NextResponse.json({ success: false, error: check.error || t.invalidFileUrl }, { status: 400 });
       }
       cleanFileUrl = check.normalizedUrl;
     }
@@ -101,7 +105,7 @@ export async function POST(request: NextRequest) {
       vaultAssetKey &&
       (!vaultAssetKey.startsWith(`vault/${session.user.id}/`) || vaultAssetKey.includes(".."))
     ) {
-      return NextResponse.json({ success: false, error: "لا تملك صلاحية ربط هذا الملف الرقمي" }, { status: 403 });
+      return NextResponse.json({ success: false, error: t.vaultForbidden }, { status: 403 });
     }
     const vaultFileName = typeof body.vaultFileName === "string" && body.vaultFileName.trim() ? body.vaultFileName.trim() : null;
     const vaultContentType = typeof body.vaultContentType === "string" && body.vaultContentType.trim() ? body.vaultContentType.trim() : null;
@@ -128,7 +132,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Create digital product error:", error);
     return NextResponse.json(
-      { success: false, error: "فشل إنشاء المنتج الرقمي" },
+      { success: false, error: t.productCreateErr },
       { status: 500 }
     );
   }

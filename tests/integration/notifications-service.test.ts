@@ -137,7 +137,7 @@ describe("Notifications Service & API Suite", { timeout: 30000 }, () => {
       isActive: true,
     });
 
-    const res = await getActiveRoute();
+    const res = await getActiveRoute(new NextRequest("http://localhost:3000/api/notifications/active"));
     expect(res.status).toBe(200);
 
     const json = await res.json();

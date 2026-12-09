@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { getPlatformSettingsAsync, updatePlatformSettingsAsync } from "@/features/admin/services/admin.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
-export async function GET() {
-  const guard = await requireAdminSession();
+export async function GET(request: NextRequest) {
+  const guard = await requireAdminSession(request);
   if (!guard.authorized) return guard.response;
 
   const settings = await getPlatformSettingsAsync();
@@ -15,13 +17,14 @@ export async function PATCH(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
 
-  const guard = await requireAdminSession();
+  const guard = await requireAdminSession(request);
   if (!guard.authorized) return guard.response;
+  const t = getAdminApiCopy(resolveApiLocale(request));
 
   try {
     const body = await request.json().catch(() => ({}));
     if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return NextResponse.json({ success: false, error: "صيغة البيانات غير صالحة" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.invalidPayload }, { status: 400 });
     }
     const cleanPartial: Record<string, unknown> = {};
     if (typeof body.siteName === "string" && body.siteName.trim()) cleanPartial.siteName = body.siteName.trim().slice(0, 80);
@@ -35,12 +38,12 @@ export async function PATCH(request: NextRequest) {
     }
     const result = await updatePlatformSettingsAsync(cleanPartial);
     return NextResponse.json(
-      { success: true, message: "تم تحديث إعدادات المنصة بنجاح", settings: result.settings },
+      { success: true, message: t.settingsUpdated, settings: result.settings },
       { status: 200 }
     );
   } catch {
     return NextResponse.json(
-      { success: false, error: "فشل في معالجة طلب تحديث الإعدادات" },
+      { success: false, error: t.settingsUpdateErr },
       { status: 400 }
     );
   }

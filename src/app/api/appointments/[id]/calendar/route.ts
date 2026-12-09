@@ -9,11 +9,14 @@ import {
 } from "@/features/appointments";
 import { verifyBookingOrHashManageToken } from "@/features/appointments/server";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const t = getStudioApiCopy(resolveApiLocale(req));
   try {
     const { id } = await params;
     const url = new URL(req.url);
@@ -35,7 +38,7 @@ export async function GET(
     });
 
     if (!booking) {
-      return NextResponse.json({ success: false, error: "الحجز غير موجود" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.bookingNotFound }, { status: 404 });
     }
 
     const session = await getServerSession(authOptions);
@@ -46,12 +49,12 @@ export async function GET(
     );
 
     if (!isCreatorOrAdmin && !isClientAuthorized) {
-      return NextResponse.json({ success: false, error: "غير مصرح بالوصول لتفاصيل الموعد" }, { status: 403 });
+      return NextResponse.json({ success: false, error: t.bookingForbidden }, { status: 403 });
     }
 
     const eventInput = {
       bookingId: booking.id,
-      title: `${booking.service?.title || "جلسة استشارية"} | AN LINKS`,
+      title: `${booking.service?.title || t.consultationFallback} | AN LINKS`,
       description: booking.service?.description || undefined,
       startTime: booking.startTime,
       endTime: booking.endTime,
@@ -84,6 +87,6 @@ export async function GET(
       },
     });
   } catch (error) {
-    return safeApiErrorResponse(error, "فشل توليد ملف التقويم", 500, "Appointment calendar GET error");
+    return safeApiErrorResponse(error, t.calendarIcsErr, 500, "Appointment calendar GET error");
   }
 }

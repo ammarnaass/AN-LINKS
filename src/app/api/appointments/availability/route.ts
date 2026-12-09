@@ -8,12 +8,15 @@ import {
   addCreatorAvailabilityException,
   deleteCreatorAvailabilityException,
 } from "@/features/appointments/server";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const t = getStudioApiCopy(resolveApiLocale(req));
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const config = await getCreatorAvailabilityConfig(session.user.id);
@@ -21,7 +24,7 @@ export async function GET() {
   } catch (error) {
     console.error("Fetch availability error:", error);
     return NextResponse.json(
-      { success: false, error: "فشل جلب جدول أوقات العمل" },
+      { success: false, error: t.availFetchErr },
       { status: 500 }
     );
   }
@@ -30,11 +33,12 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getStudioApiCopy(resolveApiLocale(req));
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const body = await req.json();
@@ -50,7 +54,7 @@ export async function POST(req: NextRequest) {
 
     if (!Array.isArray(body.rules)) {
       return NextResponse.json(
-        { success: false, error: "قائمة أوقات العمل غير صالحة" },
+        { success: false, error: t.availListInvalid },
         { status: 400 }
       );
     }
@@ -62,7 +66,7 @@ export async function POST(req: NextRequest) {
     );
     return NextResponse.json({ success: true, availability: rules });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : "فشل حفظ جدول أوقات العمل";
+    const msg = error instanceof Error ? error.message : t.availSaveErr;
     return NextResponse.json({ success: false, error: msg }, { status: 400 });
   }
 }
@@ -70,16 +74,17 @@ export async function POST(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getStudioApiCopy(resolveApiLocale(req));
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const exceptionId = new URL(req.url).searchParams.get("exceptionId");
     if (!exceptionId) {
-      return NextResponse.json({ success: false, error: "معرف العطلة مطلوب" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.holidayIdReq }, { status: 400 });
     }
 
     await deleteCreatorAvailabilityException(session.user.id, exceptionId);
@@ -87,7 +92,7 @@ export async function DELETE(req: NextRequest) {
   } catch (error) {
     console.error("Delete exception error:", error);
     return NextResponse.json(
-      { success: false, error: "فشل حذف تاريخ الإجازة" },
+      { success: false, error: t.holidayDeleteErr },
       { status: 500 }
     );
   }

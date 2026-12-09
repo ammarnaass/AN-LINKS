@@ -222,6 +222,6 @@ describe("Task 6: rememberMe Cookie Persistence, signOut 2FA Cleanup & Login/2FA
     mockGetServerAuthStatus.mockResolvedValueOnce({ isAuthenticated: true, user: { id: "u_oauth", role: "USER" } });
     mockTwoFactorFindUnique.mockResolvedValueOnce({ isEnabled: true, verifiedAt: null });
     mockUserFindUnique.mockResolvedValueOnce({ passwordHash: null });
-    expect((await (await security2faGet()).json()).data.hasPassword).toBe(false);
+    expect((await (await security2faGet(new NextRequest("http://localhost:3000/api/settings/security/2fa"))).json()).data.hasPassword).toBe(false);
   });
 });

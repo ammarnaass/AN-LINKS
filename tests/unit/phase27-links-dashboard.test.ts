@@ -132,7 +132,7 @@ describe("Phase 27 Links & Main Dashboard Hardening Suite", () => {
       },
     ]);
 
-    const res = await getLinks();
+    const res = await getLinks(new NextRequest("http://localhost:3000/api/links"));
     const json = await res.json();
     expect(res.status).toBe(200);
     expect(json.socials[0].platform.slug).toBe("youtube");

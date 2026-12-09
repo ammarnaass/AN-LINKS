@@ -6,10 +6,13 @@ import {
   getAdminTransactions,
   refundAdminInvoice,
 } from "@/features/admin/server/admin-financials.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
 export async function GET(request: NextRequest) {
-  const guard = await requireAdminSession();
+  const guard = await requireAdminSession(request);
   if (!guard.authorized) return guard.response;
+  const t = getAdminApiCopy(resolveApiLocale(request));
 
   const searchParams = request.nextUrl.searchParams;
   const pageRaw = searchParams.get("page");
@@ -36,7 +39,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ success: true, data: result, ...result });
   } catch (error) {
-    return safeApiErrorResponse(error, "فشل جلب المعاملات والفواتير المالية", 500, "Admin transactions GET error");
+    return safeApiErrorResponse(error, t.transactionsFetchErr, 500, "Admin transactions GET error");
   }
 }
 
@@ -44,21 +47,22 @@ export async function POST(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
 
-  const guard = await requireAdminSession();
+  const guard = await requireAdminSession(request);
   if (!guard.authorized) return guard.response;
+  const t = getAdminApiCopy(resolveApiLocale(request));
 
   try {
     const body = await request.json().catch(() => ({}));
     const invoiceId = typeof body.invoiceId === "string" ? body.invoiceId.trim() : "";
-    const reason = typeof body.reason === "string" ? body.reason.trim() : "استرداد إداري";
+    const reason = typeof body.reason === "string" ? body.reason.trim() : t.adminOpErr;
     if (!invoiceId) {
-      return NextResponse.json({ success: false, error: "معرف الفاتورة مطلوب" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.invoiceIdReq }, { status: 400 });
     }
 
     const result = await refundAdminInvoice(invoiceId, reason, guard.user.id);
     return NextResponse.json(result);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "فشل استرداد الفاتورة";
+    const message = error instanceof Error ? error.message : t.adminOpErr;
     return NextResponse.json({ success: false, error: message }, { status: 400 });
   }
 }

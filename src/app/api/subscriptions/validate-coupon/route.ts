@@ -5,6 +5,8 @@ import { prisma } from "@/shared/db";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { checkCouponEligibility } from "@/features/subscriptions/server/subscription-checkout.helper";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
 interface ValidateCouponBody {
   code?: string;
@@ -15,6 +17,7 @@ interface ValidateCouponBody {
 export async function POST(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
+  const t = getStudioApiCopy(resolveApiLocale(request));
 
   const limited = await enforceRateLimitAsync(request, "validate_coupon", {
     maxAttempts: 15,
@@ -28,7 +31,7 @@ export async function POST(request: NextRequest) {
       body = await request.json();
     } catch {
       return NextResponse.json(
-        { success: false, valid: false, error: "صيغة الطلب غير صحيحة" },
+        { success: false, valid: false, error: t.couponBodyInvalid },
         { status: 400 }
       );
     }
@@ -36,7 +39,7 @@ export async function POST(request: NextRequest) {
     const rawCode = body?.code;
     if (!rawCode || typeof rawCode !== "string" || !rawCode.trim()) {
       return NextResponse.json(
-        { success: false, valid: false, error: "رمز الكوبون مطلوب" },
+        { success: false, valid: false, error: t.couponCodeReq },
         { status: 400 }
       );
     }
@@ -60,7 +63,7 @@ export async function POST(request: NextRequest) {
         {
           success: false,
           valid: false,
-          error: eligibility.valid ? "الكوبون غير صالح" : eligibility.error,
+          error: eligibility.valid ? t.couponInvalid : eligibility.error,
         },
         { status: 400 }
       );
@@ -97,7 +100,7 @@ export async function POST(request: NextRequest) {
       {
         success: false,
         valid: false,
-        error: "حدث خطأ أثناء التحقق من الكوبون",
+        error: t.couponVerifyErr,
       },
       { status: 500 }
     );

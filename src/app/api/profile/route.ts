@@ -12,12 +12,15 @@ import {
   validateAndExtractCustomBackground,
   validateProfileEnums,
 } from "@/features/appearance/server/profile-validation.helper";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const t = getStudioApiCopy(resolveApiLocale(request));
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح، يرجى تسجيل الدخول" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorizedLogin }, { status: 401 });
     }
 
     const user = await prisma.user.findUnique({
@@ -26,7 +29,7 @@ export async function GET() {
     });
 
     if (!user) {
-      return NextResponse.json({ success: false, error: "المستخدم غير موجود" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.userNotFound }, { status: 404 });
     }
 
     const profile =
@@ -48,18 +51,19 @@ export async function GET() {
     });
   } catch (error) {
     console.error("Profile fetch error:", error);
-    return NextResponse.json({ success: false, error: "فشل جلب الملف الشخصي" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.profileFetchErr }, { status: 500 });
   }
 }
 
 export async function PATCH(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
+  const t = getStudioApiCopy(resolveApiLocale(request));
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح، يرجى تسجيل الدخول" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorizedLogin }, { status: 401 });
     }
 
     const body = await request.json();
@@ -72,7 +76,7 @@ export async function PATCH(request: NextRequest) {
       const quotas = await getCreatorQuotaEntitlements(session.user.id);
       if (!quotas.allowAdvancedThemes) {
         return NextResponse.json(
-          { success: false, error: "المظاهر والخلفيات المتقدمة متاحة حصراً في الباقات المدفوعة" },
+          { success: false, error: t.profileAdvancedThemePaid },
           { status: 403 }
         );
       }
@@ -83,7 +87,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     if (body.accentColor !== undefined && (typeof body.accentColor !== "string" || !/^#([0-9a-fA-F]{3,8})$/.test(body.accentColor.trim()))) {
-      return NextResponse.json({ success: false, error: "قيمة لون التمييز غير صالحة" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.profileBadAccent }, { status: 400 });
     }
 
     const data: Record<string, unknown> = {};
@@ -93,7 +97,7 @@ export async function PATCH(request: NextRequest) {
       } else {
         const avatarCheck = sanitizeThumbnailUrl(body.avatarUrl);
         if (!avatarCheck.valid || !avatarCheck.normalizedUrl) {
-          return NextResponse.json({ success: false, error: avatarCheck.error || "رابط الصورة الشخصية غير صالح" }, { status: 400 });
+          return NextResponse.json({ success: false, error: avatarCheck.error || t.profileBadAvatar }, { status: 400 });
         }
         data.avatarUrl = avatarCheck.normalizedUrl;
       }
@@ -103,7 +107,7 @@ export async function PATCH(request: NextRequest) {
       if (body[styleField] !== undefined) {
         const check = parseSafeStyleField(body[styleField], styleField);
         if (!check.valid) {
-          return NextResponse.json({ success: false, error: check.error || "قيمة نمط غير صالحة" }, { status: 400 });
+          return NextResponse.json({ success: false, error: check.error || t.profileBadStyle }, { status: 400 });
         }
         data[styleField] = check.value ?? null;
       }
@@ -128,6 +132,6 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ success: true, profile: updated }, { status: 200 });
   } catch (error) {
     console.error("Profile update error:", error);
-    return NextResponse.json({ success: false, error: "حدث خطأ أثناء حفظ التعديلات" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.profileSaveErr }, { status: 500 });
   }
 }

@@ -4,6 +4,8 @@ import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { updateNfcOrderStatusByAdmin } from "@/features/nfc-card/server/nfc-fulfillment.service";
 import { logFinancialAudit } from "@/features/admin/server/financials/audit.service";
 import { NfcOrderStatus } from "@/features/nfc-card/types/nfc-orders.types";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -13,8 +15,9 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
 
-  const guard = await requireAdminSession();
+  const guard = await requireAdminSession(req);
   if (!guard.authorized) return guard.response;
+  const t = getAdminApiCopy(resolveApiLocale(req));
 
   try {
     const { id } = await params;
@@ -32,7 +35,7 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
 
     return NextResponse.json({ success: true, order });
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : "فشل تحديث حالة الشحنة";
+    const msg = error instanceof Error ? error.message : t.nfcUpdateErr;
     const status = msg.includes("غير موجود")
       ? 404
       : msg.includes("غير صالحة") || msg.includes("لا يمكن")

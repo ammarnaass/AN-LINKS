@@ -7,16 +7,19 @@ import {
   upsertAdminPlan,
 } from "@/features/admin/server/admin-financials.service";
 import { UpsertPlanInput } from "@/features/admin/types/admin.types";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
-export async function GET() {
-  const guard = await requireAdminSession();
+export async function GET(request: NextRequest) {
+  const guard = await requireAdminSession(request);
   if (!guard.authorized) return guard.response;
+  const t = getAdminApiCopy(resolveApiLocale(request));
 
   try {
     const data = await getAdminPlans();
     return NextResponse.json({ success: true, data });
   } catch (error) {
-    return safeApiErrorResponse(error, "فشل جلب باقات الاشتراك", 500, "Admin plans GET error");
+    return safeApiErrorResponse(error, t.plansFetchErr, 500, "Admin plans GET error");
   }
 }
 
@@ -24,14 +27,15 @@ export async function POST(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
 
-  const guard = await requireAdminSession();
+  const guard = await requireAdminSession(request);
   if (!guard.authorized) return guard.response;
+  const t = getAdminApiCopy(resolveApiLocale(request));
 
   try {
     const body: UpsertPlanInput = await request.json();
     if (!body || !body.slug || !body.nameAr || !body.nameEn) {
       return NextResponse.json(
-        { success: false, error: "بيانات الباقة غير مكتملة (المعرف والاسم بالعربية والإنجليزية مطلوبة)" },
+        { success: false, error: t.planFieldsReq },
         { status: 400 }
       );
     }
@@ -40,7 +44,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, data: plan }, { status: 201 });
   } catch (error) {
     const message =
-      error instanceof Error ? error.message : "فشل إنشاء باقة الاشتراك";
+      error instanceof Error ? error.message : t.adminOpErr;
     return NextResponse.json({ success: false, error: message }, { status: 400 });
   }
 }

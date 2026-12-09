@@ -6,19 +6,22 @@ import {
   getCreatorServices,
   createCreatorService,
 } from "@/features/appointments/server";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const t = getStudioApiCopy(resolveApiLocale(req));
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
     const services = await getCreatorServices(session.user.id);
     return NextResponse.json({ success: true, services });
   } catch (error) {
     console.error("Fetch services error:", error);
     return NextResponse.json(
-      { success: false, error: "فشل جلب باقات الخدمات" },
+      { success: false, error: t.servicesFetchErr },
       { status: 500 }
     );
   }
@@ -27,11 +30,12 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getStudioApiCopy(resolveApiLocale(req));
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const body = await req.json();
@@ -50,7 +54,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, service }, { status: 201 });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : "فشل إنشاء باقة الخدمة";
+    const msg = error instanceof Error ? error.message : t.serviceCreateErr;
     if (msg.startsWith("QUOTA_")) {
       return NextResponse.json(
         { success: false, error: msg.replace(/^QUOTA_[A-Z_]+:\s*/, "") },

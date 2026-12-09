@@ -2,10 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { getAdminLinks } from "@/features/admin/server/admin-links.service";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
 export async function GET(request: NextRequest) {
-  const guard = await requireAdminSession();
+  const guard = await requireAdminSession(request);
   if (!guard.authorized) return guard.response;
+  const t = getAdminApiCopy(resolveApiLocale(request));
 
   try {
     const searchParams = request.nextUrl.searchParams;
@@ -18,7 +21,7 @@ export async function GET(request: NextRequest) {
     const result = await getAdminLinks({ search, platformId, status, page, limit });
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
-    return safeApiErrorResponse(error, "فشل جلب الروابط", 500, "Admin links GET error");
+    return safeApiErrorResponse(error, t.linksFetchErr, 500, "Admin links GET error");
   }
 }
 

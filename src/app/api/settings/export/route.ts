@@ -3,12 +3,15 @@ import { getServerAuthStatus } from "@/features/auth/server/session-guard";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { escapeCsvCell } from "@/shared/utils/csv";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";
 
 export async function GET(req: NextRequest) {
+  const t = getSettingsApiCopy(resolveApiLocale(req));
   try {
     const auth = await getServerAuthStatus();
     if (!auth.isAuthenticated || !auth.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const limited = await enforceRateLimitAsync(
@@ -62,7 +65,7 @@ export async function GET(req: NextRequest) {
     });
 
     if (!user) {
-      return NextResponse.json({ success: false, error: "المستخدم غير موجود" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.userNotFound }, { status: 404 });
     }
 
     const dateStr = new Date().toISOString().split("T")[0];
@@ -111,6 +114,6 @@ export async function GET(req: NextRequest) {
     });
   } catch (error) {
     console.error("Export error:", error);
-    return NextResponse.json({ success: false, error: "فشل تصدير البيانات" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.exportErr }, { status: 500 });
   }
 }

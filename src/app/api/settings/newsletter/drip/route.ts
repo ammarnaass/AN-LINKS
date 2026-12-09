@@ -7,11 +7,14 @@ import {
   deleteDripStep,
   listCreatorDripSteps,
 } from "@/features/newsletter/server/email-drip.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const t = getSettingsApiCopy(resolveApiLocale(req));
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
-    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+    return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
   const steps = await listCreatorDripSteps(session.user.id);
   return NextResponse.json({ success: true, steps });
@@ -20,10 +23,11 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getSettingsApiCopy(resolveApiLocale(req));
 
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
-    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+    return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
   try {
     const body = await req.json();
@@ -35,7 +39,7 @@ export async function POST(req: NextRequest) {
     });
     return NextResponse.json({ success: true, step });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "فشل حفظ خطوة التسلسل";
+    const msg = err instanceof Error ? err.message : t.dripSaveErr;
     return NextResponse.json({ success: false, error: msg }, { status: 400 });
   }
 }
@@ -43,20 +47,21 @@ export async function POST(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getSettingsApiCopy(resolveApiLocale(req));
 
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
-    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+    return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
   const id = req.nextUrl.searchParams.get("id") || "";
   if (!id) {
-    return NextResponse.json({ success: false, error: "معرف الخطوة مطلوب" }, { status: 400 });
+    return NextResponse.json({ success: false, error: t.dripIdReq }, { status: 400 });
   }
   try {
     await deleteDripStep(session.user.id, id);
     return NextResponse.json({ success: true });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "فشل حذف الخطوة";
+    const msg = err instanceof Error ? err.message : t.dripDeleteErr;
     return NextResponse.json({ success: false, error: msg }, { status: 400 });
   }
 }

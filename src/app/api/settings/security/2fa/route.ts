@@ -9,29 +9,33 @@ import {
   disableTwoFactor,
 } from "@/features/settings/server/two-factor.service";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const t = getSettingsApiCopy(resolveApiLocale(req));
   try {
     const auth = await getServerAuthStatus();
     if (!auth.isAuthenticated || !auth.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const status = await getTwoFactorStatus(auth.user.id);
     return NextResponse.json({ success: true, data: status });
   } catch (err: unknown) {
-    return safeApiErrorResponse(err, "فشل جلب حالة التحقق الثنائي", 500, "2FA GET error");
+    return safeApiErrorResponse(err, t.twoFaFetchErr, 500, "2FA GET error");
   }
 }
 
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getSettingsApiCopy(resolveApiLocale(req));
 
   try {
     const auth = await getServerAuthStatus();
     if (!auth.isAuthenticated || !auth.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
     const session = { user: auth.user };
 
@@ -48,7 +52,7 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {
-      return NextResponse.json({ success: false, error: "صيغة الطلب غير صالحة" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.invalidRequest }, { status: 400 });
     }
     const { action, token, password } = body;
     const ip = getClientIp(req);
@@ -60,7 +64,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "verify") {
-      if (!token) throw new Error("رمز التحقق مطلوب");
+      if (!token) throw new Error(t.twoFaErr);
       const result = await verifyAndEnableTwoFactor(
         session.user.id,
         token,
@@ -82,9 +86,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(result);
     }
 
-    return NextResponse.json({ success: false, error: "إجراء غير معروف" }, { status: 400 });
+    return NextResponse.json({ success: false, error: t.unknownAction }, { status: 400 });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "فشل تنفيذ إجراء المصادقة الثنائية";
+    const msg = err instanceof Error ? err.message : t.twoFaErr;
     return NextResponse.json({ success: false, error: msg }, { status: 400 });
   }
 }

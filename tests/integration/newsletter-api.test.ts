@@ -48,7 +48,7 @@ describe("Newsletter Settings & Subscribers API Suite", () => {
 
   it("returns 401 when unauthenticated", async () => {
     vi.mocked(getServerSession).mockResolvedValueOnce(null);
-    const res = await getSettings();
+    const res = await getSettings(new NextRequest("http://localhost:3000/api/settings/newsletter"));
     expect(res.status).toBe(401);
   });
 
@@ -57,7 +57,7 @@ describe("Newsletter Settings & Subscribers API Suite", () => {
       user: { id: testUserId, email: "newsletter_api_test@anlinks.dev" },
     } as any);
 
-    const res = await getSettings();
+    const res = await getSettings(new NextRequest("http://localhost:3000/api/settings/newsletter"));
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.success).toBe(true);

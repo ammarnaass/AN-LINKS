@@ -4,6 +4,8 @@ import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { NfcRefundError, refundNfcOrderByAdmin } from "@/features/nfc-card/server/nfc-refund.service";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -13,8 +15,9 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
 
-  const guard = await requireAdminSession();
+  const guard = await requireAdminSession(req);
   if (!guard.authorized) return guard.response;
+  const t = getAdminApiCopy(resolveApiLocale(req));
 
   const limited = await enforceRateLimitAsync(
     req,
@@ -34,6 +37,6 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
     if (error instanceof NfcRefundError) {
       return NextResponse.json({ success: false, error: error.message }, { status: error.status });
     }
-    return safeApiErrorResponse(error, "فشل استرداد طلب بطاقة NFC", 500, "Admin NFC refund error");
+    return safeApiErrorResponse(error, t.nfcRefundErr, 500, "Admin NFC refund error");
   }
 }

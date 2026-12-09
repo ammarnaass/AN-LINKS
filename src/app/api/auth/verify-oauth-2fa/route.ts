@@ -9,10 +9,13 @@ import { checkRateLimitAsync, enforceRateLimitAsync, getClientIp } from "@/share
 import { logSecurityEvent } from "@/features/settings/server/security.service";
 import { markSessionRevokedInEdge } from "@/features/auth/server/session-revocation.service";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getAuthApiCopy } from "@/shared/i18n/utils/auth-api-i18n";
 
 export async function POST(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
+  const t = getAuthApiCopy(resolveApiLocale(request));
 
   const ipLimited = await enforceRateLimitAsync(request, "oauth_2fa_verify", {
     maxAttempts: 8,
@@ -28,7 +31,7 @@ export async function POST(request: NextRequest) {
     });
     const user = token as { id?: string; sessionToken?: string; revoked?: boolean } | null;
     if (!user?.id || !user?.sessionToken || user.revoked) {
-      return NextResponse.json({ success: false, error: "جلسة الدخول غير صالحة أو منتهية" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.oauthSessionInvalid }, { status: 401 });
     }
 
     const userLimited = await enforceRateLimitAsync(
@@ -54,17 +57,17 @@ export async function POST(request: NextRequest) {
     ]);
     const expired = dbSession?.expiresAt ? dbSession.expiresAt < new Date() : false;
     if (!dbUser || dbUser.isSuspended || !dbSession?.isActive || expired) {
-      return NextResponse.json({ success: false, error: "الحساب موقوف أو الجلسة منتهية" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.oauthSuspendedOrExpired }, { status: 401 });
     }
 
     if (!dbUser.twoFactorAuth?.isEnabled) {
-      return NextResponse.json({ success: false, error: "المصادقة الثنائية غير مفعّلة لهذا الحساب" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.oauth2faNotEnabled }, { status: 400 });
     }
 
     const body = await request.json().catch(() => ({}));
     const totpCode = typeof body.totpCode === "string" ? body.totpCode.trim() : "";
     if (!totpCode) {
-      return NextResponse.json({ success: false, error: "يرجى إدخال رمز التحقق الثنائي" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.oauth2faCodeReq }, { status: 400 });
     }
 
     const ip = getClientIp(request);
@@ -85,17 +88,17 @@ export async function POST(request: NextRequest) {
           .catch(() => {});
         await markSessionRevokedInEdge(user.sessionToken).catch(() => {});
         return NextResponse.json(
-          { success: false, error: "تم تجاوز الحد المسموح لمحاولات التحقق الثنائي. يرجى تسجيل الدخول من جديد." },
+          { success: false, error: t.oauth2faRateLimited },
           { status: 401 }
         );
       }
-      return NextResponse.json({ success: false, error: "رمز التحقق الثنائي غير صحيح" }, { status: 403 });
+      return NextResponse.json({ success: false, error: t.oauth2faBadCode }, { status: 403 });
     }
 
     const proof = signOAuth2faProof(user.id, user.sessionToken);
     if (!proof) {
       console.error("[OAuth2FA] Missing auth signing secret; refusing to issue empty 2FA proof");
-      return NextResponse.json({ success: false, error: "خطأ في تهيئة خادم المصادقة" }, { status: 500 });
+      return NextResponse.json({ success: false, error: t.authConfigErr }, { status: 500 });
     }
 
     await logSecurityEvent(user.id, "LOGIN", ip, ua, { provider: "oauth_2fa" }).catch(() => {});
@@ -111,7 +114,7 @@ export async function POST(request: NextRequest) {
     return res;
   } catch (error) {
     console.error("OAuth 2FA verification error:", error);
-    return NextResponse.json({ success: false, error: "تعذر إتمام التحقق الثنائي" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.oauth2faErr }, { status: 500 });
   }
 }
 

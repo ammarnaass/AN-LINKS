@@ -43,10 +43,10 @@ describe("Real Links & Profile CRUD APIs (Task 2)", () => {
   it("1. should return 401 when unauthenticated for profile and links", async () => {
     vi.mocked(nextAuth.getServerSession).mockResolvedValue(null);
 
-    const resProfile = await getProfile();
+    const resProfile = await getProfile(new NextRequest("http://localhost:3000/api/profile"));
     expect(resProfile.status).toBe(401);
 
-    const resLinks = await getLinks();
+    const resLinks = await getLinks(new NextRequest("http://localhost:3000/api/links"));
     expect(resLinks.status).toBe(401);
   });
 
@@ -55,7 +55,7 @@ describe("Real Links & Profile CRUD APIs (Task 2)", () => {
       user: { id: testUser.id, email: testUser.email, name: "عميل", username: testUser.username, role: "USER" },
     });
 
-    const res = await getProfile();
+    const res = await getProfile(new NextRequest("http://localhost:3000/api/profile"));
     const data = await res.json();
     expect(res.status).toBe(200);
     expect(data.success).toBe(true);

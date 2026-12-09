@@ -7,11 +7,14 @@ import { renderBlueprintHtmlGuide } from "@/features/ai/server/pdf-synthesizer";
 import type { ProductBlueprintDTO } from "@/features/ai/types/ai-product-copilot.types";
 import { verifySignedDownloadToken } from "@/features/products/server/digital-vault.service";
 import { PAID_ORDER_STATUSES } from "@/features/orders/server/revenue-aggregation.helper";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getCommerceExtraApiCopy } from "@/shared/i18n/utils/commerce-extra-api-i18n";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const t = getCommerceExtraApiCopy(resolveApiLocale(req));
   const limited = await enforceRateLimitAsync(req, "product_guide_get", {
     maxAttempts: 40,
     windowMs: 60 * 1000,
@@ -25,7 +28,7 @@ export async function GET(
   });
 
   if (!product || !product.aiBlueprint) {
-    return NextResponse.json({ success: false, error: "الدليل الرقمي غير متاح" }, { status: 404 });
+    return NextResponse.json({ success: false, error: t.guideUnavailable }, { status: 404 });
   }
 
   const session = await getServerSession(authOptions);
@@ -35,14 +38,14 @@ export async function GET(
 
   if (!isCreatorOrAdmin) {
     if (!product.isActive) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 403 });
+      return NextResponse.json({ success: false, error: t.forbidden }, { status: 403 });
     }
 
     const token = req.nextUrl.searchParams.get("token");
     const check = verifySignedDownloadToken(token, id);
     if (!check.valid || !check.buyerEmail) {
       return NextResponse.json(
-        { success: false, error: "يتطلب الوصول للدليل شراء المنتج أو استخدام رابط موثق صالح" },
+        { success: false, error: t.guideAuthReq },
         { status: 403 }
       );
     }
@@ -62,7 +65,7 @@ export async function GET(
 
     if (!paidOrder) {
       return NextResponse.json(
-        { success: false, error: "لا يوجد طلب مدفوع نشط لهذا الدليل" },
+        { success: false, error: t.guideNoPaidOrder },
         { status: 403 }
       );
     }

@@ -4,12 +4,15 @@ import { authOptions } from "@/features/auth/server/auth.options";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { prisma } from "@/shared/db";
 import { sanitizeHttpUrl } from "@/shared/lib/html-escape";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const t = getSettingsApiCopy(resolveApiLocale(request));
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const profile = await prisma.profile.findUnique({
@@ -43,18 +46,19 @@ export async function GET() {
     });
   } catch (error) {
     console.error("Fetch newsletter settings error:", error);
-    return NextResponse.json({ success: false, error: "فشل جلب إعدادات النشرة" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.newsletterFetchErr }, { status: 500 });
   }
 }
 
 export async function PATCH(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
+  const t = getSettingsApiCopy(resolveApiLocale(request));
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const body = await request.json().catch(() => ({}));
@@ -107,11 +111,11 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: "تم حفظ إعدادات النشرة البريدية بنجاح",
+      message: t.newsletterSavedOk,
       newsletter: updated,
     });
   } catch (error) {
     console.error("Update newsletter settings error:", error);
-    return NextResponse.json({ success: false, error: "فشل تحديث إعدادات النشرة" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.newsletterUpdateErr }, { status: 500 });
   }
 }

@@ -4,14 +4,25 @@ import { authOptions } from "@/features/auth/server/auth.options";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { prisma } from "@/shared/db";
 import { escapeCsvCell } from "@/shared/utils/csv";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";
+
+const SUB_CSV = {
+  ar: { header: "البريد الإلكتروني,الاسم,المصدر,الحالة,تاريخ الاشتراك", fallbackName: "مشترك" },
+  en: { header: "Email,Name,Source,Status,Subscribed At", fallbackName: "Subscriber" },
+  fr: { header: "E-mail,Nom,Source,Statut,Date d'inscription", fallbackName: "Abonné" },
+} as const;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function GET(request: NextRequest) {
+  const locale = resolveApiLocale(request);
+  const t = getSettingsApiCopy(locale);
+  const csvCopy = SUB_CSV[locale];
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const { searchParams } = request.nextUrl;
@@ -45,11 +56,11 @@ export async function GET(request: NextRequest) {
     });
 
     if (format === "csv") {
-      const header = "البريد الإلكتروني,الاسم,المصدر,الحالة,تاريخ الاشتراك";
+      const header = csvCopy.header;
       const rows = subscribers.map((sub) =>
         [
           escapeCsvCell(sub.email),
-          escapeCsvCell(sub.name || "مشترك"),
+          escapeCsvCell(sub.name || csvCopy.fallbackName),
           escapeCsvCell(sub.source || "bio_page"),
           escapeCsvCell(sub.status || "ACTIVE"),
           escapeCsvCell(sub.createdAt.toISOString()),
@@ -88,7 +99,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("Fetch subscribers error:", error);
     return NextResponse.json(
-      { success: false, error: "فشل جلب قائمة المشتركين" },
+      { success: false, error: t.subscribersFetchErr },
       { status: 500 }
     );
   }
@@ -97,11 +108,12 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
+  const t = getSettingsApiCopy(resolveApiLocale(request));
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const body = await request.json().catch(() => ({}));
@@ -110,7 +122,7 @@ export async function POST(request: NextRequest) {
 
     if (!email || !EMAIL_REGEX.test(email)) {
       return NextResponse.json(
-        { success: false, error: "الرجاء إدخال بريد إلكتروني صالح" },
+        { success: false, error: t.invalidEmailReq },
         { status: 400 }
       );
     }
@@ -137,13 +149,13 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: "تمت إضافة المشترك بنجاح",
+      message: t.subscriberAddedOk,
       subscriber,
     });
   } catch (error) {
     console.error("Add subscriber error:", error);
     return NextResponse.json(
-      { success: false, error: "فشل إضافة المشترك" },
+      { success: false, error: t.subscriberAddErr },
       { status: 500 }
     );
   }

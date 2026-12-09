@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createPasswordResetToken } from "@/features/auth/services/password-reset.service";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getAuthApiCopy } from "@/shared/i18n/utils/auth-api-i18n";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -14,11 +15,13 @@ export async function POST(request: NextRequest) {
     if (limited) return limited;
 
     const body = await request.json().catch(() => ({}));
+    const reqLocale = resolveApiLocale(request, typeof body?.locale === "string" ? body.locale : undefined);
+    const t = getAuthApiCopy(reqLocale);
     const email = body?.email;
 
     if (!email || typeof email !== "string" || !EMAIL_REGEX.test(email.trim())) {
       return NextResponse.json(
-        { success: false, error: "يرجى إدخال بريد إلكتروني صالح" },
+        { success: false, error: t.invalidEmail },
         { status: 400 }
       );
     }
@@ -35,13 +38,12 @@ export async function POST(request: NextRequest) {
     );
     if (emailLimited) return emailLimited;
 
-    const reqLocale = resolveApiLocale(request, typeof body?.locale === "string" ? body.locale : undefined);
     const result = await createPasswordResetToken(cleanEmail, reqLocale);
     if (!result.ok) {
       return NextResponse.json(
         {
           success: false,
-          error: "تعذر إرسال رسالة استعادة كلمة المرور حالياً. يرجى المحاولة لاحقاً.",
+          error: t.forgotSendErr,
         },
         { status: 503 }
       );
@@ -50,7 +52,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        message: "إذا كان هذا البريد مسجلاً لدينا، فستصلك تعليمات استعادة كلمة المرور خلال لحظات.",
+        message: t.forgotSentOk,
         resetToken:
           process.env.EXPOSE_DEV_RESET_TOKEN === "true" && process.env.NODE_ENV !== "production"
             ? result.token
@@ -61,7 +63,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Forgot password API error:", error);
     return NextResponse.json(
-      { success: false, error: "حدث خطأ غير متوقع. يرجى المحاولة لاحقاً." },
+      { success: false, error: getAuthApiCopy(resolveApiLocale(request)).unexpectedErr },
       { status: 500 }
     );
   }

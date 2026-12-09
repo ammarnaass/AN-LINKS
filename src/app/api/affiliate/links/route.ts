@@ -6,11 +6,14 @@ import {
   getAffiliateLinksForUser,
   createAffiliateLink,
 } from "@/features/affiliate/server/creator-affiliate.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const t = getStudioApiCopy(resolveApiLocale(req));
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
-    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+    return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
 
   const links = await getAffiliateLinksForUser(session.user.id);
@@ -20,10 +23,11 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getStudioApiCopy(resolveApiLocale(req));
 
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
-    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+    return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
 
   try {
@@ -35,7 +39,7 @@ export async function POST(req: NextRequest) {
       !body.affiliateCode.trim()
     ) {
       return NextResponse.json(
-        { success: false, error: "اسم صانع المحتوى وكود الإحالة مطلوبان" },
+        { success: false, error: t.affCreateFieldsReq },
         { status: 400 }
       );
     }
@@ -51,7 +55,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, link }, { status: 201 });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "فشل إنشاء رابط الإحالة";
+    const msg = err instanceof Error ? err.message : t.affCreateErr;
     return NextResponse.json({ success: false, error: msg }, { status: 400 });
   }
 }

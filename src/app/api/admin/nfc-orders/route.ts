@@ -2,10 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { listAdminNfcOrders } from "@/features/nfc-card/server/nfc-fulfillment.service";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
 export async function GET(req: NextRequest) {
-  const guard = await requireAdminSession();
+  const guard = await requireAdminSession(req);
   if (!guard.authorized) return guard.response;
+  const t = getAdminApiCopy(resolveApiLocale(req));
 
   try {
     const status = req.nextUrl.searchParams.get("status") || undefined;
@@ -15,6 +18,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
     const httpStatus = error instanceof Error && error.message.includes("غير صالحة") ? 400 : 500;
-    return safeApiErrorResponse(error, "تعذر جلب طلبات بطاقات NFC", httpStatus, "Admin NFC orders GET error");
+    return safeApiErrorResponse(error, t.nfcOrdersFetchErr, httpStatus, "Admin NFC orders GET error");
   }
 }

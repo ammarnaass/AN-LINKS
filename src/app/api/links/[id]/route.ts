@@ -7,16 +7,10 @@ import { UpdateLinkInput } from "@/features/links/types/links.types";
 import { resolvePlatformIdFromInput } from "@/features/links/server/platform-lookup.helper";
 import { enforceLinkUnarchiveQuota } from "@/features/links/server/links-route.helper";
 import { sanitizeUrl, sanitizeThumbnailUrl } from "@/shared/utils/url-sanitizer";
-import {
-  ALLOWED_BENTO_SPANS,
-  ALLOWED_LINK_TYPES,
-  MAX_LINK_PIN_LENGTH,
-  MAX_LINK_TITLE_LENGTH,
-  parseOptionalDate,
-  parseSafeStyleField,
-  validateLinkScheduleRange,
-} from "@/features/links/server/link-validation.helper";
+import { ALLOWED_BENTO_SPANS, ALLOWED_LINK_TYPES, MAX_LINK_PIN_LENGTH, MAX_LINK_TITLE_LENGTH, parseOptionalDate, parseSafeStyleField, validateLinkScheduleRange } from "@/features/links/server/link-validation.helper";
 import { extractYouTubeEmbedUrl, extractSpotifyEmbedUrl } from "@/features/links/utils/media-embed";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -25,11 +19,12 @@ interface RouteParams {
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
+  const t = getStudioApiCopy(resolveApiLocale(request));
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const { id } = await params;
@@ -40,7 +35,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     });
 
     if (!existing) {
-      return NextResponse.json({ success: false, error: "الرابط غير موجود أو لا تملك صلاحية تعديله" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.linkNotFoundEdit }, { status: 404 });
     }
 
     if (body.isArchived === false && existing.isArchived === true) {
@@ -49,17 +44,17 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     }
 
     if (typeof body.type === "string" && !ALLOWED_LINK_TYPES.has(body.type)) {
-      return NextResponse.json({ success: false, error: "نوع الرابط غير مدعوم" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.linkTypeUnsupported }, { status: 400 });
     }
 
     let cleanTitle: string | undefined;
     if (typeof body.title === "string") {
       cleanTitle = body.title.trim();
       if (!cleanTitle) {
-        return NextResponse.json({ success: false, error: "عنوان الرابط مطلوب" }, { status: 400 });
+        return NextResponse.json({ success: false, error: t.linkTitleReq }, { status: 400 });
       }
       if (cleanTitle.length > MAX_LINK_TITLE_LENGTH) {
-        return NextResponse.json({ success: false, error: `يجب ألا يتجاوز عنوان الرابط ${MAX_LINK_TITLE_LENGTH} حرف` }, { status: 400 });
+        return NextResponse.json({ success: false, error: t.linkTitleMax(MAX_LINK_TITLE_LENGTH) }, { status: 400 });
       }
     }
 
@@ -71,14 +66,14 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       } else {
         const checked = sanitizeUrl(body.url);
         if (!checked.valid || !checked.normalizedUrl) {
-          return NextResponse.json({ success: false, error: checked.error || "رابط غير صالح" }, { status: 400 });
+          return NextResponse.json({ success: false, error: checked.error || t.linkInvalidUrl }, { status: 400 });
         }
         cleanUrl = checked.normalizedUrl;
         if (targetType === "YOUTUBE" && !extractYouTubeEmbedUrl(cleanUrl)) {
-          return NextResponse.json({ success: false, error: "رابط يوتيوب غير صالح" }, { status: 400 });
+          return NextResponse.json({ success: false, error: t.linkBadYoutube }, { status: 400 });
         }
         if (targetType === "SPOTIFY" && !extractSpotifyEmbedUrl(cleanUrl)) {
-          return NextResponse.json({ success: false, error: "رابط سبوتيفاي غير صالح" }, { status: 400 });
+          return NextResponse.json({ success: false, error: t.linkBadSpotify }, { status: 400 });
         }
       }
     }
@@ -90,7 +85,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       } else {
         const checked = sanitizeThumbnailUrl(body.thumbnailUrl);
         if (!checked.valid || !checked.normalizedUrl) {
-          return NextResponse.json({ success: false, error: checked.error || "رابط الصورة المصغرة غير صالح" }, { status: 400 });
+          return NextResponse.json({ success: false, error: checked.error || t.linkBadThumb }, { status: 400 });
         }
         cleanThumb = checked.normalizedUrl;
       }
@@ -103,7 +98,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       } else {
         const checkedVariant = sanitizeUrl(body.abVariantUrl);
         if (!checkedVariant.valid || !checkedVariant.normalizedUrl) {
-          return NextResponse.json({ success: false, error: checkedVariant.error || "رابط النسخة البديلة غير صالح" }, { status: 400 });
+          return NextResponse.json({ success: false, error: checkedVariant.error || t.linkBadVariant }, { status: 400 });
         }
         cleanAbVariantUrl = checkedVariant.normalizedUrl;
       }
@@ -138,7 +133,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     if (typeof body.pinCode !== "undefined") {
       cleanPin = typeof body.pinCode === "string" && body.pinCode.trim() ? body.pinCode.trim() : null;
       if (cleanPin && cleanPin.length > MAX_LINK_PIN_LENGTH) {
-        return NextResponse.json({ success: false, error: `الرمز السري يجب ألا يتجاوز ${MAX_LINK_PIN_LENGTH} خانات` }, { status: 400 });
+        return NextResponse.json({ success: false, error: t.linkPinMax(MAX_LINK_PIN_LENGTH) }, { status: 400 });
       }
     }
 
@@ -193,18 +188,19 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ success: true, link: updated });
   } catch (error) {
     console.error("Patch link error:", error);
-    return NextResponse.json({ success: false, error: "فشل تعديل الرابط" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.linkUpdateErr }, { status: 500 });
   }
 }
 
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
+  const t = getStudioApiCopy(resolveApiLocale(request));
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const { id } = await params;
@@ -214,7 +210,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     });
 
     if (!existing) {
-      return NextResponse.json({ success: false, error: "الرابط غير موجود أو لا تملك صلاحية حذفه" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.linkNotFoundDel }, { status: 404 });
     }
 
     await prisma.$transaction(async (tx) => {
@@ -233,10 +229,10 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
       await Promise.all(reindexOps);
     });
 
-    return NextResponse.json({ success: true, message: "تم حذف الرابط بنجاح", id });
+    return NextResponse.json({ success: true, message: t.linkDeletedOk, id });
   } catch (error) {
     console.error("Delete link error:", error);
-    return NextResponse.json({ success: false, error: "فشل حذف الرابط" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.linkDeleteErr }, { status: 500 });
   }
 }
 

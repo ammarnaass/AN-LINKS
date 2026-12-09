@@ -7,11 +7,14 @@ import {
   registerPushSubscription,
   removePushSubscription,
 } from "@/features/notifications/server/web-push.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const t = getStudioApiCopy(resolveApiLocale(req));
   const auth = await getServerAuthStatus();
   if (!auth.isAuthenticated || !auth.user?.id) {
-    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+    return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
 
   const count = await prisma.webPushSubscription.count({
@@ -33,20 +36,21 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getStudioApiCopy(resolveApiLocale(req));
 
   const auth = await getServerAuthStatus();
   if (!auth.isAuthenticated || !auth.user?.id) {
-    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+    return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
 
   try {
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {
-      return NextResponse.json({ success: false, error: "صيغة البيانات غير صالحة" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.invalidPayload }, { status: 400 });
     }
     if (!body.endpoint || !body.keys) {
       return NextResponse.json(
-        { success: false, error: "بيانات الاشتراك غير مكتملة" },
+        { success: false, error: t.pushSubIncomplete },
         { status: 400 }
       );
     }
@@ -54,14 +58,14 @@ export async function POST(req: NextRequest) {
     const endpoint = typeof body.endpoint === "string" ? body.endpoint.trim() : "";
     if (!endpoint.startsWith("https://")) {
       return NextResponse.json(
-        { success: false, error: "يجب أن يستخدم رابط الإشعارات بروتوكول HTTPS" },
+        { success: false, error: t.pushHttpsReq },
         { status: 400 }
       );
     }
     const ssrfCheck = await assertSafeWebhookUrl(endpoint);
     if (!ssrfCheck.ok) {
       return NextResponse.json(
-        { success: false, error: ssrfCheck.error || "رابط الاشتراك محظور لأسباب أمنية" },
+        { success: false, error: ssrfCheck.error || t.pushBlocked },
         { status: 400 }
       );
     }
@@ -75,7 +79,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, subscriptionId: sub.id });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "فشل تسجيل اشتراك الإشعارات";
+    const message = err instanceof Error ? err.message : t.invalidRequest;
     return NextResponse.json(
       { success: false, error: message },
       { status: 400 }
@@ -86,10 +90,11 @@ export async function POST(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getStudioApiCopy(resolveApiLocale(req));
 
   const auth = await getServerAuthStatus();
   if (!auth.isAuthenticated || !auth.user?.id) {
-    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+    return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
 
   try {
@@ -97,7 +102,7 @@ export async function DELETE(req: NextRequest) {
     const endpoint = searchParams.get("endpoint");
     if (!endpoint) {
       return NextResponse.json(
-        { success: false, error: "رابط الاشتراك endpoint مطلوب" },
+        { success: false, error: t.pushEndpointReq },
         { status: 400 }
       );
     }
@@ -105,7 +110,7 @@ export async function DELETE(req: NextRequest) {
     await removePushSubscription(endpoint, auth.user.id);
     return NextResponse.json({ success: true });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "فشل إلغاء الاشتراك";
+    const message = err instanceof Error ? err.message : t.invalidRequest;
     return NextResponse.json(
       { success: false, error: message },
       { status: 400 }

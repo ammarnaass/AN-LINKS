@@ -348,7 +348,7 @@ describe("Admin Links & Platforms Service and API Routes", () => {
         },
       ] as any);
 
-      const res = await publicPlatformsRoute.GET();
+      const res = await publicPlatformsRoute.GET(new NextRequest("http://localhost/api/platforms"));
       const body = await res.json();
       expect(res.status).toBe(200);
       expect(body.success).toBe(true);
@@ -363,7 +363,7 @@ describe("Admin Links & Platforms Service and API Routes", () => {
         }) as any,
       });
 
-      const res = await adminPlatformsRoute.GET();
+      const res = await adminPlatformsRoute.GET(new NextRequest("http://localhost/api/admin/platforms"));
       expect(res.status).toBe(401);
     });
 
@@ -374,7 +374,7 @@ describe("Admin Links & Platforms Service and API Routes", () => {
       });
       vi.mocked(prisma.platform.findMany).mockResolvedValueOnce([]);
 
-      const res = await adminPlatformsRoute.GET();
+      const res = await adminPlatformsRoute.GET(new NextRequest("http://localhost/api/admin/platforms"));
       const body = await res.json();
       expect(res.status).toBe(200);
       expect(body.success).toBe(true);
@@ -453,7 +453,7 @@ describe("Admin Links & Platforms Service and API Routes", () => {
       vi.mocked(prisma.linkClick.groupBy).mockResolvedValue([]);
       vi.mocked(prisma.link.findMany).mockResolvedValueOnce([]);
 
-      const res = await adminLinksAnalyticsRoute.GET();
+      const res = await adminLinksAnalyticsRoute.GET(new NextRequest("http://localhost/api/admin/links/analytics"));
       const body = await res.json();
       expect(body.success).toBe(true);
       expect(body.totalLinks).toBe(10);

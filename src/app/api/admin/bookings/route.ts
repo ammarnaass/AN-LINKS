@@ -5,10 +5,13 @@ import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { updateCreatorBookingStatus } from "@/features/appointments/server/bookings.service";
 import { dispatchBookingSideEffects } from "@/features/appointments/server/booking-notifications.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
 export async function GET(req: NextRequest) {
-  const guard = await requireAdminSession();
+  const guard = await requireAdminSession(req);
   if (!guard.authorized) return guard.response;
+  const t = getAdminApiCopy(resolveApiLocale(req));
 
   try {
     const url = new URL(req.url);
@@ -95,21 +98,22 @@ export async function GET(req: NextRequest) {
     });
   } catch (error) {
     console.error("Admin bookings GET error:", error);
-    return NextResponse.json({ success: false, error: "فشل جلب سجلات المواعيد" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.bookingsFetchErr }, { status: 500 });
   }
 }
 
 export async function PATCH(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
-  const guard = await requireAdminSession();
+  const guard = await requireAdminSession(req);
   if (!guard.authorized) return guard.response;
+  const t = getAdminApiCopy(resolveApiLocale(req));
 
   try {
     const body = await req.json();
     const { bookingId, action, cancelReason } = body;
     if (!bookingId || action !== "cancel") {
-      return NextResponse.json({ success: false, error: "معرف الحجز والإجراء مطلوبان" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.bookingActionReq }, { status: 400 });
     }
 
     const row = await prisma.appointmentBooking.findUnique({
@@ -127,14 +131,14 @@ export async function PATCH(req: NextRequest) {
       },
     });
     if (!row) {
-      return NextResponse.json({ success: false, error: "الحجز غير موجود" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.bookingNotFound }, { status: 404 });
     }
 
     const updated = await updateCreatorBookingStatus(
       row.creatorId,
       bookingId,
       "CANCELLED",
-      cancelReason || "إلغاء إداري من مشغل المنصة"
+      cancelReason || "Cancelled by administrator"
     );
 
     if (updated?.clientEmail) {
@@ -147,7 +151,7 @@ export async function PATCH(req: NextRequest) {
         whatsappEnabled: Boolean(row.creator?.profile?.whatsappAlertsEnabled),
         creatorEmail: row.creator?.email,
         creatorName: row.creator?.profile?.displayName || row.creator?.username || "Creator",
-        serviceTitle: row.service?.title || "استشارة",
+        serviceTitle: row.service?.title || "Consultation",
         meetingType: row.service?.meetingType || "ONLINE",
         meetingUrl: updated.meetingUrl,
         meetingLocation: row.service?.meetingLocation,
@@ -159,7 +163,7 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json({ success: true, booking: updated });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : "فشل تحديث الحجز";
+    const msg = error instanceof Error ? error.message : t.bookingUpdateErr;
     return NextResponse.json({ success: false, error: msg }, { status: 400 });
   }
 }

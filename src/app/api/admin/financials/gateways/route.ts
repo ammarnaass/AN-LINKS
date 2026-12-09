@@ -7,16 +7,19 @@ import {
   updateAdminGateway,
 } from "@/features/admin/server/admin-financials.service";
 import { UpdateGatewayInput } from "@/features/admin/types/admin.types";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
-export async function GET() {
-  const guard = await requireAdminSession();
+export async function GET(request: NextRequest) {
+  const guard = await requireAdminSession(request);
   if (!guard.authorized) return guard.response;
+  const t = getAdminApiCopy(resolveApiLocale(request));
 
   try {
     const data = await getAdminGateways();
     return NextResponse.json({ success: true, data });
   } catch (error) {
-    return safeApiErrorResponse(error, "فشل جلب بوابات الدفع", 500, "Admin gateways GET error");
+    return safeApiErrorResponse(error, t.gatewaysFetchErr, 500, "Admin gateways GET error");
   }
 }
 
@@ -24,14 +27,15 @@ export async function PUT(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
 
-  const guard = await requireAdminSession();
+  const guard = await requireAdminSession(request);
   if (!guard.authorized) return guard.response;
+  const t = getAdminApiCopy(resolveApiLocale(request));
 
   try {
     const body: UpdateGatewayInput = await request.json();
     if (!body || !body.id) {
       return NextResponse.json(
-        { success: false, error: "معرف بوابة الدفع مطلوب" },
+        { success: false, error: t.gatewayIdReq },
         { status: 400 }
       );
     }
@@ -40,7 +44,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
     const message =
-      error instanceof Error ? error.message : "فشل تحديث بوابة الدفع";
+      error instanceof Error ? error.message : t.adminOpErr;
     return NextResponse.json({ success: false, error: message }, { status: 400 });
   }
 }

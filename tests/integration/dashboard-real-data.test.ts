@@ -49,7 +49,7 @@ describe("Dashboard Real Data & Mock Purge (Task 3)", () => {
       user: { id: freshUser.id, email: freshUser.email, name: "صانع", username: freshUser.username, role: "USER" },
     });
 
-    const res = await getLinks();
+    const res = await getLinks(new NextRequest("http://localhost:3000/api/links"));
     const data = await res.json();
     expect(res.status).toBe(200);
     expect(data.success).toBe(true);
@@ -64,7 +64,7 @@ describe("Dashboard Real Data & Mock Purge (Task 3)", () => {
       user: { id: freshUser.id, email: freshUser.email, name: "صانع", username: freshUser.username, role: "USER" },
     });
 
-    const res = await getProfile();
+    const res = await getProfile(new NextRequest("http://localhost:3000/api/profile"));
     const data = await res.json();
     expect(res.status).toBe(200);
     expect(data.profile.username).toBe("fresh_creator");

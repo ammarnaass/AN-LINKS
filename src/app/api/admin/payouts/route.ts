@@ -8,9 +8,11 @@ import { processAutomatedPayout } from "@/features/settings/server/payout-gatewa
 import { settleAffiliateRowsOnPayoutTx } from "@/features/settings/server/payout-affiliate-settlement.helper";
 import { computeBalanceWithDb } from "@/features/settings/server/payout-balance.helper";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
-export async function GET() {
-  const guard = await requireAdminSession();
+export async function GET(req: NextRequest) {
+  const guard = await requireAdminSession(req);
   if (!guard.authorized) return guard.response;
 
   const requests = await prisma.payoutRequest.findMany({
@@ -37,8 +39,9 @@ export async function GET() {
 export async function PATCH(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
-  const guard = await requireAdminSession();
+  const guard = await requireAdminSession(req);
   if (!guard.authorized) return guard.response;
+  const t = getAdminApiCopy(resolveApiLocale(req));
 
   const limited = await enforceRateLimitAsync(
     req,
@@ -53,7 +56,7 @@ export async function PATCH(req: NextRequest) {
     const { payoutId, action, transferReference, rejectionReason } = body;
 
     if (!payoutId || !["APPROVE", "TRANSFERRED", "REJECT", "SARIE_DISPATCH", "AUTO_PAYOUT"].includes(action)) {
-      return NextResponse.json({ success: false, error: "بيانات طلب السحب غير صالحة" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.payoutInvalidData }, { status: 400 });
     }
 
     if (action === "SARIE_DISPATCH") {
@@ -72,7 +75,7 @@ export async function PATCH(req: NextRequest) {
           .catch(() => {});
         return NextResponse.json({ success: true, payout: result });
       } catch (sarieErr) {
-        const msg = sarieErr instanceof Error ? sarieErr.message : "فشل تنفيذ الصرف عبر سريع";
+        const msg = sarieErr instanceof Error ? sarieErr.message : t.sarieExecErr;
         return NextResponse.json({ success: false, error: msg }, { status: 400 });
       }
     }
@@ -82,10 +85,10 @@ export async function PATCH(req: NextRequest) {
       include: { user: { include: { payoutProfile: true } } },
     });
     if (!existing) {
-      return NextResponse.json({ success: false, error: "الطلب غير موجود" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.payoutNotFound }, { status: 404 });
     }
     if (existing.status === "TRANSFERRED" || existing.status === "REJECTED" || existing.status === "PROCESSING") {
-      return NextResponse.json({ success: false, error: "تم إغلاق هذا الطلب أو هو قيد المعالجة مسبقاً" }, { status: 409 });
+      return NextResponse.json({ success: false, error: t.payoutClosedOrBusy }, { status: 409 });
     }
 
     if (
@@ -96,7 +99,7 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: "التحويل الآلي عبر بوابة سريع (SARIE) معطّل مؤقتاً في الإنتاج حتى تفعيل الربط البنكي المباشر؛ استخدم الاعتماد اليدوي.",
+          error: t.sarieDisabledProd,
         },
         { status: 400 }
       );
@@ -111,7 +114,7 @@ export async function PATCH(req: NextRequest) {
       const liveBalance = await computeBalanceWithDb(prisma, existing.userId, existing.id);
       if (liveBalance.availableBalance + 0.01 < existing.amount) {
         return NextResponse.json(
-          { success: false, error: "لم يعد رصيد صانع المحتوى المتاح يغطي مبلغ السحب بسبب استردادات لاحقة" },
+          { success: false, error: t.payoutInsufficientBal },
           { status: 409 }
         );
       }
@@ -127,7 +130,7 @@ export async function PATCH(req: NextRequest) {
         data: { status: "PROCESSING" },
       });
       if (claim.count === 0) {
-        return NextResponse.json({ success: false, error: "تم إغلاق هذا الطلب أو هو قيد المعالجة مسبقاً" }, { status: 409 });
+        return NextResponse.json({ success: false, error: t.payoutClosedOrBusy }, { status: 409 });
       }
       claimedForAuto = true;
       try {
@@ -140,7 +143,7 @@ export async function PATCH(req: NextRequest) {
           await prisma.payoutRequest
             .updateMany({ where: { id: payoutId, status: "PROCESSING" }, data: { status: existing.status } })
             .catch(() => {});
-          return NextResponse.json({ success: false, error: autoRes.error || "فشل التحويل التلقائي" }, { status: 400 });
+          return NextResponse.json({ success: false, error: autoRes.error || t.autoPayoutErr }, { status: 400 });
         }
         nextStatus = autoRes.status;
         automatedRef = autoRes.externalPayoutRef || null;
@@ -203,6 +206,6 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json({ success: true, request: updated });
   } catch (error) {
-    return safeApiErrorResponse(error, "فشل تحديث طلب الصرف", 500, "Admin payouts PATCH error");
+    return safeApiErrorResponse(error, t.payoutUpdateErr, 500, "Admin payouts PATCH error");
   }
 }

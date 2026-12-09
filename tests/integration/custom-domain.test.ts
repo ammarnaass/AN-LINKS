@@ -159,7 +159,7 @@ describe("Custom Domains Verification & Routing Engine", () => {
       expect(postJson.success).toBe(true);
 
       // 2. GET domain info and DNS instructions
-      const getRes = await GET();
+      const getRes = await GET(new NextRequest("http://localhost:3000/api/profile/custom-domain"));
       const getJson = await getRes.json();
       expect(getRes.status).toBe(200);
       expect(getJson.data.customDomain).toBe("mybio.creator.test");

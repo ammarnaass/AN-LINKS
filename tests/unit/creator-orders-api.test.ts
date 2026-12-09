@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/shared/db";
+import { NextRequest } from "next/server";
 import { GET as getCreatorOrders } from "@/app/api/orders/route";
 
 vi.mock("next-auth", () => ({
@@ -26,7 +27,7 @@ describe("Task 4: Creator Digital Orders API (/api/orders)", () => {
 
   it("rejects unauthenticated access with 401", async () => {
     vi.mocked(getServerSession).mockResolvedValueOnce(null);
-    const res = await getCreatorOrders();
+    const res = await getCreatorOrders(new NextRequest("http://localhost:3000/api/orders"));
     expect(res.status).toBe(401);
   });
 
@@ -82,7 +83,7 @@ describe("Task 4: Creator Digital Orders API (/api/orders)", () => {
       },
     ] as any);
 
-    const res = await getCreatorOrders();
+    const res = await getCreatorOrders(new NextRequest("http://localhost:3000/api/orders"));
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.success).toBe(true);

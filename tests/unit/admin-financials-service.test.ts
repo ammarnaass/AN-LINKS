@@ -1135,7 +1135,7 @@ describe("Admin Financials Service", () => {
         response: NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 }),
       });
 
-      const res = await overviewRoute.GET();
+      const res = await overviewRoute.GET(new NextRequest("http://localhost:3000/api/admin/financials/overview"));
       expect(res.status).toBe(401);
       const json = await res.json();
       expect(json.success).toBe(false);
@@ -1151,7 +1151,7 @@ describe("Admin Financials Service", () => {
         _sum: { amountTotal: 1200 },
       } as any);
 
-      const res = await overviewRoute.GET();
+      const res = await overviewRoute.GET(new NextRequest("http://localhost:3000/api/admin/financials/overview"));
       expect(res.status).toBe(200);
       const json = await res.json();
       expect(json.success).toBe(true);
@@ -1161,7 +1161,7 @@ describe("Admin Financials Service", () => {
     it("gateways/route.ts handles GET and PUT", async () => {
       const now = new Date();
       vi.mocked(prisma.paymentGateway.findMany).mockResolvedValueOnce([]);
-      const getRes = await gatewaysRoute.GET();
+      const getRes = await gatewaysRoute.GET(new NextRequest("http://localhost:3000/api/admin/financials/gateways"));
       expect(getRes.status).toBe(200);
 
       vi.mocked(prisma.paymentGateway.findUnique).mockResolvedValueOnce({
@@ -1214,7 +1214,7 @@ describe("Admin Financials Service", () => {
 
     it("plans/route.ts handles GET and POST", async () => {
       vi.mocked(prisma.subscriptionPlan.findMany).mockResolvedValueOnce([]);
-      const getRes = await plansRoute.GET();
+      const getRes = await plansRoute.GET(new NextRequest("http://localhost:3000/api/admin/financials/plans"));
       expect(getRes.status).toBe(200);
 
       const postReq = new NextRequest("http://localhost:3000/api/admin/financials/plans", {
@@ -1390,7 +1390,7 @@ describe("Admin Financials Service", () => {
     it("currencies/route.ts handles GET and PUT", async () => {
       const now = new Date();
       vi.mocked(prisma.currencyConfig.findMany).mockResolvedValueOnce([]);
-      const getRes = await currenciesRoute.GET();
+      const getRes = await currenciesRoute.GET(new NextRequest("http://localhost:3000/api/admin/financials/currencies"));
       expect(getRes.status).toBe(200);
 
       vi.mocked(prisma.currencyConfig.findUnique).mockResolvedValueOnce({
@@ -1431,7 +1431,7 @@ describe("Admin Financials Service", () => {
     it("coupons/route.ts and coupons/[id]/route.ts handle full coupon lifecycle", async () => {
       const now = new Date();
       vi.mocked(prisma.promotionCoupon.findMany).mockResolvedValueOnce([]);
-      const getRes = await couponsRoute.GET();
+      const getRes = await couponsRoute.GET(new NextRequest("http://localhost:3000/api/admin/financials/coupons"));
       expect(getRes.status).toBe(200);
 
       // POST create

@@ -7,12 +7,11 @@ import {
   isValidOAuthProvider,
 } from "@/features/admin/services/oauth-settings.service";
 import { prisma } from "@/shared/db";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
-/**
- * Lists masked OAuth provider settings (Google, Facebook, Apple) for System Admins.
- */
-export async function GET() {
-  const guard = await requireAdminSession();
+export async function GET(request: NextRequest) {
+  const guard = await requireAdminSession(request);
   if (!guard.authorized) return guard.response;
 
   const providers = await getAdminOAuthProviders();
@@ -26,8 +25,9 @@ export async function PUT(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
 
-  const guard = await requireAdminSession();
+  const guard = await requireAdminSession(request);
   if (!guard.authorized) return guard.response;
+  const t = getAdminApiCopy(resolveApiLocale(request));
 
   try {
     const body = await request.json().catch(() => ({}));
@@ -35,7 +35,7 @@ export async function PUT(request: NextRequest) {
 
     if (!isValidOAuthProvider(provider)) {
       return NextResponse.json(
-        { success: false, error: "مزود المصادقة غير صالح" },
+        { success: false, error: t.authProviderInvalid },
         { status: 400 }
       );
     }
@@ -63,11 +63,11 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: "تم حفظ إعدادات الدخول وتشفير المفاتيح بنجاح",
+      message: t.authProviderSaved,
       providers,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "فشل حفظ إعدادات المزود";
+    const message = err instanceof Error ? err.message : t.adminOpErr;
     return NextResponse.json({ success: false, error: message }, { status: 400 });
   }
 }

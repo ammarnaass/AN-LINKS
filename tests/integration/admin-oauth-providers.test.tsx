@@ -111,7 +111,7 @@ describe("Admin OAuth Providers (Google, Facebook, Apple) Suite", () => {
       response: new Response(JSON.stringify({ success: false }), { status: 403 }) as never,
     });
 
-    const forbidden = await adminOAuthGet();
+    const forbidden = await adminOAuthGet(new NextRequest("http://localhost:3000/api/admin/auth-providers"));
     expect(forbidden.status).toBe(403);
 
     vi.spyOn(adminGuard, "requireAdminSession").mockResolvedValue({

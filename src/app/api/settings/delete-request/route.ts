@@ -5,12 +5,15 @@ import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { verifyTwoFactorCodeOrBackup } from "@/features/settings/server/two-factor.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const t = getSettingsApiCopy(resolveApiLocale(req));
   try {
     const auth = await getServerAuthStatus();
     if (!auth.isAuthenticated || !auth.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const recentRequest = await prisma.securityAuditLog.findFirst({
@@ -29,13 +32,14 @@ export async function GET() {
       requestedAt: recentRequest?.createdAt?.toISOString() ?? null,
     });
   } catch {
-    return NextResponse.json({ success: false, error: "تعذر جلب حالة الطلب" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.deleteStatusErr }, { status: 500 });
   }
 }
 
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getSettingsApiCopy(resolveApiLocale(req));
 
   const rateLimit = await enforceRateLimitAsync(req, "account_delete_request", {
     maxAttempts: 5,
@@ -46,7 +50,7 @@ export async function POST(req: NextRequest) {
   try {
     const auth = await getServerAuthStatus();
     if (!auth.isAuthenticated || !auth.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const userLimited = await enforceRateLimitAsync(
@@ -71,20 +75,20 @@ export async function POST(req: NextRequest) {
       },
     });
     if (!user) {
-      return NextResponse.json({ success: false, error: "الحساب غير موجود" }, { status: 404 });
+      return NextResponse.json({ success: false, error: t.accountNotFound }, { status: 404 });
     }
 
     if (user.passwordHash) {
       if (!currentPassword) {
         return NextResponse.json(
-          { success: false, error: "يرجى إدخال كلمة المرور الحالية لتأكيد طلب حذف الحساب" },
+          { success: false, error: t.deletePassReq },
           { status: 400 }
         );
       }
       const passwordOk = await verifyPassword(currentPassword, user.passwordHash);
       if (!passwordOk) {
         return NextResponse.json(
-          { success: false, error: "كلمة المرور الحالية غير صحيحة" },
+          { success: false, error: t.deletePassWrong },
           { status: 403 }
         );
       }
@@ -92,13 +96,13 @@ export async function POST(req: NextRequest) {
       const codeOk = await verifyTwoFactorCodeOrBackup(user.id, currentPassword);
       if (!codeOk) {
         return NextResponse.json(
-          { success: false, error: "يرجى إدخال رمز التحقق الثنائي (2FA) لتأكيد حذف الحساب" },
+          { success: false, error: t.delete2faReq },
           { status: 403 }
         );
       }
     } else if (currentPassword.trim().toLowerCase() !== user.username.toLowerCase()) {
       return NextResponse.json(
-        { success: false, error: "يرجى كتابة اسم المستخدم الخاص بك للتأكيد قبل حذف الحساب" },
+        { success: false, error: t.deleteUsernameReq },
         { status: 400 }
       );
     }
@@ -127,12 +131,12 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: "تم تسجيل طلب حذف الحساب لدى فريق الأمان بنجاح. ستتم المراجعة والتنفيذ خلال 24 ساعة.",
+      message: t.deleteSavedOk,
     });
   } catch (err) {
     console.error("Account deletion request error:", err);
     return NextResponse.json(
-      { success: false, error: "تعذر تسجيل طلب حذف الحساب حالياً" },
+      { success: false, error: t.deleteSaveErr },
       { status: 500 }
     );
   }

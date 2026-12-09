@@ -7,11 +7,14 @@ import {
   createAutoDmRule,
   deleteAutoDmRule,
 } from "@/features/social-commerce/server/social-autodm.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const t = getSettingsApiCopy(resolveApiLocale(req));
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
-    return NextResponse.json({ success: false, error: "غير مصرح لك بالوصول" }, { status: 401 });
+    return NextResponse.json({ success: false, error: t.unauthorizedAccess }, { status: 401 });
   }
 
   const rules = await getUserAutoDmRules(session.user.id);
@@ -21,10 +24,11 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getSettingsApiCopy(resolveApiLocale(req));
 
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
-    return NextResponse.json({ success: false, error: "غير مصرح لك بالوصول" }, { status: 401 });
+    return NextResponse.json({ success: false, error: t.unauthorizedAccess }, { status: 401 });
   }
 
   try {
@@ -33,7 +37,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: "الرد التلقائي متاح حالياً لمنصة Instagram فقط (TikTok و X غير مدعومتين حالياً)",
+          error: t.autoDmInstagramOnly,
         },
         { status: 400 }
       );
@@ -41,7 +45,7 @@ export async function POST(req: NextRequest) {
     const rule = await createAutoDmRule(session.user.id, body);
     return NextResponse.json({ success: true, rule }, { status: 201 });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "فشل إنشاء قاعدة الرد التلقائي";
+    const message = err instanceof Error ? err.message : t.invalidRequest;
     return NextResponse.json(
       { success: false, error: message },
       { status: 400 }
@@ -52,16 +56,17 @@ export async function POST(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getSettingsApiCopy(resolveApiLocale(req));
 
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
-    return NextResponse.json({ success: false, error: "غير مصرح لك بالوصول" }, { status: 401 });
+    return NextResponse.json({ success: false, error: t.unauthorizedAccess }, { status: 401 });
   }
 
   const { searchParams } = new URL(req.url);
   const ruleId = searchParams.get("id");
   if (!ruleId) {
-    return NextResponse.json({ success: false, error: "معرف القاعدة مطلوب" }, { status: 400 });
+    return NextResponse.json({ success: false, error: t.ruleIdReq }, { status: 400 });
   }
 
   await deleteAutoDmRule(session.user.id, ruleId);

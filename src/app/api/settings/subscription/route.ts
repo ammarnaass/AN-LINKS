@@ -10,12 +10,15 @@ import {
 } from "@/features/settings/server/subscription.service";
 import { resolvePlatformTaxConfig } from "@/features/payments/services/zatca-tlv.service";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const t = getSettingsApiCopy(resolveApiLocale(req));
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const [subscription, invoices] = await Promise.all([
@@ -34,18 +37,19 @@ export async function GET() {
       },
     });
   } catch (err: unknown) {
-    return safeApiErrorResponse(err, "فشل جلب بيانات الاشتراك والفواتير", 500, "Settings subscription GET error");
+    return safeApiErrorResponse(err, t.subFetchErr, 500, "Settings subscription GET error");
   }
 }
 
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getSettingsApiCopy(resolveApiLocale(req));
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const limited = await enforceRateLimitAsync(
@@ -68,13 +72,13 @@ export async function POST(req: NextRequest) {
           cancelAtPeriodEnd: canceled.cancelAtPeriodEnd,
           currentPeriodEnd: canceled.currentPeriodEnd,
         },
-        message: "تم تعيين إلغاء الاشتراك بنهاية الفترة الحالية بنجاح",
+        message: t.subCancelSetOk,
       });
     }
 
-    return NextResponse.json({ success: false, error: "إجراء غير معروف" }, { status: 400 });
+    return NextResponse.json({ success: false, error: t.unknownAction }, { status: 400 });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "فشل تعديل حالة الاشتراك";
+    const msg = err instanceof Error ? err.message : t.subUpdateErr;
     return NextResponse.json({ success: false, error: msg }, { status: 400 });
   }
 }

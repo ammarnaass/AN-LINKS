@@ -11,12 +11,15 @@ import {
   removeCustomDomain,
 } from "@/features/domains/server";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const t = getStudioApiCopy(resolveApiLocale(req));
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const domainData = await getUserCustomDomain(session.user.id);
@@ -45,18 +48,19 @@ export async function GET() {
       },
     });
   } catch (error: unknown) {
-    return safeApiErrorResponse(error, "فشل جلب إعدادات النطاق المخصص", 500, "Custom domain GET error");
+    return safeApiErrorResponse(error, t.domainFetchErr, 500, "Custom domain GET error");
   }
 }
 
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getStudioApiCopy(resolveApiLocale(req));
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const limited = await enforceRateLimitAsync(
@@ -69,24 +73,24 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {
-      return NextResponse.json({ success: false, error: "صيغة الطلب غير صالحة" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.invalidRequest }, { status: 400 });
     }
     const { domain } = body;
 
     if (!domain) {
-      return NextResponse.json({ success: false, error: "اسم النطاق مطلوب" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.domainReq }, { status: 400 });
     }
 
     const result = await setCustomDomain(session.user.id, domain);
 
     return NextResponse.json({
       success: true,
-      message: "تم حفظ النطاق بنجاح، يُرجى إضافة سجلات DNS للتحقق",
+      message: t.domainSavedOk,
       data: result,
     });
   } catch (error: unknown) {
     const status = error instanceof CustomDomainQuotaError ? error.status : 400;
-    const msg = error instanceof Error ? error.message : "فشل حفظ النطاق المخصص";
+    const msg = error instanceof Error ? error.message : t.domainSaveErr;
     return NextResponse.json({ success: false, error: msg }, { status });
   }
 }
@@ -94,11 +98,12 @@ export async function POST(req: NextRequest) {
 export async function PUT(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getStudioApiCopy(resolveApiLocale(req));
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const limited = await enforceRateLimitAsync(
@@ -115,7 +120,7 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({
         success: true,
         verified: true,
-        message: "تم التحقق من النطاق وتفعيله بنجاح!",
+        message: t.domainVerifiedOk,
         data: result,
       });
     }
@@ -124,13 +129,13 @@ export async function PUT(req: NextRequest) {
       {
         success: false,
         verified: false,
-        error: result.reason || "لم يكتمل انتشار سجلات DNS بعد. قد يستغرق ذلك بضع دقائق.",
+        error: result.reason || t.domainDnsPending,
       },
       { status: 422 }
     );
   } catch (error: unknown) {
     const status = error instanceof CustomDomainQuotaError ? error.status : 400;
-    const msg = error instanceof Error ? error.message : "فشل التحقق من النطاق";
+    const msg = error instanceof Error ? error.message : t.domainVerifyErr;
     return NextResponse.json({ success: false, error: msg }, { status });
   }
 }
@@ -138,11 +143,12 @@ export async function PUT(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getStudioApiCopy(resolveApiLocale(req));
 
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const limited = await enforceRateLimitAsync(
@@ -157,9 +163,9 @@ export async function DELETE(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: "تم إزالة النطاق المخصص بنجاح",
+      message: t.domainDeletedOk,
     });
   } catch (error: unknown) {
-    return safeApiErrorResponse(error, "فشل إزالة النطاق المخصص", 500, "Custom domain DELETE error");
+    return safeApiErrorResponse(error, t.domainDeleteErr, 500, "Custom domain DELETE error");
   }
 }

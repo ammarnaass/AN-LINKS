@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { dispatchAutoDmEvent } from "@/features/social-commerce/server/social-autodm.service";
 import { SocialPlatform } from "@/features/social-commerce/types/social-autodm.types";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getAuthApiCopy } from "@/shared/i18n/utils/auth-api-i18n";
 
 const ALLOWED_PLATFORMS = new Set<SocialPlatform>(["INSTAGRAM", "TIKTOK", "X"]);
 
@@ -74,16 +76,17 @@ export async function POST(
   });
   if (limited) return limited;
 
+  const t = getAuthApiCopy(resolveApiLocale(req));
   try {
     const { platform: rawPlatform } = await params;
     const platform = rawPlatform.toUpperCase() as SocialPlatform;
     if (!ALLOWED_PLATFORMS.has(platform)) {
-      return NextResponse.json({ success: false, error: "منصة غير مدعومة" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.webhookUnsupportedPlatform }, { status: 400 });
     }
 
     const rawBody = await req.text();
     if (!verifySocialWebhookSignature(rawBody, req)) {
-      return NextResponse.json({ success: false, error: "توقيع الويب هوك غير صالح أو مفقود" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.webhookInvalidSig }, { status: 401 });
     }
 
     let body: {
@@ -96,7 +99,7 @@ export async function POST(
     try {
       body = JSON.parse(rawBody);
     } catch {
-      return NextResponse.json({ success: false, error: "حمولة JSON غير صالحة" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.webhookInvalidJson }, { status: 400 });
     }
 
     let userId = body.userId;
@@ -119,7 +122,7 @@ export async function POST(
       !commenterHandle.trim()
     ) {
       return NextResponse.json(
-        { success: false, error: "بيانات الحدث أو التعليق غير مكتملة" },
+        { success: false, error: t.webhookIncompleteEvent },
         { status: 400 }
       );
     }
@@ -136,6 +139,6 @@ export async function POST(
     return NextResponse.json({ success: true, result });
   } catch (error) {
     console.error("Social commerce webhook error:", error);
-    return NextResponse.json({ success: false, error: "فشل معالجة الويب هوك" }, { status: 500 });
+    return NextResponse.json({ success: false, error: t.webhookProcessErr }, { status: 500 });
   }
 }

@@ -3,6 +3,8 @@ import { getServerAuthStatus } from "@/features/auth/server/session-guard";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { changePassword } from "@/features/settings/server/security.service";
 import { enforceRateLimitAsync, getClientIp } from "@/shared/lib/rate-limiter";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";
 
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
@@ -14,10 +16,11 @@ export async function POST(req: NextRequest) {
   });
   if (limited) return limited;
 
+  const t = getSettingsApiCopy(resolveApiLocale(req));
   try {
     const auth = await getServerAuthStatus();
     if (!auth.isAuthenticated || !auth.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const userLimited = await enforceRateLimitAsync(
@@ -45,7 +48,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(result);
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "فشل تغيير كلمة المرور";
+    const msg = err instanceof Error ? err.message : t.passwordErr;
     return NextResponse.json({ success: false, error: msg }, { status: 400 });
   }
 }

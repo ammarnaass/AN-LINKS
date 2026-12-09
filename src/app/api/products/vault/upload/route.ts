@@ -8,14 +8,17 @@ import {
   uploadDigitalVaultFile,
   validateDigitalAssetFile,
 } from "@/features/products/server/digital-vault.service";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getCommerceExtraApiCopy } from "@/shared/i18n/utils/commerce-extra-api-i18n";
 
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getCommerceExtraApiCopy(resolveApiLocale(req));
 
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
-    return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+    return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
 
   const limited = await enforceRateLimitAsync(
@@ -36,7 +39,7 @@ export async function POST(req: NextRequest) {
         size?: number;
       } | null;
       if (body?.mode !== "presign" || !body.fileName) {
-        return NextResponse.json({ success: false, error: "بيانات الرفع غير صالحة" }, { status: 400 });
+        return NextResponse.json({ success: false, error: t.vaultBadData }, { status: 400 });
       }
       const presigned = createDigitalVaultPresignedUpload({
         creatorId: session.user.id,
@@ -45,7 +48,7 @@ export async function POST(req: NextRequest) {
         byteLength: Number(body.size || 0),
       });
       if (!presigned) {
-        return NextResponse.json({ success: false, mode: "direct_required", error: "التخزين السحابي غير مهيأ" }, { status: 409 });
+        return NextResponse.json({ success: false, mode: "direct_required", error: t.vaultCloudUnconfigured }, { status: 409 });
       }
       return NextResponse.json({ success: true, mode: "presign", ...presigned });
     }
@@ -53,7 +56,7 @@ export async function POST(req: NextRequest) {
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
     if (!file) {
-      return NextResponse.json({ success: false, error: "يرجى اختيار ملف أولاً" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.vaultPickFile }, { status: 400 });
     }
 
     const mimeType = file.type || "application/octet-stream";
@@ -72,7 +75,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, mode: "direct", ...uploaded });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "فشل رفع الملف الرقمي";
+    const msg = err instanceof Error ? err.message : t.vaultUploadErr;
     return NextResponse.json({ success: false, error: msg }, { status: 400 });
   }
 }

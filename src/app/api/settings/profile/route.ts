@@ -8,29 +8,33 @@ import {
   updateProfileData,
 } from "@/features/settings/server/profile.service";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const t = getSettingsApiCopy(resolveApiLocale(req));
   try {
     const auth = await getServerAuthStatus();
     if (!auth.isAuthenticated || !auth.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const data = await getProfileData(auth.user.id);
     return NextResponse.json({ success: true, data });
   } catch (err: unknown) {
-    return safeApiErrorResponse(err, "فشل جلب بيانات الملف الشخصي", 500, "Settings profile GET error");
+    return safeApiErrorResponse(err, t.profileFetchErr, 500, "Settings profile GET error");
   }
 }
 
 export async function PUT(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
+  const t = getSettingsApiCopy(resolveApiLocale(req));
 
   try {
     const auth = await getServerAuthStatus();
     if (!auth.isAuthenticated || !auth.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const limited = await enforceRateLimitAsync(
@@ -43,7 +47,7 @@ export async function PUT(req: NextRequest) {
 
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {
-      return NextResponse.json({ success: false, error: "صيغة البيانات غير صالحة" }, { status: 400 });
+      return NextResponse.json({ success: false, error: t.invalidPayload }, { status: 400 });
     }
     const updated = await updateProfileData(
       auth.user.id,
@@ -53,7 +57,7 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ success: true, data: updated });
   } catch (err: unknown) {
     const status = err instanceof PasswordStepUpError ? err.status : 400;
-    const msg = err instanceof Error ? err.message : "فشل تحديث بيانات الملف الشخصي";
+    const msg = err instanceof Error ? err.message : t.profileUpdateErr;
     return NextResponse.json({ success: false, error: msg }, { status });
   }
 }

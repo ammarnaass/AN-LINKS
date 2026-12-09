@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server/auth.options";
 import {
@@ -7,12 +7,15 @@ import {
   getCreatorAvailabilityConfig,
   getCreatorAppointmentQuota,
 } from "@/features/appointments/server";
+import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const t = getStudioApiCopy(resolveApiLocale(req));
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: "غير مصرح" }, { status: 401 });
+      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
     const creatorId = session.user.id;
@@ -37,7 +40,7 @@ export async function GET() {
   } catch (error) {
     console.error("Appointments overview error:", error);
     return NextResponse.json(
-      { success: false, error: "فشل جلب بيانات المواعيد" },
+      { success: false, error: t.overviewFetchErr },
       { status: 500 }
     );
   }

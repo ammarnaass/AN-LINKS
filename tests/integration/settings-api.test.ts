@@ -12,7 +12,7 @@ vi.mock("next-auth", () => ({
 
 describe("Settings API Endpoints - Unauthorized Access Protection", () => {
   it("should return 401 on GET /api/settings/profile when unauthorized", async () => {
-    const res = await getProfile();
+    const res = await getProfile(new NextRequest("http://localhost:3000/api/settings/profile"));
     expect(res.status).toBe(401);
     const json = await res.json();
     expect(json.success).toBe(false);
@@ -37,7 +37,7 @@ describe("Settings API Endpoints - Unauthorized Access Protection", () => {
   });
 
   it("should return 401 on GET & POST /api/settings/security/2fa when unauthorized", async () => {
-    const getRes = await get2FA();
+    const getRes = await get2FA(new NextRequest("http://localhost:3000/api/settings/security/2fa"));
     expect(getRes.status).toBe(401);
 
     const postReq = new NextRequest("http://localhost:3000/api/settings/security/2fa", {
@@ -49,7 +49,7 @@ describe("Settings API Endpoints - Unauthorized Access Protection", () => {
   });
 
   it("should return 401 on GET & POST /api/settings/payouts when unauthorized", async () => {
-    const getRes = await getPayouts();
+    const getRes = await getPayouts(new NextRequest("http://localhost:3000/api/settings/payouts"));
     expect(getRes.status).toBe(401);
 
     const postReq = new NextRequest("http://localhost:3000/api/settings/payouts", {
@@ -61,7 +61,7 @@ describe("Settings API Endpoints - Unauthorized Access Protection", () => {
   });
 
   it("should return 401 on GET & POST /api/settings/subscription when unauthorized", async () => {
-    const getRes = await getSubscription();
+    const getRes = await getSubscription(new NextRequest("http://localhost:3000/api/settings/subscription"));
     expect(getRes.status).toBe(401);
 
     const postReq = new NextRequest("http://localhost:3000/api/settings/subscription", {
