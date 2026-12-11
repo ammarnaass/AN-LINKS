@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { ServiceError } from "@/shared/lib/service-error";
 import { getActiveSubscriptionWhere } from "@/features/subscriptions/server/active-subscription.helper";
 import { syncVercelProjectDomain } from "./vercel-domain-sync.helper";
 import {
@@ -14,10 +15,18 @@ export {
 } from "./dns-record-check.helper";
 export type { DomainValidationResult } from "./dns-record-check.helper";
 
-export class CustomDomainQuotaError extends Error {
+export class CustomDomainQuotaError extends ServiceError {
   status = 403;
-  constructor(message = "النطاق المخصص متاح لباقات المحترفين والوكالات فقط. يرجى الترقية للمتابعة.") {
-    super(message);
+  constructor(message?: string) {
+    super(
+      "DOMAIN_QUOTA_FORBIDDEN",
+      403,
+      message || {
+        ar: "النطاق المخصص متاح لباقات المحترفين والوكالات فقط. يرجى الترقية للمتابعة.",
+        en: "Custom domains are exclusive to Pro and Agency plans. Upgrade to continue.",
+        fr: "Les domaines personnalisés sont réservés aux offres Pro et Agence.",
+      }
+    );
   }
 }
 
@@ -60,7 +69,11 @@ export async function setCustomDomain(userId: string, rawDomain: string) {
 
   const validation = validateDomainFormat(rawDomain);
   if (!validation.valid || !validation.cleanDomain) {
-    throw new Error(validation.error || "النطاق غير صالح");
+    throw new ServiceError("DOMAIN_INVALID", 400, {
+      ar: validation.error || "النطاق غير صالح",
+      en: "Invalid custom domain format",
+      fr: "Format de domaine personnalisé invalide",
+    });
   }
 
   const domain = validation.cleanDomain;
@@ -73,7 +86,11 @@ export async function setCustomDomain(userId: string, rawDomain: string) {
   });
 
   if (existing) {
-    throw new Error("هذا النطاق مرتبط بالفعل بحساب آخر على AN LINKS");
+    throw new ServiceError("DOMAIN_TAKEN", 400, {
+      ar: "هذا النطاق مرتبط بالفعل بحساب آخر على AN LINKS",
+      en: "This domain is already linked to another AN LINKS account",
+      fr: "Ce domaine est déjà associé à un autre compte AN LINKS",
+    });
   }
 
   const token = generateVerificationToken();
@@ -109,7 +126,11 @@ export async function verifyCustomDomain(userId: string) {
   });
 
   if (!profile || !profile.customDomain || !profile.domainVerificationToken) {
-    throw new Error("لا يوجد نطاق مخصص قيد الإعداد لهذا الحساب");
+    throw new ServiceError("DOMAIN_NOT_CONFIGURED", 400, {
+      ar: "لا يوجد نطاق مخصص قيد الإعداد لهذا الحساب",
+      en: "No custom domain is currently configured for this account",
+      fr: "Aucun domaine personnalisé n'est configuré pour ce compte",
+    });
   }
 
   if (profile.domainVerified) {

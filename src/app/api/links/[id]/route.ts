@@ -19,7 +19,8 @@ interface RouteParams {
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
-  const t = getStudioApiCopy(resolveApiLocale(request));
+  const locale = resolveApiLocale(request);
+  const t = getStudioApiCopy(locale);
 
   try {
     const session = await getServerSession(authOptions);
@@ -39,7 +40,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     }
 
     if (body.isArchived === false && existing.isArchived === true) {
-      const quotaErr = await enforceLinkUnarchiveQuota(session.user.id);
+      const quotaErr = await enforceLinkUnarchiveQuota(session.user.id, locale);
       if (quotaErr) return NextResponse.json({ success: false, error: quotaErr }, { status: 403 });
     }
 
@@ -106,7 +107,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
     let parsedStartVal: Date | null | undefined;
     if (typeof body.scheduledStart !== "undefined") {
-      const parsedStart = parseOptionalDate(body.scheduledStart, "تاريخ البدء");
+      const parsedStart = parseOptionalDate(body.scheduledStart, "scheduledStart", locale);
       if (!parsedStart.valid) {
         return NextResponse.json({ success: false, error: parsedStart.error }, { status: 400 });
       }
@@ -115,7 +116,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
     let parsedEndVal: Date | null | undefined;
     if (typeof body.scheduledEnd !== "undefined") {
-      const parsedEnd = parseOptionalDate(body.scheduledEnd, "تاريخ الانتهاء");
+      const parsedEnd = parseOptionalDate(body.scheduledEnd, "scheduledEnd", locale);
       if (!parsedEnd.valid) {
         return NextResponse.json({ success: false, error: parsedEnd.error }, { status: 400 });
       }
@@ -124,7 +125,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
 
     const effectiveStart = parsedStartVal !== undefined ? parsedStartVal : existing.scheduledStart;
     const effectiveEnd = parsedEndVal !== undefined ? parsedEndVal : existing.scheduledEnd;
-    const rangeError = validateLinkScheduleRange(effectiveStart, effectiveEnd);
+    const rangeError = validateLinkScheduleRange(effectiveStart, effectiveEnd, locale);
     if (rangeError) {
       return NextResponse.json({ success: false, error: rangeError }, { status: 400 });
     }
@@ -142,10 +143,10 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         ? await resolvePlatformIdFromInput(body.platformId)
         : undefined;
 
-    const bgCheck = parseSafeStyleField(body.customBgColor, "لون الخلفية");
-    const txtCheck = parseSafeStyleField(body.customTextColor, "لون النص");
-    const brdCheck = parseSafeStyleField(body.customBorderColor, "لون الإطار");
-    const shdCheck = parseSafeStyleField(body.customShadow, "الظل");
+    const bgCheck = parseSafeStyleField(body.customBgColor, "customBgColor", locale);
+    const txtCheck = parseSafeStyleField(body.customTextColor, "customTextColor", locale);
+    const brdCheck = parseSafeStyleField(body.customBorderColor, "customBorderColor", locale);
+    const shdCheck = parseSafeStyleField(body.customShadow, "customShadow", locale);
     for (const check of [bgCheck, txtCheck, brdCheck, shdCheck]) {
       if (!check.valid) {
         return NextResponse.json({ success: false, error: check.error }, { status: 400 });

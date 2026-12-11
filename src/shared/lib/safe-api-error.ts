@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import type { Locale } from "@/shared/i18n/types/i18n.types";
+import { ServiceError } from "./service-error";
 
 const INTERNAL_ERROR_PATTERN =
   /prisma|postgres|postgresql|database|sql\b|econnrefused|etimedout|enotfound|fetch failed|unexpected token|cannot read properties|invocation:|stack|syntaxerror/i;
@@ -10,10 +12,15 @@ const INTERNAL_ERROR_PATTERN =
 export function getSafeApiErrorMessage(
   error: unknown,
   fallback: string,
-  status = 500
+  status = 500,
+  locale: Locale = "ar"
 ): string {
   if (status >= 500) {
     return fallback;
+  }
+  if (error instanceof ServiceError) {
+    const localized = error.localize(locale).trim();
+    return localized && !INTERNAL_ERROR_PATTERN.test(localized) ? localized : fallback;
   }
   if (!(error instanceof Error)) {
     return fallback;
@@ -29,13 +36,14 @@ export function safeApiErrorResponse(
   error: unknown,
   fallback: string,
   status = 500,
-  logContext?: string
+  logContext?: string,
+  locale: Locale = "ar"
 ) {
   if (status >= 500) {
     console.error(logContext || "[API_500]", error);
   }
   return NextResponse.json(
-    { success: false, error: getSafeApiErrorMessage(error, fallback, status) },
+    { success: false, error: getSafeApiErrorMessage(error, fallback, status, locale) },
     { status }
   );
 }

@@ -8,6 +8,7 @@ import {
 } from "@/features/affiliate/server/creator-affiliate.service";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
+import { resolveServiceErrorResponse } from "@/shared/lib/service-error";
 
 export async function GET(req: NextRequest) {
   const t = getStudioApiCopy(resolveApiLocale(req));
@@ -23,7 +24,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
-  const t = getStudioApiCopy(resolveApiLocale(req));
+  const locale = resolveApiLocale(req);
+  const t = getStudioApiCopy(locale);
 
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
@@ -55,7 +57,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, link }, { status: 201 });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : t.affCreateErr;
-    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+    const resolved = resolveServiceErrorResponse(err, locale, t.affCreateErr, 400);
+    return NextResponse.json({ success: false, error: resolved.message }, { status: resolved.status });
   }
 }

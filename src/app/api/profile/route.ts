@@ -58,7 +58,10 @@ export async function GET(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
-  const t = getStudioApiCopy(resolveApiLocale(request));
+  const locale = resolveApiLocale(request);
+  const t = getStudioApiCopy(locale);
+  const newUserFallback =
+    locale === "en" ? "New User" : locale === "fr" ? "Nouvel utilisateur" : "مستخدم جديد";
 
   try {
     const session = await getServerSession(authOptions);
@@ -81,7 +84,7 @@ export async function PATCH(request: NextRequest) {
         );
       }
     }
-    const enumError = validateProfileEnums(body);
+    const enumError = validateProfileEnums(body, locale);
     if (enumError) {
       return NextResponse.json({ success: false, error: enumError }, { status: 400 });
     }
@@ -114,7 +117,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     if (body.customBackground !== undefined) {
-      const bgResult = validateAndExtractCustomBackground(body.customBackground);
+      const bgResult = validateAndExtractCustomBackground(body.customBackground, locale);
       if (bgResult.error) {
         return NextResponse.json({ success: false, error: bgResult.error }, { status: 400 });
       }
@@ -126,7 +129,7 @@ export async function PATCH(request: NextRequest) {
     const updated = await prisma.profile.upsert({
       where: { userId: session.user.id },
       update: data,
-      create: buildDefaultProfileData(session.user.id, session.user.name || "مستخدم جديد", data),
+      create: buildDefaultProfileData(session.user.id, session.user.name || newUserFallback, data),
     });
 
     return NextResponse.json({ success: true, profile: updated }, { status: 200 });

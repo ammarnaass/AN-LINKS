@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
+import { nfcOrderError } from "./nfc-error-messages";
 import {
   CreateNfcOrderInput,
   NfcDesignSnapshot,
@@ -85,10 +86,10 @@ export async function cancelPendingNfcOrderByUser(userId: string, orderId: strin
     where: { id: orderId, userId },
   });
   if (!existing) {
-    throw new Error("طلب البطاقة غير موجود");
+    throw nfcOrderError("NOT_FOUND");
   }
   if (existing.status !== "PENDING_PAYMENT") {
-    throw new Error("لا يمكن إلغاء إلا الطلبات التي ما زالت بانتظار الدفع");
+    throw nfcOrderError("CANCEL_NON_PENDING");
   }
   const updated = await prisma.nfcCardOrder.update({
     where: { id: existing.id },
@@ -100,7 +101,7 @@ export async function cancelPendingNfcOrderByUser(userId: string, orderId: strin
 export async function listAdminNfcOrders(statusFilter?: string, page = 1, limit = 50) {
   const normalized = statusFilter ? statusFilter.trim().toUpperCase() : "ALL";
   if (normalized && normalized !== "ALL" && !VALID_NFC_ORDER_STATUSES.has(normalized as NfcOrderStatus)) {
-    throw new Error("حالة تصفية الطلبات غير صالحة");
+    throw nfcOrderError("INVALID_STATUS_FILTER");
   }
   const where =
     normalized && normalized !== "ALL" ? { status: normalized as NfcOrderStatus } : {};
@@ -141,35 +142,35 @@ export async function updateNfcOrderStatusByAdmin(
   }
 ): Promise<NfcOrderDTO> {
   const existing = await prisma.nfcCardOrder.findUnique({ where: { id: orderId } });
-  if (!existing) throw new Error("طلب بطاقة NFC غير موجود");
+  if (!existing) throw nfcOrderError("NOT_FOUND");
 
   if (data.status && !VALID_NFC_ORDER_STATUSES.has(data.status)) {
-    throw new Error("حالة طلب NFC غير صالحة");
+    throw nfcOrderError("INVALID_STATUS");
   }
 
   const nextStatus = data.status || existing.status;
 
   if (nextStatus !== existing.status) {
     if (existing.status === "CANCELLED") {
-      throw new Error("لا يمكن تغيير حالة طلب ملغى");
+      throw nfcOrderError("IMMUTABLE_CANCELLED");
     }
     if (existing.status === "REFUNDED" || existing.status === "REFUND_PENDING") {
-      throw new Error("لا يمكن تغيير حالة طلب مسترد");
+      throw nfcOrderError("IMMUTABLE_REFUNDED");
     }
     if (nextStatus === "REFUNDED" || nextStatus === "REFUND_PENDING") {
-      throw new Error("يجب تنفيذ الاسترداد عبر مسار الاسترداد المعتمد");
+      throw nfcOrderError("REFUND_VIA_FLOW");
     }
     if (existing.status === "DELIVERED") {
-      throw new Error("لا يمكن تغيير حالة طلب تم تسليمه بالفعل");
+      throw nfcOrderError("IMMUTABLE_DELIVERED");
     }
     if (nextStatus === "CANCELLED" && existing.status !== "PENDING_PAYMENT") {
-      throw new Error("لا يمكن إلغاء طلب مدفوع مباشرة؛ استخدم مسار الاسترداد المعتمد");
+      throw nfcOrderError("CANCEL_PAID_FORBIDDEN");
     }
     if (existing.status === "PENDING_PAYMENT" && nextStatus !== "CANCELLED") {
-      throw new Error("لا يمكن تجهيز أو شحن طلب لم يُؤكَّد دفعه بعد");
+      throw nfcOrderError("SHIP_UNPAID_FORBIDDEN");
     }
     if (nextStatus === "PENDING_PAYMENT") {
-      throw new Error("لا يمكن إرجاع الطلب إلى بانتظار الدفع");
+      throw nfcOrderError("REVERT_PENDING_FORBIDDEN");
     }
   }
 

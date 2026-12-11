@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { prisma } from "@/shared/db";
 import { hashEnrollmentToken } from "./course-enrollment.service";
 import { enqueueWebhookEvent } from "@/features/webhooks/server";
+import { courseCertError } from "./course-error-messages";
 
 /** Issues or returns a persisted verifiable certificate when 100% of course lessons are complete. */
 export async function issueCourseCertificate(
@@ -10,7 +11,7 @@ export async function issueCourseCertificate(
   studentName?: string
 ) {
   if (!rawToken?.trim()) {
-    throw new Error("رمز الاشتراك مطلوب لإصدار الشهادة");
+    throw courseCertError("TOKEN_REQUIRED");
   }
 
   const hash = hashEnrollmentToken(rawToken);
@@ -24,7 +25,7 @@ export async function issueCourseCertificate(
     enrollment.status !== "ACTIVE" ||
     (enrollment.expiresAt && enrollment.expiresAt.getTime() <= Date.now())
   ) {
-    throw new Error("لا تملك صلاحية وصول سارية لهذه الدورة");
+    throw courseCertError("ACCESS_FORBIDDEN");
   }
 
   const product = await prisma.digitalProduct.findUnique({
@@ -38,18 +39,18 @@ export async function issueCourseCertificate(
   });
 
   if (!product) {
-    throw new Error("الدورة غير موجودة");
+    throw courseCertError("COURSE_NOT_FOUND");
   }
 
   const allLessonIds = product.courseModules.flatMap((m) => m.lessons.map((l) => l.id));
   if (allLessonIds.length === 0) {
-    throw new Error("لا توجد دروس في هذه الدورة بعد");
+    throw courseCertError("NO_LESSONS");
   }
 
   const completedSet = new Set(enrollment.completedLessonIds || []);
   const allCompleted = allLessonIds.every((id) => completedSet.has(id));
   if (!allCompleted) {
-    throw new Error("يجب إتمام 100% من دروس الدورة لإصدار الشهادة الموثقة");
+    throw courseCertError("INCOMPLETE_COURSE");
   }
 
   const certClient = prisma.courseCertificate as unknown as {

@@ -11,11 +11,15 @@ import {
   removeCustomDomain,
 } from "@/features/domains/server";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
+import { resolveServiceErrorResponse } from "@/shared/lib/service-error";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
 export async function GET(req: NextRequest) {
-  const t = getStudioApiCopy(resolveApiLocale(req));
+  const locale = resolveApiLocale(req);
+  const t = getStudioApiCopy(locale);
+  const cnameNameHint =
+    locale === "en" ? "@ (or subdomain)" : locale === "fr" ? "@ (ou sous-domaine)" : "@ (أو النطاق الفرعي)";
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
@@ -34,7 +38,7 @@ export async function GET(req: NextRequest) {
         instructions: {
           cname: {
             type: "CNAME",
-            name: "@ (أو النطاق الفرعي)",
+            name: cnameNameHint,
             target: "cname.anlinks.dev",
           },
           txt: {
@@ -55,7 +59,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
-  const t = getStudioApiCopy(resolveApiLocale(req));
+  const locale = resolveApiLocale(req);
+  const t = getStudioApiCopy(locale);
 
   try {
     const session = await getServerSession(authOptions);
@@ -89,16 +94,17 @@ export async function POST(req: NextRequest) {
       data: result,
     });
   } catch (error: unknown) {
-    const status = error instanceof CustomDomainQuotaError ? error.status : 400;
-    const msg = error instanceof Error ? error.message : t.domainSaveErr;
-    return NextResponse.json({ success: false, error: msg }, { status });
+    const fallbackStatus = error instanceof CustomDomainQuotaError ? error.status : 400;
+    const resolved = resolveServiceErrorResponse(error, locale, t.domainSaveErr, fallbackStatus);
+    return NextResponse.json({ success: false, error: resolved.message }, { status: resolved.status });
   }
 }
 
 export async function PUT(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
-  const t = getStudioApiCopy(resolveApiLocale(req));
+  const locale = resolveApiLocale(req);
+  const t = getStudioApiCopy(locale);
 
   try {
     const session = await getServerSession(authOptions);
@@ -134,9 +140,9 @@ export async function PUT(req: NextRequest) {
       { status: 422 }
     );
   } catch (error: unknown) {
-    const status = error instanceof CustomDomainQuotaError ? error.status : 400;
-    const msg = error instanceof Error ? error.message : t.domainVerifyErr;
-    return NextResponse.json({ success: false, error: msg }, { status });
+    const fallbackStatus = error instanceof CustomDomainQuotaError ? error.status : 400;
+    const resolved = resolveServiceErrorResponse(error, locale, t.domainVerifyErr, fallbackStatus);
+    return NextResponse.json({ success: false, error: resolved.message }, { status: resolved.status });
   }
 }
 

@@ -9,6 +9,7 @@ import {
   normalizeCommissionToSar,
   recordAffiliateConversionIfAttributed,
 } from "./creator-affiliate-conversion.helper";
+import { affiliateError } from "./affiliate-error-messages";
 
 export {
   normalizeAffiliateCode,
@@ -56,7 +57,7 @@ export async function createAffiliateLink(
 ): Promise<AffiliateLinkDTO> {
   const cleanCode = normalizeAffiliateCode(input.affiliateCode);
   if (!cleanCode || cleanCode.length < 3) {
-    throw new Error("رمز الإحالة يجب أن يحتوي على 3 خانات على الأقل");
+    throw affiliateError("CODE_TOO_SHORT");
   }
 
   const creator = await prisma.user.findUnique({
@@ -64,20 +65,20 @@ export async function createAffiliateLink(
     select: { id: true, username: true },
   });
   if (!creator) {
-    throw new Error("صانع المحتوى المطلوب غير موجود");
+    throw affiliateError("CREATOR_NOT_FOUND");
   }
 
   const program = await getOrCreateAffiliateProgram(creator.id);
   if (!program.isEnabled) {
-    throw new Error("برنامج التسويق بالعمولة معطل حالياً من قِبل صانع المحتوى");
+    throw affiliateError("PROGRAM_DISABLED");
   }
   if (!program.allowSelfReferrals && input.affiliateUserId === creator.id) {
-    throw new Error("لا يسمح هذا البرنامج بإنشاء رابط إحالة ذاتي لنفس الحساب");
+    throw affiliateError("SELF_REFERRAL_FORBIDDEN");
   }
 
   const targetType = (input.targetType || "BIO").toUpperCase();
   if (!["BIO", "PRODUCT", "SERVICE"].includes(targetType)) {
-    throw new Error("نوع الهدف المطلوب للإحالة غير صالح");
+    throw affiliateError("INVALID_TARGET_TYPE");
   }
   const cleanTargetId = typeof input.targetId === "string" ? input.targetId.trim() || null : null;
   if (targetType === "PRODUCT") {
@@ -88,7 +89,7 @@ export async function createAffiliateLink(
           select: { id: true },
         })
         : null;
-      if (!prod) throw new Error("المنتج المحدد غير تابع لهذا المتجر");
+      if (!prod) throw affiliateError("PRODUCT_NOT_OWNED");
     }
   } else if (targetType === "SERVICE") {
     if (!cleanTargetId || typeof (prisma.consultationService as unknown as { findFirst?: unknown })?.findFirst === "function") {
@@ -98,7 +99,7 @@ export async function createAffiliateLink(
           select: { id: true },
         })
         : null;
-      if (!svc) throw new Error("الخدمة المحددة غير تابعة لهذا المتجر");
+      if (!svc) throw affiliateError("SERVICE_NOT_OWNED");
     }
   }
 
@@ -106,7 +107,7 @@ export async function createAffiliateLink(
     where: { affiliateCode: cleanCode },
   });
   if (existingCode) {
-    throw new Error("رمز الإحالة مستخدم بالفعل، يرجى اختيار رمز آخر");
+    throw affiliateError("CODE_EXISTS");
   }
 
   const boundedRate =

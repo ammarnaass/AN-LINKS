@@ -6,6 +6,7 @@ import { logFinancialAudit } from "@/features/admin/server/financials/audit.serv
 import { NfcOrderStatus } from "@/features/nfc-card/types/nfc-orders.types";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
+import { resolveServiceErrorResponse } from "@/shared/lib/service-error";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -17,7 +18,8 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
 
   const guard = await requireAdminSession(req);
   if (!guard.authorized) return guard.response;
-  const t = getAdminApiCopy(resolveApiLocale(req));
+  const locale = resolveApiLocale(req);
+  const t = getAdminApiCopy(locale);
 
   try {
     const { id } = await params;
@@ -35,12 +37,7 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
 
     return NextResponse.json({ success: true, order });
   } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : t.nfcUpdateErr;
-    const status = msg.includes("غير موجود")
-      ? 404
-      : msg.includes("غير صالحة") || msg.includes("لا يمكن")
-        ? 400
-        : 500;
-    return NextResponse.json({ success: false, error: msg }, { status });
+    const resolved = resolveServiceErrorResponse(error, locale, t.nfcUpdateErr, 500);
+    return NextResponse.json({ success: false, error: resolved.message }, { status: resolved.status });
   }
 }

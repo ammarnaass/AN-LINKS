@@ -38,6 +38,8 @@ export function getAuthApiCopy(locale: Locale) {
       webhookIncompleteEvent: "بيانات الحدث أو التعليق غير مكتملة",
       webhookProcessErr: "فشل معالجة الويب هوك",
       zapierUnsupportedEvent: "الحدث المطلوب غير مدعوم",
+      usernameTaken: "اسم المستخدم محجوز بالفعل",
+      usernameCheckErr: "تعذر التحقق من توفر اسم المستخدم حالياً",
     },
     en: {
       unauthorized: "Unauthorized",
@@ -75,6 +77,8 @@ export function getAuthApiCopy(locale: Locale) {
       webhookIncompleteEvent: "Incomplete event or comment payload",
       webhookProcessErr: "Failed to process webhook",
       zapierUnsupportedEvent: "Requested event is not supported",
+      usernameTaken: "Username is already taken",
+      usernameCheckErr: "Unable to check username availability right now",
     },
     fr: {
       unauthorized: "Non autorisé",
@@ -112,6 +116,8 @@ export function getAuthApiCopy(locale: Locale) {
       webhookIncompleteEvent: "Données d'événement ou de commentaire incomplètes",
       webhookProcessErr: "Échec du traitement du webhook",
       zapierUnsupportedEvent: "Événement demandé non pris en charge",
+      usernameTaken: "Ce nom d'utilisateur est déjà pris",
+      usernameCheckErr: "Impossible de vérifier la disponibilité du nom d'utilisateur",
     },
   }[locale];
 }

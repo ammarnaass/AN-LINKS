@@ -22,6 +22,7 @@ import { CreateNfcOrderInput } from "@/features/nfc-card/types/nfc-orders.types"
 import { LOCALE_COOKIE_NAME } from "@/shared/i18n/constants/locales";
 import { resolveRequestLocale } from "@/shared/i18n/utils/accent-contrast";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
+import { resolveServiceErrorResponse } from "@/shared/lib/service-error";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getCommerceExtraApiCopy } from "@/shared/i18n/utils/commerce-extra-api-i18n";
 
@@ -207,7 +208,8 @@ export async function POST(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
-  const t = getCommerceExtraApiCopy(resolveApiLocale(req));
+  const locale = resolveApiLocale(req);
+  const t = getCommerceExtraApiCopy(locale);
 
   try {
     const auth = await getServerAuthStatus();
@@ -223,12 +225,7 @@ export async function DELETE(req: NextRequest) {
     const cancelled = await cancelPendingNfcOrderByUser(auth.user.id, orderId);
     return NextResponse.json({ success: true, order: cancelled });
   } catch (error) {
-    const status =
-      error instanceof Error && error.message.includes("غير موجود")
-        ? 404
-        : error instanceof Error && error.message.includes("لا يمكن")
-          ? 400
-          : 500;
-    return safeApiErrorResponse(error, t.nfcCancelErr, status, "NFC orders DELETE error");
+    const resolved = resolveServiceErrorResponse(error, locale, t.nfcCancelErr, 500);
+    return safeApiErrorResponse(error, resolved.message, resolved.status, "NFC orders DELETE error", locale);
   }
 }

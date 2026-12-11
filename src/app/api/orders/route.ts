@@ -12,7 +12,10 @@ import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getCommerceExtraApiCopy } from "@/shared/i18n/utils/commerce-extra-api-i18n";
 
 export async function GET(request: NextRequest) {
-  const t = getCommerceExtraApiCopy(resolveApiLocale(request));
+  const locale = resolveApiLocale(request);
+  const t = getCommerceExtraApiCopy(locale);
+  const defaultProductTitle =
+    locale === "en" ? "Digital Product" : locale === "fr" ? "Produit numérique" : "منتج رقمي";
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
@@ -31,7 +34,7 @@ export async function GET(request: NextRequest) {
       return {
         id: r.id,
         productId: r.productId,
-        productTitle: r.product?.title || "منتج رقمي",
+        productTitle: r.product?.title || defaultProductTitle,
         productType: r.product?.productType || "DIGITAL",
         buyerEmail: r.buyerEmail,
         amount: r.amount,

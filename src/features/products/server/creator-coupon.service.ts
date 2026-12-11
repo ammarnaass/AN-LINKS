@@ -1,5 +1,6 @@
 import { prisma } from "@/shared/db";
 import { PENDING_RESERVATION_WINDOW_MS } from "./atomic-commerce-guards.helper";
+import { creatorCouponError } from "./creator-coupon-errors";
 
 export interface CouponValidationResult {
   valid: boolean;
@@ -97,23 +98,23 @@ export async function createCreatorCoupon(params: {
 }) {
   const code = normalizeCouponCode(params.code);
   if (code.length < 3 || code.length > 24) {
-    throw new Error("طول كود الخصم يجب أن يكون بين 3 و24 حرفاً");
+    throw creatorCouponError("CODE_LENGTH");
   }
   if (!Number.isFinite(params.discountValue) || params.discountValue <= 0) {
-    throw new Error("قيمة الخصم يجب أن تكون أكبر من صفر");
+    throw creatorCouponError("DISCOUNT_POSITIVE");
   }
   if (params.discountType === "PERCENT" && params.discountValue > 100) {
-    throw new Error("نسبة الخصم لا يمكن أن تتجاوز 100%");
+    throw creatorCouponError("PERCENT_MAX");
   }
   if (params.discountType === "FIXED" && params.discountValue > 100000) {
-    throw new Error("قيمة الخصم الثابت تتجاوز الحد الأقصى المسموح");
+    throw creatorCouponError("FIXED_MAX");
   }
 
   let parsedExpiresAt: Date | null = null;
   if (params.expiresAt) {
     parsedExpiresAt = new Date(params.expiresAt);
     if (Number.isNaN(parsedExpiresAt.getTime())) {
-      throw new Error("تاريخ انتهاء الكوبون غير صالح");
+      throw creatorCouponError("INVALID_EXPIRY");
     }
   }
 
@@ -124,7 +125,7 @@ export async function createCreatorCoupon(params: {
       select: { id: true },
     });
     if (!ownedProduct) {
-      throw new Error("المنتج المرتبط غير موجود أو لا تملك صلاحيته");
+      throw creatorCouponError("PRODUCT_FORBIDDEN");
     }
   }
 
@@ -133,7 +134,7 @@ export async function createCreatorCoupon(params: {
     select: { id: true },
   });
   if (existingCode) {
-    throw new Error("كود الخصم مستخدم مسبقاً، يرجى اختيار كود آخر");
+    throw creatorCouponError("CODE_EXISTS");
   }
 
   return prisma.creatorCoupon.create({
@@ -156,6 +157,6 @@ export async function deleteCreatorCoupon(creatorId: string, couponId: string) {
   const existing = await prisma.creatorCoupon.findFirst({
     where: { id: couponId, creatorId },
   });
-  if (!existing) throw new Error("الكوبون غير موجود");
+  if (!existing) throw creatorCouponError("NOT_FOUND");
   return prisma.creatorCoupon.delete({ where: { id: couponId } });
 }

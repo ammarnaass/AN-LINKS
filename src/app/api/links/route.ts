@@ -87,7 +87,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
-  const t = getStudioApiCopy(resolveApiLocale(request));
+  const locale = resolveApiLocale(request);
+  const t = getStudioApiCopy(locale);
 
   try {
     const session = await getServerSession(authOptions);
@@ -96,7 +97,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body: CreateLinkInput = await request.json();
-    const v = validateCreateLinkBody(body);
+    const v = validateCreateLinkBody(body, locale);
     if (!v.ok) {
       return NextResponse.json({ success: false, error: v.error }, { status: 400 });
     }
@@ -166,7 +167,8 @@ export async function POST(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
-  const t = getStudioApiCopy(resolveApiLocale(request));
+  const locale = resolveApiLocale(request);
+  const t = getStudioApiCopy(locale);
 
   try {
     const session = await getServerSession(authOptions);
@@ -185,7 +187,7 @@ export async function PUT(request: NextRequest) {
           { status: 400 }
         );
       }
-      const batch = await prepareBatchLinkOps(session.user.id, body.links, platformCache);
+      const batch = await prepareBatchLinkOps(session.user.id, body.links, platformCache, locale);
       if (!batch.ok) {
         return NextResponse.json({ success: false, error: batch.error }, { status: 400 });
       }

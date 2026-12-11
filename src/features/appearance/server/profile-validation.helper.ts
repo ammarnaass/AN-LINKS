@@ -1,4 +1,6 @@
 import { sanitizeCustomBackground } from "@/features/appearance/utils/sanitizer";
+import type { Locale } from "@/shared/i18n/types/i18n.types";
+import { getProfileValidationCopy } from "./profile-validation-i18n";
 
 const PIXEL_ID_FIELDS = [
   "metaPixelId",
@@ -21,60 +23,68 @@ const VALID_AVATAR_BORDER_WIDTHS = new Set(["0", "2", "4", "6", "8"]);
 const VALID_BADGE_SHAPES = new Set(["circle", "shield", "star", "scallop", "hexagon"]);
 const VALID_BADGE_SIZES = new Set(["sm", "md", "lg", "xl"]);
 
-export function validateProfileEnums(body: Record<string, unknown>): string | null {
+export function validateProfileEnums(
+  body: Record<string, unknown>,
+  locale: Locale = "ar"
+): string | null {
+  const t = getProfileValidationCopy(locale);
   if (body.displayName !== undefined && (typeof body.displayName !== "string" || body.displayName.trim().length > 80)) {
-    return "اسم العرض يجب ألا يتجاوز 80 حرفاً";
+    return t.displayNameMax;
   }
   if (body.bio !== undefined && typeof body.bio !== "string") {
-    return "قيمة النبذة غير صالحة";
+    return t.bioInvalid;
   }
   if (typeof body.bio === "string" && body.bio.trim().length > 500) {
-    return "النبذة يجب ألا تتجاوز 500 حرف";
+    return t.bioMax;
   }
   if (body.phone !== undefined && body.phone !== null && (typeof body.phone !== "string" || body.phone.trim().length > 30)) {
-    return "صيغة رقم الهاتف غير صالحة";
+    return t.phoneInvalid;
   }
   if (body.location !== undefined && body.location !== null && (typeof body.location !== "string" || body.location.trim().length > 80)) {
-    return "قيمة الموقع يجب ألا تتجاوز 80 حرفاً";
+    return t.locationMax;
   }
   for (const field of PIXEL_ID_FIELDS) {
     const val = body[field];
     if (val !== undefined && val !== null && val !== "") {
       if (typeof val !== "string" || !VALID_PIXEL_ID_REGEX.test(val.trim())) {
-        return `معرّف التتبع (${field}) غير صالح`;
+        return t.pixelInvalid(field);
       }
     }
   }
-  const enumChecks: Array<[string, Set<string>, string]> = [
-    ["buttonStyle", VALID_BUTTON_STYLES, "قيمة نمط الزر غير صالحة"],
-    ["buttonShadow", VALID_BUTTON_SHADOWS, "قيمة ظل الزر غير صالحة"],
-    ["borderRadius", VALID_BORDER_RADII, "قيمة استدارة الحواف غير صالحة"],
-    ["font", VALID_FONTS, "قيمة الخط غير صالحة"],
-    ["backgroundType", VALID_BACKGROUND_TYPES, "قيمة نوع الخلفية غير صالحة"],
-    ["socialPosition", VALID_SOCIAL_POSITIONS, "قيمة موضع روابط التواصل غير صالحة"],
-    ["cardStyle", VALID_CARD_STYLES, "قيمة نمط البطاقة غير صالحة"],
-    ["layoutMode", VALID_LAYOUT_MODES, "قيمة وضع تخطيط الروابط غير صالحة"],
-    ["avatarFrameShape", VALID_AVATAR_FRAME_SHAPES, "قيمة شكل إطار الصورة غير صالحة"],
-    ["avatarBorderWidth", VALID_AVATAR_BORDER_WIDTHS, "قيمة سمك إطار الصورة غير صالحة"],
-    ["badgeShape", VALID_BADGE_SHAPES, "قيمة شكل الشارة غير صالحة"],
-    ["badgeSize", VALID_BADGE_SIZES, "قيمة حجم الشارة غير صالحة"],
+  const enumChecks: Array<[keyof typeof t.enums, Set<string>]> = [
+    ["buttonStyle", VALID_BUTTON_STYLES],
+    ["buttonShadow", VALID_BUTTON_SHADOWS],
+    ["borderRadius", VALID_BORDER_RADII],
+    ["font", VALID_FONTS],
+    ["backgroundType", VALID_BACKGROUND_TYPES],
+    ["socialPosition", VALID_SOCIAL_POSITIONS],
+    ["cardStyle", VALID_CARD_STYLES],
+    ["layoutMode", VALID_LAYOUT_MODES],
+    ["avatarFrameShape", VALID_AVATAR_FRAME_SHAPES],
+    ["avatarBorderWidth", VALID_AVATAR_BORDER_WIDTHS],
+    ["badgeShape", VALID_BADGE_SHAPES],
+    ["badgeSize", VALID_BADGE_SIZES],
   ];
-  for (const [key, allowed, err] of enumChecks) {
+  for (const [key, allowed] of enumChecks) {
     if (body[key] !== undefined && (typeof body[key] !== "string" || !allowed.has(body[key] as string))) {
-      return err;
+      return t.enums[key];
     }
   }
   if (body.bgOverlayOpacity !== undefined && (typeof body.bgOverlayOpacity !== "number" || body.bgOverlayOpacity < 0 || body.bgOverlayOpacity > 100)) {
-    return "قيمة نسبة التعتيم يجب أن تكون بين 0 و 100";
+    return t.opacityRange;
   }
   return null;
 }
 
-export function validateAndExtractCustomBackground(bg: unknown): { value: string | null; error?: string } {
+export function validateAndExtractCustomBackground(
+  bg: unknown,
+  locale: Locale = "ar"
+): { value: string | null; error?: string } {
+  const t = getProfileValidationCopy(locale);
   if (bg === null || bg === "") return { value: null };
-  if (typeof bg !== "string") return { value: null, error: "قيمة الخلفية المخصصة يجب أن تكون نصية" };
+  if (typeof bg !== "string") return { value: null, error: t.bgNotString };
   const sanitized = sanitizeCustomBackground(bg);
-  if (!sanitized) return { value: null, error: "قيمة الخلفية المخصصة غير صالحة أو غير آمنة" };
+  if (!sanitized) return { value: null, error: t.bgUnsafe };
   return { value: sanitized };
 }
 

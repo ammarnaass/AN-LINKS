@@ -23,7 +23,8 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
-  const t = getCommerceExtraApiCopy(resolveApiLocale(req));
+  const locale = resolveApiLocale(req);
+  const t = getCommerceExtraApiCopy(locale);
 
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
@@ -43,15 +44,21 @@ export async function POST(req: NextRequest) {
     });
     return NextResponse.json({ success: true, coupon });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : t.couponCreateErr;
-    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+    const { message, status } = (await import("@/shared/lib/service-error")).resolveServiceErrorResponse(
+      err,
+      locale,
+      t.couponCreateErr,
+      400
+    );
+    return NextResponse.json({ success: false, error: message }, { status });
   }
 }
 
 export async function DELETE(req: NextRequest) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
-  const t = getCommerceExtraApiCopy(resolveApiLocale(req));
+  const locale = resolveApiLocale(req);
+  const t = getCommerceExtraApiCopy(locale);
 
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
@@ -65,7 +72,12 @@ export async function DELETE(req: NextRequest) {
     await deleteCreatorCoupon(session.user.id, id);
     return NextResponse.json({ success: true });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : t.couponDeleteErr;
-    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+    const { message, status } = (await import("@/shared/lib/service-error")).resolveServiceErrorResponse(
+      err,
+      locale,
+      t.couponDeleteErr,
+      400
+    );
+    return NextResponse.json({ success: false, error: message }, { status });
   }
 }
