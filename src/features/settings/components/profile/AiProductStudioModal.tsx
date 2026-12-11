@@ -4,7 +4,7 @@ import React, { useId, useState } from "react";
 import { Sparkles, X, Loader2, BookOpen, CheckCircle2 } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
-import { ProductBlueprintDTO } from "@/features/ai/types/ai-product-copilot.types";
+import { ProductBlueprintDTO } from "@/features/ai";
 
 interface AiProductStudioModalProps {
   isOpen: boolean;

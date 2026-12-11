@@ -6,7 +6,7 @@ import {
   PAID_ORDER_STATUS_SET,
   summarizePaidRevenueByCurrency,
   type CurrencyRevenueBucket,
-} from "@/features/orders/server/revenue-aggregation.helper";
+} from "@/shared/lib/revenue-aggregation";
 
 export interface UtmRevenueSource {
   source: string;

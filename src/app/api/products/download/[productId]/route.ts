@@ -6,7 +6,7 @@ import {
   readDigitalVaultFile,
   verifySignedDownloadToken,
 } from "@/features/products/server/digital-vault.service";
-import { PAID_ORDER_STATUSES } from "@/features/orders/server/revenue-aggregation.helper";
+import { PAID_ORDER_STATUSES } from "@/shared/lib/revenue-aggregation";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 

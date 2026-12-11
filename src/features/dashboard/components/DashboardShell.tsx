@@ -12,7 +12,7 @@ import { DashboardSidebar } from "./DashboardSidebar";
 import { resolveDashboardPageTitle } from "./DashboardSidebarNav";
 import { DashboardPlanBadge } from "./DashboardPlanBadge";
 import { EmailVerificationBanner } from "./EmailVerificationBanner";
-import { WebPushOptInBanner } from "@/features/notifications/components/WebPushOptInBanner";
+import { WebPushOptInBanner } from "@/features/notifications";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/dashboard";

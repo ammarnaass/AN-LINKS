@@ -8,7 +8,7 @@ import {
   updateLinkClient,
   deleteLinkClient,
   batchReorderLinksClient,
-} from "@/features/links/services/links.client";
+} from "@/features/links";
 import { resolveLocaleArg } from "@/shared/i18n/utils/api-messages";
 import { getClientFallbackCopy } from "@/shared/i18n/utils/settings-validation-i18n";
 

@@ -1,6 +1,6 @@
 import { prisma } from "@/shared/db";
 import { ServiceError } from "@/shared/lib/service-error";
-import { getActiveSubscriptionWhere } from "@/features/subscriptions/server/active-subscription.helper";
+import { getActiveSubscriptionWhere } from "@/features/subscriptions/server";
 import { syncVercelProjectDomain } from "./vercel-domain-sync.helper";
 import {
   checkDnsRecords,

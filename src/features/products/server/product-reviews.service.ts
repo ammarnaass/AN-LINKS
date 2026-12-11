@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { PAID_ORDER_STATUSES } from "@/features/orders/server/revenue-aggregation.helper";
+import { PAID_ORDER_STATUSES } from "@/shared/lib/revenue-aggregation";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

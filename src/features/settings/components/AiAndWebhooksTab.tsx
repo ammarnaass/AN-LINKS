@@ -4,7 +4,7 @@ import React from "react";
 import { AiCopilotSettingsCard } from "./ai/AiCopilotSettingsCard";
 import { WhatsAppSettingsCard } from "./ai/WhatsAppSettingsCard";
 import { CreatorWebhooksCard } from "./profile/CreatorWebhooksCard";
-import { SocialAutoDmCard } from "@/features/social-commerce/components/SocialAutoDmCard";
+import { SocialAutoDmCard } from "@/features/social-commerce";
 
 export function AiAndWebhooksTab() {
   return (

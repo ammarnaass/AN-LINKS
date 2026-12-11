@@ -1,3 +1,4 @@
+export * from "./types/dashboard.types";
 export * from "./context/PreviewContext";
 export * from "./components/DashboardSidebarNav";
 export * from "./components/DashboardSidebar";

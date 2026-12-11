@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Award, Printer, X, ExternalLink, Loader2 } from "lucide-react";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
-import { useEscapeKey } from "@/features/bio/utils/modal-a11y";
+import { useEscapeKey } from "@/shared/ui/modal-a11y";
 
 interface CourseCertificateModalProps {
   isOpen: boolean;

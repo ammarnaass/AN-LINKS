@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { AdminSessionDTO } from "@/features/auth/types/session.types";
+import { AdminSessionDTO } from "@/features/auth";
 import { AppBadge, AppButton, AppInput, ConfirmActionModal } from "@/shared/ui";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
 import { Laptop, Smartphone, Tablet, Search, Shield, LogOut, CheckCircle2 } from "lucide-react";

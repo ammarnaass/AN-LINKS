@@ -1,6 +1,6 @@
 import { prisma } from "@/shared/db";
-import { FALLBACK_RATES_TO_USD } from "@/features/subscriptions/services/live-exchange-rates.service";
-import { getActiveSubscriptionWhere } from "@/features/subscriptions/server/active-subscription.helper";
+import { FALLBACK_RATES_TO_USD } from "@/shared/lib/revenue-aggregation";
+import { getActiveSubscriptionWhere } from "@/features/subscriptions/server";
 import type { AdminTransaction, GatewayId } from "../types/admin.types";
 
 export const safeCall = <T>(fn: (() => Promise<T>) | undefined, fallback: T): Promise<T> =>

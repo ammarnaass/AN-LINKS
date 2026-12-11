@@ -6,7 +6,7 @@ import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { renderBlueprintHtmlGuide } from "@/features/ai/server/pdf-synthesizer";
 import type { ProductBlueprintDTO } from "@/features/ai/types/ai-product-copilot.types";
 import { verifySignedDownloadToken } from "@/features/products/server/digital-vault.service";
-import { PAID_ORDER_STATUSES } from "@/features/orders/server/revenue-aggregation.helper";
+import { PAID_ORDER_STATUSES } from "@/shared/lib/revenue-aggregation";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getCommerceExtraApiCopy } from "@/shared/i18n/utils/commerce-extra-api-i18n";
 

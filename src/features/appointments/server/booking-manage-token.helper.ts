@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { resolveMediaEntitlementSecret } from "@/features/bio/services/gated-media.service";
+import { resolveMediaEntitlementSecret } from "@/shared/lib/media-entitlement-secret";
 
 export function hashBookingManageToken(rawToken: string): string {
   return crypto.createHash("sha256").update(rawToken.trim()).digest("hex");

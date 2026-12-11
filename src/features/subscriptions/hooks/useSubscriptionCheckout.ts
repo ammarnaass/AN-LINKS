@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { PRICING_PLANS } from "@/features/landing/constants/pricing-plans";
+import { PRICING_PLANS } from "@/features/landing";
 import { getCheckoutCopy } from "../utils/checkout-copy";
 import {
   AppliedCoupon,

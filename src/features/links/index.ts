@@ -2,6 +2,13 @@ export * from "./types/links.types";
 export * from "./constants/categories";
 export * from "./validators/link.validator";
 export * from "./utils/sentinel.utils";
+export {
+  extractYouTubeEmbedUrl,
+  extractSpotifyEmbedUrl,
+  detectAutoLinkType,
+  getLinkTypeLabel,
+} from "./utils/media-embed";
+export * from "./services/links.client";
 export * from "./components/LinkHealthBanner";
 export * from "./components/AddLinkForm";
 export * from "./components/LinkCardItem";

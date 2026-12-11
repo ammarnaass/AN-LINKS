@@ -9,7 +9,7 @@ import { SocialItem } from "../types/bio.types";
 import { SocialIconsRow } from "./SocialIconsRow";
 import { ProfileBadgeRenderer } from "./profile/ProfileBadgeRenderer";
 import { ProfileActionBar, ProfileStatsBar } from "./profile/ProfileBars";
-import { getAvatarFrameStyles } from "@/features/appearance/utils/avatar-frame.utils";
+import { getAvatarFrameStyles } from "@/features/appearance";
 
 export type { SocialItem };
 

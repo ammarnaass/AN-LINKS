@@ -2,8 +2,8 @@
 
 import React from "react";
 import { useTranslation } from "@/shared/i18n";
-import { getBadgeStyles, renderBadgeIconComponent } from "@/features/appearance/utils/avatar-frame.utils";
-import { BadgeShape, BadgeSize } from "@/features/appearance/types/appearance.types";
+import { getBadgeStyles, renderBadgeIconComponent } from "@/features/appearance";
+import { BadgeShape, BadgeSize } from "@/features/appearance";
 
 export interface ProfileBadgeRendererProps {
   enabled?: boolean | null;

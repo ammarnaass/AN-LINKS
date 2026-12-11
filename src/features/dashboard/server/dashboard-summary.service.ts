@@ -1,19 +1,8 @@
 import { prisma } from "@/shared/db";
-import { PAID_ORDER_STATUSES, summarizePaidRevenueByCurrency } from "@/features/orders/server/revenue-aggregation.helper";
+import { PAID_ORDER_STATUSES, summarizePaidRevenueByCurrency } from "@/shared/lib/revenue-aggregation";
+import type { DashboardSummaryData } from "../types/dashboard.types";
 
-export interface DashboardSummaryData {
-  activeSubscribers: number;
-  upcomingBookings: number;
-  activeServicesCount: number;
-  nextClientName: string | null;
-  nextBookingTime: string | null;
-  netRevenue30d: number;
-  primaryCurrency?: string;
-  currencyCount?: number;
-  paidOrdersCount: number;
-  aiGenerations: number;
-  webhookConfigured: boolean;
-}
+export type { DashboardSummaryData };
 
 /**
  * Fetches aggregated SQL counts and sums for the Main Dashboard executive strip.

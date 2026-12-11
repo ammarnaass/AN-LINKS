@@ -3,8 +3,8 @@
 import React from "react";
 import { Copy, Check, Download, Printer, RotateCcw } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { NfcDesignSnapshot, NfcOrderDTO } from "@/features/nfc-card/types/nfc-orders.types";
-import { NfcCardConfigDTO } from "@/features/nfc-card/types/nfc.types";
+import { NfcDesignSnapshot, NfcOrderDTO } from "@/features/nfc-card";
+import { NfcCardConfigDTO } from "@/features/nfc-card";
 
 export interface AdminNfcOrderRow extends NfcOrderDTO {
   username: string;

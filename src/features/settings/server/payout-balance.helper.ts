@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { FALLBACK_RATES_TO_USD } from "@/features/subscriptions/services/live-exchange-rates.service";
-import { PAID_ORDER_STATUSES } from "@/features/orders/server/revenue-aggregation.helper";
+import { FALLBACK_RATES_TO_USD } from "@/shared/lib/revenue-aggregation";
+import { PAID_ORDER_STATUSES } from "@/shared/lib/revenue-aggregation";
 
 interface BalanceBookingRow {
   amountPaid: number;

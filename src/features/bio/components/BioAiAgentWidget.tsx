@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { Bot, X, Send, Sparkles, ExternalLink, Calendar, ShoppingBag, Loader2 } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { getAccentContrastTextClass } from "@/shared/i18n/utils/accent-contrast";
-import { BioAgentMessage, BioAgentActionCard } from "@/features/ai/types/ai-bio-agent.types";
+import { BioAgentMessage, BioAgentActionCard } from "@/features/ai";
 
 interface BioAiAgentWidgetProps {
   username: string;

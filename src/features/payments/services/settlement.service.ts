@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { getActiveSubscriptionWhere } from "@/features/subscriptions/server/active-subscription.helper";
+import { getActiveSubscriptionWhere } from "@/features/subscriptions/server";
 
 export interface CommerceSettlementInput {
   amount: number;

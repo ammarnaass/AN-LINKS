@@ -5,7 +5,7 @@ import { signOut } from "next-auth/react";
 import { Laptop, Smartphone, Tablet, LogOut, ShieldAlert } from "lucide-react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import { ConfirmActionModal } from "@/shared/ui";
-import { UserSessionDTO } from "@/features/auth/types/session.types";
+import { UserSessionDTO } from "@/features/auth";
 
 export function SecuritySessionsList() {
   const { t, locale } = useTranslation();

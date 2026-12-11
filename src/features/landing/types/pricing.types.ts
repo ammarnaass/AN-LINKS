@@ -1,4 +1,4 @@
-import { PlanPriceEntry } from "@/features/subscriptions/utils/pricing-calculator";
+import { PlanPriceEntry } from "@/shared/lib/pricing-calculator";
 
 export interface PricingPlan {
   id: string;

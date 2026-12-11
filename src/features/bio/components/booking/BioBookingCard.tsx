@@ -5,7 +5,7 @@ import { Calendar, AlertCircle } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import {
   ConsultationServiceItem, ConsultationSlot, PublicGatewayOption,
-} from "@/features/appointments/types/appointments.types";
+} from "@/features/appointments";
 import { BookingServiceStep } from "./BookingServiceStep";
 import { BookingDateSlotStep, SlotsLoadedMeta } from "./BookingDateSlotStep";
 import { BookingClientForm } from "./BookingClientForm";

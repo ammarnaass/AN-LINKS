@@ -14,7 +14,7 @@ import {
 } from "@/features/landing";
 import { getDictionary, useTranslation } from "@/shared/i18n";
 import { localizePlanBadge } from "@/shared/i18n/utils/accent-contrast";
-import { LiveSubscriptionPlan } from "@/features/subscriptions/utils/pricing-calculator";
+import { LiveSubscriptionPlan } from "@/shared/lib/pricing-calculator";
 
 interface LivePlanWithMeta extends LiveSubscriptionPlan {
   descriptionAr?: string | null;

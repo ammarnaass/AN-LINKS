@@ -3,7 +3,7 @@ import { confirmPendingBookingAtomic } from "@/features/appointments/server";
 import {
   createEntitlementToken,
   resolveMediaEntitlementSecret,
-} from "@/features/bio/services/gated-media.service";
+} from "@/features/bio/server";
 import { runPaidOrderSideEffects } from "@/features/products/server/checkout-fulfillment.service";
 import { resolvePrimaryCoursePortalUrl } from "@/features/products/server/order-access-email.helper";
 import { resolveDigitalDeliveryUrl } from "@/features/products/server/digital-vault.service";

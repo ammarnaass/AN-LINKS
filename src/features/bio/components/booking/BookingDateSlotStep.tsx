@@ -3,12 +3,12 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { ArrowRight, Calendar, Clock, Loader2, Globe, CalendarOff } from "lucide-react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
-import {
+import type {
   ConsultationServiceItem,
   ConsultationSlot,
   PublicGatewayOption,
-} from "@/features/appointments/types/appointments.types";
-import { addDaysToDateStr } from "@/features/appointments/utils/timezone";
+} from "@/features/appointments";
+import { addDaysToDateStr } from "@/features/appointments";
 
 export interface SlotsLoadedMeta {
   creatorTimezone: string;

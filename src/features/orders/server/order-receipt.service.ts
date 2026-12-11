@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { generateZatcaPhase1TlvBase64 } from "@/features/payments/services/zatca-tlv.service";
+import { generateZatcaPhase1TlvBase64 } from "@/shared/lib/zatca-tlv";
 import { PAID_ORDER_STATUSES } from "@/features/orders/server/revenue-aggregation.helper";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 import { getCommercialApiCopy } from "@/shared/i18n/utils/commerce-api-i18n";

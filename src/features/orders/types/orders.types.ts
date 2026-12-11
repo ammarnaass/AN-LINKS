@@ -32,3 +32,15 @@ export interface CreatorOrdersStatsDTO {
   primaryCurrency?: string;
   currencyTotals?: CurrencyRevenueBucket[];
 }
+
+export interface BuyerLibraryOrderItem {
+  orderId: string;
+  productId: string;
+  productTitle: string;
+  productType: string;
+  amount: number;
+  currency: string;
+  createdAt: string;
+  downloadUrl: string | null;
+  receiptUrl: string;
+}

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { XCircle, Loader2 } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
-import { useEscapeKey } from "@/features/bio/utils/modal-a11y";
+import { useEscapeKey } from "@/shared/ui/modal-a11y";
 
 interface ClientCancelModalProps {
   onClose: () => void;

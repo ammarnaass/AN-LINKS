@@ -1,21 +1,12 @@
 import crypto from "node:crypto";
 import { prisma } from "@/shared/db";
-import { resolveMediaEntitlementSecret } from "@/features/bio/services/gated-media.service";
+import { resolveMediaEntitlementSecret } from "@/shared/lib/media-entitlement-secret";
 import { resolveDigitalDeliveryUrl } from "@/features/products/server/digital-vault.service";
 import { PAID_ORDER_STATUSES } from "@/features/orders/server/revenue-aggregation.helper";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
+import type { BuyerLibraryOrderItem } from "../types/orders.types";
 
-export interface BuyerLibraryOrderItem {
-  orderId: string;
-  productId: string;
-  productTitle: string;
-  productType: string;
-  amount: number;
-  currency: string;
-  createdAt: string;
-  downloadUrl: string | null;
-  receiptUrl: string;
-}
+export type { BuyerLibraryOrderItem };
 
 /** Generates a 30-minute HMAC-SHA256 signed magic token for a buyer's email library. */
 export function createBuyerLibraryToken(email: string, ttlSeconds = 1800): string {

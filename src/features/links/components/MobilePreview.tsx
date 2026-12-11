@@ -6,7 +6,7 @@ import { useTranslation } from "@/shared/i18n";
 import { LinkData, SocialItem } from "../types/links.types";
 import { ExternalLink, Smartphone, QrCode, RotateCw } from "lucide-react";
 import { PhoneMockup, PhoneFinish, PhonePreviewMode } from "@/shared/ui/phone/PhoneMockup";
-import { mapLinksToPhonePreview } from "@/features/dashboard/context/PreviewContext";
+import { mapLinksToPhonePreview } from "@/shared/ui/phone/phone-mappers";
 import { QrShareModal } from "@/features/bio";
 
 interface MobilePreviewProps {

@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { resolveMediaEntitlementSecret } from "@/features/bio/services/gated-media.service";
+import { resolveMediaEntitlementSecret } from "@/shared/lib/media-entitlement-secret";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 
 const LINK_FIELD_LABELS: Record<Locale, Record<string, string>> = {

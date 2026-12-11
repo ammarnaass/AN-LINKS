@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
-import { assertProductStockAvailable } from "@/features/scarcity/server/geo-pricing.service";
+import { assertProductStockAvailable } from "@/features/scarcity/server";
 
 export const PENDING_RESERVATION_WINDOW_MS = 15 * 60 * 1000;
 

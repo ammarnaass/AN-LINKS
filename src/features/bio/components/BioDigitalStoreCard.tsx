@@ -9,7 +9,7 @@ import { BioStoreProductCard } from "./BioStoreProductCard";
 import { ProductReviewsModal } from "./ProductReviewsModal";
 import { filterStorefrontProducts, type StoreCategoryFilter } from "../utils/store-filter";
 import { claimPendingStoreOrder, postStoreCheckoutRequest, validateStoreCouponRequest } from "../utils/store-checkout.client";
-import { buildGeoRatesFromConfigs } from "@/features/scarcity/utils/geo-pricing.utils";
+import { buildGeoRatesFromConfigs } from "@/features/scarcity";
 
 interface BioDigitalStoreCardProps {
   username: string;

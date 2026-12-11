@@ -4,7 +4,7 @@ import {
   DEFAULT_CHECKOUT_CURRENCIES,
   LiveSubscriptionPlan,
   resolvePlanPriceAmount,
-} from "@/features/subscriptions/utils/pricing-calculator";
+} from "@/shared/lib/pricing-calculator";
 
 export interface LivePlanCatalogItem extends LiveSubscriptionPlan {
   descriptionAr?: string | null;

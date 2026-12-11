@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
-import { resolvePlatformTaxConfig } from "@/features/payments/services/zatca-tlv.service";
+import { resolvePlatformTaxConfig } from "@/shared/lib/zatca-tlv";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getCommercialApiCopy } from "@/shared/i18n/utils/commerce-api-i18n";
 

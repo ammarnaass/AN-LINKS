@@ -12,4 +12,7 @@ export * from "./components/ai/AiCopilotSettingsCard";
 export * from "./components/AiAndWebhooksTab";
 export * from "./components/SecurityTab";
 export * from "./components/DangerZoneTab";
+export * from "./components/profile/DigitalProductsCard";
+export * from "./components/profile/CreatorCouponsCard";
+export * from "./components/profile/TaxSettingsCard";
 

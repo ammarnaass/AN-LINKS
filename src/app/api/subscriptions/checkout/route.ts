@@ -15,7 +15,7 @@ import {
   resolveSubscriptionSandboxDecision,
   resolveSubscriptionSubtotal,
 } from "@/features/subscriptions/server/subscription-checkout.helper";
-import { computeVatBreakdown } from "@/features/payments/services/zatca-tlv.service";
+import { computeVatBreakdown } from "@/shared/lib/zatca-tlv";
 import { createLivePspCheckoutSession } from "@/features/payments/services/psp-adapters.service";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getCommercialApiCopy } from "@/shared/i18n/utils/commerce-api-i18n";

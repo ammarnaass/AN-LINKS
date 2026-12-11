@@ -1,6 +1,6 @@
 import { prisma } from "@/shared/db";
 import { PlatformCategory, Prisma } from "@prisma/client";
-import { PlatformDTO } from "@/features/links/types/links.types";
+import { PlatformDTO } from "@/features/links";
 import {
   PlatformUpsertInput,
   AdminLinksQuery,

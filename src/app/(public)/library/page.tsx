@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Mail, Download, Receipt, PackageCheck, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
-import type { BuyerLibraryOrderItem } from "@/features/orders/server/buyer-library.service";
+import type { BuyerLibraryOrderItem } from "@/features/orders";
 
 export default function BuyerLibraryPage() {
   const { locale, direction, t } = useTranslation();

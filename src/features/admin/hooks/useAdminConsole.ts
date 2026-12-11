@@ -10,7 +10,7 @@ import {
   AdminUsersPagination,
   AdminUsersQuery,
 } from "../types/admin.types";
-import { AdminSessionDTO } from "@/features/auth/types/session.types";
+import { AdminSessionDTO } from "@/features/auth";
 
 export type AdminUserStatusFilter = NonNullable<AdminUsersQuery["status"]>;
 

@@ -4,7 +4,7 @@ import React from "react";
 import {
   extractYouTubeEmbedUrl,
   extractSpotifyEmbedUrl,
-} from "@/features/links/utils/media-embed";
+} from "@/features/links";
 
 export function BioSectionHeader({ title }: { title: string }) {
   return (

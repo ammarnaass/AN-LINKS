@@ -3,7 +3,7 @@
 import React from "react";
 import { Clock, ArrowLeft, Video, Phone, MapPin } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { ConsultationServiceItem } from "@/features/appointments/types/appointments.types";
+import { ConsultationServiceItem } from "@/features/appointments";
 
 interface BookingServiceStepProps {
   services: ConsultationServiceItem[];

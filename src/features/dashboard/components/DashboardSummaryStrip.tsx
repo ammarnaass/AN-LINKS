@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Calendar, Mail, ShoppingBag, Sparkles, Webhook, CheckCircle2 } from "lucide-react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
-import type { DashboardSummaryData } from "../server/dashboard-summary.service";
+import type { DashboardSummaryData } from "../types/dashboard.types";
 
 interface DashboardSummaryStripProps {
   onServicesCount?: (count: number) => void;

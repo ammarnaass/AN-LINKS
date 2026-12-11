@@ -1,6 +1,6 @@
 import { prisma } from "@/shared/db";
 import { resolveDigitalDeliveryUrl } from "./digital-vault.service";
-import { provisionCourseEnrollment } from "@/features/courses/server/course-enrollment.service";
+import { provisionCourseEnrollment } from "@/features/courses/server";
 
 export interface BundleDeliverableItem {
   productId: string;

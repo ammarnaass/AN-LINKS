@@ -8,7 +8,7 @@ import {
 import { hasBufferedBookingConflict } from "./appointments.scheduler";
 import { triggerCalendarSyncAsync } from "./calendar-trigger.service";
 import { notifyNewBooking } from "@/features/notifications/server/web-push.service";
-import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
+import { upsertAudienceCustomer } from "@/features/crm/server";
 import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate-conversion.helper";
 import { runInBackground } from "@/shared/lib/background-task";
 import {

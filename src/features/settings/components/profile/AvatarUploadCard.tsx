@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { Check, Copy } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { AvatarUploadField } from "@/features/appearance/components/AvatarUploadField";
+import { AvatarUploadField } from "@/features/appearance";
 
 interface AvatarUploadCardProps {
   displayName: string;

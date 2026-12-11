@@ -8,7 +8,7 @@ import {
   cancelSubscriptionAtPeriodEnd,
   getUserInvoices,
 } from "@/features/settings/server/subscription.service";
-import { resolvePlatformTaxConfig } from "@/features/payments/services/zatca-tlv.service";
+import { resolvePlatformTaxConfig } from "@/shared/lib/zatca-tlv";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";

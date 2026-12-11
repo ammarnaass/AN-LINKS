@@ -1,23 +1,8 @@
 import { prisma } from "@/shared/db";
 import { logFinancialAudit } from "@/features/admin/server/financials/audit.service";
+import { FALLBACK_RATES_TO_USD } from "@/shared/lib/revenue-aggregation";
 
-// High-precision Central Bank and market baselines relative to USD ($1 USD = X Currency)
-export const FALLBACK_RATES_TO_USD: Record<string, number> = {
-  USD: 1.0,
-  SAR: 3.7508, // Pegged Saudi Riyal
-  AED: 3.6725, // Pegged UAE Dirham
-  QAR: 3.64,   // Pegged Qatari Riyal
-  KWD: 0.3075, // Kuwaiti Dinar
-  BHD: 0.376,  // Pegged Bahraini Dinar
-  OMR: 0.3845, // Pegged Omani Rial
-  JOD: 0.709,  // Pegged Jordanian Dinar
-  EGP: 50.25,  // Egyptian Pound
-  EUR: 0.955,  // Euro
-  GBP: 0.792,  // British Pound
-  TRY: 35.8,   // Turkish Lira
-  CAD: 1.415,  // Canadian Dollar
-  AUD: 1.545,  // Australian Dollar
-};
+export { FALLBACK_RATES_TO_USD };
 
 export interface LiveForexFetchResult {
   rates: Record<string, number>;

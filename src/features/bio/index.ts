@@ -12,3 +12,4 @@ export * from "./components/BioOwnerBar";
 export * from "./components/ProfileJsonLd";
 export * from "./components/profile/ProfileBadgeRenderer";
 export * from "./components/BioGatedMediaCard";
+export * from "./components/booking/BookingDateSlotStep";

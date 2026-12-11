@@ -1,9 +1,9 @@
 import { Prisma } from "@prisma/client";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { processPendingOutboxBatch } from "@/features/webhooks/services/webhook-outbox.service";
-import { WebhookEventType } from "@/features/webhooks/types/webhooks.types";
+import { WebhookEventType } from "@/features/webhooks";
 import { sendWhatsAppMessage } from "@/features/notifications/server/whatsapp-cloud.service";
-import { getActiveSubscriptionWhere } from "@/features/subscriptions/server/active-subscription.helper";
+import { getActiveSubscriptionWhere } from "@/features/subscriptions/server";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 import { toIntlLocale } from "@/shared/i18n/utils/direction";
 import { getMailerStrings, resolveMailLocale, wrapMailCard } from "@/shared/i18n/utils/mailer-i18n";

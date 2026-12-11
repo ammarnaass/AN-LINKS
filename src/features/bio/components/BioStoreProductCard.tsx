@@ -8,13 +8,13 @@ import { DigitalProductItem, StoreGatewayOption } from "../types/bio.types";
 import { BioGatedMediaCard } from "./BioGatedMediaCard";
 import { BioProductCheckoutForm } from "./BioProductCheckoutForm";
 import { BioStoreReceiptBanner, type StoreReceiptBannerItem } from "./BioStoreReceiptBanner";
-import { FlashSaleCountdown } from "@/features/scarcity/components/FlashSaleCountdown";
-import { ScarcityBadge } from "@/features/scarcity/components/ScarcityBadge";
+import { FlashSaleCountdown } from "@/features/scarcity";
+import { ScarcityBadge } from "@/features/scarcity";
 import {
   buildGeoRatesFromConfigs,
   convertAndFormatPrice,
   resolveEffectiveProductPrice,
-} from "@/features/scarcity/utils/geo-pricing.utils";
+} from "@/features/scarcity";
 
 interface BioStoreProductCardProps {
   username: string;

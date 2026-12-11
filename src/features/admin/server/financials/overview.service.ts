@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { FALLBACK_RATES_TO_USD } from "@/features/subscriptions/services/live-exchange-rates.service";
+import { FALLBACK_RATES_TO_USD } from "@/shared/lib/revenue-aggregation";
 import { round2, toSar } from "../admin-analytics-metrics.helper";
 import type { FinancialOverviewStats } from "../../types/admin.types";
 

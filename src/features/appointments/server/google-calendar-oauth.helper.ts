@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { prisma } from "@/shared/db";
 import { encryptSecret, resolveStoredSecret } from "@/shared/lib/crypto";
-import { resolveMediaEntitlementSecret } from "@/features/bio/services/gated-media.service";
+import { resolveMediaEntitlementSecret } from "@/shared/lib/media-entitlement-secret";
 import { CalendarIntegrationDTO } from "../types/calendar-sync.types";
 
 const CALENDAR_SCOPES = [

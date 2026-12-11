@@ -7,7 +7,7 @@ import {
   PAID_ORDER_STATUSES,
   PAID_ORDER_STATUS_SET,
   summarizePaidRevenueByCurrency,
-} from "@/features/orders/server/revenue-aggregation.helper";
+} from "@/shared/lib/revenue-aggregation";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getCommerceExtraApiCopy } from "@/shared/i18n/utils/commerce-extra-api-i18n";
 

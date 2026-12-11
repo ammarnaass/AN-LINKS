@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { PlatformDTO } from "@/features/links/types/links.types";
+import { PlatformDTO } from "@/features/links";
 import { AppBadge, SocialIcons } from "@/shared/ui";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { Edit2, Trash2, Power, RefreshCw } from "lucide-react";

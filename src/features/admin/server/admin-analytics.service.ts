@@ -1,6 +1,6 @@
 import { prisma } from "@/shared/db";
 import { normalizeLocale, toIntlLocale } from "@/shared/i18n/utils/direction";
-import { FALLBACK_RATES_TO_USD } from "@/features/subscriptions/services/live-exchange-rates.service";
+import { FALLBACK_RATES_TO_USD } from "@/shared/lib/revenue-aggregation";
 import type { AdminAnalyticsData, AdminCreatorLeaderboardItem } from "../types/admin.types";
 import {
   addDays,

@@ -1,4 +1,7 @@
-import type { LinkData, SocialItem } from "@/features/links/types/links.types";
+import type { LinkData, SocialItem } from "@/features/links";
+import { mapLinksToPhonePreview } from "@/shared/ui/phone/phone-mappers";
+
+export { mapLinksToPhonePreview };
 
 export type PreviewLinkItem = LinkData;
 export type PreviewSocialItem = SocialItem;
@@ -41,29 +44,6 @@ export interface PreviewContextValue {
   updateProfile: (partial: Partial<PreviewState>) => void;
   updateLinks: (links: PreviewLinkItem[] | ((prev: PreviewLinkItem[]) => PreviewLinkItem[])) => void;
   updateSocials: (socials: PreviewSocialItem[] | ((prev: PreviewSocialItem[]) => PreviewSocialItem[])) => void;
-}
-
-export function mapLinksToPhonePreview(links: LinkData[]) {
-  return links.map((l) => ({
-    id: l.id,
-    title: l.title,
-    url: l.pinCode ? "" : l.url,
-    isActive: l.isActive,
-    isArchived: Boolean(l.isArchived),
-    isPinned: Boolean(l.isPinned),
-    position: l.position,
-    scheduledStart: l.scheduledStart,
-    scheduledEnd: l.scheduledEnd,
-    hasPin: Boolean(l.pinCode),
-    isSensitive: Boolean(l.isSensitive),
-    thumbnailUrl: l.thumbnailUrl,
-    customBgColor: l.customBgColor,
-    customTextColor: l.customTextColor,
-    customBorderColor: l.customBorderColor,
-    customShadow: l.customShadow,
-    bentoSpan: l.bentoSpan,
-    type: l.type,
-  }));
 }
 
 export function toPhoneMockupProps(preview: PreviewState) {

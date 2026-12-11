@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { PlatformDTO } from "@/features/links/types/links.types";
+import { PlatformDTO } from "@/features/links";
 import { AppCard, AppButton, ConfirmActionModal } from "@/shared/ui";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { Plus, RefreshCw } from "lucide-react";

@@ -5,7 +5,7 @@ import { ShoppingBag, Sparkles } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { MarketingFormState } from "./ProductMarketingOptions";
 import { AiProductStudioModal } from "./AiProductStudioModal";
-import { CourseCurriculumEditor } from "@/features/courses/components/CourseCurriculumEditor";
+import { CourseCurriculumEditor } from "@/features/courses";
 import { DigitalProductsList } from "./DigitalProductsList";
 import { type VaultUploadMeta } from "./VaultFileUploader";
 import { DigitalProductCreateForm, type ProductTypeOption } from "./DigitalProductCreateForm";

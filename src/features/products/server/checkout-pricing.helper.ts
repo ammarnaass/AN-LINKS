@@ -1,8 +1,6 @@
 import { validateCreatorCoupon } from "./creator-coupon.service";
-import {
-  resolveEffectiveProductPrice,
-  resolveRegionalPppDiscount,
-} from "@/features/scarcity/server/geo-pricing.service";
+import { resolveEffectiveProductPrice } from "@/features/scarcity";
+import { resolveRegionalPppDiscount } from "@/features/scarcity/server";
 
 export interface CheckoutUnitPricingResult {
   ok: boolean;

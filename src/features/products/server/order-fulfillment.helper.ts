@@ -3,11 +3,11 @@ import { enqueueWebhookEvent } from "@/features/webhooks/server";
 import {
   createEntitlementToken,
   resolveMediaEntitlementSecret,
-} from "@/features/bio/services/gated-media.service";
+} from "@/features/bio/server";
 import {
   hashEnrollmentToken,
   provisionCourseEnrollment,
-} from "@/features/courses/server/course-enrollment.service";
+} from "@/features/courses/server";
 import { runInBackground } from "@/shared/lib/background-task";
 import { fulfillBundleDeliverables, type BundleDeliverableItem } from "./bundle-fulfillment.service";
 import { resolveDigitalDeliveryUrl } from "./digital-vault.service";

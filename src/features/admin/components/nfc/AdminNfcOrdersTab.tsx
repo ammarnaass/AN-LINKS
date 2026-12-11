@@ -7,7 +7,7 @@ import { ConfirmActionModal } from "@/shared/ui";
 import {
   exportNfcCardToHighResPng,
   exportNfcCardToSvg,
-} from "@/features/nfc-card/utils/nfc-canvas-export.utils";
+} from "@/features/nfc-card";
 import { AdminNfcOrderRow, snapshotToCardDto } from "./AdminNfcOrderExpandedRow";
 import { AdminNfcOrdersTable, ORDER_STATUSES } from "./AdminNfcOrdersTable";
 

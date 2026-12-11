@@ -4,11 +4,11 @@ import React, { useEffect } from "react";
 import { X, Check, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { getDictionary, getFontClass, useTranslation } from "@/shared/i18n";
-import { useEscapeKey } from "@/features/bio/utils/modal-a11y";
+import { useEscapeKey } from "@/shared/ui/modal-a11y";
 import { PricingPlan } from "../types/pricing.types";
-import { LiveSubscriptionPlan } from "@/features/subscriptions/utils/pricing-calculator";
-import { useSubscriptionCheckout } from "@/features/subscriptions/hooks/useSubscriptionCheckout";
-import { CheckoutPaymentPanel } from "@/features/subscriptions/components/CheckoutPaymentPanel";
+import { LiveSubscriptionPlan } from "@/shared/lib/pricing-calculator";
+import { useSubscriptionCheckout } from "@/features/subscriptions";
+import { CheckoutPaymentPanel } from "@/features/subscriptions";
 
 export interface SubscriptionCheckoutModalProps {
   isOpen: boolean;

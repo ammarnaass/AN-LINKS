@@ -3,7 +3,7 @@ import {
   DEFAULT_CHECKOUT_CURRENCIES,
   PlanPriceEntry,
   resolvePlanPriceAmount,
-} from "@/features/subscriptions/utils/pricing-calculator";
+} from "@/shared/lib/pricing-calculator";
 
 export const PRICING_PLANS: PricingPlan[] = [
   {

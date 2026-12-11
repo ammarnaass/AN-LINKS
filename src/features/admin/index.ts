@@ -3,6 +3,7 @@ export * from "./constants/admin-tabs";
 export * from "./constants/admin-financial-slices";
 export * from "./services/admin.defaults";
 export * from "./services/admin-financials.client";
+export * from "./services/oauth-provider-meta";
 export * from "./hooks/useAdminFinancials";
 export * from "./hooks/useAdminSidebar";
 export * from "./components/AdminUsersTable";

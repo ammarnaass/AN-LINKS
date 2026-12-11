@@ -1,0 +1,148 @@
+import { PlatformCategory } from "@prisma/client";
+
+export interface PlatformSeedItem {
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  category: PlatformCategory;
+  defaultIcon: string;
+  brandColor: string;
+  domainPattern: string;
+  urlPlaceholder: string;
+  isEnabled: boolean;
+  isVerified: boolean;
+  sortOrder: number;
+}
+
+export const PLATFORMS_PART_1: PlatformSeedItem[] = [
+  {
+    slug: "youtube",
+    nameAr: "يوتيوب",
+    nameEn: "YouTube",
+    category: PlatformCategory.VIDEO,
+    defaultIcon: "youtube",
+    brandColor: "#FF0000",
+    domainPattern: "youtube.com|youtu.be",
+    urlPlaceholder: "https://youtube.com/@channel",
+    isEnabled: true,
+    isVerified: true,
+    sortOrder: 1,
+  },
+  {
+    slug: "tiktok",
+    nameAr: "تيك توك",
+    nameEn: "TikTok",
+    category: PlatformCategory.SOCIAL,
+    defaultIcon: "music-2",
+    brandColor: "#000000",
+    domainPattern: "tiktok.com",
+    urlPlaceholder: "https://tiktok.com/@username",
+    isEnabled: true,
+    isVerified: true,
+    sortOrder: 2,
+  },
+  {
+    slug: "instagram",
+    nameAr: "انستغرام",
+    nameEn: "Instagram",
+    category: PlatformCategory.SOCIAL,
+    defaultIcon: "instagram",
+    brandColor: "#E1306C",
+    domainPattern: "instagram.com",
+    urlPlaceholder: "https://instagram.com/username",
+    isEnabled: true,
+    isVerified: true,
+    sortOrder: 3,
+  },
+  {
+    slug: "x",
+    nameAr: "إكس (تويتر)",
+    nameEn: "X (Twitter)",
+    category: PlatformCategory.SOCIAL,
+    defaultIcon: "twitter",
+    brandColor: "#000000",
+    domainPattern: "x.com|twitter.com",
+    urlPlaceholder: "https://x.com/username",
+    isEnabled: true,
+    isVerified: true,
+    sortOrder: 4,
+  },
+  {
+    slug: "snapchat",
+    nameAr: "سناب شات",
+    nameEn: "Snapchat",
+    category: PlatformCategory.SOCIAL,
+    defaultIcon: "ghost",
+    brandColor: "#FFFC00",
+    domainPattern: "snapchat.com",
+    urlPlaceholder: "https://snapchat.com/add/username",
+    isEnabled: true,
+    isVerified: true,
+    sortOrder: 5,
+  },
+  {
+    slug: "whatsapp",
+    nameAr: "واتساب",
+    nameEn: "WhatsApp",
+    category: PlatformCategory.MESSAGING,
+    defaultIcon: "message-circle",
+    brandColor: "#25D366",
+    domainPattern: "wa.me|whatsapp.com",
+    urlPlaceholder: "https://wa.me/966500000000",
+    isEnabled: true,
+    isVerified: true,
+    sortOrder: 6,
+  },
+  {
+    slug: "telegram",
+    nameAr: "تيليجرام",
+    nameEn: "Telegram",
+    category: PlatformCategory.MESSAGING,
+    defaultIcon: "send",
+    brandColor: "#0088CC",
+    domainPattern: "t.me|telegram.me",
+    urlPlaceholder: "https://t.me/username",
+    isEnabled: true,
+    isVerified: true,
+    sortOrder: 7,
+  },
+  {
+    slug: "linkedin",
+    nameAr: "لينكد إن",
+    nameEn: "LinkedIn",
+    category: PlatformCategory.PROFESSIONAL,
+    defaultIcon: "linkedin",
+    brandColor: "#0A66C2",
+    domainPattern: "linkedin.com",
+    urlPlaceholder: "https://linkedin.com/in/username",
+    isEnabled: true,
+    isVerified: true,
+    sortOrder: 8,
+  },
+  {
+    slug: "github",
+    nameAr: "جيت هاب",
+    nameEn: "GitHub",
+    category: PlatformCategory.DEV,
+    defaultIcon: "github",
+    brandColor: "#24292E",
+    domainPattern: "github.com",
+    urlPlaceholder: "https://github.com/username",
+    isEnabled: true,
+    isVerified: true,
+    sortOrder: 9,
+  },
+  {
+    slug: "spotify",
+    nameAr: "سبوتيفاي",
+    nameEn: "Spotify",
+    category: PlatformCategory.MUSIC,
+    defaultIcon: "disc",
+    brandColor: "#1DB954",
+    domainPattern: "spotify.com",
+    urlPlaceholder: "https://open.spotify.com/artist/...",
+    isEnabled: true,
+    isVerified: true,
+    sortOrder: 10,
+  },
+];

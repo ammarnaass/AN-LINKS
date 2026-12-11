@@ -1,0 +1,69 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, it, expect } from "vitest";
+import { PLATFORMS_SEED_DATA } from "../../prisma/seed-platforms";
+import { PAYMENT_GATEWAYS_SEED, CURRENCIES_SEED } from "../../prisma/data/financials-gateways-currencies";
+import { SUBSCRIPTION_PLANS_SEED } from "../../prisma/data/financials-plans";
+
+function walkTsFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walkTsFiles(full));
+    else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) out.push(full);
+  }
+  return out;
+}
+
+describe("Audit v12 Batch 1 — Modular Structure & Barrel Guards", () => {
+  it("ensures every feature folder in src/features/* has a public index.ts entry point", () => {
+    const featuresRoot = path.resolve(process.cwd(), "src/features");
+    const features = fs
+      .readdirSync(featuresRoot, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name);
+
+    const missing = features.filter(
+      (f) =>
+        !fs.existsSync(path.join(featuresRoot, f, "index.ts")) &&
+        !fs.existsSync(path.join(featuresRoot, f, "index.tsx"))
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it("enforces <= 250 lines limit across all src/ and prisma/ TS/TSX files", () => {
+    const files = [
+      ...walkTsFiles(path.resolve(process.cwd(), "src")),
+      ...walkTsFiles(path.resolve(process.cwd(), "prisma")),
+    ];
+    const oversized = files
+      .map((file) => ({
+        file: path.relative(process.cwd(), file),
+        lines: fs.readFileSync(file, "utf8").split("\n").length - 1,
+      }))
+      .filter((x) => x.lines > 250);
+
+    expect(oversized).toEqual([]);
+  });
+
+  it("keeps client components free of server-folder imports and routes shared helpers via src/shared", () => {
+    const srcFiles = walkTsFiles(path.resolve(process.cwd(), "src"));
+    const clientServerLeaks: string[] = [];
+    for (const f of srcFiles) {
+      const content = fs.readFileSync(f, "utf8");
+      if (content.includes('"use client"') || content.includes("'use client'")) {
+        if (/from\s+["'][^"']*\/server\/[^"']*["']/.test(content)) {
+          clientServerLeaks.push(path.relative(process.cwd(), f));
+        }
+      }
+    }
+    expect(clientServerLeaks).toEqual([]);
+  });
+
+  it("preserves full seed catalogs after splitting seed-platforms and seed-financials", () => {
+    expect(PLATFORMS_SEED_DATA).toHaveLength(20);
+    expect(PAYMENT_GATEWAYS_SEED.length).toBeGreaterThanOrEqual(8);
+    expect(CURRENCIES_SEED.length).toBeGreaterThanOrEqual(6);
+    expect(SUBSCRIPTION_PLANS_SEED).toHaveLength(4);
+  });
+});

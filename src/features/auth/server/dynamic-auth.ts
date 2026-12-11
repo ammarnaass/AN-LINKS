@@ -3,7 +3,7 @@ import FacebookProvider from "next-auth/providers/facebook";
 import AppleProvider from "next-auth/providers/apple";
 import type { NextAuthOptions } from "next-auth";
 import { getActiveRuntimeOAuthConfigs } from "@/features/admin/services/oauth-settings.service";
-import { buildAppleClientSecret } from "@/features/admin/services/oauth-provider-meta";
+import { buildAppleClientSecret } from "@/features/admin";
 import { isSecureCookieEnvironment } from "./auth-constants";
 
 function buildAppleSameSiteNoneCookie(

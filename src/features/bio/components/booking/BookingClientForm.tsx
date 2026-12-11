@@ -8,7 +8,7 @@ import {
   ConsultationServiceItem,
   ConsultationSlot,
   PublicGatewayOption,
-} from "@/features/appointments/types/appointments.types";
+} from "@/features/appointments";
 
 interface BookingClientFormProps {
   service: ConsultationServiceItem;

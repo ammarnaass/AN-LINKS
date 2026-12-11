@@ -1,4 +1,5 @@
 export * from "./types/nfc.types";
+export * from "./types/nfc-orders.types";
 export * from "./types/nfc-print.types";
 export * from "./components/NfcCardStudio";
 export * from "./components/NfcCardPreview";

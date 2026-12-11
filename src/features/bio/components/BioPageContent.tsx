@@ -15,7 +15,7 @@ import { useTranslation } from "@/shared/i18n";
 import { resolveThemeStyles, ResolvedThemeStyles } from "@/features/appearance";
 import { ProfileData, SocialItem, LinkItem, DigitalProductItem, StoreGatewayOption } from "../types/bio.types";
 import { BioBookingCard } from "./booking/BioBookingCard";
-import { ConsultationServiceItem } from "@/features/appointments/types/appointments.types";
+import { ConsultationServiceItem } from "@/features/appointments";
 import { BioAiAgentWidget } from "./BioAiAgentWidget";
 
 export type { ProfileData };

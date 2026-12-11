@@ -5,9 +5,9 @@ import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { ShoppingBag, Package, Tag } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { CreatorOrdersStudio } from "./CreatorOrdersStudio";
-import { DigitalProductsCard } from "@/features/settings/components/profile/DigitalProductsCard";
-import { CreatorCouponsCard } from "@/features/settings/components/profile/CreatorCouponsCard";
-import { TaxSettingsCard } from "@/features/settings/components/profile/TaxSettingsCard";
+import { DigitalProductsCard } from "@/features/settings";
+import { CreatorCouponsCard } from "@/features/settings";
+import { TaxSettingsCard } from "@/features/settings";
 
 type StoreTab = "orders" | "products" | "coupons";
 

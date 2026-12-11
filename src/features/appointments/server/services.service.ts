@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { getActiveSubscriptionWhere } from "@/features/subscriptions/server/active-subscription.helper";
+import { getActiveSubscriptionWhere } from "@/features/subscriptions/server";
 import { ConsultationServiceItem, ServiceInput } from "../types/appointments.types";
 import { validateServiceInput } from "../validators/appointments.validator";
 
