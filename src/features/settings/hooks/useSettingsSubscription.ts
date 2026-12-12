@@ -2,6 +2,10 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "@/shared/i18n";
+import {
+  cancelSettingsSubscription,
+  fetchSettingsSubscription,
+} from "../services/settings-billing.client";
 
 export interface PlanDTO {
   id: string;
@@ -62,10 +66,9 @@ export function useSettingsSubscription() {
 
   const loadData = useCallback(() => {
     setIsLoading(true);
-    fetch("/api/settings/subscription")
-      .then(async (r) => {
-        const res = await r.json().catch(() => null);
-        if (!r.ok || !res?.success || !res?.data) {
+    fetchSettingsSubscription()
+      .then(({ ok, data: res }) => {
+        if (!ok || !res?.success || !res?.data) {
           setStatusMessage({ type: "error", text: res?.error || t("settings.subLoadError") });
           return;
         }
@@ -85,13 +88,8 @@ export function useSettingsSubscription() {
   const cancelSubscription = async () => {
     setStatusMessage(null);
     try {
-      const res = await fetch("/api/settings/subscription", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "cancel" }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.success) {
+      const { ok, data } = await cancelSettingsSubscription();
+      if (!ok || !data.success) {
         setStatusMessage({ type: "error", text: data.error || t("settings.cancelSubFailed") });
         return;
       }

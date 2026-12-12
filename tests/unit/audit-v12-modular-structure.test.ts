@@ -67,17 +67,23 @@ describe("Audit v12 Batch 1 — Modular Structure & Barrel Guards", () => {
     expect(SUBSCRIPTION_PLANS_SEED).toHaveLength(4);
   });
 
-  it("enforces zero direct fetch() calls inside UI components and Next.js page components", () => {
+  it("enforces zero direct fetch() calls inside UI components, hooks, context, utils, and Next.js pages", () => {
     const featuresRoot = path.resolve(process.cwd(), "src/features");
+    const sharedRoot = path.resolve(process.cwd(), "src/shared");
     const uiFiles = [
       ...walkTsFiles(path.resolve(process.cwd(), "src/app")).filter((f) => f.endsWith(".tsx")),
+      ...walkTsFiles(path.join(sharedRoot, "ui")),
+      ...walkTsFiles(path.join(sharedRoot, "i18n/context")),
+      path.join(sharedRoot, "lib/pricing-calculator.ts"),
       ...fs
         .readdirSync(featuresRoot, { withFileTypes: true })
         .filter((d) => d.isDirectory())
-        .flatMap((d) => {
-          const compDir = path.join(featuresRoot, d.name, "components");
-          return fs.existsSync(compDir) ? walkTsFiles(compDir) : [];
-        }),
+        .flatMap((d) =>
+          (["components", "hooks", "context", "utils"] as const).flatMap((sub) => {
+            const subDir = path.join(featuresRoot, d.name, sub);
+            return fs.existsSync(subDir) ? walkTsFiles(subDir) : [];
+          })
+        ),
     ];
 
     const directFetchCallers: string[] = [];
@@ -89,5 +95,24 @@ describe("Audit v12 Batch 1 — Modular Structure & Barrel Guards", () => {
     }
 
     expect(directFetchCallers).toEqual([]);
+  });
+
+  it("prevents src/shared/ from importing @/features/* and keeps *.client.* files inside services/ or shared/lib/", () => {
+    const sharedFiles = walkTsFiles(path.resolve(process.cwd(), "src/shared"));
+    const sharedFeatureLeaks = sharedFiles
+      .filter((f) => /@\/features\//.test(fs.readFileSync(f, "utf8")))
+      .map((f) => path.relative(process.cwd(), f));
+    expect(sharedFeatureLeaks).toEqual([]);
+
+    const allSrcFiles = walkTsFiles(path.resolve(process.cwd(), "src"));
+    const misplacedClients = allSrcFiles
+      .map((f) => path.relative(process.cwd(), f))
+      .filter(
+        (rel) =>
+          rel.includes(".client.") &&
+          !rel.includes("/services/") &&
+          !rel.startsWith("src/shared/lib/")
+      );
+    expect(misplacedClients).toEqual([]);
   });
 });

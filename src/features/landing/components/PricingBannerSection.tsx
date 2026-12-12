@@ -30,9 +30,8 @@ function BillingToggle({ isYearly, onToggle }: { isYearly: boolean; onToggle: ()
         type="button"
       >
         <span
-          className={`w-5 h-5 rounded-full bg-on-primary-container shadow-md transition-transform transform ${
-            isYearly ? (isRtl ? "-translate-x-5" : "translate-x-5") : "translate-x-0"
-          }`}
+          className={`w-5 h-5 rounded-full bg-on-primary-container shadow-md transition-transform transform ${isYearly ? (isRtl ? "-translate-x-5" : "translate-x-5") : "translate-x-0"
+            }`}
         />
       </button>
       <div className="flex items-center gap-2">
@@ -84,11 +83,10 @@ function PricingTierButton({ tier, isYearly }: { tier: LandingPricingTier; isYea
     <button
       type="button"
       onClick={handleCtaClick}
-      className={`mt-8 block w-full py-3.5 px-4 rounded-lg font-bold text-xs text-center transition-all cursor-pointer ${
-        tier.isPopular
+      className={`mt-8 block w-full py-3.5 px-4 rounded-lg font-bold text-xs text-center transition-all cursor-pointer ${tier.isPopular
           ? "bg-primary-container hover:bg-primary text-on-primary-container hover:text-on-primary shadow-[0_0_20px_rgba(16,185,129,0.4)]"
           : "bg-surface-container-high hover:bg-surface-container-highest text-on-surface"
-      }`}
+        }`}
     >
       {buttonText}
     </button>
@@ -120,11 +118,10 @@ function PricingTierCard({
 
   return (
     <div
-      className={`flex flex-col justify-between p-7 rounded-xl shadow-md border ${
-        tier.isPopular
+      className={`flex flex-col justify-between p-7 rounded-xl shadow-md border ${tier.isPopular
           ? "bg-surface-container border-primary/50 shadow-[0_0_40px_rgba(16,185,129,0.25)] relative xl:-translate-y-2"
           : "bg-surface-container-lowest border-white/5"
-      }`}
+        }`}
     >
       {tier.popularBadge && (
         <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-primary-container text-on-primary-container text-xs font-bold shadow-md whitespace-nowrap">
@@ -190,7 +187,7 @@ export function PricingBannerSection(_props: PricingBannerSectionProps) {
           });
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };

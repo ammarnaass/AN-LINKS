@@ -11,6 +11,7 @@ import {
 } from "@/features/links";
 import { resolveLocaleArg } from "@/shared/i18n/utils/api-messages";
 import { getClientFallbackCopy } from "@/shared/i18n/utils/settings-validation-i18n";
+import { patchDashboardPublishStatus } from "../services/dashboard.client";
 
 /** Encapsulates queued link/social mutations and rollback handling for DashboardPage. */
 export function useDashboardActions() {
@@ -129,12 +130,8 @@ export function useDashboardActions() {
     setActionError(null);
     updateProfile({ isPublished: nextState });
     try {
-      const res = await fetch("/api/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isPublished: nextState }),
-      });
-      if (!res.ok) throw new Error("Failed to update publish status");
+      const { ok } = await patchDashboardPublishStatus(nextState);
+      if (!ok) throw new Error("Failed to update publish status");
     } catch {
       updateProfile({ isPublished: prevState });
       setActionError(c.publishStatusErr);

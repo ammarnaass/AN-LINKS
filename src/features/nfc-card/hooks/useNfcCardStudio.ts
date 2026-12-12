@@ -4,6 +4,7 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import QRCode from "qrcode";
 import { useTranslation } from "@/shared/i18n";
 import { NfcCardConfigDTO, UpdateNfcCardInput } from "../types/nfc.types";
+import { fetchNfcStudioCard, saveNfcStudioCard } from "../services/nfc-card.client";
 
 interface UseNfcCardStudioOptions {
   onCardLoaded?: (card: NfcCardConfigDTO) => void;
@@ -43,10 +44,9 @@ export function useNfcCardStudio({
   }, [isDirty]);
 
   useEffect(() => {
-    fetch("/api/nfc-card")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.success && data.card) {
+    fetchNfcStudioCard()
+      .then(({ ok, data }) => {
+        if (ok && data?.success && data.card) {
           setCard(data.card);
           setLiveQrSvg(data.card.qrSvgMarkup);
           setLiveQrPng(data.card.qrPngDataUrl);
@@ -110,36 +110,31 @@ export function useNfcCardStudio({
     setIsSaving(true);
     setErrorMsg(null);
     try {
-      const res = await fetch("/api/nfc-card", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          isEnabled: card.isEnabled,
-          cardTitle: card.cardTitle,
-          cardSubtitle: card.cardSubtitle,
-          material: card.material,
-          orientation: card.orientation,
-          accentColor: card.accentColor,
-          customBgColor: card.customBgColor,
-          customTextColor: card.customTextColor,
-          cardShape: card.cardShape,
-          cardPattern: card.cardPattern,
-          showAvatar: card.showAvatar,
-          showNfcIcon: card.showNfcIcon,
-          showQrOnBack: card.showQrOnBack,
-          showBarcodeOnBack: card.showBarcodeOnBack,
-          targetMode: card.targetMode,
-          customTargetUrl: card.customTargetUrl,
-          vcardPhone: card.vcardPhone,
-          vcardEmail: card.vcardEmail,
-          vcardCompany: card.vcardCompany,
-          qrForeground: card.qrForeground,
-          qrBackground: card.qrBackground,
-          barcodeValue: card.barcodeValue,
-        }),
+      const { ok, data } = await saveNfcStudioCard({
+        isEnabled: card.isEnabled,
+        cardTitle: card.cardTitle,
+        cardSubtitle: card.cardSubtitle,
+        material: card.material,
+        orientation: card.orientation,
+        accentColor: card.accentColor,
+        customBgColor: card.customBgColor,
+        customTextColor: card.customTextColor,
+        cardShape: card.cardShape,
+        cardPattern: card.cardPattern,
+        showAvatar: card.showAvatar,
+        showNfcIcon: card.showNfcIcon,
+        showQrOnBack: card.showQrOnBack,
+        showBarcodeOnBack: card.showBarcodeOnBack,
+        targetMode: card.targetMode,
+        customTargetUrl: card.customTargetUrl,
+        vcardPhone: card.vcardPhone,
+        vcardEmail: card.vcardEmail,
+        vcardCompany: card.vcardCompany,
+        qrForeground: card.qrForeground,
+        qrBackground: card.qrBackground,
+        barcodeValue: card.barcodeValue,
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      if (!ok || !data.success || !data.card) {
         setErrorMsg(data.error || t("nfcStudio.saveFailed"));
         return false;
       }

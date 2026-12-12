@@ -40,3 +40,14 @@ export async function verifyOAuth2faSession(totpCode: string) {
 export async function cancelOAuth2faSession() {
   return fetch("/api/auth/verify-oauth-2fa", { method: "DELETE" }).catch(() => {});
 }
+
+export async function checkUsernameAvailability(username: string, signal?: AbortSignal) {
+  return fetchJson<{ available?: boolean; reason?: string }>(
+    `/api/auth/check-username?username=${encodeURIComponent(username)}`,
+    { signal, cache: "no-store" }
+  );
+}
+
+export async function fetchVerifiedAuthSession() {
+  return fetchJson<{ user?: { role?: string } }>("/api/auth/session", { cache: "no-store" });
+}

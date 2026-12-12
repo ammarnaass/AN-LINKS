@@ -1,11 +1,12 @@
 import React from "react";
-import Image from "next/image";
-import { Sparkles, MapPin } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { SocialIcons } from "../SocialIcons";
-import { resolveThemeStyles, BORDER_RADIUS_MAP, getAvatarFrameStyles } from "@/features/appearance";
-import { ProfileBadgeRenderer } from "@/features/bio";
-import { BentoLinkCard } from "@/features/bio/components/BentoLinkCard";
-import { isLinkWithinSchedule } from "@/features/bio/utils/link-schedule";
+import { resolveThemeStyles } from "../../utils/theme-resolver";
+import { getAvatarFrameStyles } from "../../utils/avatar-frame.utils";
+import { BORDER_RADIUS_MAP } from "../../constants/theme-tokens";
+import { isLinkWithinSchedule } from "../../utils/link-schedule";
+import { PhoneProfileHeader } from "./PhoneProfileHeader";
+import { PhoneBentoLinkCard } from "./PhoneBentoLinkCard";
 import { PhoneInteractiveLink } from "./PhoneInteractiveLink";
 import { PhoneBookingsBadge } from "./PhoneBookingsBadge";
 
@@ -138,57 +139,24 @@ export function PhoneScreenContent({
       )}
       <div className={`relative z-10 w-full flex flex-col items-center p-3 rounded-2xl transition-all duration-300 ${styles.cardClass}`}>
         {/* Profile Header */}
-        <div className="flex flex-col items-center w-full">
-          <div className="relative mb-3">
-            <div
-              className={`w-20 h-20 bg-surface-container-high shadow-lg flex items-center justify-center ${frameStyles.containerClass}`}
-              style={frameStyles.containerStyle}
-            >
-              {avatarUrl ? (
-                <Image
-                  unoptimized
-                  width={80}
-                  height={80}
-                  src={avatarUrl}
-                  alt={displayName || username || "المستخدم"}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="w-full h-full bg-primary/20 text-primary border border-primary/30 flex items-center justify-center font-bold text-2xl select-none">
-                  {initialLetter}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <h3 className={`font-bold text-base flex items-center justify-center gap-1.5 mb-0.5 ${styles.textPrimaryClass}`}>
-            <span>{displayName || username || "مستخدم منصة AN LINKS"}</span>
-            <ProfileBadgeRenderer
-              enabled={badgeEnabled}
-              shape={badgeShape}
-              size={badgeSize}
-              color={badgeColor}
-              icon={badgeIcon}
-              fallbackAccent={accentColor || "#10b981"}
-            />
-          </h3>
-          {username && (
-            <p className={`text-xs font-semibold mb-1 ${styles.textSecondaryClass}`} dir="ltr">
-              @{username}
-            </p>
-          )}
-          {location && (
-            <span className="text-[11px] text-outline flex items-center gap-1 mb-2">
-              <MapPin className="w-3 h-3 text-red-400" />
-              <span>{location}</span>
-            </span>
-          )}
-          {bio && (
-            <p className={`text-xs max-w-[240px] leading-relaxed mb-3 text-center ${styles.textSecondaryClass}`}>
-              {bio}
-            </p>
-          )}
-        </div>
+        <PhoneProfileHeader
+          displayName={displayName}
+          username={username}
+          bio={bio}
+          avatarUrl={avatarUrl}
+          location={location}
+          initialLetter={initialLetter}
+          frameClass={frameStyles.containerClass}
+          frameStyle={frameStyles.containerStyle}
+          badgeEnabled={badgeEnabled}
+          badgeShape={badgeShape}
+          badgeSize={badgeSize}
+          badgeColor={badgeColor}
+          badgeIcon={badgeIcon}
+          accentColor={accentColor}
+          textPrimaryClass={styles.textPrimaryClass}
+          textSecondaryClass={styles.textSecondaryClass}
+        />
 
         {/* Top Socials */}
         {socialPosition !== "bottom" && socialIconsBar}
@@ -198,7 +166,7 @@ export function PhoneScreenContent({
           layoutMode === "BENTO_2D" ? (
             <div className="w-full grid grid-cols-2 auto-rows-[88px] grid-flow-dense gap-2 my-2">
               {activeLinks.map((link) => (
-                <BentoLinkCard
+                <PhoneBentoLinkCard
                   key={link.id}
                   link={{
                     ...link,
@@ -210,7 +178,6 @@ export function PhoneScreenContent({
                   borderRadius={borderRadius}
                   accentColor={accentColor}
                   buttonShadow={buttonShadow}
-                  isPreview={true}
                 />
               ))}
             </div>

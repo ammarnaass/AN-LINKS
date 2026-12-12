@@ -9,6 +9,7 @@ import {
   PreviewSocialItem,
   PreviewState,
 } from "./preview-mappers";
+import { fetchDashboardPreviewBundle } from "../services/dashboard.client";
 
 export * from "./preview-mappers";
 
@@ -35,45 +36,41 @@ export function PreviewProvider({
     if (!isPreviewRoute) return;
 
     let active = true;
-    Promise.all([
-      fetch("/api/profile").then((r) => (r.ok ? r.json() : null)),
-      fetch("/api/links").then((r) => (r.ok ? r.json() : null)),
-    ])
-      .then(([p, l]) => {
+    fetchDashboardPreviewBundle()
+      .then(({ profileData: p, linksData: l }) => {
         if (!active) return;
         if (p?.profile) {
+          const prof = p.profile;
           setPreview((prev) => ({
             ...prev,
-            username: p.profile.username || prev.username,
-            displayName: p.profile.displayName || prev.displayName,
-            bio: p.profile.bio !== undefined ? (p.profile.bio ?? "") : prev.bio,
-            location: p.profile.location !== undefined ? p.profile.location : prev.location,
-            avatarUrl: p.profile.avatarUrl !== undefined ? p.profile.avatarUrl : prev.avatarUrl,
-            themeKey: p.profile.themeKey || prev.themeKey,
-            accentColor: p.profile.accentColor || prev.accentColor,
-            buttonStyle: p.profile.buttonStyle || prev.buttonStyle,
-            buttonShadow: p.profile.buttonShadow || prev.buttonShadow,
-            borderRadius: p.profile.borderRadius || prev.borderRadius,
-            font: p.profile.font || prev.font,
-            backgroundType: p.profile.backgroundType || prev.backgroundType,
+            username: prof.username || prev.username,
+            displayName: prof.displayName || prev.displayName,
+            bio: prof.bio !== undefined ? (prof.bio ?? "") : prev.bio,
+            location: prof.location !== undefined ? prof.location : prev.location,
+            avatarUrl: prof.avatarUrl !== undefined ? prof.avatarUrl : prev.avatarUrl,
+            themeKey: prof.themeKey || prev.themeKey,
+            accentColor: prof.accentColor || prev.accentColor,
+            buttonStyle: prof.buttonStyle || prev.buttonStyle,
+            buttonShadow: prof.buttonShadow || prev.buttonShadow,
+            borderRadius: prof.borderRadius || prev.borderRadius,
+            font: prof.font || prev.font,
+            backgroundType: prof.backgroundType || prev.backgroundType,
             customBackground:
-              p.profile.customBackground !== undefined
-                ? p.profile.customBackground
-                : prev.customBackground,
-            socialPosition: p.profile.socialPosition || prev.socialPosition,
-            cardStyle: p.profile.cardStyle || prev.cardStyle,
-            bgOverlayOpacity: p.profile.bgOverlayOpacity ?? prev.bgOverlayOpacity,
-            avatarFrameShape: p.profile.avatarFrameShape || prev.avatarFrameShape,
-            avatarBorderWidth: p.profile.avatarBorderWidth || prev.avatarBorderWidth,
+              prof.customBackground !== undefined ? prof.customBackground : prev.customBackground,
+            socialPosition: prof.socialPosition || prev.socialPosition,
+            cardStyle: prof.cardStyle || prev.cardStyle,
+            bgOverlayOpacity: prof.bgOverlayOpacity ?? prev.bgOverlayOpacity,
+            avatarFrameShape: prof.avatarFrameShape || prev.avatarFrameShape,
+            avatarBorderWidth: prof.avatarBorderWidth || prev.avatarBorderWidth,
             avatarBorderColor:
-              p.profile.avatarBorderColor !== undefined ? p.profile.avatarBorderColor : prev.avatarBorderColor,
-            badgeEnabled: p.profile.badgeEnabled ?? prev.badgeEnabled,
-            badgeShape: p.profile.badgeShape || prev.badgeShape,
-            badgeSize: p.profile.badgeSize || prev.badgeSize,
-            badgeColor: p.profile.badgeColor !== undefined ? p.profile.badgeColor : prev.badgeColor,
-            badgeIcon: p.profile.badgeIcon || prev.badgeIcon,
-            layoutMode: p.profile.layoutMode || prev.layoutMode,
-            isPublished: p.profile.isPublished !== false,
+              prof.avatarBorderColor !== undefined ? prof.avatarBorderColor : prev.avatarBorderColor,
+            badgeEnabled: prof.badgeEnabled ?? prev.badgeEnabled,
+            badgeShape: prof.badgeShape || prev.badgeShape,
+            badgeSize: prof.badgeSize || prev.badgeSize,
+            badgeColor: prof.badgeColor !== undefined ? prof.badgeColor : prev.badgeColor,
+            badgeIcon: prof.badgeIcon || prev.badgeIcon,
+            layoutMode: prof.layoutMode || prev.layoutMode,
+            isPublished: prof.isPublished !== false,
             links: l?.links || [],
             socials: l?.socials || [],
             fetchError: null,

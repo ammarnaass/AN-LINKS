@@ -4,6 +4,7 @@ export * from "./constants/admin-financial-slices";
 export * from "./services/admin.defaults";
 export * from "./services/admin-financials.client";
 export * from "./services/admin-ops.client";
+export * from "./services/admin-console.client";
 export * from "./services/admin-content.client";
 export * from "./services/oauth-provider-meta";
 export * from "./hooks/useAdminFinancials";

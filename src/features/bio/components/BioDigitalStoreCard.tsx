@@ -8,7 +8,7 @@ import { BioStoreCategoryTabs } from "./BioStoreCategoryTabs";
 import { BioStoreProductCard } from "./BioStoreProductCard";
 import { ProductReviewsModal } from "./ProductReviewsModal";
 import { filterStorefrontProducts, type StoreCategoryFilter } from "../utils/store-filter";
-import { claimPendingStoreOrder, postStoreCheckoutRequest, validateStoreCouponRequest } from "../utils/store-checkout.client";
+import { claimPendingStoreOrder, postStoreCheckoutRequest, validateStoreCouponRequest } from "../services/store-checkout.client";
 import { buildGeoRatesFromConfigs } from "@/features/scarcity";
 import { fetchPublicCurrencies } from "../services/bio.client";
 
@@ -49,7 +49,7 @@ export function BioDigitalStoreCard({ username, products, storeGateways, accentC
           setLiveRates(buildGeoRatesFromConfigs(json.currencies));
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };

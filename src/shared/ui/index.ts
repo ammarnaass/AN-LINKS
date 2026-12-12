@@ -16,4 +16,6 @@ export * from "./PwaInstallPrompt";
 export * from "./banner-coordination";
 export * from "./modal-a11y";
 export * from "./ConfirmActionModal";
+export * from "./ProfileBadgeRenderer";
+export * from "./BioMediaEmbeds";
 

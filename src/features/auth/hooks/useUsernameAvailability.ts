@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { checkUsernameAvailability } from "../services/auth-flows.client";
 
 export type UsernameAvailabilityStatus =
   | "idle"
@@ -35,13 +36,9 @@ export function useUsernameAvailability(
 
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(
-          `/api/auth/check-username?username=${encodeURIComponent(clean)}`,
-          { signal: controller.signal, cache: "no-store" }
-        );
-        const data = await res.json().catch(() => null);
+        const { ok, data } = await checkUsernameAvailability(clean, controller.signal);
         if (controller.signal.aborted) return;
-        if (res.ok && data && typeof data.available === "boolean") {
+        if (ok && data && typeof data.available === "boolean") {
           setState(
             data.available
               ? { status: "available" }

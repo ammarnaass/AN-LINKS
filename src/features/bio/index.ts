@@ -3,6 +3,7 @@ export * from "./validators/report.validator";
 export * from "./utils/profile-metadata.utils";
 export * from "./services/bio.client";
 export * from "./services/bio-engagement.client";
+export * from "./services/store-checkout.client";
 export * from "./components/ProfileCard";
 export * from "./components/SocialIconsRow";
 export * from "./components/LinkButton";

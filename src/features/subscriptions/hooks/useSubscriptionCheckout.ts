@@ -14,6 +14,10 @@ import {
   fetchLiveCheckoutCatalog,
   resolvePlanPriceAmount,
 } from "../utils/pricing-calculator";
+import {
+  submitSubscriptionCheckoutRequest,
+  validateSubscriptionCouponRequest,
+} from "../services/subscriptions.client";
 
 export interface UseSubscriptionCheckoutOptions {
   planSlug: string;
@@ -160,13 +164,12 @@ export function useSubscriptionCheckout({
     setCouponStatusMsg(null);
     setErrorMessage(null);
     try {
-      const res = await fetch("/api/subscriptions/validate-coupon", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: clean, planSlug, amount: breakdown.subtotal }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.valid || !json.coupon) {
+      const { ok, data: json } = await validateSubscriptionCouponRequest(
+        clean,
+        planSlug,
+        breakdown.subtotal
+      );
+      if (!ok || !json.valid || !json.coupon) {
         setAppliedCoupon(null);
         setCouponStatusMsg(json.error || getCheckoutCopy(locale).invalidCoupon);
         return;
@@ -194,23 +197,19 @@ export function useSubscriptionCheckout({
     setErrorMessage(null);
     const copy = getCheckoutCopy(locale);
     try {
-      const res = await fetch("/api/subscriptions/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          planSlug,
-          billingCycle: isYearly ? "YEARLY" : "MONTHLY",
-          gatewayCode: selectedGateway,
-          currency: activeCurrency.code,
-          couponCode: appliedCoupon?.code || couponCode.trim() || undefined,
-        }),
+      const { ok, data } = await submitSubscriptionCheckoutRequest({
+        planSlug,
+        billingCycle: isYearly ? "YEARLY" : "MONTHLY",
+        gatewayCode: selectedGateway,
+        currency: activeCurrency.code,
+        couponCode: appliedCoupon?.code || couponCode.trim() || undefined,
       });
-      const data = await res.json();
-      if (!res.ok) {
+      if (!ok) {
         throw new Error(data.error || copy.checkoutFailed);
       }
-      if (!data.activated && (data.redirectUrl || data.checkoutUrl)) {
-        window.location.href = data.redirectUrl || data.checkoutUrl;
+      const nextUrl = data.redirectUrl || data.checkoutUrl;
+      if (!data.activated && nextUrl) {
+        window.location.href = nextUrl;
         return;
       }
       if (data.activated || data.success) setIsSuccess(true);

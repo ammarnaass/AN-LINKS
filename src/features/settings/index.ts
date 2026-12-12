@@ -4,6 +4,7 @@ export * from "./services/settings.client";
 export * from "./services/settings-ai.client";
 export * from "./services/settings-commerce.client";
 export * from "./services/settings-account.client";
+export * from "./services/settings-billing.client";
 export * from "./components/SettingsHeader";
 export * from "./components/SettingsTabsNav";
 export * from "./components/ProfileTab";

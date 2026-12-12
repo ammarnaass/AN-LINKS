@@ -5,6 +5,7 @@ import { Locale, I18nContextValue, TranslationParams } from "../types/i18n.types
 import { SUPPORTED_LOCALES, DEFAULT_LOCALE, LOCALE_COOKIE_NAME, LOCALES_LIST } from "../constants/locales";
 import { getDirection, getFontClass } from "../utils/direction";
 import { getDictionary } from "../dictionaries";
+import { persistLocalePreference } from "../../lib/locale.client";
 
 function lookupNestedTranslation(
   dict: Record<string, unknown>,
@@ -48,11 +49,7 @@ export function I18nProvider({ children, initialLocale = DEFAULT_LOCALE }: I18nP
     document.cookie = `${LOCALE_COOKIE_NAME}=${newLocale}; path=/; max-age=31536000; SameSite=Lax`;
 
     try {
-      await fetch("/api/i18n/locale", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ locale: newLocale }),
-      });
+      await persistLocalePreference(newLocale);
     } catch {
       // Non-blocking
     }

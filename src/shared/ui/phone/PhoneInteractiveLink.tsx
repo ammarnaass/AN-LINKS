@@ -6,7 +6,7 @@ import { ExternalLink, Globe, Lock, ShieldAlert } from "lucide-react";
 import {
   extractYouTubeEmbedUrl,
   extractSpotifyEmbedUrl,
-} from "@/features/links/utils/media-embed";
+} from "../../utils/media-embed";
 
 export interface PhoneInteractiveLinkProps {
   link: {

@@ -11,6 +11,17 @@ import {
   AdminUsersQuery,
 } from "../types/admin.types";
 import { AdminSessionDTO } from "@/features/auth";
+import {
+  deleteAdminUserAccount,
+  fetchAdminDashboardBundle,
+  fetchAdminUsersPage,
+  patchAdminPlatformSettings,
+  revokeAdminUserSession,
+  updateAdminReportStatus,
+  updateAdminUserLocation,
+  updateAdminUserRole,
+  updateAdminUserSuspend,
+} from "../services/admin-console.client";
 
 export type AdminUserStatusFilter = NonNullable<AdminUsersQuery["status"]>;
 
@@ -49,26 +60,26 @@ export function useAdminConsole() {
     try {
       const currentUsersPage = usersPageRef.current;
       const usersUrl = buildUsersUrl(currentUsersPage, userSearchRef.current, userStatusRef.current);
-      const [anRes, uRes, sRes, setRes, rRes, lRes] = await Promise.all([
-        fetch("/api/admin/analytics").then((r) => (r.ok ? r.json() : null)),
-        fetch(usersUrl).then((r) => (r.ok ? r.json() : null)),
-        fetch("/api/admin/sessions").then((r) => (r.ok ? r.json() : null)),
-        fetch("/api/admin/settings").then((r) => (r.ok ? r.json() : null)),
-        fetch("/api/admin/reports").then((r) => (r.ok ? r.json() : null)),
-        fetch("/api/admin/links?limit=1").then((r) => (r.ok ? r.json() : null)),
-      ]);
+      const {
+        analytics: nextAnalytics,
+        usersData: uRes,
+        sessions: nextSessions,
+        settings: nextSettings,
+        reports: nextReports,
+        linksTotal,
+      } = await fetchAdminDashboardBundle(usersUrl);
 
-      if (anRes?.analytics) setAnalytics(anRes.analytics);
+      if (nextAnalytics) setAnalytics(nextAnalytics);
       if (uRes?.users) setUsers(uRes.users);
       if (uRes?.pagination) {
         setUsersPagination(uRes.pagination);
         usersPageRef.current = uRes.pagination.page ?? currentUsersPage;
       }
-      if (sRes?.sessions) setSessions(sRes.sessions);
-      if (setRes?.settings) setSettings(setRes.settings);
-      if (rRes?.reports) setReports(rRes.reports);
-      if (lRes?.total !== undefined) setLinksCount(lRes.total);
-      else if (anRes?.analytics?.totalLinks !== undefined) setLinksCount(anRes.analytics.totalLinks);
+      if (nextSessions) setSessions(nextSessions);
+      if (nextSettings) setSettings(nextSettings);
+      if (nextReports) setReports(nextReports);
+      if (linksTotal !== undefined) setLinksCount(linksTotal);
+      else if (nextAnalytics?.totalLinks !== undefined) setLinksCount(nextAnalytics.totalLinks);
     } catch (err) {
       console.error("Admin data load error:", err);
     } finally {
@@ -81,9 +92,8 @@ export function useAdminConsole() {
       const safePage = Math.max(1, Math.floor(page));
       setIsLoadingUsers(true);
       try {
-        const res = await fetch(buildUsersUrl(safePage, search, status));
-        if (!res.ok) return;
-        const data = await res.json();
+        const { ok, data } = await fetchAdminUsersPage(buildUsersUrl(safePage, search, status));
+        if (!ok) return;
         if (data?.users) setUsers(data.users);
         if (data?.pagination) {
           setUsersPagination(data.pagination);
@@ -138,65 +148,43 @@ export function useAdminConsole() {
 
   const handleToggleRole = async (userId: string, currentRole: string) => {
     const newRole: "ADMIN" | "USER" = currentRole === "ADMIN" ? "USER" : "ADMIN";
-    const res = await fetch(`/api/admin/users/${userId}/role`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: newRole }),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err?.error || "Failed to update role");
+    const { ok, data } = await updateAdminUserRole(userId, newRole);
+    if (!ok) {
+      throw new Error(data?.error || "Failed to update role");
     }
     setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, role: newRole } : u)));
   };
 
   const handleToggleSuspend = async (userId: string, currentSuspended: boolean) => {
     const newSuspended = !currentSuspended;
-    const res = await fetch(`/api/admin/users/${userId}/suspend`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isSuspended: newSuspended }),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err?.error || "Failed to update account status");
+    const { ok, data } = await updateAdminUserSuspend(userId, newSuspended);
+    if (!ok) {
+      throw new Error(data?.error || "Failed to update account status");
     }
     setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, isSuspended: newSuspended } : u)));
   };
 
   const handleDeleteUser = async (userId: string) => {
-    const res = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/delete`, { method: "DELETE" });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err?.error || "Failed to delete account");
+    const { ok, data } = await deleteAdminUserAccount(userId);
+    if (!ok) {
+      throw new Error(data?.error || "Failed to delete account");
     }
     setUsers((prev) => prev.filter((u) => u.id !== userId));
     setUsersPagination((prev) => (prev ? { ...prev, totalCount: Math.max(0, prev.totalCount - 1) } : prev));
   };
 
   const handleUpdateUserLocation = async (userId: string, location: string | null) => {
-    const res = await fetch(`/api/admin/users/${userId}/location`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ location }),
-    });
-    if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.error || "Failed to update location");
+    const { ok, data } = await updateAdminUserLocation(userId, location);
+    if (!ok) {
+      throw new Error(data?.error || "Failed to update location");
     }
-    const data = await res.json();
-    setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, location: data.location } : u)));
+    setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, location: data.location ?? null } : u)));
   };
 
   const handleSaveSettings = async (partial: Partial<AdminPlatformSettings>): Promise<boolean> => {
     try {
-      const res = await fetch("/api/admin/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(partial),
-      });
-      if (!res.ok) return false;
-      const data = await res.json();
+      const { ok, data } = await patchAdminPlatformSettings(partial);
+      if (!ok) return false;
       if (data?.settings) setSettings(data.settings);
       return true;
     } catch {
@@ -205,18 +193,14 @@ export function useAdminConsole() {
   };
 
   const handleRevokeSession = async (sessionId: string) => {
-    const res = await fetch(`/api/admin/sessions/${sessionId}`, { method: "DELETE" });
-    if (!res.ok) throw new Error("Failed to revoke session");
+    const { ok } = await revokeAdminUserSession(sessionId);
+    if (!ok) throw new Error("Failed to revoke session");
     setSessions((prev) => prev.filter((s) => s.id !== sessionId));
   };
 
   const handleUpdateReport = async (reportId: string, status: "RESOLVED" | "DISMISSED") => {
-    const res = await fetch(`/api/admin/reports/${reportId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    });
-    if (!res.ok) throw new Error("Failed to update report");
+    const { ok } = await updateAdminReportStatus(reportId, status);
+    if (!ok) throw new Error("Failed to update report");
     setReports((prev) => prev.map((r) => (r.id === reportId ? { ...r, status } : r)));
   };
 

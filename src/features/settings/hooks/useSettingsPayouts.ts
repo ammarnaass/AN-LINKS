@@ -2,6 +2,11 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "@/shared/i18n";
+import {
+  fetchSettingsPayouts,
+  requestPayoutWithdrawal,
+  savePayoutIbanRequest,
+} from "../services/settings-billing.client";
 
 export interface PayoutProfileDTO {
   id?: string;
@@ -57,10 +62,9 @@ export function useSettingsPayouts() {
   const loadData = useCallback(() => {
     setIsLoading(true);
     setStatusMessage(null);
-    fetch("/api/settings/payouts")
-      .then(async (r) => {
-        const res = await r.json().catch(() => null);
-        if (!r.ok || !res?.success || !res.data) {
+    fetchSettingsPayouts()
+      .then(({ ok, data: res }) => {
+        if (!ok || !res?.success || !res.data) {
           throw new Error(res?.error || t("settings.payoutsLoadError"));
         }
         setProfile(res.data.profile);
@@ -84,13 +88,8 @@ export function useSettingsPayouts() {
 
   const saveIban = async (iban: string, beneficiaryName: string, currentPassword?: string) => {
     setStatusMessage(null);
-    const res = await fetch("/api/settings/payouts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "update-iban", iban, beneficiaryName, currentPassword }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.success) {
+    const { ok, data } = await savePayoutIbanRequest(iban, beneficiaryName, currentPassword);
+    if (!ok || !data.success || !data.data) {
       throw new Error(data.error || t("settings.ibanSaveError"));
     }
     setProfile(data.data);
@@ -99,13 +98,8 @@ export function useSettingsPayouts() {
 
   const withdraw = async (amount: number) => {
     setStatusMessage(null);
-    const res = await fetch("/api/settings/payouts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "withdraw", amount }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.success) {
+    const { ok, data } = await requestPayoutWithdrawal(amount);
+    if (!ok || !data.success) {
       throw new Error(data.error || t("settings.withdrawFailed"));
     }
     setIsWithdrawModalOpen(false);

@@ -1,5 +1,5 @@
+import type { ProfileData } from "@/features/bio";
 import type {
-  ProfileData,
   ButtonStyle,
   ButtonShadow,
   BorderRadius,
@@ -11,7 +11,7 @@ import type {
   AvatarBorderWidth,
   BadgeShape,
   BadgeSize,
-} from "@/features/bio";
+} from "@/shared/types/theme-profile.types";
 
 export type {
   ProfileData,

@@ -143,13 +143,12 @@ export function BookingDateSlotStep({
                 key={dStr}
                 type="button"
                 onClick={() => setSelectedDate(dStr)}
-                className={`flex flex-col items-center justify-center min-w-[56px] py-2 px-1.5 rounded-xl border text-xs transition-all shrink-0 cursor-pointer ${
-                  isSelected
-                    ? "bg-primary text-on-primary font-bold border-primary shadow-sm"
-                    : isHoliday || isDayClosed
+                className={`flex flex-col items-center justify-center min-w-[56px] py-2 px-1.5 rounded-xl border text-xs transition-all shrink-0 cursor-pointer ${isSelected
+                  ? "bg-primary text-on-primary font-bold border-primary shadow-sm"
+                  : isHoliday || isDayClosed
                     ? "bg-surface-container-low/40 border-outline-variant/20 text-on-surface-variant/45 opacity-70"
                     : "bg-surface-container-low/75 border-outline-variant/30 text-on-surface hover:bg-surface-container-high"
-                }`}
+                  }`}
               >
                 <span className="text-[10px] opacity-85">{dayName}</span>
                 <span className="text-sm font-black">{dayNum}</span>
@@ -196,11 +195,10 @@ export function BookingDateSlotStep({
                 type="button"
                 disabled={!s.isAvailable}
                 onClick={() => onSelectSlot(s, { creatorTimezone: timezone, gateways })}
-                className={`py-2 px-1 rounded-xl text-xs font-mono font-bold transition-all text-center ${
-                  s.isAvailable
-                    ? "bg-surface-container-high/80 hover:bg-primary hover:text-on-primary text-on-surface border border-outline-variant/35 cursor-pointer"
-                    : "bg-surface-container-low/40 text-on-surface-variant/30 border border-outline-variant/10 cursor-not-allowed line-through"
-                }`}
+                className={`py-2 px-1 rounded-xl text-xs font-mono font-bold transition-all text-center ${s.isAvailable
+                  ? "bg-surface-container-high/80 hover:bg-primary hover:text-on-primary text-on-surface border border-outline-variant/35 cursor-pointer"
+                  : "bg-surface-container-low/40 text-on-surface-variant/30 border border-outline-variant/10 cursor-not-allowed line-through"
+                  }`}
               >
                 {s.startTime}
               </button>

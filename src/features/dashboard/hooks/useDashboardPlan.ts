@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useCurrentUser } from "@/features/auth";
+import { fetchDashboardSubscriptionSnapshot } from "../services/dashboard.client";
 
 export function getPlanStorageKey(userId?: string | null): string {
   const cleanId = typeof userId === "string" && userId.trim() ? userId.trim() : "guest";
@@ -109,10 +110,9 @@ export function useDashboardPlan() {
   useEffect(() => {
     let isMounted = true;
     const scopedUserKey = userId ?? "guest";
-    fetch("/api/settings/subscription")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((res) => {
-        if (!isMounted || !res) return;
+    fetchDashboardSubscriptionSnapshot()
+      .then(({ ok, data: res }) => {
+        if (!isMounted || !ok || !res) return;
         if (res.success && res.data?.subscription) {
           const sub = res.data.subscription;
           const plan = sub.plan;

@@ -1,14 +1,30 @@
-export type ButtonStyle = "filled" | "glass" | "soft" | "outline";
-export type ButtonShadow = "none" | "soft" | "strong" | "glow";
-export type BorderRadius = "rounded-none" | "rounded-md" | "rounded-xl" | "rounded-full";
-export type FontFamily = "Cairo" | "Tajawal" | "IBMPlex" | "Almarai" | "ReadexPro";
-export type BackgroundType = "THEME" | "SOLID" | "GRADIENT" | "IMAGE";
-export type SocialPosition = "top" | "bottom";
-export type CardStyle = "glass" | "solid" | "glow" | "outline";
-export type AvatarFrameShape = "circle" | "squircle" | "hexagon" | "octagon" | "none";
-export type AvatarBorderWidth = "0" | "2" | "4" | "6" | "8";
-export type BadgeShape = "circle" | "shield" | "star" | "scallop" | "hexagon";
-export type BadgeSize = "sm" | "md" | "lg" | "xl";
+import type {
+  ButtonStyle,
+  ButtonShadow,
+  BorderRadius,
+  FontFamily,
+  BackgroundType,
+  SocialPosition,
+  CardStyle,
+  AvatarFrameShape,
+  AvatarBorderWidth,
+  BadgeShape,
+  BadgeSize,
+} from "@/shared/types/theme-profile.types";
+
+export type {
+  ButtonStyle,
+  ButtonShadow,
+  BorderRadius,
+  FontFamily,
+  BackgroundType,
+  SocialPosition,
+  CardStyle,
+  AvatarFrameShape,
+  AvatarBorderWidth,
+  BadgeShape,
+  BadgeSize,
+};
 
 export interface ProfileData {
   displayName: string;

@@ -1,3 +1,5 @@
+import { fetchJson } from "./api-client";
+
 export type BillingCycle = "MONTHLY" | "YEARLY" | "LIFETIME";
 
 export interface PlanPriceEntry {
@@ -121,10 +123,18 @@ export async function fetchLiveCheckoutCatalog(): Promise<{
   vatRate?: number;
 }> {
   if (typeof fetch !== "function") return {};
-  const [plansJson, currJson] = await Promise.all([
-    fetch("/api/subscriptions/plans").then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    fetch("/api/currencies").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+  const [plansRes, currRes] = await Promise.all([
+    fetchJson<{ success?: boolean; plans?: LiveSubscriptionPlan[]; vatRate?: number }>(
+      "/api/subscriptions/plans"
+    ),
+    fetchJson<{
+      success?: boolean;
+      currencies?: Array<{ code: string; symbol: string; exchangeRateToUSD: number }>;
+      detectedCurrency?: string;
+    }>("/api/currencies"),
   ]);
+  const plansJson = plansRes.ok ? plansRes.data : null;
+  const currJson = currRes.ok ? currRes.data : null;
   const plans = plansJson?.success && Array.isArray(plansJson.plans) ? plansJson.plans : undefined;
   const vatRate =
     typeof plansJson?.vatRate === "number" && Number.isFinite(plansJson.vatRate)

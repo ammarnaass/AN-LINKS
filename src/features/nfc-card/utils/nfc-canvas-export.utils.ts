@@ -4,6 +4,7 @@ import {
   getPrintExportPixelDimensions,
   type NfcExportOptions,
 } from "./nfc-svg-builder.utils";
+import { fetchCorsImageBlob } from "../services/nfc-card.client";
 
 export { buildNfcCardVectorSvg, getPrintExportPixelDimensions, type NfcExportOptions };
 
@@ -42,10 +43,9 @@ async function loadImageForCanvas(url: string): Promise<{ dataUrl: string | null
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
-    const res = await fetch(url, { mode: "cors", signal: controller.signal });
+    const blob = await fetchCorsImageBlob(url, controller.signal);
     clearTimeout(timer);
-    if (!res.ok) return { dataUrl: null, img: null };
-    const blob = await res.blob();
+    if (!blob) return { dataUrl: null, img: null };
     const dataUrl = await new Promise<string | null>((resolve) => {
       const reader = new FileReader();
       reader.onloadend = () => resolve(typeof reader.result === "string" ? reader.result : null);
