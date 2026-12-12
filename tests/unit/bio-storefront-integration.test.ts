@@ -4,7 +4,7 @@ import { getServerSession } from "next-auth";
 import { prisma } from "@/shared/db";
 import { POST as createProductPost } from "@/app/api/products/route";
 import { PATCH as patchProduct } from "@/app/api/products/[id]/route";
-import { getPublicProfileData } from "@/features/bio/services/profile.service";
+import { getPublicProfileData } from "@/features/bio/server/profile.service";
 
 vi.mock("next-auth", () => ({
   getServerSession: vi.fn(),

@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { dispatchAutoDmEvent } from "@/features/social-commerce/server/social-autodm.service";
-import { SocialPlatform } from "@/features/social-commerce/types/social-autodm.types";
+import { dispatchAutoDmEvent } from "@/features/social-commerce/server";
+import { SocialPlatform } from "@/features/social-commerce";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAuthApiCopy } from "@/shared/i18n/utils/auth-api-i18n";
 

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { prisma } from "@/shared/db";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
-import { getCreatorRevenueFunnel } from "@/features/analytics/services/revenue-analytics.service";
+import { getCreatorRevenueFunnel } from "@/features/analytics/server/revenue-analytics.service";
 
 vi.mock("@/shared/db", () => ({
   prisma: {

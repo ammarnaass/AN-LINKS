@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { authOptions, verifyPassword } from "@/features/auth/server/auth.options";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
-import { toggleUserSuspension } from "@/features/admin/services/admin.service";
+import { toggleUserSuspension } from "@/features/admin/server/admin.service";
 import { prisma } from "@/shared/db";
 import { getServerSession } from "next-auth";
 

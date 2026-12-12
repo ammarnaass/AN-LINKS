@@ -7,14 +7,14 @@ import {
 } from "./booking-lock.helper";
 import { hasBufferedBookingConflict } from "./appointments.scheduler";
 import { triggerCalendarSyncAsync } from "./calendar-trigger.service";
-import { notifyNewBooking } from "@/features/notifications/server/web-push.service";
+import { notifyNewBooking } from "@/features/notifications/server";
 import { upsertAudienceCustomer } from "@/features/crm/server";
-import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate-conversion.helper";
+import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server";
 import { runInBackground } from "@/shared/lib/background-task";
 import {
   assertExpectedPayment,
   type CaptureExpectedAmounts,
-} from "@/features/payments/services/nfc-capture.helper";
+} from "@/features/payments/server";
 import { refundLateClosedBookingIfLive } from "./booking-late-refund.helper";
 
 const BOOKING_INCLUDE = {

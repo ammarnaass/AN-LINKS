@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   processAllCreatorsAbandonedRecovery,
   processPendingDripSequences,
-} from "@/features/newsletter/server/email-drip.service";
-import { processMembershipLifecycle } from "@/features/courses/server/membership-renewal.service";
-import { expireStaleUserSubscriptions } from "@/features/subscriptions/server/active-subscription.helper";
+} from "@/features/newsletter/server";
+import { processMembershipLifecycle } from "@/features/courses/server";
+import { expireStaleUserSubscriptions } from "@/features/subscriptions/server";
 import { authorizeCronRequest, safeRun } from "@/shared/lib/cron-auth";
 
 export const maxDuration = 60;

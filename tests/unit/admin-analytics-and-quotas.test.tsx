@@ -70,7 +70,7 @@ vi.mock("@/shared/db", () => ({
 import {
   getPlatformAnalyticsData,
   getAdminUsersList,
-} from "@/features/admin/services/admin.service";
+} from "@/features/admin/server/admin.service";
 import * as adminDefaults from "@/features/admin/services/admin.defaults";
 import { PlanQuotasSubTab } from "@/features/admin/components/payments/tabs/PlanQuotasSubTab";
 import { AdminSubscriptionPlanItem } from "@/features/admin/types/admin.types";

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminSession } from "@/features/admin/server/admin.guard";
-import { getFinancialOverview } from "@/features/admin/server/admin-financials.service";
+import { requireAdminSession } from "@/features/admin/server";
+import { getFinancialOverview } from "@/features/admin/server";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";

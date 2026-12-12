@@ -48,7 +48,7 @@ vi.mock("@/features/admin/server/admin.guard", () => ({
   requireAdminSession: mockRequireAdminSession,
 }));
 vi.mock("@/shared/db", () => ({ prisma: mockPrisma }));
-vi.mock("@/features/bio/services/social-counter.service", () => ({
+vi.mock("@/features/bio/server/social-counter.service", () => ({
   fetchSocialCounter: mockFetchSocialCounter,
 }));
 vi.mock("@/features/auth/server/session.service", () => ({
@@ -65,7 +65,7 @@ vi.mock("@/features/settings/server/payouts.service", () => ({
 vi.mock("@/shared/lib/mailer", () => ({
   sendTransactionalEmail: mockSendTransactionalEmail,
 }));
-vi.mock("@/features/ai/ai-copilot.service", () => ({
+vi.mock("@/features/ai/server/ai-copilot.service", () => ({
   readAiPrefsAndCheckQuota: vi.fn().mockResolvedValue({ allowed: true, dailyLimit: 50, prefs: {} }),
   recordAiUsage: vi.fn().mockResolvedValue(undefined),
 }));

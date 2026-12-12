@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminSession } from "@/features/admin/server/admin.guard";
+import { requireAdminSession } from "@/features/admin/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import {
   getAdminPlatforms,
   createPlatform,
-} from "@/features/admin/server/admin-links.service";
-import { PlatformUpsertInput } from "@/features/admin/types/admin.types";
+} from "@/features/admin/server";
+import { PlatformUpsertInput } from "@/features/admin";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 

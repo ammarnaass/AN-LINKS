@@ -2,9 +2,9 @@ import { notFound } from "next/navigation";
 import {
   getPublicProfileData,
   generateProfileMetadata,
-} from "@/features/bio/services/profile.service";
-import { BioPageContent } from "@/features/bio/components/BioPageContent";
-import { ProfileJsonLd } from "@/features/bio/components/ProfileJsonLd";
+} from "@/features/bio/server";
+import { BioPageContent } from "@/features/bio";
+import { ProfileJsonLd } from "@/features/bio";
 import { resolveServerLocale } from "@/shared/i18n/utils/server-locale";
 import { getPublicMetadataCopy } from "@/shared/i18n/utils/api-messages";
 import type { Metadata } from "next";

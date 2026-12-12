@@ -17,7 +17,7 @@ import {
 import {
   calculateCommerceSettlement,
   resolveCreatorPlanCommissionRate,
-} from "@/features/payments/services/settlement.service";
+} from "@/features/payments/server";
 import {
   acquireCreatorBookingLock,
   createManageTokenPair,

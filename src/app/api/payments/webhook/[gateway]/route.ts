@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { captureStoreOrBookingPayment } from "@/features/payments/services/payment-capture.service";
-import { handleRecurringSubscriptionWebhook } from "@/features/courses/server/recurring-webhook.service";
+import { captureStoreOrBookingPayment } from "@/features/payments/server";
+import { handleRecurringSubscriptionWebhook } from "@/features/courses/server";
 import {
   classifyWebhookEventKind,
   extractWebhookAmountCurrency,
@@ -12,7 +12,7 @@ import {
   releasePendingCheckoutOnFailure,
   verifyGatewayWebhookAuth,
   type PspWebhookPayload,
-} from "@/features/payments/services/psp-webhooks.service";
+} from "@/features/payments/server";
 
 interface RouteParams {
   params: Promise<{ gateway: string }>;

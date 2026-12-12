@@ -3,9 +3,9 @@ import crypto from "crypto";
 import { prisma } from "@/shared/db";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { resolveMediaEntitlementSecret } from "@/features/bio/services/gated-media.service";
+import { resolveMediaEntitlementSecret } from "@/features/bio/server";
 import { PAID_ORDER_STATUSES, PAID_ORDER_STATUS_SET } from "@/shared/lib/revenue-aggregation";
-import { fulfillDigitalOrderItem } from "@/features/products/server/order-fulfillment.helper";
+import { fulfillDigitalOrderItem } from "@/features/products/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 

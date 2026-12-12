@@ -7,7 +7,7 @@ import {
   normalizeTimezone,
 } from "@/features/appointments";
 import { calculateAvailableSlots } from "@/features/appointments/server";
-import { fetchGoogleCalendarBusySlots } from "@/features/appointments/server/google-calendar.service";
+import { fetchGoogleCalendarBusySlots } from "@/features/appointments/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 

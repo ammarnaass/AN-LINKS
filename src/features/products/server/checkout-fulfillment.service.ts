@@ -1,9 +1,9 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
 import { enqueueWebhookEvent } from "@/features/webhooks/server";
-import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate.service";
-import { notifyNewSale } from "@/features/notifications/server/web-push.service";
-import { sendWhatsAppMessage } from "@/features/notifications/server/whatsapp-cloud.service";
+import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server";
+import { notifyNewSale } from "@/features/notifications/server";
+import { sendWhatsAppMessage } from "@/features/notifications/server";
 import { provisionCourseEnrollment } from "@/features/courses/server";
 import { upsertAudienceCustomer } from "@/features/crm/server";
 import { fulfillBundleDeliverables, type BundleDeliverableItem } from "./bundle-fulfillment.service";

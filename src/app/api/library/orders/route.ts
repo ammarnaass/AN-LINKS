@@ -3,7 +3,7 @@ import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
   getBuyerPurchasedOrders,
   verifyBuyerLibraryToken,
-} from "@/features/orders/server/buyer-library.service";
+} from "@/features/orders/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 

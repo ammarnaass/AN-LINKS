@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminSession } from "@/features/admin/server/admin.guard";
+import { requireAdminSession } from "@/features/admin/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
-import { updateNfcOrderStatusByAdmin } from "@/features/nfc-card/server/nfc-fulfillment.service";
-import { logFinancialAudit } from "@/features/admin/server/financials/audit.service";
-import { NfcOrderStatus } from "@/features/nfc-card/types/nfc-orders.types";
+import { updateNfcOrderStatusByAdmin } from "@/features/nfc-card/server";
+import { logFinancialAudit } from "@/features/admin/server";
+import { NfcOrderStatus } from "@/features/nfc-card";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 import { resolveServiceErrorResponse } from "@/shared/lib/service-error";

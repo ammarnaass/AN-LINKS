@@ -8,12 +8,12 @@ import {
   getCreatorAppointmentQuota,
   reserveSlotAtomic,
 } from "@/features/appointments/server";
-import { createLivePspCheckoutSession } from "@/features/payments/services/psp-adapters.service";
-import { assertNoGoogleCalendarConflict } from "@/features/appointments/server/calendar-busy.helper";
-import { resolveMediaEntitlementSecret } from "@/features/bio/services/gated-media.service";
-import { notifyNewBooking } from "@/features/notifications/server/web-push.service";
-import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
-import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate-conversion.helper";
+import { createLivePspCheckoutSession } from "@/features/payments/server";
+import { assertNoGoogleCalendarConflict } from "@/features/appointments/server";
+import { resolveMediaEntitlementSecret } from "@/features/bio/server";
+import { notifyNewBooking } from "@/features/notifications/server";
+import { upsertAudienceCustomer } from "@/features/crm/server";
+import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server";
 import { runInBackground } from "@/shared/lib/background-task";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";

@@ -26,17 +26,17 @@ vi.mock("@/shared/db", () => ({ prisma: mockPrisma, db: mockPrisma }));
 vi.mock("@/shared/db/prisma", () => ({ default: mockPrisma, prisma: mockPrisma }));
 vi.mock("@/shared/lib/rate-limiter", () => ({ enforceRateLimitAsync: vi.fn().mockResolvedValue(null) }));
 vi.mock("@/shared/lib/request-security", () => ({ enforceSameOrigin: vi.fn().mockReturnValue(null) }));
-vi.mock("@/features/admin/services/admin.service", () => ({
+vi.mock("@/features/admin/server/admin.service", () => ({
   getPlatformSettingsAsync: vi.fn().mockResolvedValue({ allowRegistration: true }),
 }));
-vi.mock("@/features/auth/services/email-verification.service", () => ({
+vi.mock("@/features/auth/server/email-verification.service", () => ({
   createAndSendVerificationToken: vi.fn().mockResolvedValue({ sent: true }),
 }));
-vi.mock("@/features/payments/services/zatca-tlv.service", () => ({
+vi.mock("@/features/payments/server/zatca-tlv.service", () => ({
   resolvePlatformTaxConfig: vi.fn().mockReturnValue({ vatNumber: "", vatRate: 0.15, sellerName: "AN LINKS" }),
   generateZatcaPhase1TlvBase64: vi.fn().mockReturnValue("QR"),
 }));
-vi.mock("@/features/bio/services/profile.service", () => ({
+vi.mock("@/features/bio/server/profile.service", () => ({
   getPublicProfileData: vi.fn(),
   generateProfileMetadata: (input: { displayName: string; bio?: string | null; username: string }, locale = "ar") => ({
     title: `${input.displayName} (@${input.username}) | AN LINKS`,

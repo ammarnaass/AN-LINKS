@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { authOptions } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { prisma } from "@/shared/db";
-import { CreateLinkInput, BatchReorderInput } from "@/features/links/types/links.types";
-import { resolvePlatformIdFromInput, resolvePlatformIdCached } from "@/features/links/server/platform-lookup.helper";
-import { getActiveSubscription } from "@/features/settings/server/subscription.service";
+import { CreateLinkInput, BatchReorderInput } from "@/features/links";
+import { resolvePlatformIdFromInput, resolvePlatformIdCached } from "@/features/links/server";
+import { getActiveSubscription } from "@/features/settings/server";
 import { sanitizeUrl } from "@/shared/utils/url-sanitizer";
-import { ALLOWED_BENTO_SPANS, MAX_BATCH_LINKS, MAX_BATCH_SOCIALS } from "@/features/links/server/link-validation.helper";
-import { prepareBatchLinkOps, serializePlatform, validateCreateLinkBody } from "@/features/links/server/links-route.helper";
+import { ALLOWED_BENTO_SPANS, MAX_BATCH_LINKS, MAX_BATCH_SOCIALS } from "@/features/links/server";
+import { prepareBatchLinkOps, serializePlatform, validateCreateLinkBody } from "@/features/links/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 

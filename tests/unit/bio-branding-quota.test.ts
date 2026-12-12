@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { prisma } from "@/shared/db";
-import { getPublicProfileData } from "@/features/bio/services/profile.service";
+import { getPublicProfileData } from "@/features/bio/server/profile.service";
 
 vi.mock("@/shared/db", () => ({
   prisma: {

@@ -26,7 +26,13 @@ const {
 vi.mock("@/shared/db", () => ({ prisma: mockPrisma }));
 vi.mock("next-auth", () => ({ getServerSession: mockGetServerSession }));
 vi.mock("@/features/auth/server/auth.options", () => ({ authOptions: {} }));
-vi.mock("@/features/admin/server/admin.guard", () => ({ requireAdminSession: mockRequireAdmin }));
+vi.mock("@/features/admin/server", async (orig) => {
+  const actual = await orig<typeof import("@/features/admin/server")>();
+  return {
+    ...actual,
+    requireAdminSession: mockRequireAdmin,
+  };
+});
 vi.mock("@/shared/lib/rate-limiter", () => ({
   enforceRateLimitAsync: vi.fn().mockResolvedValue(null),
 }));
@@ -40,17 +46,18 @@ vi.mock("@/features/appointments/server/booking-notifications.service", async (o
     dispatchBookingSideEffects: mockDispatchSideEffects,
   };
 });
-vi.mock("@/features/appointments/server/bookings.service", async (orig) => {
-  const actual = await orig<typeof import("@/features/appointments/server/bookings.service")>();
+vi.mock("@/features/appointments/server", async (orig) => {
+  const actual = await orig<typeof import("@/features/appointments/server")>();
   return {
     ...actual,
+    dispatchBookingSideEffects: mockDispatchSideEffects,
     updateCreatorBookingStatus: mockUpdateCreatorBookingStatus,
   };
 });
 vi.mock("@/features/subscriptions/server/plan-quotas.helper", () => ({
   resolveCreatorPlanCommissionRate: vi.fn().mockResolvedValue(0),
 }));
-vi.mock("@/features/payments/services/settlement.service", () => ({
+vi.mock("@/features/payments/server/settlement.service", () => ({
   calculateCommerceSettlement: vi.fn().mockReturnValue({
     platformCommission: 0,
     gatewayFeeAmount: 0,
@@ -61,7 +68,7 @@ vi.mock("@/features/payments/services/settlement.service", () => ({
 import { confirmPendingBookingAtomic } from "@/features/appointments/server/booking-capture.service";
 import { enqueueBookingWebhookTx } from "@/features/appointments/server/booking-notifications.service";
 import { verifyBookingOrHashManageToken } from "@/features/appointments/server/booking-lock.helper";
-import { enqueueWebhookEvent } from "@/features/webhooks/services/webhook-outbox.service";
+import { enqueueWebhookEvent } from "@/features/webhooks/server/webhook-outbox.service";
 import { PATCH as adminBookingPatch } from "@/app/api/admin/bookings/route";
 import { POST as aiCopilotPost } from "@/app/api/ai/copilot/route";
 

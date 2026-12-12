@@ -63,13 +63,13 @@ import { sanitizeCallbackUrl } from "@/features/auth/utils/auth-ui.utils";
 import {
   getActiveRuntimeOAuthConfigs,
   invalidateOAuthProviderCache,
-} from "@/features/admin/services/oauth-settings.service";
+} from "@/features/admin/server/oauth-settings.service";
 import { middleware } from "@/middleware";
 import { getClientIp } from "@/shared/lib/rate-limiter";
 import { validateSettingsProfile } from "@/features/settings/validators/settings.validator";
 import { NotificationToastContainer } from "@/features/notifications/components/NotificationToastContainer";
 import { refreshSessionMetadata } from "@/features/auth/server/session.service";
-import * as adminServiceModule from "@/features/admin/services/admin.service";
+import * as adminServiceModule from "@/features/admin/server/admin.service";
 
 describe("Phase 35 Login, Session & Security Hardening Suite", () => {
   beforeEach(() => {

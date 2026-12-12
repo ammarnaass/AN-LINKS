@@ -18,7 +18,7 @@ const { mockPrisma, mockRefundLive } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/db", () => ({ prisma: mockPrisma }));
-vi.mock("@/features/payments/services/psp-refund.service", () => ({
+vi.mock("@/features/payments/server/psp-refund.service", () => ({
   refundLivePspPayment: mockRefundLive,
 }));
 vi.mock("@/shared/lib/rate-limiter", () => ({
@@ -27,7 +27,7 @@ vi.mock("@/shared/lib/rate-limiter", () => ({
 
 import { finalizePaidBookingCancelWithRefund } from "@/features/appointments/server/booking-lock.helper";
 import { refundAdminInvoice } from "@/features/admin/server/financials/invoices.service";
-import { verifyGatewayWebhookAuth } from "@/features/payments/services/psp-webhooks.service";
+import { verifyGatewayWebhookAuth } from "@/features/payments/server/psp-webhooks.service";
 import { POST as claimPost } from "@/app/api/bio/[username]/checkout/claim/route";
 
 describe("Plan 7 Task 2: Currency Refunds, Invoice Status Guard, Webhook Signatures & Claim Hardening", () => {

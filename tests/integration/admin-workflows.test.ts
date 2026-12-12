@@ -1,11 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { getPublicProfileData } from "@/features/bio/services/profile.service";
+import { getPublicProfileData } from "@/features/bio/server/profile.service";
 import {
   getAdminUsersList,
   toggleUserSuspension,
   getAdminReports,
   updateReportStatus,
-} from "@/features/admin/services/admin.service";
+} from "@/features/admin/server/admin.service";
 import { isBotOrPrefetch } from "@/shared/utils/bot-detector";
 import { prisma } from "@/shared/db";
 import { authOptions } from "@/features/auth/server/auth.options";

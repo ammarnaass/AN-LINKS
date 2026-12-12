@@ -33,11 +33,11 @@ vi.mock("@/features/crm/server/audience-crm.service", () => ({
   upsertAudienceCustomer: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock("@/features/webhooks/services/webhook-outbox.service", () => ({
+vi.mock("@/features/webhooks/server/webhook-outbox.service", () => ({
   processPendingOutboxBatch: vi.fn().mockResolvedValue(0),
 }));
 
-vi.mock("@/features/payments/services/psp-adapters.service", () => ({
+vi.mock("@/features/payments/server/psp-adapters.service", () => ({
   createLivePspCheckoutSession: vi.fn().mockResolvedValue({
     ok: true,
     checkoutUrl: "https://pay.test/checkout",
@@ -46,7 +46,7 @@ vi.mock("@/features/payments/services/psp-adapters.service", () => ({
   resolveLiveSecretKey: vi.fn().mockReturnValue("sk_live_test"),
 }));
 
-vi.mock("@/features/payments/services/psp-refund.service", () => ({
+vi.mock("@/features/payments/server/psp-refund.service", () => ({
   refundLivePspPayment: vi.fn(),
   resolveRefundTargetId: vi.fn(),
 }));
@@ -87,8 +87,8 @@ vi.mock("@/shared/db", () => ({
 
 import { getServerSession } from "next-auth";
 import { prisma } from "@/shared/db";
-import { refundLivePspPayment } from "@/features/payments/services/psp-refund.service";
-import { createLivePspCheckoutSession } from "@/features/payments/services/psp-adapters.service";
+import { refundLivePspPayment } from "@/features/payments/server/psp-refund.service";
+import { createLivePspCheckoutSession } from "@/features/payments/server/psp-adapters.service";
 import { sendWhatsAppMessage } from "@/features/notifications/server/whatsapp-cloud.service";
 import BookingPortalPage from "@/app/(public)/bookings/[id]/page";
 import { GET as clientBookingGet, PATCH as clientBookingPatch } from "@/app/api/bio/bookings/[id]/route";
@@ -104,7 +104,7 @@ import {
   updateGoogleCalendarEvent,
   deleteGoogleCalendarEvent,
 } from "@/features/appointments/server/google-calendar.service";
-import { classifyWebhookEventKind } from "@/features/payments/services/psp-webhook-parsers.service";
+import { classifyWebhookEventKind } from "@/features/payments/server/psp-webhook-parsers.service";
 
 describe("Fix Wave C1: Client Booking Portal, Past Guard, Clawback, GCal Sync & Webhook Releases", () => {
   beforeEach(() => {

@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { authOptions } from "@/features/auth/server";
 import {
   exchangeGoogleOAuthCode,
   verifyGoogleCalendarOAuthState,
-} from "@/features/appointments/server/google-calendar.service";
+} from "@/features/appointments/server";
 
 export async function GET(req: NextRequest) {
   const code = req.nextUrl.searchParams.get("code");

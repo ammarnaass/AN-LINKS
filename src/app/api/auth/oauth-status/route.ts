@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getPublicOAuthStatuses } from "@/features/admin/services/oauth-settings.service";
+import { getPublicOAuthStatuses } from "@/features/admin/server";
 
 export async function GET() {
   try {

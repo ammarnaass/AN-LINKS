@@ -1,6 +1,6 @@
 import { prisma } from "@/shared/db";
-import { refundLivePspPayment } from "@/features/payments/services/psp-refund.service";
-import { reverseAffiliateConversionsTx } from "@/features/affiliate/server/creator-affiliate-conversion.helper";
+import { refundLivePspPayment } from "@/features/payments/server";
+import { reverseAffiliateConversionsTx } from "@/features/affiliate/server";
 
 export interface RefundDigitalOrderParams {
   orderId: string;

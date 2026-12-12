@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
-import { buildGoogleCalendarAuthUrl } from "@/features/appointments/server/google-calendar.service";
+import { authOptions } from "@/features/auth/server";
+import { buildGoogleCalendarAuthUrl } from "@/features/appointments/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 

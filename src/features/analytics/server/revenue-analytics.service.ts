@@ -5,25 +5,10 @@ import {
   PAID_ORDER_STATUSES,
   PAID_ORDER_STATUS_SET,
   summarizePaidRevenueByCurrency,
-  type CurrencyRevenueBucket,
 } from "@/shared/lib/revenue-aggregation";
+import type { CreatorRevenueFunnel, UtmRevenueSource } from "../types/analytics.types";
 
-export interface UtmRevenueSource {
-  source: string;
-  revenue: number;
-  orders: number;
-}
-
-export interface CreatorRevenueFunnel {
-  grossRevenue: number;
-  netRevenue: number;
-  primaryCurrency?: string;
-  currencyTotals?: CurrencyRevenueBucket[];
-  paidOrdersCount: number;
-  conversionRatePct: number;
-  viewsGrowthPct: number;
-  utmBreakdown: UtmRevenueSource[];
-}
+export type { CreatorRevenueFunnel, UtmRevenueSource };
 
 export interface GetRevenueFunnelParams {
   creatorId: string;

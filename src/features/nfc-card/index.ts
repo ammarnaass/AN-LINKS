@@ -14,3 +14,5 @@ export * from "./components/CardFrontFace";
 export * from "./components/CardBackFace";
 export * from "./utils/nfc-canvas-export.utils";
 export * from "./services/nfc-card.client";
+export * from "./components/NfcOrderModal";
+export * from "./components/NfcOrdersTrackerCard";

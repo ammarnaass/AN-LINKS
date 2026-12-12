@@ -23,10 +23,10 @@ vi.mock("@/shared/lib/rate-limiter", async () => {
 vi.mock("@/features/analytics/server", () => ({
   shouldCountClick: vi.fn().mockReturnValue(false),
 }));
-vi.mock("@/features/nfc-card/services/nfc-card.service", () => ({
+vi.mock("@/features/nfc-card/server/nfc-card.service", () => ({
   resolveNfcScan: mockResolveNfcScan,
 }));
-vi.mock("@/features/nfc-card/services/nfc-scan.service", () => ({
+vi.mock("@/features/nfc-card/server/nfc-scan.service", () => ({
   getNfcAppOrigin: (origin: string) => origin || "https://anlinks.dev",
 }));
 

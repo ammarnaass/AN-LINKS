@@ -115,4 +115,38 @@ describe("Audit v12 Batch 1 — Modular Structure & Barrel Guards", () => {
       );
     expect(misplacedClients).toEqual([]);
   });
+
+  it("ensures all server-backed features expose server.ts and blocks deep subpath imports across app/features", () => {
+    const featuresRoot = path.resolve(process.cwd(), "src/features");
+    const missingServerBarrels = fs
+      .readdirSync(featuresRoot, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name)
+      .filter(
+        (name) =>
+          fs.existsSync(path.join(featuresRoot, name, "server")) &&
+          !fs.existsSync(path.join(featuresRoot, name, "server.ts"))
+      );
+    expect(missingServerBarrels).toEqual([]);
+
+    const appFiles = walkTsFiles(path.resolve(process.cwd(), "src/app"));
+    const featureFiles = walkTsFiles(featuresRoot);
+    const deepLeaks: string[] = [];
+    const importRegex = /from\s+["']@\/features\/([^/"'\n]+)\/([^"'\n]+)["']/g;
+
+    for (const file of [...appFiles, ...featureFiles]) {
+      const rel = path.relative(process.cwd(), file);
+      const matchCur = rel.match(/^src\/features\/([^/]+)\//);
+      const curFeat = matchCur?.[1] ?? null;
+      const content = fs.readFileSync(file, "utf8");
+      for (const m of content.matchAll(importRegex)) {
+        const targetFeat = m[1];
+        const subpath = m[2];
+        if (curFeat === targetFeat || subpath === "server") continue;
+        deepLeaks.push(`${rel} -> @/features/${targetFeat}/${subpath}`);
+      }
+    }
+
+    expect(deepLeaks).toEqual([]);
+  });
 });

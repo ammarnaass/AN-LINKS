@@ -29,7 +29,7 @@ import { parseOptionalDate, parseSafeStyleField, validateLinkScheduleRange } fro
 import { validateProfileEnums, validateAndExtractCustomBackground } from "@/features/appearance/server/profile-validation.helper";
 import { creatorCouponError } from "@/features/products/server/creator-coupon-errors";
 import { affiliateError } from "@/features/affiliate/server/affiliate-error-messages";
-import { CustomDomainQuotaError } from "@/features/domains/services/dns-verification.service";
+import { CustomDomainQuotaError } from "@/features/domains/server/dns-verification.service";
 
 describe("Audit v9 P1-1 — Structured ServiceErrors & Localized Residuals", () => {
   beforeEach(() => {

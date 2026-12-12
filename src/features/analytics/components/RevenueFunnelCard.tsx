@@ -3,7 +3,7 @@
 import React from "react";
 import { DollarSign, TrendingUp, ShoppingBag, Compass } from "lucide-react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
-import type { CreatorRevenueFunnel } from "../services/revenue-analytics.service";
+import type { CreatorRevenueFunnel } from "../types/analytics.types";
 
 interface RevenueFunnelCardProps {
   funnel?: Partial<CreatorRevenueFunnel> & {

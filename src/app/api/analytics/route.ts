@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { authOptions } from "@/features/auth/server";
 import { prisma } from "@/shared/db";
-import { UserAnalyticsSummary } from "@/features/analytics/types/analytics.types";
-import { aggregateAnalyticsBreakdowns } from "@/features/analytics/services/analytics-breakdown.service";
-import { getCreatorRevenueFunnel } from "@/features/analytics/services/revenue-analytics.service";
-import { getNormalizedDate } from "@/features/analytics/services/tracking.service";
+import { UserAnalyticsSummary } from "@/features/analytics";
+import { aggregateAnalyticsBreakdowns } from "@/features/analytics/server";
+import { getCreatorRevenueFunnel } from "@/features/analytics/server";
+import { getNormalizedDate } from "@/features/analytics/server";
 import { getCreatorQuotaEntitlements } from "@/features/subscriptions/server";
 import { normalizeLocale, toIntlLocale } from "@/shared/i18n/utils/direction";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";

@@ -3,13 +3,13 @@ import { validateCreatorCoupon } from "@/features/products/server/creator-coupon
 import {
   generateZatcaPhase1TlvBase64,
   computeVatBreakdown,
-} from "@/features/payments/services/zatca-tlv.service";
+} from "@/features/payments/server/zatca-tlv.service";
 import {
   createSignedDownloadToken,
   verifySignedDownloadToken,
 } from "@/features/products/server/digital-vault.service";
 import { createVerifiedProductReview } from "@/features/products/server/product-reviews.service";
-import { captureDigitalOrderByGatewayTxId } from "@/features/payments/services/payment-capture.service";
+import { captureDigitalOrderByGatewayTxId } from "@/features/payments/server/payment-capture.service";
 import { runPaidOrderSideEffects } from "@/features/products/server/checkout-fulfillment.service";
 import { prisma } from "@/shared/db";
 

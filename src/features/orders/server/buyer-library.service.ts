@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { prisma } from "@/shared/db";
 import { resolveMediaEntitlementSecret } from "@/shared/lib/media-entitlement-secret";
-import { resolveDigitalDeliveryUrl } from "@/features/products/server/digital-vault.service";
+import { resolveDigitalDeliveryUrl } from "@/features/products/server";
 import { PAID_ORDER_STATUSES } from "@/features/orders/server/revenue-aggregation.helper";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import type { BuyerLibraryOrderItem } from "../types/orders.types";

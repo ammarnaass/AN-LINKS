@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { NextRequest } from "next/server";
 import { isLinkWithinSchedule } from "@/features/bio/utils/link-schedule";
-import { getPublicProfileData } from "@/features/bio/services/profile.service";
+import { getPublicProfileData } from "@/features/bio/server/profile.service";
 import { POST as verifyLinkPin } from "@/app/api/bio/verify-link/route";
 import { POST as checkoutProduct } from "@/app/api/bio/[username]/checkout/route";
 import { prisma } from "@/shared/db";

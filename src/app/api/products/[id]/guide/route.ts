@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { authOptions } from "@/features/auth/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { renderBlueprintHtmlGuide } from "@/features/ai/server/pdf-synthesizer";
-import type { ProductBlueprintDTO } from "@/features/ai/types/ai-product-copilot.types";
-import { verifySignedDownloadToken } from "@/features/products/server/digital-vault.service";
+import { renderBlueprintHtmlGuide } from "@/features/ai/server";
+import type { ProductBlueprintDTO } from "@/features/ai";
+import { verifySignedDownloadToken } from "@/features/products/server";
 import { PAID_ORDER_STATUSES } from "@/shared/lib/revenue-aggregation";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getCommerceExtraApiCopy } from "@/shared/i18n/utils/commerce-extra-api-i18n";

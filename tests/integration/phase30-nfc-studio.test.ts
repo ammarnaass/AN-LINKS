@@ -6,8 +6,8 @@ import {
   updateUserNfcCard,
   resolveNfcScan,
   validateNfcRedirectUrl,
-} from "@/features/nfc-card/services/nfc-card.service";
-import { getNfcAppOrigin } from "@/features/nfc-card/services/nfc-scan.service";
+} from "@/features/nfc-card/server/nfc-card.service";
+import { getNfcAppOrigin } from "@/features/nfc-card/server/nfc-scan.service";
 import {
   formatNfcOrderDTO,
   listAdminNfcOrders,

@@ -50,7 +50,7 @@ vi.mock("@/features/auth/server/oauth-2fa.service", () => ({
 
 import { executeAccountDeletion, getAdminUsersList } from "@/features/admin/server/admin-users.service";
 import { getServerAuthStatus } from "@/features/auth/server/session-guard";
-import { getPublicProfileData } from "@/features/bio/services/profile.service";
+import { getPublicProfileData } from "@/features/bio/server/profile.service";
 
 describe("Plan 6 Task 3: Account Anonymization & Financial/ZATCA Ledger Retention", () => {
   beforeEach(() => {

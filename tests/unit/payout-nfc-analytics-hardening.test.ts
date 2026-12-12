@@ -54,10 +54,10 @@ vi.mock("@/shared/lib/rate-limiter", () => ({
 vi.mock("@/features/auth/server/session-guard", () => ({
   getServerAuthStatus: mockAuth,
 }));
-vi.mock("@/features/nfc-card/services/nfc-card.service", () => ({
+vi.mock("@/features/nfc-card/server/nfc-card.service", () => ({
   getOrCreateUserNfcCard: mockGetOrCreateCard,
 }));
-vi.mock("@/features/payments/services/psp-adapters.service", () => ({
+vi.mock("@/features/payments/server/psp-adapters.service", () => ({
   createLivePspCheckoutSession: mockCreateLivePsp,
 }));
 
@@ -69,9 +69,9 @@ import { POST as nfcOrdersPost } from "@/app/api/nfc-card/orders/route";
 import {
   captureNfcCardOrder,
   recordNfcFinancialInvoice,
-} from "@/features/payments/services/nfc-capture.helper";
-import { aggregateAnalyticsBreakdowns } from "@/features/analytics/services/analytics-breakdown.service";
-import { getCreatorRevenueFunnel } from "@/features/analytics/services/revenue-analytics.service";
+} from "@/features/payments/server/nfc-capture.helper";
+import { aggregateAnalyticsBreakdowns } from "@/features/analytics/server/analytics-breakdown.service";
+import { getCreatorRevenueFunnel } from "@/features/analytics/server/revenue-analytics.service";
 import { getPlatformAnalyticsData } from "@/features/admin/server/admin-analytics.service";
 import { getAdminUsersList } from "@/features/admin/server/admin-users.service";
 

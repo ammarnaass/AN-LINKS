@@ -48,7 +48,7 @@ vi.mock("@/shared/db/prisma", () => ({ default: mockPrisma, prisma: mockPrisma }
 vi.mock("@/features/auth/server/session-guard", () => ({
   getServerAuthStatus: mockGetServerAuthStatus,
 }));
-vi.mock("@/features/admin/services/admin.service", () => ({
+vi.mock("@/features/admin/server/admin.service", () => ({
   getPlatformSettingsAsync: mockGetPlatformSettingsAsync,
 }));
 vi.mock("@/features/affiliate/server/affiliate.service", () => ({
@@ -58,7 +58,7 @@ vi.mock("@/features/affiliate/server/affiliate.service", () => ({
 import {
   createAndSendVerificationToken,
   verifyEmailToken,
-} from "@/features/auth/services/email-verification.service";
+} from "@/features/auth/server/email-verification.service";
 import { GET as verifyEmailGet, POST as verifyEmailPost } from "@/app/api/auth/verify-email/route";
 import { POST as resendVerificationPost } from "@/app/api/auth/resend-verification/route";
 import { POST as registerPost } from "@/app/api/auth/register/route";

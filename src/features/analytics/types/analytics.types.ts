@@ -44,7 +44,24 @@ export interface CountryItem {
   flag: string;
 }
 
-import type { CreatorRevenueFunnel } from "../services/revenue-analytics.service";
+import type { CurrencyRevenueBucket } from "@/shared/lib/revenue-aggregation";
+
+export interface UtmRevenueSource {
+  source: string;
+  revenue: number;
+  orders: number;
+}
+
+export interface CreatorRevenueFunnel {
+  grossRevenue: number;
+  netRevenue: number;
+  primaryCurrency?: string;
+  currencyTotals?: CurrencyRevenueBucket[];
+  paidOrdersCount: number;
+  conversionRatePct: number;
+  viewsGrowthPct: number;
+  utmBreakdown: UtmRevenueSource[];
+}
 
 export interface UserAnalyticsSummary {
   totalViews: number;

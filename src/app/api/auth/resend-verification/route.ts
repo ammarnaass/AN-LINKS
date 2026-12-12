@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAndSendVerificationToken } from "@/features/auth/services/email-verification.service";
-import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { createAndSendVerificationToken } from "@/features/auth/server";
+import { getServerAuthStatus } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";

@@ -9,7 +9,7 @@ import {
   updateUserNfcCard,
   resolveNfcScan,
   validateNfcRedirectUrl,
-} from "@/features/nfc-card/services/nfc-card.service";
+} from "@/features/nfc-card/server/nfc-card.service";
 import {
   NfcCardPreview,
   NfcDesignPanel,

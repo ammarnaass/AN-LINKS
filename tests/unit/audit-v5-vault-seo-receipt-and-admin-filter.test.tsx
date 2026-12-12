@@ -35,8 +35,8 @@ vi.mock("@/shared/db", () => ({ prisma: mockPrisma }));
 vi.mock("next-auth", () => ({ getServerSession: mockGetServerSession }));
 vi.mock("@/features/auth/server/auth.options", () => ({ authOptions: {} }));
 vi.mock("@/features/admin/server/admin.guard", () => ({ requireAdminSession: mockRequireAdmin }));
-vi.mock("@/features/admin/services/admin.service", async (orig) => {
-  const actual = await orig<typeof import("@/features/admin/services/admin.service")>();
+vi.mock("@/features/admin/server/admin.service", async (orig) => {
+  const actual = await orig<typeof import("@/features/admin/server/admin.service")>();
   return {
     ...actual,
     getAdminUsersList: mockGetAdminUsersList,

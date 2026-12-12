@@ -54,7 +54,7 @@ vi.mock("@/features/auth/server/session-revocation.service", () => ({
 import {
   createPasswordResetToken,
   verifyAndResetPassword,
-} from "@/features/auth/services/password-reset.service";
+} from "@/features/auth/server/password-reset.service";
 import { sendPasswordResetEmail } from "@/shared/lib/mailer";
 import { POST as forgotPasswordPost } from "@/app/api/auth/forgot-password/route";
 import { resetRateLimitStore } from "@/shared/lib/rate-limiter";

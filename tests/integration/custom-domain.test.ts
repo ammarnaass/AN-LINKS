@@ -10,7 +10,7 @@ import {
   getUserCustomDomain,
   removeCustomDomain,
 } from "@/features/domains/server";
-import { getPublicProfileByDomain } from "@/features/bio/services/profile.service";
+import { getPublicProfileByDomain } from "@/features/bio/server/profile.service";
 import { GET, POST, PUT, DELETE } from "@/app/api/profile/custom-domain/route";
 
 vi.mock("next-auth");

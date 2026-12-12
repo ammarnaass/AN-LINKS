@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { resolveEffectiveProductPrice } from "@/features/scarcity/server/geo-pricing.service";
-import { validateCreatorCoupon } from "@/features/products/server/creator-coupon.service";
+import { resolveEffectiveProductPrice } from "@/features/scarcity";
+import { validateCreatorCoupon } from "@/features/products/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 

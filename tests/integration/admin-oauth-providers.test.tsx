@@ -7,7 +7,7 @@ import {
   updateOAuthProviderConfig,
   getActiveRuntimeOAuthConfigs,
   invalidateOAuthProviderCache,
-} from "@/features/admin/services/oauth-settings.service";
+} from "@/features/admin/server/oauth-settings.service";
 import { buildDynamicAuthOptions } from "@/features/auth/server/auth.options";
 import { GET as adminOAuthGet, PUT as adminOAuthPut } from "@/app/api/admin/auth-providers/route";
 import { GET as publicOAuthStatusGet } from "@/app/api/auth/oauth-status/route";

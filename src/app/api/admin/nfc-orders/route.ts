@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminSession } from "@/features/admin/server/admin.guard";
-import { listAdminNfcOrders } from "@/features/nfc-card/server/nfc-fulfillment.service";
+import { requireAdminSession } from "@/features/admin/server";
+import { listAdminNfcOrders } from "@/features/nfc-card/server";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { resolveServiceErrorResponse } from "@/shared/lib/service-error";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";

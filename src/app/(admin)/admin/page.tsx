@@ -6,7 +6,7 @@ import { RefreshCw, Menu, ChevronLeft, ChevronRight, LayoutDashboard } from "luc
 import { LanguageSwitcher, ThemeToggle } from "@/shared/ui";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { UserNavDropdown } from "@/features/auth";
-import { AdminAnalyticsSkeleton } from "@/features/admin/components/AdminAnalyticsSkeleton";
+import { AdminAnalyticsSkeleton } from "@/features/admin";
 import {
   AdminSidebar,
   AdminAnalyticsTab,
@@ -22,11 +22,11 @@ import {
   ADMIN_FINANCIAL_SLICE_CONFIG,
   DEFAULT_PLATFORM_SETTINGS,
 } from "@/features/admin";
-import { useAdminConsole } from "@/features/admin/hooks/useAdminConsole";
-import { AdminSessionsTab } from "@/features/admin/components/AdminSessionsTab";
-import { AdminNfcOrdersTab } from "@/features/admin/components/nfc/AdminNfcOrdersTab";
-import { useAdminSidebar } from "@/features/admin/hooks/useAdminSidebar";
-import { AdminSidebarPullHandle } from "@/features/admin/components/AdminSidebarPullHandle";
+import { useAdminConsole } from "@/features/admin";
+import { AdminSessionsTab } from "@/features/admin";
+import { AdminNfcOrdersTab } from "@/features/admin";
+import { useAdminSidebar } from "@/features/admin";
+import { AdminSidebarPullHandle } from "@/features/admin";
 
 export default function AdminConsolePage() {
   const { t, locale, direction } = useTranslation();

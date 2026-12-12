@@ -13,7 +13,7 @@ vi.mock("next/server", async () => {
 });
 
 import { confirmPendingBookingAtomic } from "@/features/appointments/server/booking-capture.service";
-import { captureStoreOrBookingPayment } from "@/features/payments/services/payment-capture.service";
+import { captureStoreOrBookingPayment } from "@/features/payments/server/payment-capture.service";
 import { notifyNewBooking } from "@/features/notifications/server/web-push.service";
 import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
 import { prisma } from "@/shared/db";

@@ -12,7 +12,7 @@ import {
 import { verifyOAuth2faProof } from "./oauth-2fa.service";
 import { resolveAuthSecret } from "./auth-secret";
 import { markSessionRevokedInEdge } from "./session-revocation.service";
-import { logSecurityEvent } from "@/features/settings/server/security.service";
+import { logSecurityEvent } from "@/features/settings/server";
 import { createDynamicAuthOptions } from "./dynamic-auth";
 import { authorizeCredentials, resolveRequestMeta } from "./credentials-authorize.helper";
 import {

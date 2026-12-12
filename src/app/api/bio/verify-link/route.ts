@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { isLinkWithinSchedule } from "@/features/bio/utils/link-schedule";
-import { createSignedLinkUnlockToken } from "@/features/links/server/link-validation.helper";
+import { isLinkWithinSchedule } from "@/features/bio";
+import { createSignedLinkUnlockToken } from "@/features/links/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 

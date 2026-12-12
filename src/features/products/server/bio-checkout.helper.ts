@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import type { DigitalProduct } from "@prisma/client";
 import { prisma } from "@/shared/db";
-import { createLivePspCheckoutSession } from "@/features/payments/services/psp-adapters.service";
+import { createLivePspCheckoutSession } from "@/features/payments/server";
 import { applyImmediateOrderPaidEffectsTx } from "./checkout-fulfillment.service";
 import { createChildBumpOrderTx } from "./order-bump.service";
 import { fulfillDigitalOrderItem } from "./order-fulfillment.helper";

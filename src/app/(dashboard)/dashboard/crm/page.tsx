@@ -1,7 +1,7 @@
 import React from "react";
 import { Metadata } from "next";
 import { cookies } from "next/headers";
-import { AudienceCrmStudio } from "@/features/crm/components/AudienceCrmStudio";
+import { AudienceCrmStudio } from "@/features/crm";
 import { LOCALE_COOKIE_NAME, getDictionary, normalizeLocale } from "@/shared/i18n";
 import { CrmPageHeader } from "./CrmPageHeader";
 

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { authOptions } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
-import { getCreatorCustomers, updateCustomerTags } from "@/features/crm/server/audience-crm.service";
+import { getCreatorCustomers, updateCustomerTags } from "@/features/crm/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 

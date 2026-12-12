@@ -1,6 +1,6 @@
 import { prisma } from "@/shared/db";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
-import { sendWhatsAppMessage } from "@/features/notifications/server/whatsapp-cloud.service";
+import { sendWhatsAppMessage } from "@/features/notifications/server";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 import { getMailerStrings, resolveMailLocale, wrapMailCard } from "@/shared/i18n/utils/mailer-i18n";
 

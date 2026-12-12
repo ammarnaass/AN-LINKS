@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { logFinancialAudit } from "@/features/admin/server/financials/audit.service";
+import { logFinancialAudit } from "@/features/admin/server";
 import { FALLBACK_RATES_TO_USD } from "@/shared/lib/revenue-aggregation";
 
 export { FALLBACK_RATES_TO_USD };

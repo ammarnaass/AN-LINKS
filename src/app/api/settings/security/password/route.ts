@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { getServerAuthStatus } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
-import { changePassword } from "@/features/settings/server/security.service";
+import { changePassword } from "@/features/settings/server";
 import { enforceRateLimitAsync, getClientIp } from "@/shared/lib/rate-limiter";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";

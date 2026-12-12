@@ -56,7 +56,7 @@ vi.mock("@/shared/lib/background-task", () => ({
 vi.mock("@/features/admin/server/admin.guard", () => ({
   requireAdminSession: mockRequireAdmin,
 }));
-vi.mock("@/features/payments/services/psp-refund.service", () => ({
+vi.mock("@/features/payments/server/psp-refund.service", () => ({
   refundLivePspPayment: mockRefundLive,
   resolveRefundTargetId: vi.fn(),
 }));

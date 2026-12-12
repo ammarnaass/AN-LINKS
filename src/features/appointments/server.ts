@@ -6,6 +6,8 @@ export * from "./server/booking-notifications.service";
 export * from "./server/services.service";
 export * from "./server/availability.service";
 export * from "./server/bookings.service";
+export * from "./server/google-calendar.service";
+export * from "./server/calendar-busy.helper";
 export {
   deriveBookingManageToken,
   verifyBookingOrHashManageToken,

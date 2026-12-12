@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { authOptions } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import {
   createCreatorCoupon,
   deleteCreatorCoupon,
   listCreatorCoupons,
-} from "@/features/products/server/creator-coupon.service";
+} from "@/features/products/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getCommerceExtraApiCopy } from "@/shared/i18n/utils/commerce-extra-api-i18n";
 

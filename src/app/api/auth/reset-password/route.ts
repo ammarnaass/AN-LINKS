@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyAndResetPassword } from "@/features/auth/services/password-reset.service";
+import { verifyAndResetPassword } from "@/features/auth/server";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAuthApiCopy } from "@/shared/i18n/utils/auth-api-i18n";

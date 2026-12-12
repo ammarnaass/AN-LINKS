@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import prisma from "@/shared/db/prisma";
-import { validateRegistrationInput } from "@/features/auth/validators/auth.validator";
+import { validateRegistrationInput } from "@/features/auth";
 import { hashPassword } from "@/shared/lib/password";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { recordReferralAttribution } from "@/features/affiliate/server/affiliate.service";
-import { getPlatformSettingsAsync } from "@/features/admin/services/admin.service";
-import { createAndSendVerificationToken } from "@/features/auth/services/email-verification.service";
+import { recordReferralAttribution } from "@/features/affiliate/server";
+import { getPlatformSettingsAsync } from "@/features/admin/server";
+import { createAndSendVerificationToken } from "@/features/auth/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getCommercialApiCopy } from "@/shared/i18n/utils/commerce-api-i18n";
 

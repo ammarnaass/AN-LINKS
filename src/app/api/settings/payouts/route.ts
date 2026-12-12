@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { authOptions } from "@/features/auth/server";
 import { prisma } from "@/shared/db";
 import {
   PasswordStepUpError,
   requirePasswordStepUp,
-} from "@/features/auth/server/password-stepup.helper";
+} from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
@@ -15,8 +15,8 @@ import {
   getPayoutBalance,
   requestPayout,
   getPayoutHistory,
-} from "@/features/settings/server/payouts.service";
-import { getCreatorAffiliateSummary } from "@/features/affiliate/server/affiliate.service";
+} from "@/features/settings/server";
+import { getCreatorAffiliateSummary } from "@/features/affiliate/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";
 

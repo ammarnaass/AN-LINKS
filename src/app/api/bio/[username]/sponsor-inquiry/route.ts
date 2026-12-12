@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
+import { upsertAudienceCustomer } from "@/features/crm/server";
 import { enqueueWebhookEvent } from "@/features/webhooks/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";

@@ -6,7 +6,7 @@ import {
 } from "@/features/scarcity/server/geo-pricing.service";
 import { applyImmediateOrderPaidEffectsTx } from "@/features/products/server/checkout-fulfillment.service";
 import { createChildBumpOrderTx } from "@/features/products/server/order-bump.service";
-import { captureDigitalOrderByGatewayTxId } from "@/features/payments/services/payment-capture.service";
+import { captureDigitalOrderByGatewayTxId } from "@/features/payments/server/payment-capture.service";
 import { prisma } from "@/shared/db";
 
 vi.mock("@/shared/db", () => ({

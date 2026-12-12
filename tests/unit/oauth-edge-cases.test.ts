@@ -38,9 +38,9 @@ import {
   getPublicOAuthStatuses,
   invalidateOAuthProviderCache,
   updateOAuthProviderConfig,
-} from "@/features/admin/services/oauth-settings.service";
-import * as oauthSettings from "@/features/admin/services/oauth-settings.service";
-import * as adminServiceModule from "@/features/admin/services/admin.service";
+} from "@/features/admin/server/oauth-settings.service";
+import * as oauthSettings from "@/features/admin/server/oauth-settings.service";
+import * as adminServiceModule from "@/features/admin/server/admin.service";
 import { encryptSecret } from "@/shared/lib/crypto";
 import { SocialOAuthButtons } from "@/features/auth/components/GoogleAuthButton";
 

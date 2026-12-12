@@ -3,7 +3,7 @@ import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
   verifyAndLoadCoursePortal,
   toggleLessonCompletion,
-} from "@/features/courses/server/course-enrollment.service";
+} from "@/features/courses/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 

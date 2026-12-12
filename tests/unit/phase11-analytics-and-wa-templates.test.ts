@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { aggregateDeviceBreakdown } from "@/features/analytics/services/analytics-breakdown.service";
+import { aggregateDeviceBreakdown } from "@/features/analytics/server/analytics-breakdown.service";
 import { sendWhatsAppMessage } from "@/features/notifications/server/whatsapp-cloud.service";
 
 describe("Phase 11 Task 2: Real Device Breakdown & WhatsApp Cloud Templates", () => {

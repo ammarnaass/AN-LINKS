@@ -7,7 +7,7 @@ import type {
   InvoiceRefundResult,
 } from "../../types/admin.types";
 import { logFinancialAudit } from "./audit.service";
-import { refundLivePspPayment } from "@/features/payments/services/psp-webhooks.service";
+import { refundLivePspPayment } from "@/features/payments/server";
 import { hasValidSubscriptionPeriod } from "@/features/subscriptions/server";
 
 export async function getAdminTransactions(

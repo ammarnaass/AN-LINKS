@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { generateProfileMetadata } from "@/features/bio/services/profile.service";
+import { generateProfileMetadata } from "@/features/bio/server/profile.service";
 import {
   convertAndFormatPrice,
   detectCurrencyFromCountry,

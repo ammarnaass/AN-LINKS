@@ -1,9 +1,9 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
 import { sanitizeThumbnailUrl } from "@/shared/utils/url-sanitizer";
-import { revokeAllOtherSessions } from "@/features/auth/server/session.service";
-import { requirePasswordStepUp } from "@/features/auth/server/password-stepup.helper";
-import { createAndSendVerificationToken } from "@/features/auth/services/email-verification.service";
+import { revokeAllOtherSessions } from "@/features/auth/server";
+import { requirePasswordStepUp } from "@/features/auth/server";
+import { createAndSendVerificationToken } from "@/features/auth/server";
 import {
   ProfileSettingsInput,
   validateSettingsProfile,

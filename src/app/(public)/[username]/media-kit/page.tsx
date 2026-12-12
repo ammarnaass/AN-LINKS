@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
-import { getCreatorMediaKitData } from "@/features/bio/services/media-kit.service";
-import { MediaKitView } from "@/features/bio/components/MediaKitView";
+import { getCreatorMediaKitData } from "@/features/bio/server";
+import { MediaKitView } from "@/features/bio";
 
 interface PageProps {
   params: Promise<{ username: string }>;

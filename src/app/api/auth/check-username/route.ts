@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { validateUsernameFormat } from "@/features/auth/validators/auth.validator";
+import { validateUsernameFormat } from "@/features/auth";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAuthApiCopy } from "@/shared/i18n/utils/auth-api-i18n";
 

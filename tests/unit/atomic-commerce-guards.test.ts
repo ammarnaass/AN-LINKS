@@ -19,7 +19,7 @@ vi.mock("@/shared/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/shared/lib/rate-limiter", () => ({
   enforceRateLimitAsync: vi.fn().mockResolvedValue(null),
 }));
-vi.mock("@/features/payments/services/psp-adapters.service", () => ({
+vi.mock("@/features/payments/server/psp-adapters.service", () => ({
   createLivePspCheckoutSession: vi.fn().mockResolvedValue({
     ok: true,
     checkoutUrl: "https://psp.example/pay/123",
@@ -28,9 +28,9 @@ vi.mock("@/features/payments/services/psp-adapters.service", () => ({
 }));
 
 import { POST as bioCheckoutPost } from "@/app/api/bio/[username]/checkout/route";
-import { createLivePspCheckoutSession } from "@/features/payments/services/psp-adapters.service";
+import { createLivePspCheckoutSession } from "@/features/payments/server/psp-adapters.service";
 import { resolveSubscriptionCouponDiscount } from "@/features/subscriptions/server/subscription-checkout.helper";
-import { processPaymentSuccess } from "@/features/subscriptions/services/webhook-lifecycle.service";
+import { processPaymentSuccess } from "@/features/subscriptions/server/webhook-lifecycle.service";
 
 describe("Atomic Commerce Guards: Pending Reservations & Subscription Coupons", () => {
   beforeEach(() => {

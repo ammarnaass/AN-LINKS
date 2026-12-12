@@ -1,6 +1,6 @@
 import { prisma } from "@/shared/db";
 import type { AdminReportItem, AdminPlatformSettings } from "../types/admin.types";
-import { getStatefulSettings, updateStatefulSettings } from "./admin.defaults";
+import { getStatefulSettings, updateStatefulSettings } from "../services/admin.defaults";
 
 export {
   getAdminUsersList,
@@ -8,8 +8,8 @@ export {
   executeAccountDeletion,
   toggleUserSuspension,
   toggleUserRole,
-} from "../server/admin-users.service";
-export { getPlatformAnalyticsData } from "../server/admin-analytics.service";
+} from "./admin-users.service";
+export { getPlatformAnalyticsData } from "./admin-analytics.service";
 
 export function getPlatformSettings(): AdminPlatformSettings {
   return getStatefulSettings();

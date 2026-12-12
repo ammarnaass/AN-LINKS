@@ -6,7 +6,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { AppButton, AppInput } from "@/shared/ui";
 import { useTranslation, getFontClass } from "@/shared/i18n";
 import { Lock, CheckCircle2, AlertCircle, ShieldCheck, Eye, EyeOff } from "lucide-react";
-import { buildPreservedAuthHref } from "@/features/auth/utils/auth-ui.utils";
+import { buildPreservedAuthHref } from "@/features/auth";
 import { submitPasswordReset } from "@/features/auth";
 
 function ResetPasswordForm() {

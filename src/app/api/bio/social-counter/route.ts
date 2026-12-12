@@ -3,7 +3,7 @@ import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
   fetchSocialCounter,
   SupportedSocialPlatform,
-} from "@/features/bio/services/social-counter.service";
+} from "@/features/bio/server";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";

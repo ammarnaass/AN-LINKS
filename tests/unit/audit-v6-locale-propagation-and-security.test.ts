@@ -44,18 +44,30 @@ vi.mock("@/shared/lib/mailer", async (orig) => {
   const actual = await orig<typeof import("@/shared/lib/mailer")>();
   return { ...actual, sendTransactionalEmail: mockSendEmail };
 });
-vi.mock("@/features/admin/services/admin.service", () => ({
-  getPlatformSettingsAsync: vi.fn().mockResolvedValue({ allowRegistration: true }),
+vi.mock("@/features/admin/server", async (orig) => {
+  const actual = await orig<typeof import("@/features/admin/server")>();
+  return {
+    ...actual,
+    getPlatformSettingsAsync: vi.fn().mockResolvedValue({ allowRegistration: true }),
+  };
+});
+vi.mock("@/features/webhooks/server", () => ({
+  enqueueWebhookEvent: vi.fn().mockResolvedValue(undefined),
+  processPendingOutboxBatch: vi.fn().mockResolvedValue(0),
 }));
-vi.mock("@/features/webhooks/server", () => ({ enqueueWebhookEvent: vi.fn().mockResolvedValue(undefined) }));
-vi.mock("@/features/webhooks/services/webhook-outbox.service", () => ({ processPendingOutboxBatch: vi.fn().mockResolvedValue(0) }));
-vi.mock("@/features/notifications/server/web-push.service", () => ({
+vi.mock("@/features/notifications/server", () => ({
   notifyNewSale: vi.fn().mockResolvedValue(undefined),
   notifyNewBooking: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock("@/features/crm/server/audience-crm.service", () => ({ upsertAudienceCustomer: vi.fn().mockResolvedValue(undefined) }));
-vi.mock("@/features/appointments/server/calendar-trigger.service", () => ({ triggerCalendarSyncAsync: vi.fn().mockResolvedValue(undefined) }));
-vi.mock("@/features/appointments/server/calendar-busy.helper", () => ({ assertNoGoogleCalendarConflict: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("@/features/crm/server", () => ({ upsertAudienceCustomer: vi.fn().mockResolvedValue(undefined) }));
+vi.mock("@/features/appointments/server", async (orig) => {
+  const actual = await orig<typeof import("@/features/appointments/server")>();
+  return {
+    ...actual,
+    triggerCalendarSyncAsync: vi.fn().mockResolvedValue(undefined),
+    assertNoGoogleCalendarConflict: vi.fn().mockResolvedValue(undefined),
+  };
+});
 
 import { POST as registerPost } from "@/app/api/auth/register/route";
 import { POST as resendVerifPost } from "@/app/api/auth/resend-verification/route";

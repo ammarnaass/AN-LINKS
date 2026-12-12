@@ -9,7 +9,7 @@ import {
   PlanPriceEntry,
 } from "@/features/subscriptions/utils/pricing-calculator";
 import { resolveSubscriptionSubtotal } from "@/features/subscriptions/server/subscription-checkout.helper";
-import { computeVatBreakdown } from "@/features/payments/services/zatca-tlv.service";
+import { computeVatBreakdown } from "@/features/payments/server/zatca-tlv.service";
 import { PRICING_PLANS } from "@/features/landing/constants/pricing-plans";
 import { pricingTiersAr, pricingTiersEn } from "@/features/landing/constants/i18n/landing-pricing-tiers";
 import { prisma } from "@/shared/db";

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { prisma } from "@/shared/db";
-import { recordLinkClick, getNormalizedDate } from "@/features/analytics/services/tracking.service";
+import { recordLinkClick, getNormalizedDate } from "@/features/analytics/server/tracking.service";
 import { GET as handleGoRedirect } from "@/app/go/[id]/route";
 import { NextRequest } from "next/server";
 

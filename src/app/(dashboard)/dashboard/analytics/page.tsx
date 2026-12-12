@@ -11,9 +11,9 @@ import {
   TopLinkPerformance,
   fetchAnalyticsDashboard,
 } from "@/features/analytics";
-import { UserAnalyticsSummary } from "@/features/analytics/types/analytics.types";
-import { RevenueFunnelCard } from "@/features/analytics/components/RevenueFunnelCard";
-import { UtmClicksCard } from "@/features/analytics/components/UtmClicksCard";
+import { UserAnalyticsSummary } from "@/features/analytics";
+import { RevenueFunnelCard } from "@/features/analytics";
+import { UtmClicksCard } from "@/features/analytics";
 import { BarChart3 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 

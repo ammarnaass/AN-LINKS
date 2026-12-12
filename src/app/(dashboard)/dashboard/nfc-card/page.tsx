@@ -3,8 +3,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Truck, CheckCircle2, AlertCircle } from "lucide-react";
 import { NfcCardStudio, fetchNfcCardOrders, NfcCarrierOption } from "@/features/nfc-card";
-import { NfcOrderModal } from "@/features/nfc-card/components/NfcOrderModal";
-import { NfcOrdersTrackerCard } from "@/features/nfc-card/components/NfcOrdersTrackerCard";
+import { NfcOrderModal } from "@/features/nfc-card";
+import { NfcOrdersTrackerCard } from "@/features/nfc-card";
 import { useTranslation } from "@/shared/i18n";
 
 export default function DashboardNfcCardPage() {

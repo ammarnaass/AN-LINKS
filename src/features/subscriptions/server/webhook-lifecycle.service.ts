@@ -1,9 +1,9 @@
 import { prisma } from "@/shared/db";
-import { processSubscriptionCommission } from "@/features/affiliate/server/affiliate.service";
+import { processSubscriptionCommission } from "@/features/affiliate/server";
 import {
   canUpdateNonAdminRole,
   computeExtendedPeriodEnd,
-} from "../server/active-subscription.helper";
+} from "./active-subscription.helper";
 
 export interface ProcessPaymentSuccessParams {
   invoiceId: string;

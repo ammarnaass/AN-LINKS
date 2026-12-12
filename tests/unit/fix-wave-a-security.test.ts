@@ -39,7 +39,7 @@ vi.mock("@/features/settings/server/profile.service", () => ({
 vi.mock("@/features/settings/server/subscription.service", () => ({
   getActiveSubscription: mockGetActiveSubscription,
 }));
-vi.mock("@/features/webhooks/services/ssrf-fetch.service", () => ({
+vi.mock("@/features/webhooks/server/ssrf-fetch.service", () => ({
   safePinnedWebhookPost: mockSafePinnedWebhookPost,
 }));
 vi.mock("@/features/appointments/server/google-calendar.service", () => ({
@@ -47,8 +47,8 @@ vi.mock("@/features/appointments/server/google-calendar.service", () => ({
 }));
 
 import { middleware } from "@/middleware";
-import { resolveWebhookSigningSecret } from "@/features/webhooks/services/webhook-signer.service";
-import { processPendingOutboxBatch } from "@/features/webhooks/services/webhook-outbox.service";
+import { resolveWebhookSigningSecret } from "@/features/webhooks/server/webhook-signer.service";
+import { processPendingOutboxBatch } from "@/features/webhooks/server/webhook-outbox.service";
 import { POST as settingsWebhooksPost } from "@/app/api/settings/webhooks/route";
 import { PUT as settingsProfilePut } from "@/app/api/settings/profile/route";
 import { GET as calendarConnectGet } from "@/app/api/appointments/calendar/connect/route";

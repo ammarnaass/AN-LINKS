@@ -2,8 +2,8 @@ import { prisma } from "@/shared/db";
 import { DigitalProduct, DigitalOrder, Prisma } from "@prisma/client";
 import { resolveDigitalDeliveryUrl } from "./digital-vault.service";
 import { incrementProductSalesAtomicTx } from "./atomic-commerce-guards.helper";
-import { resolveCapturedGatewayTxId } from "@/features/payments/services/psp-webhook-parsers.service";
-import type { OutOfStockBumpItem } from "@/features/orders/server/order-refund.service";
+import { resolveCapturedGatewayTxId } from "@/features/payments/server";
+import type { OutOfStockBumpItem } from "@/features/orders/server";
 
 export interface ResolvedBumpResult {
   hasBump: boolean;

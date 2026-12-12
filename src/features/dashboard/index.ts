@@ -8,3 +8,4 @@ export * from "./components/DashboardPlanBadge";
 export * from "./components/DashboardPlanPopover";
 export * from "./components/DashboardSummaryStrip";
 export * from "./hooks/useDashboardPlan";
+export * from "./hooks/useDashboardActions";

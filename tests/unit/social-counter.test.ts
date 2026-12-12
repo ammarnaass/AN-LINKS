@@ -4,7 +4,7 @@ import {
   formatSocialCountArabic,
   fetchSocialCounter,
   clearSocialCounterCache,
-} from "@/features/bio/services/social-counter.service";
+} from "@/features/bio/server/social-counter.service";
 
 describe("Live Social Counters & TTL Cache Engine Suite", () => {
   beforeEach(() => {

@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
-import { notifyNewAffiliateCommission } from "@/features/notifications/server/web-push.service";
+import { notifyNewAffiliateCommission } from "@/features/notifications/server";
 import { FALLBACK_RATES_TO_USD } from "@/shared/lib/revenue-aggregation";
 import { AffiliateConversionDTO } from "../types/creator-affiliate.types";
 

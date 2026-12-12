@@ -1,4 +1,4 @@
-import { CoursePlayerPortal } from "@/features/courses/components/CoursePlayerPortal";
+import { CoursePlayerPortal } from "@/features/courses";
 
 export default async function LearnCoursePage({
   params,

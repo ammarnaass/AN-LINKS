@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { authOptions } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { prisma } from "@/shared/db";
-import { UpdateLinkInput } from "@/features/links/types/links.types";
-import { resolvePlatformIdFromInput } from "@/features/links/server/platform-lookup.helper";
-import { enforceLinkUnarchiveQuota } from "@/features/links/server/links-route.helper";
+import { UpdateLinkInput } from "@/features/links";
+import { resolvePlatformIdFromInput } from "@/features/links/server";
+import { enforceLinkUnarchiveQuota } from "@/features/links/server";
 import { sanitizeUrl, sanitizeThumbnailUrl } from "@/shared/utils/url-sanitizer";
-import { ALLOWED_BENTO_SPANS, ALLOWED_LINK_TYPES, MAX_LINK_PIN_LENGTH, MAX_LINK_TITLE_LENGTH, parseOptionalDate, parseSafeStyleField, validateLinkScheduleRange } from "@/features/links/server/link-validation.helper";
-import { extractYouTubeEmbedUrl, extractSpotifyEmbedUrl } from "@/features/links/utils/media-embed";
+import { ALLOWED_BENTO_SPANS, ALLOWED_LINK_TYPES, MAX_LINK_PIN_LENGTH, MAX_LINK_TITLE_LENGTH, parseOptionalDate, parseSafeStyleField, validateLinkScheduleRange } from "@/features/links/server";
+import { extractYouTubeEmbedUrl, extractSpotifyEmbedUrl } from "@/features/links";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 

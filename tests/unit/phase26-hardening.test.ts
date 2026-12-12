@@ -27,8 +27,8 @@ vi.mock("@/shared/lib/rate-limiter", async (orig) => {
 import { middleware } from "@/middleware";
 import { GET as exportGet } from "@/app/api/settings/export/route";
 import { GET as adminNewsletterGet } from "@/app/api/admin/newsletter/route";
-import { updatePlatformSettingsAsync } from "@/features/admin/services/admin.service";
-import { verifyCustomDomain } from "@/features/domains/services/dns-verification.service";
+import { updatePlatformSettingsAsync } from "@/features/admin/server/admin.service";
+import { verifyCustomDomain } from "@/features/domains/server/dns-verification.service";
 import { buildGeoRatesFromConfigs, convertAndFormatPrice } from "@/features/scarcity/server/geo-pricing.service";
 
 describe("Phase 26 Infrastructure & UI Hardening Suite", () => {

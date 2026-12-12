@@ -1,24 +1,7 @@
 import { prisma } from "@/shared/db";
+import type { CreatorMediaKitData } from "../types/bio.types";
 
-export interface CreatorMediaKitData {
-  username: string;
-  displayName: string;
-  bio: string | null;
-  avatarUrl: string | null;
-  location: string | null;
-  accentColor: string;
-  isVerified: boolean;
-  socials: { id: string; network: string; url: string }[];
-  stats: {
-    totalClicks: number;
-    activeLinksCount: number;
-    activeProductsCount: number;
-    averageRating: number | null;
-    reviewsCount: number;
-  };
-  topCountries: { country: string; clicks: number }[];
-  topDevices: { device: string; clicks: number }[];
-}
+export type { CreatorMediaKitData };
 
 /**
  * Fetches live, database-backed audience & engagement metrics for a creator's public Media Kit.

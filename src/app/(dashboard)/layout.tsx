@@ -1,8 +1,8 @@
 import React from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getServerAuthStatus } from "@/features/auth/server/session-guard";
-import { hasNextAuthSessionCookie } from "@/features/auth/server/auth-constants";
+import { getServerAuthStatus } from "@/features/auth/server";
+import { hasNextAuthSessionCookie } from "@/features/auth/server";
 import { DashboardShell } from "@/features/dashboard";
 
 async function hasSessionCookie(): Promise<boolean> {

@@ -1,7 +1,7 @@
 import React from "react";
 import { notFound } from "next/navigation";
-import { verifyPublicCertificate } from "@/features/courses/server/course-certificate.service";
-import { CertificateVerificationView } from "@/features/courses/components/CertificateVerificationView";
+import { verifyPublicCertificate } from "@/features/courses/server";
+import { CertificateVerificationView } from "@/features/courses";
 
 export default async function CertificateVerificationPage({
   params,

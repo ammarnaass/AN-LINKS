@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { prisma } from "@/shared/db";
 import {
   normalizeAffiliateCode,
@@ -36,8 +36,20 @@ vi.mock("@/shared/db", () => ({
 }));
 
 describe("Creator Affiliate Mesh Service", () => {
+  const originalNextAuthUrl = process.env.NEXTAUTH_URL;
+  const originalPublicAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    process.env.NEXTAUTH_URL = "https://anlinks.dev";
+    delete process.env.NEXT_PUBLIC_APP_URL;
+  });
+
+  afterEach(() => {
+    if (originalNextAuthUrl === undefined) delete process.env.NEXTAUTH_URL;
+    else process.env.NEXTAUTH_URL = originalNextAuthUrl;
+    if (originalPublicAppUrl === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
+    else process.env.NEXT_PUBLIC_APP_URL = originalPublicAppUrl;
   });
 
   describe("normalizeAffiliateCode", () => {

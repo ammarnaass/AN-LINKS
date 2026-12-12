@@ -9,3 +9,4 @@ export * from "./components/NewsletterBroadcastsHistory";
 export * from "./components/NewsletterSubscribersTable";
 export * from "./components/NewsletterAddSubscriberModal";
 export * from "./components/NewsletterManagementStudio";
+export * from "./components/EmailDripCard";

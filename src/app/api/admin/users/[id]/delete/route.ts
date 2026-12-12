@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminSession } from "@/features/admin/server/admin.guard";
-import { executeAccountDeletion } from "@/features/admin/services/admin.service";
+import { requireAdminSession } from "@/features/admin/server";
+import { executeAccountDeletion } from "@/features/admin/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 
 export async function DELETE(

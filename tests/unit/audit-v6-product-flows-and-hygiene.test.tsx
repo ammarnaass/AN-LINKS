@@ -26,7 +26,7 @@ import { AudienceCrmStudio } from "@/features/crm/components/AudienceCrmStudio";
 import {
   clearSocialCounterCache,
   fetchSocialCounter,
-} from "@/features/bio/services/social-counter.service";
+} from "@/features/bio/server/social-counter.service";
 
 describe("Audit v6 Task 6: Curriculum CRUD/Quiz, Store/CRM/Booking UX & Social Counter Honesty", () => {
   beforeEach(() => {

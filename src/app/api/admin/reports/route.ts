@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminSession } from "@/features/admin/server/admin.guard";
-import { getAdminReports } from "@/features/admin/services/admin.service";
+import { requireAdminSession } from "@/features/admin/server";
+import { getAdminReports } from "@/features/admin/server";
 
 export async function GET(request: NextRequest) {
   const guard = await requireAdminSession();

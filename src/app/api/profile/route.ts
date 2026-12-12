@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { authOptions } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { prisma } from "@/shared/db";
 import { sanitizeThumbnailUrl } from "@/shared/utils/url-sanitizer";
-import { parseSafeStyleField } from "@/features/links/server/link-validation.helper";
+import { parseSafeStyleField } from "@/features/links/server";
 import { getCreatorQuotaEntitlements, isAdvancedProfilePatch } from "@/features/subscriptions/server";
 import {
   buildDefaultProfileData,
   parseProfileUpdates,
   validateAndExtractCustomBackground,
   validateProfileEnums,
-} from "@/features/appearance/server/profile-validation.helper";
+} from "@/features/appearance/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 

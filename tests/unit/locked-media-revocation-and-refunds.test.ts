@@ -23,7 +23,7 @@ vi.mock("next-auth", () => ({
 }));
 vi.mock("@/features/auth/server/auth.options", () => ({ authOptions: {} }));
 
-import { createEntitlementToken, resolveMediaEntitlementSecret } from "@/features/bio/services/gated-media.service";
+import { createEntitlementToken, resolveMediaEntitlementSecret } from "@/features/bio/server/gated-media.service";
 import { POST as unlockMediaPost } from "@/app/api/bio/unlock-media/route";
 import { POST as orderRefundPost } from "@/app/api/orders/[id]/refund/route";
 

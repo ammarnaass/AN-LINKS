@@ -3,7 +3,7 @@ import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { enqueueWebhookEvent } from "@/features/webhooks/server";
-import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
+import { upsertAudienceCustomer } from "@/features/crm/server";
 import { runInBackground } from "@/shared/lib/background-task";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getDirection } from "@/shared/i18n/utils/direction";

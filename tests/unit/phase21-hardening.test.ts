@@ -48,7 +48,7 @@ import { prisma } from "@/shared/db";
 import * as guideRoute from "@/app/api/products/[id]/guide/route";
 import * as unlockMediaRoute from "@/app/api/bio/unlock-media/route";
 import * as subWebhookRoute from "@/app/api/subscriptions/webhooks/[gateway]/route";
-import { processPaymentSuccess } from "@/features/subscriptions/services/webhook-lifecycle.service";
+import { processPaymentSuccess } from "@/features/subscriptions/server/webhook-lifecycle.service";
 import { createSignedDownloadToken, resolveDigitalDeliveryUrl } from "@/features/products/server/digital-vault.service";
 import { createVerifiedProductReview, listStorefrontProductReviews } from "@/features/products/server/product-reviews.service";
 import { getActiveSubscription, cancelSubscriptionAtPeriodEnd } from "@/features/settings/server/subscription.service";

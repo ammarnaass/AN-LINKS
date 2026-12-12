@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { getServerAuthStatus } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
   getOrCreateUserNfcCard,
   updateUserNfcCard,
-} from "@/features/nfc-card/services/nfc-card.service";
+} from "@/features/nfc-card/server";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getCommerceExtraApiCopy } from "@/shared/i18n/utils/commerce-extra-api-i18n";

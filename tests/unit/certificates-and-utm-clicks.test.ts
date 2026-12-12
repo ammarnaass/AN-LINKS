@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { prisma } from "@/shared/db";
 import { issueCourseCertificate } from "@/features/courses/server/course-certificate.service";
-import { aggregateUtmClickBreakdown } from "@/features/analytics/services/analytics-breakdown.service";
+import { aggregateUtmClickBreakdown } from "@/features/analytics/server/analytics-breakdown.service";
 
 vi.mock("@/shared/db", () => ({
   prisma: {

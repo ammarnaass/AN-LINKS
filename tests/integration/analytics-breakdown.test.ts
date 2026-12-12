@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { aggregateAnalyticsBreakdowns } from "@/features/analytics/services/analytics-breakdown.service";
+import { aggregateAnalyticsBreakdowns } from "@/features/analytics/server/analytics-breakdown.service";
 
 describe("Analytics Breakdown Service", () => {
   it("returns default fallback sources and countries when linkIds is empty", async () => {

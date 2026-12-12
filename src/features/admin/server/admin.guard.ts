@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { getServerAuthStatus } from "@/features/auth/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 

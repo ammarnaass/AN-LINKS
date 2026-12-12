@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { authOptions } from "@/features/auth/server";
 import { prisma } from "@/shared/db";
-import { CreatorOrderRowDTO, CreatorOrdersStatsDTO } from "@/features/orders/types/orders.types";
+import { CreatorOrderRowDTO, CreatorOrdersStatsDTO } from "@/features/orders";
 import {
   PAID_ORDER_STATUSES,
   PAID_ORDER_STATUS_SET,

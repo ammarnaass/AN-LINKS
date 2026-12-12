@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminSession } from "@/features/admin/server/admin.guard";
+import { requireAdminSession } from "@/features/admin/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
-import { updateAdminPlanQuotas } from "@/features/admin/server/admin-financials.service";
-import { UpsertQuotaInput } from "@/features/admin/types/admin.types";
+import { updateAdminPlanQuotas } from "@/features/admin/server";
+import { UpsertQuotaInput } from "@/features/admin";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 

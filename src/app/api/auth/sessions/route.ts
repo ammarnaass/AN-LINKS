@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerAuthStatus } from "@/features/auth/server/session-guard";
-import { getUserActiveSessions, refreshSessionMetadata } from "@/features/auth/server/session.service";
+import { getServerAuthStatus } from "@/features/auth/server";
+import { getUserActiveSessions, refreshSessionMetadata } from "@/features/auth/server";
 import { getClientIp } from "@/shared/lib/rate-limiter";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAuthApiCopy } from "@/shared/i18n/utils/auth-api-i18n";

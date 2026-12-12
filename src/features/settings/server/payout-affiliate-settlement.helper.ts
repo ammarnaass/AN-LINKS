@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
-import { normalizeCommissionToSar } from "@/features/affiliate/server/creator-affiliate-conversion.helper";
+import { normalizeCommissionToSar } from "@/features/affiliate/server";
 import { computeBalanceWithDb } from "./payout-balance.helper";
 
 interface SettlementTxClient {

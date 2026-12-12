@@ -21,7 +21,7 @@ const { mockPrisma, mockRefundLive, mockRequireAdmin, mockRateLimit } = vi.hoist
 }));
 
 vi.mock("@/shared/db", () => ({ prisma: mockPrisma }));
-vi.mock("@/features/payments/services/psp-refund.service", () => ({
+vi.mock("@/features/payments/server/psp-refund.service", () => ({
   refundLivePspPayment: mockRefundLive,
   resolveRefundTargetId: vi.fn(async ({ paymentTxId }) => paymentTxId),
 }));
@@ -35,7 +35,7 @@ vi.mock("@/shared/lib/rate-limiter", () => ({
 import {
   captureNfcCardOrder,
   recordNfcFinancialInvoice,
-} from "@/features/payments/services/nfc-capture.helper";
+} from "@/features/payments/server/nfc-capture.helper";
 
 describe("Plan 6 Task 1: NFC Card Refunds, Late Cancel Refunds & Real Gateway Invoices", () => {
   beforeEach(() => {

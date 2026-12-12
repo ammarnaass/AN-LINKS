@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { authOptions } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { prisma } from "@/shared/db";
-import { validateAiSettings, AiSettingsInput } from "@/features/settings/validators/ai-settings.validator";
-import { getActiveSubscription } from "@/features/settings/server/subscription.service";
-import { resolveDailyAiLimit } from "@/features/ai/ai-copilot.service";
+import { validateAiSettings, AiSettingsInput } from "@/features/settings";
+import { getActiveSubscription } from "@/features/settings/server";
+import { resolveDailyAiLimit } from "@/features/ai/server";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";

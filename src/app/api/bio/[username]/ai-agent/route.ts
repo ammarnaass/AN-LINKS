@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { processBioAgentQuery } from "@/features/ai/server/ai-bio-agent.service";
+import { processBioAgentQuery } from "@/features/ai/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAiCopilotCopy } from "@/shared/i18n/utils/ai-i18n-copy";
 

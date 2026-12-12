@@ -69,10 +69,26 @@ describe("Barrel Client/Server Isolation & Security/Data Hygiene", () => {
       "src/shared/server.ts",
       "src/features/admin/server.ts",
       "src/features/affiliate/server.ts",
+      "src/features/ai/server.ts",
       "src/features/analytics/server.ts",
+      "src/features/appearance/server.ts",
       "src/features/appointments/server.ts",
+      "src/features/auth/server.ts",
       "src/features/bio/server.ts",
+      "src/features/courses/server.ts",
+      "src/features/crm/server.ts",
+      "src/features/dashboard/server.ts",
       "src/features/domains/server.ts",
+      "src/features/links/server.ts",
+      "src/features/newsletter/server.ts",
+      "src/features/nfc-card/server.ts",
+      "src/features/notifications/server.ts",
+      "src/features/orders/server.ts",
+      "src/features/payments/server.ts",
+      "src/features/products/server.ts",
+      "src/features/scarcity/server.ts",
+      "src/features/settings/server.ts",
+      "src/features/social-commerce/server.ts",
       "src/features/subscriptions/server.ts",
       "src/features/webhooks/server.ts",
     ];
@@ -135,13 +151,13 @@ describe("Barrel Client/Server Isolation & Security/Data Hygiene", () => {
   });
 
   it("enforces pinned SSRF fetch and 48KB byte cap in ai-copilot extractOpenGraphMetadata", () => {
-    const aiSrc = fs.readFileSync(path.join(ROOT, "src/features/ai/ai-copilot.service.ts"), "utf8");
+    const aiSrc = fs.readFileSync(path.join(ROOT, "src/features/ai/server/ai-copilot.service.ts"), "utf8");
     expect(aiSrc).not.toContain("await fetch(");
     expect(aiSrc).toContain("safePinnedWebhookGet");
     expect(aiSrc).toContain("48_000");
 
     const ssrfSrc = fs.readFileSync(
-      path.join(ROOT, "src/features/webhooks/services/ssrf-fetch.service.ts"),
+      path.join(ROOT, "src/features/webhooks/server/ssrf-fetch.service.ts"),
       "utf8"
     );
     expect(ssrfSrc).toContain("export async function safePinnedWebhookGet");

@@ -47,7 +47,7 @@ vi.mock("@/features/affiliate/server/affiliate.service", () => ({
   recordReferralAttribution: vi.fn(),
 }));
 
-vi.mock("@/features/auth/services/password-reset.service", () => ({
+vi.mock("@/features/auth/server/password-reset.service", () => ({
   verifyAndResetPassword: mockVerifyAndResetPassword,
 }));
 

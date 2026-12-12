@@ -3,6 +3,7 @@ export * from "./types/session.types";
 export * from "./validators/auth.validator";
 export * from "./services/auth.service";
 export * from "./services/auth-flows.client";
+export * from "./utils/auth-ui.utils";
 export * from "./components/LoginForm";
 export * from "./components/RegisterForm";
 export * from "./components/AuthSideBanner";

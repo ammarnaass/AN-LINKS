@@ -5,7 +5,7 @@ import { ThemeCustomizer, AppearanceHeader, MobilePhoneDrawer, patchAppearancePr
 import { usePreview, toPhoneMockupProps } from "@/features/dashboard";
 import { PhoneMockup } from "@/shared/ui/phone/PhoneMockup";
 import { Smartphone, ExternalLink } from "lucide-react";
-import { ProfileData } from "@/features/appearance/types/appearance.types";
+import { ProfileData } from "@/features/appearance";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
 
 export default function AppearancePage() {

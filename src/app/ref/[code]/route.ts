@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { recordAffiliateClick } from "@/features/affiliate/server/creator-affiliate.service";
+import { recordAffiliateClick } from "@/features/affiliate/server";
 
 export async function GET(
   req: NextRequest,

@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { safePinnedWebhookGet } from "@/features/webhooks/services/ssrf-fetch.service";
+import { safePinnedWebhookGet } from "@/features/webhooks/server";
 
 const DAILY_AI_LIMITS: Record<string, number> = {
   free: 0,

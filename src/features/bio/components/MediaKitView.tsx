@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Globe, MonitorSmartphone, Star, CheckCircle2, ArrowRight } from "lucide-react";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
-import type { CreatorMediaKitData } from "../services/media-kit.service";
+import type { CreatorMediaKitData } from "../types/bio.types";
 import { MediaKitInquiryForm } from "./MediaKitInquiryForm";
 
 interface MediaKitViewProps {

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { prisma } from "@/shared/db";
-import { refundLivePspPayment } from "@/features/payments/services/psp-webhooks.service";
+import { refundLivePspPayment } from "@/features/payments/server/psp-webhooks.service";
 import { refundAdminInvoice } from "@/features/admin/server/financials/invoices.service";
 
 vi.mock("@/shared/db", () => ({

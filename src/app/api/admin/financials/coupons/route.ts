@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminSession } from "@/features/admin/server/admin.guard";
+import { requireAdminSession } from "@/features/admin/server";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import {
   getAdminCoupons,
   createAdminCoupon,
-} from "@/features/admin/server/admin-financials.service";
-import { CreateCouponInput } from "@/features/admin/types/admin.types";
+} from "@/features/admin/server";
+import { CreateCouponInput } from "@/features/admin";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 

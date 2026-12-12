@@ -5,8 +5,8 @@ import {
 import {
   createWebhookSignature,
   verifyWebhookSignature,
-} from "@/features/webhooks/services/webhook-signer.service";
-import { calculateNextRetryDelayMs } from "@/features/webhooks/services/webhook-outbox.service";
+} from "@/features/webhooks/server/webhook-signer.service";
+import { calculateNextRetryDelayMs } from "@/features/webhooks/server/webhook-outbox.service";
 
 describe("Webhook Signer & Outbox Reliability Engine", () => {
   describe("validateWebhookUrl & SSRF Protection", () => {

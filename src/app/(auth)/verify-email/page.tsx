@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Mail, CheckCircle2, AlertCircle, Loader2, ArrowLeft, MailCheck } from "lucide-react";
 import { AppButton, AppInput } from "@/shared/ui";
 import { useTranslation, getFontClass } from "@/shared/i18n";
-import { buildPreservedAuthHref } from "@/features/auth/utils/auth-ui.utils";
+import { buildPreservedAuthHref } from "@/features/auth";
 import { resendVerificationEmailRequest, verifyEmailTokenRequest } from "@/features/auth";
 
 type VerifyStatus = "idle" | "verifying" | "success" | "error";

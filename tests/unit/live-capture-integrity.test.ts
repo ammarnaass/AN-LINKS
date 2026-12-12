@@ -4,7 +4,7 @@ import {
   resolveEffectiveProductPrice,
   assertProductStockAvailable,
 } from "@/features/scarcity/server/geo-pricing.service";
-import { captureDigitalOrderByGatewayTxId } from "@/features/payments/services/payment-capture.service";
+import { captureDigitalOrderByGatewayTxId } from "@/features/payments/server/payment-capture.service";
 import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate.service";
 import * as webPushService from "@/features/notifications/server/web-push.service";
 

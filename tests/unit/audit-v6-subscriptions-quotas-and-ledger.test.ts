@@ -130,11 +130,11 @@ vi.mock("@/features/auth/server/auth.options", () => ({ authOptions: {} }));
 vi.mock("@/features/admin/server/admin.guard", () => ({ requireAdminSession: mockRequireAdminSession }));
 vi.mock("@/shared/lib/request-security", () => ({ enforceSameOrigin: vi.fn(() => null) }));
 vi.mock("@/shared/lib/rate-limiter", () => ({ enforceRateLimitAsync: vi.fn(async () => null) }));
-vi.mock("@/features/payments/services/psp-refund.service", () => ({
+vi.mock("@/features/payments/server/psp-refund.service", () => ({
   refundLivePspPayment: mockRefundLivePspPayment,
 }));
-vi.mock("@/features/payments/services/psp-webhooks.service", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/payments/services/psp-webhooks.service")>();
+vi.mock("@/features/payments/server/psp-webhooks.service", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/payments/server/psp-webhooks.service")>();
   return {
     ...actual,
     refundLivePspPayment: mockRefundLivePspPayment,
@@ -143,7 +143,7 @@ vi.mock("@/features/payments/services/psp-webhooks.service", async (importOrigin
 vi.mock("@/features/appointments/server/google-calendar.service", () => ({
   fetchGoogleCalendarBusySlots: mockFetchGcalBusy,
 }));
-vi.mock("@/features/analytics/services/analytics-breakdown.service", () => ({
+vi.mock("@/features/analytics/server/analytics-breakdown.service", () => ({
   aggregateAnalyticsBreakdowns: vi.fn().mockResolvedValue({
     trafficSources: [{ source: "instagram", clicks: 50 }],
     countries: [{ country: "SA", clicks: 50 }],
@@ -151,7 +151,7 @@ vi.mock("@/features/analytics/services/analytics-breakdown.service", () => ({
     utmClicks: [{ campaign: "spring", clicks: 10 }],
   }),
 }));
-vi.mock("@/features/analytics/services/revenue-analytics.service", () => ({
+vi.mock("@/features/analytics/server/revenue-analytics.service", () => ({
   getCreatorRevenueFunnel: vi.fn().mockResolvedValue({
     primaryCurrency: "SAR",
     grossRevenue: 100,
@@ -164,10 +164,10 @@ vi.mock("@/features/analytics/services/revenue-analytics.service", () => ({
 }));
 
 import { POST as subWebhookPost } from "@/app/api/subscriptions/webhooks/[gateway]/route";
-import { processPaymentFailure } from "@/features/subscriptions/services/webhook-lifecycle.service";
+import { processPaymentFailure } from "@/features/subscriptions/server/webhook-lifecycle.service";
 import { PATCH as adminPayoutPatch } from "@/app/api/admin/payouts/route";
 import { processAutomatedPayout } from "@/features/settings/server/payout-gateway.service";
-import { getPublicProfileByDomain } from "@/features/bio/services/profile.service";
+import { getPublicProfileByDomain } from "@/features/bio/server/profile.service";
 import { refundAdminInvoice } from "@/features/admin/server/financials/invoices.service";
 import { handleRecurringSubscriptionWebhook } from "@/features/courses/server/recurring-webhook.service";
 import { processBioAgentQuery } from "@/features/ai/server/ai-bio-agent.service";

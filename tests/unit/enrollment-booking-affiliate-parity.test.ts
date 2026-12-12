@@ -11,7 +11,7 @@ vi.mock("@/features/admin/server/admin.guard", () => ({
   requireAdminSession: vi.fn().mockResolvedValue({ authorized: true, user: { id: "admin_1", role: "ADMIN" } }),
 }));
 vi.mock("@/shared/lib/request-security", () => ({ enforceSameOrigin: vi.fn().mockReturnValue(null) }));
-vi.mock("@/features/payments/services/psp-adapters.service", () => ({
+vi.mock("@/features/payments/server/psp-adapters.service", () => ({
   createLivePspCheckoutSession: vi.fn().mockResolvedValue({ ok: true, checkoutUrl: "https://pay.test/1", providerTxId: "pay_live_1" }),
 }));
 vi.mock("@/features/appointments/server/calendar-trigger.service", () => ({

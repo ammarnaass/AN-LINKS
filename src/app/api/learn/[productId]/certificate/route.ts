@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { issueCourseCertificate } from "@/features/courses/server/course-certificate.service";
+import { issueCourseCertificate } from "@/features/courses/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 import { resolveServiceErrorResponse } from "@/shared/lib/service-error";

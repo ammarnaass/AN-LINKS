@@ -23,8 +23,8 @@ const { mockPrisma, mockRefundLivePsp, mockCreatePspSession } = vi.hoisted(() =>
 
 vi.mock("@/shared/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/shared/lib/rate-limiter", () => ({ enforceRateLimitAsync: vi.fn().mockResolvedValue(null) }));
-vi.mock("@/features/payments/services/psp-refund.service", () => ({ refundLivePspPayment: mockRefundLivePsp }));
-vi.mock("@/features/payments/services/psp-adapters.service", () => ({
+vi.mock("@/features/payments/server/psp-refund.service", () => ({ refundLivePspPayment: mockRefundLivePsp }));
+vi.mock("@/features/payments/server/psp-adapters.service", () => ({
   createLivePspCheckoutSession: mockCreatePspSession,
   resolveLiveSecretKey: vi.fn().mockReturnValue("sk_live_test"),
 }));
@@ -41,7 +41,7 @@ import { processOutOfStockBumpRefunds, refundDigitalOrderByCreatorOrAdmin } from
 import { cancelBookingAtomic } from "@/features/appointments/server/booking-lifecycle.service";
 import { updateCreatorBookingStatus } from "@/features/appointments/server/bookings.service";
 import { createChildBumpOrderTx } from "@/features/products/server/order-bump.service";
-import { captureDigitalOrderByGatewayTxId } from "@/features/payments/services/payment-capture.service";
+import { captureDigitalOrderByGatewayTxId } from "@/features/payments/server/payment-capture.service";
 import { POST as bioCheckoutPost } from "@/app/api/bio/[username]/checkout/route";
 
 describe("Task 2: Order/Booking Refunds, Ledger Debits & Bump Settlement", () => {

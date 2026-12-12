@@ -4,22 +4,22 @@ import {
   createEntitlementToken,
   resolveMediaEntitlementSecret,
 } from "@/features/bio/server";
-import { runPaidOrderSideEffects } from "@/features/products/server/checkout-fulfillment.service";
-import { resolvePrimaryCoursePortalUrl } from "@/features/products/server/order-access-email.helper";
-import { resolveDigitalDeliveryUrl } from "@/features/products/server/digital-vault.service";
+import { runPaidOrderSideEffects } from "@/features/products/server";
+import { resolvePrimaryCoursePortalUrl } from "@/features/products/server";
+import { resolveDigitalDeliveryUrl } from "@/features/products/server";
 import {
   incrementCreatorCouponAtomicTx,
   incrementProductSalesAtomicTx,
-} from "@/features/products/server/atomic-commerce-guards.helper";
+} from "@/features/products/server";
 import {
   assertExpectedPayment,
   captureNfcCardOrder,
   type CaptureExpectedAmounts,
 } from "./nfc-capture.helper";
 import { resolveCapturedGatewayTxId } from "./psp-webhook-parsers.service";
-import { capturePendingChildBumpsTx } from "@/features/products/server/order-bump.service";
-import { fulfillDigitalOrderItem } from "@/features/products/server/order-fulfillment.helper";
-import { processOutOfStockBumpRefunds } from "@/features/orders/server/order-refund.service";
+import { capturePendingChildBumpsTx } from "@/features/products/server";
+import { fulfillDigitalOrderItem } from "@/features/products/server";
+import { processOutOfStockBumpRefunds } from "@/features/orders/server";
 import { handleParentOrderStockExhaustedRefund } from "./order-stock-refund.helper";
 
 export type { CaptureExpectedAmounts };

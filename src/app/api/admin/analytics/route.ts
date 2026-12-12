@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminSession } from "@/features/admin/server/admin.guard";
-import { getPlatformAnalyticsData } from "@/features/admin/services/admin.service";
+import { requireAdminSession } from "@/features/admin/server";
+import { getPlatformAnalyticsData } from "@/features/admin/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 

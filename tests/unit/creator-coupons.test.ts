@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { prisma } from "@/shared/db";
 import { validateCreatorCoupon } from "@/features/products/server/creator-coupon.service";
 import { applyImmediateOrderPaidEffectsTx } from "@/features/products/server/checkout-fulfillment.service";
-import { captureDigitalOrderByGatewayTxId } from "@/features/payments/services/payment-capture.service";
+import { captureDigitalOrderByGatewayTxId } from "@/features/payments/server/payment-capture.service";
 
 vi.mock("@/shared/db", () => ({
   prisma: {

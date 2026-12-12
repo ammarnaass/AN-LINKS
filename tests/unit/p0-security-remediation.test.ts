@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 import { validateWebhookUrl } from "@/features/webhooks/validators/webhooks.validator";
-import { resolveWebhookSigningSecret } from "@/features/webhooks/services/webhook-signer.service";
+import { resolveWebhookSigningSecret } from "@/features/webhooks/server/webhook-signer.service";
 import { encryptSecret } from "@/shared/lib/crypto";
 import {
   createUnsubscribeSignature,

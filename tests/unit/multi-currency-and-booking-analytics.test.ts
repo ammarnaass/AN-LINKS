@@ -20,7 +20,7 @@ const { mockPrisma, mockGetServerSession } = vi.hoisted(() => ({
 vi.mock("@/shared/db", () => ({ prisma: mockPrisma }));
 vi.mock("next-auth", () => ({ getServerSession: mockGetServerSession }));
 vi.mock("@/features/auth/server/auth.options", () => ({ authOptions: {} }));
-vi.mock("@/features/analytics/services/analytics-breakdown.service", () => ({
+vi.mock("@/features/analytics/server/analytics-breakdown.service", () => ({
   aggregateAnalyticsBreakdowns: vi.fn().mockResolvedValue({
     trafficSources: [],
     countries: [],
@@ -29,7 +29,7 @@ vi.mock("@/features/analytics/services/analytics-breakdown.service", () => ({
   }),
 }));
 
-import { getCreatorRevenueFunnel } from "@/features/analytics/services/revenue-analytics.service";
+import { getCreatorRevenueFunnel } from "@/features/analytics/server/revenue-analytics.service";
 import { getPlatformAnalyticsData } from "@/features/admin/server/admin-analytics.service";
 import { GET as analyticsGet } from "@/app/api/analytics/route";
 

@@ -10,8 +10,8 @@ import {
 import "./globals.css";
 import { AuthProvider } from "@/features/auth";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
-import { hasNextAuthSessionCookie } from "@/features/auth/server/auth-constants";
+import { authOptions } from "@/features/auth/server";
+import { hasNextAuthSessionCookie } from "@/features/auth/server";
 import { cookies } from "next/headers";
 import {
   I18nProvider,

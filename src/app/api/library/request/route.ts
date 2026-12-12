@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { sendBuyerLibraryRecoveryEmail } from "@/features/orders/server/buyer-library.service";
+import { sendBuyerLibraryRecoveryEmail } from "@/features/orders/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 

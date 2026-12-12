@@ -7,7 +7,7 @@ import {
   NfcOrderDTO,
   NfcOrderStatus,
 } from "../types/nfc-orders.types";
-import { getOrCreateUserNfcCard } from "../services/nfc-card.service";
+import { getOrCreateUserNfcCard } from "./nfc-card.service";
 import {
   ALLOWED_NFC_SHIPPING_COUNTRIES,
   BASE_CARD_PRICE,

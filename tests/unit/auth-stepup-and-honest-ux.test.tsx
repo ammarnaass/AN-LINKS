@@ -111,7 +111,7 @@ vi.mock("@/features/auth/server/session-revocation.service", () => ({
 vi.mock("@/features/settings/server/security.service", () => ({
   logSecurityEvent: mockLogSecurityEvent,
 }));
-vi.mock("@/features/admin/services/admin.service", () => ({
+vi.mock("@/features/admin/server/admin.service", () => ({
   getPlatformSettingsAsync: mockGetPlatformSettingsAsync,
 }));
 vi.mock("@/features/affiliate/server/affiliate.service", () => ({
@@ -137,7 +137,7 @@ import {
   processPaymentFailure,
   processPaymentSuccess,
   processSubscriptionCancellation,
-} from "@/features/subscriptions/services/webhook-lifecycle.service";
+} from "@/features/subscriptions/server/webhook-lifecycle.service";
 
 describe("Task 7: Auth Step-Up, Facebook OAuth Linking, Username Check, verifyNotice & Honest UX", () => {
   beforeEach(() => {

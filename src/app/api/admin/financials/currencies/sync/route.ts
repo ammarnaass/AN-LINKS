@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminSession } from "@/features/admin/server/admin.guard";
+import { requireAdminSession } from "@/features/admin/server";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { syncAllCurrencyRates } from "@/features/subscriptions/server";

@@ -16,7 +16,7 @@ import {
   finalizeGatewayCaptureSideEffects,
   resolveCapturedGatewayTxId,
   verifyGatewayWebhookAuth,
-} from "@/features/payments/services/psp-webhooks.service";
+} from "@/features/payments/server";
 
 interface RouteParams {
   params: Promise<{ gateway: string }>;

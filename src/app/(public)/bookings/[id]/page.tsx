@@ -1,5 +1,5 @@
 import React from "react";
-import { ClientBookingPortal } from "@/features/appointments/components/ClientBookingPortal";
+import { ClientBookingPortal } from "@/features/appointments";
 
 interface BookingPortalPageProps {
   params: Promise<{ id: string }>;

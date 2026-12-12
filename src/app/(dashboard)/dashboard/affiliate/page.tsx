@@ -1,5 +1,5 @@
-import { AffiliateProgramSettingsCard } from "@/features/affiliate/components/AffiliateProgramSettingsCard";
-import { AffiliateLinksManager } from "@/features/affiliate/components/AffiliateLinksManager";
+import { AffiliateProgramSettingsCard } from "@/features/affiliate";
+import { AffiliateLinksManager } from "@/features/affiliate";
 
 export default function DashboardAffiliatePage() {
   return (

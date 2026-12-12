@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { authOptions } from "@/features/auth/server";
 import {
   buildBuyerOrderReceipt,
   buildCreatorOrderReceipt,
-} from "@/features/orders/server/order-receipt.service";
-import { renderBuyerOrderReceiptHtml } from "@/features/orders/server/order-receipt-html.helper";
-import { verifyBuyerLibraryToken } from "@/features/orders/server/buyer-library.service";
+} from "@/features/orders/server";
+import { renderBuyerOrderReceiptHtml } from "@/features/orders/server";
+import { verifyBuyerLibraryToken } from "@/features/orders/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getCommercialApiCopy } from "@/shared/i18n/utils/commerce-api-i18n";
 

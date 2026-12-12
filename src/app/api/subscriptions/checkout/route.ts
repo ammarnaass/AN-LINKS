@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { authOptions } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { prisma } from "@/shared/db";
-import { processPaymentSuccess } from "@/features/subscriptions/services/webhook-lifecycle.service";
+import { processPaymentSuccess } from "@/features/subscriptions/server";
 import {
   UnavailableBillingCycleError,
   buildSubscriptionClientReferenceId,
@@ -14,9 +14,9 @@ import {
   resolveSubscriptionCouponDiscount,
   resolveSubscriptionSandboxDecision,
   resolveSubscriptionSubtotal,
-} from "@/features/subscriptions/server/subscription-checkout.helper";
+} from "@/features/subscriptions/server";
 import { computeVatBreakdown } from "@/shared/lib/zatca-tlv";
-import { createLivePspCheckoutSession } from "@/features/payments/services/psp-adapters.service";
+import { createLivePspCheckoutSession } from "@/features/payments/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getCommercialApiCopy } from "@/shared/i18n/utils/commerce-api-i18n";
 

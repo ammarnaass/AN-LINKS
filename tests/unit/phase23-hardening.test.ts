@@ -29,7 +29,7 @@ vi.mock("@/shared/lib/rate-limiter", async (orig) => {
   };
 });
 
-import { checkDnsRecords } from "@/features/domains/services/dns-verification.service";
+import { checkDnsRecords } from "@/features/domains/server/dns-verification.service";
 import { dispatchInstantSariePayout } from "@/features/settings/server/instant-payout.service";
 import { processAutomatedPayout } from "@/features/settings/server/payout-gateway.service";
 import { POST as bioCheckoutPost } from "@/app/api/bio/[username]/checkout/route";

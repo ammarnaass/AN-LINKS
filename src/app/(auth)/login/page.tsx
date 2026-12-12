@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import { LoginForm } from "@/features/auth";
-import { getPublicOAuthStatuses } from "@/features/admin/services/oauth-settings.service";
+import { getPublicOAuthStatuses } from "@/features/admin/server";
 
 export const dynamic = "force-dynamic";
 

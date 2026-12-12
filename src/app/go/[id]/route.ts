@@ -2,11 +2,11 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { recordLinkClick } from "@/features/analytics/services/tracking.service";
+import { recordLinkClick } from "@/features/analytics/server";
 import { appendTrackingParams } from "@/shared/utils/url-sanitizer";
-import { isLinkWithinSchedule } from "@/features/bio/utils/link-schedule";
-import { resolveLinkVariant, recordVariantClickTx } from "@/features/links/server/link-ab.service";
-import { verifySignedLinkUnlockToken } from "@/features/links/server/link-validation.helper";
+import { isLinkWithinSchedule } from "@/features/bio";
+import { resolveLinkVariant, recordVariantClickTx } from "@/features/links/server";
+import { verifySignedLinkUnlockToken } from "@/features/links/server";
 import { runInBackground } from "@/shared/lib/background-task";
 
 function constantTimeEquals(a: string, b: string): boolean {

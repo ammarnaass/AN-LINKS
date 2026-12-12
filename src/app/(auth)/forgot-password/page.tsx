@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { AppButton, AppInput } from "@/shared/ui";
 import { useTranslation, getFontClass } from "@/shared/i18n";
 import { Mail, ArrowLeft, CheckCircle2, AlertCircle, KeyRound } from "lucide-react";
-import { buildPreservedAuthHref } from "@/features/auth/utils/auth-ui.utils";
+import { buildPreservedAuthHref } from "@/features/auth";
 import { requestPasswordReset } from "@/features/auth";
 
 function ForgotPasswordForm() {

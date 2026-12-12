@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { getServerAuthStatus } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync, getClientIp } from "@/shared/lib/rate-limiter";
 import {
@@ -7,7 +7,7 @@ import {
   setupTwoFactor,
   verifyAndEnableTwoFactor,
   disableTwoFactor,
-} from "@/features/settings/server/two-factor.service";
+} from "@/features/settings/server";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";

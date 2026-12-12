@@ -75,14 +75,14 @@ vi.mock("@/features/appointments/server/booking-lifecycle.service", () => ({
 }));
 vi.mock("@/shared/db", () => ({ prisma: mocks.prisma }));
 
-import { resolveCreatorPlanCommissionRate } from "@/features/payments/services/settlement.service";
-import { enqueueWebhookEvent } from "@/features/webhooks/services/webhook-outbox.service";
+import { resolveCreatorPlanCommissionRate } from "@/features/payments/server/settlement.service";
+import { enqueueWebhookEvent } from "@/features/webhooks/server/webhook-outbox.service";
 import { enqueueBookingWebhookTx } from "@/features/appointments/server/booking-notifications.service";
 import { getCreatorAppointmentQuota } from "@/features/appointments/server/services.service";
 import {
   processPaymentSuccess,
   processSubscriptionCancellation,
-} from "@/features/subscriptions/services/webhook-lifecycle.service";
+} from "@/features/subscriptions/server/webhook-lifecycle.service";
 import { POST as subWebhookPost } from "@/app/api/subscriptions/webhooks/[gateway]/route";
 import { POST as subCheckoutPost } from "@/app/api/subscriptions/checkout/route";
 import { POST as validateCouponPost } from "@/app/api/subscriptions/validate-coupon/route";
@@ -91,7 +91,7 @@ import { processMembershipLifecycle } from "@/features/courses/server/membership
 import * as marketingCronRoute from "@/app/api/cron/marketing-automations/route";
 import * as dispatchCronRoute from "@/app/api/cron/dispatch-webhooks/route";
 import { getPlatformAnalyticsData } from "@/features/admin/server/admin-analytics.service";
-import { aggregateAnalyticsBreakdowns } from "@/features/analytics/services/analytics-breakdown.service";
+import { aggregateAnalyticsBreakdowns } from "@/features/analytics/server/analytics-breakdown.service";
 import { POST as adminNewsletterPost } from "@/app/api/admin/newsletter/route";
 import { GET as newsletterUnsubGet } from "@/app/api/newsletter/unsubscribe/route";
 import { createUnsubscribeSignature } from "@/shared/lib/html-escape";

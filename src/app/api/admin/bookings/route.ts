@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
-import { requireAdminSession } from "@/features/admin/server/admin.guard";
+import { requireAdminSession } from "@/features/admin/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
-import { updateCreatorBookingStatus } from "@/features/appointments/server/bookings.service";
-import { dispatchBookingSideEffects } from "@/features/appointments/server/booking-notifications.service";
+import { updateCreatorBookingStatus } from "@/features/appointments/server";
+import { dispatchBookingSideEffects } from "@/features/appointments/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 

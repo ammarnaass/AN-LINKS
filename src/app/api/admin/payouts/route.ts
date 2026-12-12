@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
-import { requireAdminSession } from "@/features/admin/server/admin.guard";
+import { requireAdminSession } from "@/features/admin/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { dispatchInstantSariePayout } from "@/features/settings/server/instant-payout.service";
-import { processAutomatedPayout } from "@/features/settings/server/payout-gateway.service";
-import { settleAffiliateRowsOnPayoutTx } from "@/features/settings/server/payout-affiliate-settlement.helper";
-import { computeBalanceWithDb } from "@/features/settings/server/payout-balance.helper";
+import { dispatchInstantSariePayout } from "@/features/settings/server";
+import { processAutomatedPayout } from "@/features/settings/server";
+import { settleAffiliateRowsOnPayoutTx } from "@/features/settings/server";
+import { computeBalanceWithDb } from "@/features/settings/server";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";

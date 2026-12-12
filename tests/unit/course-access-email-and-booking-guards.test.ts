@@ -64,7 +64,7 @@ import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { provisionCourseEnrollment } from "@/features/courses/server/course-enrollment.service";
 import { fulfillBundleDeliverables } from "@/features/products/server/bundle-fulfillment.service";
 import { runPaidOrderSideEffects } from "@/features/products/server/checkout-fulfillment.service";
-import { captureDigitalOrderByGatewayTxId } from "@/features/payments/services/payment-capture.service";
+import { captureDigitalOrderByGatewayTxId } from "@/features/payments/server/payment-capture.service";
 import { confirmPendingBookingAtomic } from "@/features/appointments/server/booking-capture.service";
 import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate-conversion.helper";
 import { POST as bioCheckoutPost } from "@/app/api/bio/[username]/checkout/route";

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { processPendingOutboxBatch } from "@/features/webhooks/server";
-import { settleEscrowCommissions } from "@/features/affiliate/server/affiliate.service";
+import { settleEscrowCommissions } from "@/features/affiliate/server";
 import { expireStalePendingBookings } from "@/features/appointments/server";
 import { authorizeCronRequest, safeRun } from "@/shared/lib/cron-auth";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";

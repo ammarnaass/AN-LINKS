@@ -1,7 +1,7 @@
 import { prisma } from "@/shared/db";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { createUnsubscribeSignature, escapeHtml } from "@/shared/lib/html-escape";
-import { processAbandonedCheckoutsRecovery } from "@/features/products/server/checkout-recovery.service";
+import { processAbandonedCheckoutsRecovery } from "@/features/products/server";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 import { getDirection } from "@/shared/i18n/utils/direction";
 import { getMailerStrings, resolveMailLocale } from "@/shared/i18n/utils/mailer-i18n";

@@ -20,7 +20,7 @@ import {
 import * as financialsBarrel from "@/features/admin/server/financials";
 import { prisma } from "@/shared/db";
 import { decryptSecret } from "@/shared/lib/crypto";
-import { requireAdminSession } from "@/features/admin/server/admin.guard";
+import { requireAdminSession } from "@/features/admin/server";
 
 // Route handlers
 import * as overviewRoute from "@/app/api/admin/financials/overview/route";
@@ -33,9 +33,13 @@ import * as couponsRoute from "@/app/api/admin/financials/coupons/route";
 import * as couponIdRoute from "@/app/api/admin/financials/coupons/[id]/route";
 import * as transactionsRoute from "@/app/api/admin/financials/transactions/route";
 
-vi.mock("@/features/admin/server/admin.guard", () => ({
-  requireAdminSession: vi.fn(),
-}));
+vi.mock("@/features/admin/server", async (orig) => {
+  const actual = await orig<typeof import("@/features/admin/server")>();
+  return {
+    ...actual,
+    requireAdminSession: vi.fn(),
+  };
+});
 
 vi.mock("@/shared/db", () => {
   const mockPrisma: any = {

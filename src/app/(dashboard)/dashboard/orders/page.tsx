@@ -1,5 +1,5 @@
 import React, { Suspense } from "react";
-import { StoreAndOrdersStudio } from "@/features/orders/components/StoreAndOrdersStudio";
+import { StoreAndOrdersStudio } from "@/features/orders";
 
 export default function DashboardOrdersPage() {
   return (

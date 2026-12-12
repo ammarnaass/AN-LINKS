@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { getServerAuthStatus } from "@/features/auth/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { escapeCsvCell } from "@/shared/utils/csv";

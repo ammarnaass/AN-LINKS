@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { clearAuthCookies } from "@/features/auth/server/auth-constants";
-import { resolvePostAuthDestination } from "@/features/auth/utils/auth-ui.utils";
+import { clearAuthCookies } from "@/features/auth/server";
+import { resolvePostAuthDestination } from "@/features/auth";
 import { isCrossSiteSubresourceLogout } from "@/shared/lib/request-security";
 
 /**

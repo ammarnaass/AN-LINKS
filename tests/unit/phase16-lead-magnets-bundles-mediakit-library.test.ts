@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fulfillBundleDeliverables } from "@/features/products/server/bundle-fulfillment.service";
 import { runPaidOrderSideEffects } from "@/features/products/server/checkout-fulfillment.service";
-import { getCreatorMediaKitData } from "@/features/bio/services/media-kit.service";
+import { getCreatorMediaKitData } from "@/features/bio/server/media-kit.service";
 import {
   createBuyerLibraryToken,
   verifyBuyerLibraryToken,

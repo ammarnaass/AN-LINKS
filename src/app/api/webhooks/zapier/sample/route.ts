@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ZAPIER_WEBHOOK_SAMPLES } from "@/features/integrations/constants/zapier-samples";
+import { ZAPIER_WEBHOOK_SAMPLES } from "@/features/integrations";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAuthApiCopy } from "@/shared/i18n/utils/auth-api-i18n";
 

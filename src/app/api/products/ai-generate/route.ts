@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { authOptions } from "@/features/auth/server";
 import { prisma } from "@/shared/db";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { readAiPrefsAndCheckQuota, recordAiUsage } from "@/features/ai/ai-copilot.service";
+import { readAiPrefsAndCheckQuota, recordAiUsage } from "@/features/ai/server";
 import {
   generateProductBlueprint,
   publishAiProductDirectly,
-} from "@/features/ai/server/ai-product-copilot.service";
+} from "@/features/ai/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getCommerceExtraApiCopy } from "@/shared/i18n/utils/commerce-extra-api-i18n";
 

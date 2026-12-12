@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminSession } from "@/features/admin/server/admin.guard";
+import { requireAdminSession } from "@/features/admin/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import {
   getAdminOAuthProviders,
   updateOAuthProviderConfig,
   isValidOAuthProvider,
-} from "@/features/admin/services/oauth-settings.service";
+} from "@/features/admin/server";
 import { prisma } from "@/shared/db";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";

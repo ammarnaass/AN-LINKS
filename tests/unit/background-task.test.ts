@@ -20,7 +20,7 @@ vi.mock("@/shared/db", () => ({
   },
 }));
 
-vi.mock("@/features/analytics/services/tracking.service", () => ({
+vi.mock("@/features/analytics/server/tracking.service", () => ({
   recordLinkClick: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -36,31 +36,27 @@ vi.mock("@/features/webhooks/server", () => ({
   enqueueWebhookEvent: vi.fn().mockResolvedValue([]),
 }));
 
-vi.mock("@/features/crm/server/audience-crm.service", () => ({
+vi.mock("@/features/crm/server", () => ({
   upsertAudienceCustomer: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock("@/features/notifications/server/web-push.service", () => ({
+vi.mock("@/features/notifications/server", () => ({
   notifyNewSale: vi.fn().mockResolvedValue({ sent: 1, pruned: 0 }),
-}));
-
-vi.mock("@/features/notifications/server/whatsapp-cloud.service", () => ({
   sendWhatsAppMessage: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock("@/features/affiliate/server/creator-affiliate.service", () => ({
+vi.mock("@/features/affiliate/server", () => ({
   recordAffiliateConversionIfAttributed: vi.fn().mockResolvedValue(null),
 }));
 
 import { runInBackground } from "@/shared/lib/background-task";
 import { prisma } from "@/shared/db";
-import { recordLinkClick } from "@/features/analytics/services/tracking.service";
+import { recordLinkClick } from "@/features/analytics/server/tracking.service";
 import { recordVariantClickTx } from "@/features/links/server/link-ab.service";
 import { enqueueWebhookEvent } from "@/features/webhooks/server";
-import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
-import { notifyNewSale } from "@/features/notifications/server/web-push.service";
-import { sendWhatsAppMessage } from "@/features/notifications/server/whatsapp-cloud.service";
-import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server/creator-affiliate.service";
+import { upsertAudienceCustomer } from "@/features/crm/server";
+import { notifyNewSale, sendWhatsAppMessage } from "@/features/notifications/server";
+import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server";
 import { GET as handleGoRedirect } from "@/app/go/[id]/route";
 import { runPaidOrderSideEffects } from "@/features/products/server/checkout-fulfillment.service";
 

@@ -32,12 +32,12 @@ vi.mock("next/navigation", () => ({
   notFound: mockNotFound,
   redirect: mockRedirect,
 }));
-vi.mock("@/features/bio/services/profile.service", () => ({
+vi.mock("@/features/bio/server/profile.service", () => ({
   getPublicProfileByDomain: vi.fn().mockResolvedValue(null),
   generateProfileMetadata: vi.fn(),
 }));
 
-import { checkDnsRecords } from "@/features/domains/services/dns-record-check.helper";
+import { checkDnsRecords } from "@/features/domains/server/dns-record-check.helper";
 import { POST as customDomainPost } from "@/app/api/profile/custom-domain/route";
 import CustomDomainSubpathPage from "@/app/(public)/domain/[domain]/[...slug]/page";
 import { middleware } from "@/middleware";

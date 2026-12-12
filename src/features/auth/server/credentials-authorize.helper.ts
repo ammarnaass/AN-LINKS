@@ -1,10 +1,10 @@
 import { prisma } from "@/shared/db";
 import { verifyPassword } from "@/shared/lib/password";
-import { verifyTwoFactorCodeOrBackup } from "@/features/settings/server/two-factor.service";
+import { verifyTwoFactorCodeOrBackup } from "@/features/settings/server";
 import { MAX_PASSWORD_LENGTH } from "../validators/auth.validator";
 import { checkRateLimitAsync, getClientIp } from "@/shared/lib/rate-limiter";
-import { getPlatformSettingsAsync } from "@/features/admin/services/admin.service";
-import { logSecurityEvent } from "@/features/settings/server/security.service";
+import { getPlatformSettingsAsync } from "@/features/admin/server";
+import { logSecurityEvent } from "@/features/settings/server";
 
 const DUMMY_BCRYPT_HASH = "$2b$10$CwTycUXWue0Thq9StjUM0uJ8hX9i5j5J5j5J5j5J5j5J5j5J5j5J6";
 

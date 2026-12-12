@@ -138,3 +138,23 @@ export interface ReportValidationResult {
   error?: string;
 }
 
+export interface CreatorMediaKitData {
+  username: string;
+  displayName: string;
+  bio: string | null;
+  avatarUrl: string | null;
+  location: string | null;
+  accentColor: string;
+  isVerified: boolean;
+  socials: { id: string; network: string; url: string }[];
+  stats: {
+    totalClicks: number;
+    activeLinksCount: number;
+    activeProductsCount: number;
+    averageRating: number | null;
+    reviewsCount: number;
+  };
+  topCountries: { country: string; clicks: number }[];
+  topDevices: { device: string; clicks: number }[];
+}
+

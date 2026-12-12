@@ -2,7 +2,7 @@ import React from "react";
 import { Metadata } from "next";
 import { cookies } from "next/headers";
 import { NewsletterManagementStudio } from "@/features/newsletter";
-import { EmailDripCard } from "@/features/newsletter/components/EmailDripCard";
+import { EmailDripCard } from "@/features/newsletter";
 import { LOCALE_COOKIE_NAME, getDictionary, normalizeLocale } from "@/shared/i18n";
 
 export async function generateMetadata(): Promise<Metadata> {

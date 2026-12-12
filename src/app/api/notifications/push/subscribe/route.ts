@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { getServerAuthStatus } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
-import { assertSafeWebhookUrl } from "@/features/webhooks/validators/webhooks.validator";
+import { assertSafeWebhookUrl } from "@/features/webhooks/server";
 import { prisma } from "@/shared/db";
 import {
   registerPushSubscription,
   removePushSubscription,
-} from "@/features/notifications/server/web-push.service";
+} from "@/features/notifications/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 

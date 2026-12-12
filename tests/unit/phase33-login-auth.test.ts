@@ -59,7 +59,7 @@ import { markUserAuthStateInEdge } from "@/features/auth/server/session-revocati
 import { middleware } from "@/middleware";
 import DashboardLayout from "@/app/(dashboard)/layout";
 import { buildPreservedAuthHref } from "@/features/auth/utils/auth-ui.utils";
-import * as adminServiceModule from "@/features/admin/services/admin.service";
+import * as adminServiceModule from "@/features/admin/server/admin.service";
 
 describe("Phase 33 Login & Auth Hardening Suite", () => {
   beforeEach(() => {

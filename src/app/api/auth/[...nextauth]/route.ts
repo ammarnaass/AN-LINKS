@@ -1,13 +1,13 @@
 import NextAuth from "next-auth";
 import { getToken, type JWT } from "next-auth/jwt";
 import { NextResponse, type NextRequest } from "next/server";
-import { buildDynamicAuthOptions } from "@/features/auth/server/auth.options";
-import { resolveAuthSecret } from "@/features/auth/server/auth-secret";
+import { buildDynamicAuthOptions } from "@/features/auth/server";
+import { resolveAuthSecret } from "@/features/auth/server";
 import {
   OAUTH_2FA_COOKIE,
   SESSION_COOKIE_PREFIXES,
   isSecureCookieEnvironment,
-} from "@/features/auth/server/auth-constants";
+} from "@/features/auth/server";
 
 function isSessionTokenCookie(setCookieHeader: string): boolean {
   const eqIdx = setCookieHeader.indexOf("=");

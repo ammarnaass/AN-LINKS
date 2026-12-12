@@ -26,6 +26,7 @@ vi.mock("@/shared/lib/rate-limiter", () => ({
 }));
 
 vi.mock("@/features/appointments/server", () => ({
+  assertNoGoogleCalendarConflict: vi.fn().mockResolvedValue(undefined),
   dispatchBookingSideEffects: vi.fn().mockResolvedValue(undefined),
   getCreatorAppointmentQuota: vi.fn().mockResolvedValue({ allowPaidServices: true }),
   reserveSlotAtomic: vi.fn().mockResolvedValue({
@@ -44,11 +45,11 @@ vi.mock("@/features/appointments/server", () => ({
   }),
 }));
 
-vi.mock("@/features/notifications/server/web-push.service", () => ({
+vi.mock("@/features/notifications/server", () => ({
   notifyNewBooking: vi.fn().mockResolvedValue({ sent: 1, pruned: 0 }),
 }));
 
-vi.mock("@/features/crm/server/audience-crm.service", () => ({
+vi.mock("@/features/crm/server", () => ({
   upsertAudienceCustomer: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -61,8 +62,8 @@ vi.mock("@/features/webhooks/server", () => ({
 }));
 
 import { prisma } from "@/shared/db";
-import { notifyNewBooking } from "@/features/notifications/server/web-push.service";
-import { upsertAudienceCustomer } from "@/features/crm/server/audience-crm.service";
+import { notifyNewBooking } from "@/features/notifications/server";
+import { upsertAudienceCustomer } from "@/features/crm/server";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { enqueueWebhookEvent } from "@/features/webhooks/server";
 import { POST as bookPost } from "@/app/api/bio/[username]/appointments/book/route";

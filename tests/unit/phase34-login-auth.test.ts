@@ -66,10 +66,10 @@ import {
   validatePasswordChange,
   validateSettingsProfile,
 } from "@/features/settings/validators/settings.validator";
-import { verifyAndResetPassword } from "@/features/auth/services/password-reset.service";
+import { verifyAndResetPassword } from "@/features/auth/server/password-reset.service";
 import { createDynamicAuthOptions } from "@/features/auth/server/dynamic-auth";
-import * as oauthSettings from "@/features/admin/services/oauth-settings.service";
-import * as adminServiceModule from "@/features/admin/services/admin.service";
+import * as oauthSettings from "@/features/admin/server/oauth-settings.service";
+import * as adminServiceModule from "@/features/admin/server/admin.service";
 import CredentialsProvider from "next-auth/providers/credentials";
 
 describe("Phase 34 Final Security & Contract Hardening Suite", () => {

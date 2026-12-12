@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/features/auth/server/auth.options";
+import { authOptions } from "@/features/auth/server";
 import { prisma } from "@/shared/db";
-import { getActiveSubscriptionWhere } from "@/features/subscriptions/server/active-subscription.helper";
+import { getActiveSubscriptionWhere } from "@/features/subscriptions/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
   extractOpenGraphMetadata,
   readAiPrefsAndCheckQuota,
   recordAiUsage,
-} from "@/features/ai/ai-copilot.service";
+} from "@/features/ai/server";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAiCopilotCopy } from "@/shared/i18n/utils/ai-i18n-copy";

@@ -1,11 +1,11 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
-import { getServerAuthStatus } from "@/features/auth/server/session-guard";
+import { getServerAuthStatus } from "@/features/auth/server";
 import { prisma } from "@/shared/db";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { getOrCreateUserNfcCard } from "@/features/nfc-card/services/nfc-card.service";
+import { getOrCreateUserNfcCard } from "@/features/nfc-card/server";
 import {
   getUserNfcOrders,
   createNfcCardOrder,
@@ -16,9 +16,9 @@ import {
   BASE_CARD_PRICE,
   resolveCarrierInfo,
   resolveCountryCode,
-} from "@/features/nfc-card/server/nfc-fulfillment.service";
-import { createLivePspCheckoutSession } from "@/features/payments/services/psp-adapters.service";
-import { CreateNfcOrderInput } from "@/features/nfc-card/types/nfc-orders.types";
+} from "@/features/nfc-card/server";
+import { createLivePspCheckoutSession } from "@/features/payments/server";
+import { CreateNfcOrderInput } from "@/features/nfc-card";
 import { LOCALE_COOKIE_NAME } from "@/shared/i18n/constants/locales";
 import { resolveRequestLocale } from "@/shared/i18n/utils/accent-contrast";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";

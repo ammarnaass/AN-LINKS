@@ -5,24 +5,24 @@ import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
   createEntitlementToken,
   resolveMediaEntitlementSecret,
-} from "@/features/bio/services/gated-media.service";
+} from "@/features/bio/server";
 import {
   calculateCommerceSettlement,
   resolveCreatorPlanCommissionRate,
-} from "@/features/payments/services/settlement.service";
-import { resolveOrderBumpForCheckout } from "@/features/products/server/order-bump.service";
-import { resolveCheckoutUnitPricing } from "@/features/products/server/checkout-pricing.helper";
+} from "@/features/payments/server";
+import { resolveOrderBumpForCheckout } from "@/features/products/server";
+import { resolveCheckoutUnitPricing } from "@/features/products/server";
 import {
   buildCheckoutResponseMessage,
   runPaidOrderSideEffects,
-} from "@/features/products/server/checkout-fulfillment.service";
-import { resolvePrimaryCoursePortalUrl } from "@/features/products/server/order-access-email.helper";
+} from "@/features/products/server";
+import { resolvePrimaryCoursePortalUrl } from "@/features/products/server";
 import {
   parseBioCheckoutInput,
   persistBioCheckoutOrderTx,
   resolveBioGatewayAndSession,
-} from "@/features/products/server/bio-checkout.helper";
-import { assertProductStockAvailableWithPending } from "@/features/products/server/atomic-commerce-guards.helper";
+} from "@/features/products/server";
+import { assertProductStockAvailableWithPending } from "@/features/products/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 

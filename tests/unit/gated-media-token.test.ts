@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   createEntitlementToken,
   verifyEntitlementToken,
-} from "@/features/bio/services/gated-media.service";
+} from "@/features/bio/server/gated-media.service";
 
 describe("Gated Media Signed Entitlement Token Engine", () => {
   const secret = "anlinks_media_secret_test_key_123456";

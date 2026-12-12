@@ -4,11 +4,11 @@ import {
   fetchLiveForexRates,
   convertUSDAmount,
   syncAllCurrencyRates,
-} from "@/features/subscriptions/services/live-exchange-rates.service";
+} from "@/features/subscriptions/server/live-exchange-rates.service";
 import {
   getCountryFromHeaders,
   detectVisitorCurrency,
-} from "@/features/subscriptions/services/currency-detector.service";
+} from "@/features/subscriptions/server/currency-detector.service";
 import {
   updateAdminCurrency,
   createAdminCurrency,

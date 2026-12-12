@@ -1,16 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminSession } from "@/features/admin/server/admin.guard";
+import { requireAdminSession } from "@/features/admin/server";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import {
   getAdminCurrencies,
   updateAdminCurrency,
   createAdminCurrency,
-} from "@/features/admin/server/admin-financials.service";
+} from "@/features/admin/server";
 import {
   UpdateCurrencyInput,
   CreateCurrencyInput,
-} from "@/features/admin/types/admin.types";
+} from "@/features/admin";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 

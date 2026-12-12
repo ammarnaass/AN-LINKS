@@ -12,10 +12,9 @@ import {
   isValidOAuthProvider,
   maskSecret,
   getCallbackUrl,
-  getEnvCredentials,
   parseExtraConfig,
-  buildAppleClientSecret,
-} from "./oauth-provider-meta";
+} from "../constants/oauth-provider-meta";
+import { getEnvCredentials, buildAppleClientSecret } from "./oauth-apple-secret.helper";
 
 export { isValidOAuthProvider };
 

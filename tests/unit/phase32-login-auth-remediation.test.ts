@@ -62,11 +62,11 @@ import { middleware } from "@/middleware";
 import { setupTwoFactor } from "@/features/settings/server/two-factor.service";
 import { revokeAllOtherSessions } from "@/features/auth/server/session.service";
 import { provisionOAuthUser } from "@/features/auth/server/oauth-provision.service";
-import { verifyAndResetPassword } from "@/features/auth/services/password-reset.service";
+import { verifyAndResetPassword } from "@/features/auth/server/password-reset.service";
 import { validatePasswordChange } from "@/features/settings/validators/settings.validator";
-import { executeAccountDeletion } from "@/features/admin/services/admin.service";
+import { executeAccountDeletion } from "@/features/admin/server/admin.service";
 import { SocialOAuthButtons } from "@/features/auth/components/GoogleAuthButton";
-import * as adminServiceModule from "@/features/admin/services/admin.service";
+import * as adminServiceModule from "@/features/admin/server/admin.service";
 
 describe("Phase 32 Post-Audit Remediation Suite", () => {
   beforeEach(() => {

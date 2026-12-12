@@ -4,8 +4,8 @@ import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
   resolveMediaEntitlementSecret,
   verifyEntitlementToken,
-} from "@/features/bio/services/gated-media.service";
-import { createSignedDownloadUrl } from "@/features/products/server/digital-vault.service";
+} from "@/features/bio/server";
+import { createSignedDownloadUrl } from "@/features/products/server";
 import { PAID_ORDER_STATUSES } from "@/shared/lib/revenue-aggregation";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";

@@ -10,7 +10,7 @@ import {
   LinksFilterTabs,
 } from "@/features/links";
 import { DashboardSummaryStrip } from "@/features/dashboard";
-import { useDashboardActions } from "@/features/dashboard/hooks/useDashboardActions";
+import { useDashboardActions } from "@/features/dashboard";
 import { MobilePhoneDrawer } from "@/features/appearance";
 import { useTranslation } from "@/shared/i18n";
 
