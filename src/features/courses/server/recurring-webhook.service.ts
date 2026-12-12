@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { getCreatorQuotaEntitlements } from "@/features/subscriptions/server";
+import { getCreatorQuotaEntitlements } from "@/shared/server";
 
 export interface RecurringWebhookEvent {
   type: string;

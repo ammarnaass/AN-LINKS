@@ -1,6 +1,6 @@
 import { prisma } from "@/shared/db";
 import { sendSignedWebPush } from "./vapid-push-sender";
-import { validateWebhookUrl } from "@/features/webhooks/server";
+import { validateWebhookUrl } from "@/shared/server";
 
 export interface PushSubscriptionKeys {
   p256dh: string;

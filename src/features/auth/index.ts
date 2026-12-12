@@ -12,4 +12,5 @@ export * from "./components/UserNavDropdown";
 export * from "./components/UserNavMenu";
 export * from "./components/ResetPasswordView";
 export * from "./components/VerifyEmailView";
+export * from "./components/ForgotPasswordView";
 export * from "./hooks/useCurrentUser";

@@ -8,4 +8,5 @@ export * from "./components/DevicesAndGeoBreakdown";
 export * from "./utils/quick-metrics";
 export * from "./components/RevenueFunnelCard";
 export * from "./components/UtmClicksCard";
+export * from "./components/AnalyticsDashboardView";
 export * from "./services/analytics.client";

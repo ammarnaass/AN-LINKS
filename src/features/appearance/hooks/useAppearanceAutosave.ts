@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
-import { usePreview } from "@/features/dashboard";
+import { usePreview } from "@/shared/preview";
 import type { ProfileData } from "../types/appearance.types";
 import { patchAppearanceProfile } from "../services/appearance.client";
 

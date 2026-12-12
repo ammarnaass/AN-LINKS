@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { getCreatorQuotaEntitlements } from "@/features/subscriptions/server";
+import { getCreatorQuotaEntitlements } from "@/shared/server";
 import { resolveMailLocale } from "@/shared/i18n/utils/mailer-i18n";
 import { getAiCopilotCopy } from "@/shared/i18n/utils/ai-i18n-copy";
 import {

@@ -1,14 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getToken, type JWT } from "next-auth/jwt";
-import { resolveAuthSecret } from "@/features/auth/server/auth-secret";
-import { OAUTH_2FA_COOKIE, isSecureCookieEnvironment } from "@/features/auth/server/auth-constants";
-import { resolvePostAuthDestination } from "@/features/auth/utils/auth-ui.utils";
-import { enforceApiMutationCsrf, isPublicTokenOrVisitorApiRoute } from "@/shared/lib/edge-api-csrf";
-import { getEdgeAuthErrorCopy, resolveEdgeLocale } from "@/features/auth/server/edge-locale.helper";
 import {
-  applyEdgeSecurityHeaders, createMaintenanceResponse, getEdgeMaintenanceState,
-  getEdgeSessionAuthOverlay, isInternalOrLocalHost, verifyEdge2faProof, type EdgeAuthState,
-} from "@/features/auth/server/edge-middleware.helper";
+  OAUTH_2FA_COOKIE,
+  applyEdgeSecurityHeaders,
+  createMaintenanceResponse,
+  getEdgeAuthErrorCopy,
+  getEdgeMaintenanceState,
+  getEdgeSessionAuthOverlay,
+  isInternalOrLocalHost,
+  isSecureCookieEnvironment,
+  resolveAuthSecret,
+  resolveEdgeLocale,
+  resolvePostAuthDestination,
+  verifyEdge2faProof,
+  type EdgeAuthState,
+} from "@/features/auth/edge";
+import { enforceApiMutationCsrf, isPublicTokenOrVisitorApiRoute } from "@/shared/lib/edge-api-csrf";
 
 const MAINTENANCE_EXEMPT_EXACT = new Set([
   "/api/auth/session", "/api/auth/oauth-status", "/api/auth/forgot-password",

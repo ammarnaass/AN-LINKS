@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { Sparkles, Bot, Check } from "lucide-react";
+import { Sparkles, Check } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { ALLOWED_AI_TONES, AiTone } from "../../validators/ai-settings.validator";
+import { ALLOWED_AI_TONES, type AiTone } from "../../validators/ai-settings.validator";
 import { AiCopilotPlayground } from "./AiCopilotPlayground";
+import { AiCopilotQuotaSummary, type AiQuotaSummaryInfo } from "./AiCopilotQuotaSummary";
 import { fetchAiSettings, saveAiSettings } from "../../services/settings-ai.client";
 
 export function AiCopilotSettingsCard() {
@@ -12,7 +13,7 @@ export function AiCopilotSettingsCard() {
   const defaultNiche = t("settings.aiDefaultNiche");
   const defaultPlan = t("settings.aiDefaultPlan");
 
-  const TONE_LABELS: Record<AiTone, string> = {
+  const toneLabels: Record<AiTone, string> = {
     professional: t("settings.aiToneProfessional"),
     creative: t("settings.aiToneCreative"),
     direct: t("settings.aiToneDirect"),
@@ -24,13 +25,7 @@ export function AiCopilotSettingsCard() {
   const nicheLoadedRef = useRef(false);
   const [autoSuggestTitle, setAutoSuggestTitle] = useState(true);
   const [totalGenerations, setTotalGenerations] = useState(0);
-  const [quotaInfo, setQuotaInfo] = useState<{
-    model: string;
-    allowed: boolean;
-    planName: string;
-    dailyUsed: number;
-    dailyLimit: number;
-  }>({
+  const [quotaInfo, setQuotaInfo] = useState<AiQuotaSummaryInfo>({
     model: "Gemini 2.5 Flash",
     allowed: false,
     planName: defaultPlan,
@@ -100,43 +95,12 @@ export function AiCopilotSettingsCard() {
           </div>
           <div>
             <h3 className="text-base font-bold text-on-surface">{t("settings.aiTitle")}</h3>
-            <p className="text-xs text-on-surface-variant">
-              {t("settings.aiSubtitle", { model: quotaInfo.model })}
-            </p>
+            <p className="text-xs text-on-surface-variant">{t("settings.aiSubtitle", { model: quotaInfo.model })}</p>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 rounded-2xl bg-surface-container/60 border border-outline-variant/30">
-        <div className="space-y-1">
-          <span className="text-[11px] text-on-surface-variant flex items-center gap-1 font-medium">
-            <Bot className="w-3.5 h-3.5 text-primary" />
-            <span>{t("settings.aiTotalGens")}</span>
-          </span>
-          <p className="text-base font-bold text-on-surface font-mono">
-            {t("settings.aiRequestsCount", { count: totalGenerations })}
-          </p>
-        </div>
-        <div className="space-y-1">
-          <span className="text-[11px] text-on-surface-variant font-medium">{t("settings.aiModelLabel")}</span>
-          <p className="text-sm font-bold text-primary font-mono">{quotaInfo.model}</p>
-        </div>
-        <div className="space-y-1">
-          <span className="text-[11px] text-on-surface-variant font-medium">{t("settings.aiQuotaStatus")}</span>
-          <p className={`text-sm font-bold ${quotaInfo.allowed ? "text-emerald-400" : "text-amber-400"}`}>
-            {quotaInfo.allowed
-              ? t("settings.aiQuotaEnabled", {
-                  used: quotaInfo.dailyUsed,
-                  limit: quotaInfo.dailyLimit || "∞",
-                  plan: quotaInfo.planName,
-                })
-              : t("settings.aiQuotaUpgrade", {
-                  used: quotaInfo.dailyUsed,
-                  limit: quotaInfo.dailyLimit,
-                })}
-          </p>
-        </div>
-      </div>
+      <AiCopilotQuotaSummary totalGenerations={totalGenerations} quotaInfo={quotaInfo} />
 
       {message && (
         <div className={`p-3 rounded-xl text-xs font-semibold ${message.type === "success" ? "bg-primary/10 text-primary border border-primary/20" : "bg-error/10 text-error border border-error/20"}`}>
@@ -159,7 +123,7 @@ export function AiCopilotSettingsCard() {
                     : "bg-surface-container text-on-surface border-outline-variant/30 hover:bg-surface-container-high"
                 }`}
               >
-                <span>{TONE_LABELS[toneKey]}</span>
+                <span>{toneLabels[toneKey]}</span>
                 {tone === toneKey && <Check className="w-3.5 h-3.5" />}
               </button>
             ))}

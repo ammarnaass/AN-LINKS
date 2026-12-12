@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { prisma } from "@/shared/db";
 import { encryptSecret, maskSecret } from "@/shared/lib/crypto";
-import { getActiveSubscription } from "@/features/settings/server";
+import { getActiveSubscription } from "@/shared/server";
 import type { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";
 import { assertSafeWebhookUrl, validateWebhookEndpointInput } from "../validators/webhooks.validator";
 import { createWebhookSignature, resolveWebhookSigningSecret } from "./webhook-signer.service";

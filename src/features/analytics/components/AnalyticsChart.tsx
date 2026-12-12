@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
-import { TimeSeriesPoint } from "../types/analytics.types";
+import type { TimeSeriesPoint } from "../types/analytics.types";
+import { AnalyticsChartSvg, buildSmoothChartPath } from "./AnalyticsChartSvg";
 
 interface AnalyticsChartProps {
   viewsSeries: TimeSeriesPoint[];
@@ -20,45 +21,24 @@ export function AnalyticsChart({ viewsSeries, clicksSeries }: AnalyticsChartProp
 
   const width = 700;
   const height = 240;
-  const paddingBottom = 30;
-  const chartHeight = height - paddingBottom;
-
+  const chartHeight = height - 30;
   const pointsCount = viewsSeries.length;
   const step = pointsCount > 1 ? width / (pointsCount - 1) : width;
 
-  const viewCoords = viewsSeries.map((point, idx) => {
-    const x = Math.round(idx * step);
-    const y = Math.round(chartHeight - (point.count / maxValue) * (chartHeight - 30) + 10);
-    return { x, y, point };
-  });
+  const toCoords = (series: TimeSeriesPoint[]) =>
+    series.map((point, idx) => ({
+      x: Math.round(idx * step),
+      y: Math.round(chartHeight - (point.count / maxValue) * (chartHeight - 30) + 10),
+      point,
+    }));
 
-  const clickCoords = clicksSeries.map((point, idx) => {
-    const x = Math.round(idx * step);
-    const y = Math.round(chartHeight - (point.count / maxValue) * (chartHeight - 30) + 10);
-    return { x, y, point };
-  });
-
-  const buildSmoothPath = (coords: { x: number; y: number }[]) => {
-    if (coords.length === 0) return "";
-    let d = `M ${coords[0].x} ${coords[0].y}`;
-    for (let i = 1; i < coords.length; i++) {
-      const prev = coords[i - 1];
-      const curr = coords[i];
-      const cx1 = (prev.x + curr.x) / 2;
-      const cy1 = prev.y;
-      const cx2 = (prev.x + curr.x) / 2;
-      const cy2 = curr.y;
-      d += ` C ${cx1} ${cy1}, ${cx2} ${cy2}, ${curr.x} ${curr.y}`;
-    }
-    return d;
-  };
-
-  const viewsLinePath = buildSmoothPath(viewCoords);
+  const viewCoords = toCoords(viewsSeries);
+  const clickCoords = toCoords(clicksSeries);
+  const viewsLinePath = buildSmoothChartPath(viewCoords);
   const viewsAreaPath = viewsLinePath
     ? `${viewsLinePath} L ${viewCoords[viewCoords.length - 1]?.x ?? width} ${chartHeight} L ${viewCoords[0]?.x ?? 0} ${chartHeight} Z`
     : "";
-
-  const clicksLinePath = buildSmoothPath(clickCoords);
+  const clicksLinePath = buildSmoothChartPath(clickCoords);
   const clicksAreaPath = clicksLinePath
     ? `${clicksLinePath} L ${clickCoords[clickCoords.length - 1]?.x ?? width} ${chartHeight} L ${clickCoords[0]?.x ?? 0} ${chartHeight} Z`
     : "";
@@ -105,9 +85,7 @@ export function AnalyticsChart({ viewsSeries, clicksSeries }: AnalyticsChartProp
             style={{ left: `${clampedTooltipPct}%` }}
           >
             <div className="p-2.5 rounded-xl bg-surface-container-highest/95 backdrop-blur-md shadow-2xl border border-outline-variant/40 flex flex-col gap-1 min-w-[130px]">
-              <span className="text-[11px] text-on-surface-variant text-center font-mono" dir="ltr">
-                {activeView.point.date}
-              </span>
+              <span className="text-[11px] text-on-surface-variant text-center font-mono" dir="ltr">{activeView.point.date}</span>
               <div className="flex items-center justify-between gap-3 text-primary text-xs font-bold">
                 <span>{t("analytics.viewsColon")}</span>
                 <span dir="ltr">{activeView.point.count.toLocaleString(intlLocale)}</span>
@@ -121,87 +99,32 @@ export function AnalyticsChart({ viewsSeries, clicksSeries }: AnalyticsChartProp
           </div>
         )}
 
-        <svg className="w-full h-full overflow-visible" preserveAspectRatio="none" viewBox={`0 0 ${width} ${height}`}>
-          <defs>
-            <linearGradient id="emeraldGradient" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="#4edea3" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="#4edea3" stopOpacity="0.0" />
-            </linearGradient>
-            <linearGradient id="cyanGradient" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="#4cd7f6" stopOpacity="0.25" />
-              <stop offset="100%" stopColor="#4cd7f6" stopOpacity="0.0" />
-            </linearGradient>
-            <filter height="140%" id="neonEmeraldGlow" width="140%" x="-20%" y="-20%">
-              <feGaussianBlur result="blur" stdDeviation="3" />
-              <feComposite in="SourceGraphic" in2="blur" operator="over" />
-            </filter>
-            <filter height="140%" id="neonCyanGlow" width="140%" x="-20%" y="-20%">
-              <feGaussianBlur result="blur" stdDeviation="3" />
-              <feComposite in="SourceGraphic" in2="blur" operator="over" />
-            </filter>
-          </defs>
-
-          <line stroke="#262a33" strokeDasharray="4 4" strokeWidth="1" x1="0" x2={width} y1="30" y2="30" />
-          <line stroke="#262a33" strokeDasharray="4 4" strokeWidth="1" x1="0" x2={width} y1="90" y2="90" />
-          <line stroke="#262a33" strokeDasharray="4 4" strokeWidth="1" x1="0" x2={width} y1="150" y2="150" />
-          <line stroke="#262a33" strokeWidth="1" x1="0" x2={width} y1={chartHeight} y2={chartHeight} />
-
-          <path d={clicksAreaPath} fill="url(#cyanGradient)" />
-          <path d={clicksLinePath} fill="none" filter="url(#neonCyanGlow)" stroke="#4cd7f6" strokeWidth="3" />
-
-          <path d={viewsAreaPath} fill="url(#emeraldGradient)" />
-          <path d={viewsLinePath} fill="none" filter="url(#neonEmeraldGlow)" stroke="#4edea3" strokeWidth="3.5" />
-
-          {activeView && (
-            <>
-              <line
-                stroke="#4edea3"
-                strokeDasharray="3 3"
-                strokeWidth="1.5"
-                opacity="0.6"
-                x1={activeView.x}
-                x2={activeView.x}
-                y1="30"
-                y2={chartHeight}
-              />
-              <circle cx={activeView.x} cy={activeView.y} r="5" fill="#4edea3" className="animate-ping opacity-75" />
-              <circle cx={activeView.x} cy={activeView.y} r="4" fill="#0f131c" stroke="#4edea3" strokeWidth="3" />
-              {activeClick && (
-                <circle cx={activeClick.x} cy={activeClick.y} r="4" fill="#0f131c" stroke="#4cd7f6" strokeWidth="3" />
-              )}
-            </>
-          )}
-
-          {viewCoords.map((coord, idx) => (
-            <rect
-              key={idx}
-              x={Math.max(0, coord.x - step / 2)}
-              y={0}
-              width={step}
-              height={chartHeight}
-              fill="transparent"
-              className="cursor-pointer"
-              onMouseEnter={() => setHoverIndex(idx)}
-            />
-          ))}
-        </svg>
+        <AnalyticsChartSvg
+          width={width}
+          height={height}
+          chartHeight={chartHeight}
+          step={step}
+          viewCoords={viewCoords}
+          viewsAreaPath={viewsAreaPath}
+          viewsLinePath={viewsLinePath}
+          clicksAreaPath={clicksAreaPath}
+          clicksLinePath={clicksLinePath}
+          activeView={activeView}
+          activeClick={activeClick}
+          onHoverIndex={setHoverIndex}
+        />
 
         <div className="flex items-center justify-between pt-3 text-xs text-on-surface-variant font-mono" dir="ltr">
           {viewsSeries.map((point, idx) => {
             const stride = pointsCount > 10 ? Math.ceil(pointsCount / 7) : 1;
-            const showLabel = idx === 0 || idx === pointsCount - 1 || idx % stride === 0;
-            if (!showLabel) return null;
+            if (!(idx === 0 || idx === pointsCount - 1 || idx % stride === 0)) return null;
             const parts = point.date.split("-");
             const label = parts.length === 3 ? `${parts[2]}/${parts[1]}` : point.date;
-            const isSelected = idx === activeIdx;
-
             return (
               <button
                 type="button"
                 key={point.date}
-                className={`transition-colors cursor-pointer whitespace-nowrap ${
-                  isSelected ? "text-primary font-bold" : "hover:text-on-surface"
-                }`}
+                className={`transition-colors cursor-pointer whitespace-nowrap ${idx === activeIdx ? "text-primary font-bold" : "hover:text-on-surface"}`}
                 onClick={() => setHoverIndex(idx)}
               >
                 {label}

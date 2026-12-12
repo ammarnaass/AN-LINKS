@@ -3,7 +3,7 @@ import { prisma } from "@/shared/db";
 import { EnqueueWebhookInput, WebhookDispatchResult } from "../types/webhooks.types";
 import { createWebhookSignature, resolveWebhookSigningSecret } from "./webhook-signer.service";
 import { safePinnedWebhookPost } from "./ssrf-fetch.service";
-import { getActiveSubscriptionWhere } from "@/features/subscriptions/server";
+import { getActiveSubscriptionWhere } from "@/shared/server";
 
 const RETRY_DELAYS_MS = [
   60 * 1000,

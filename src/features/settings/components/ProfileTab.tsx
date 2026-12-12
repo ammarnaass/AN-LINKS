@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ShoppingBag, ArrowLeft } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { useSettingsProfile } from "../hooks/useSettingsProfile";
-import { useOptionalPreview } from "@/features/dashboard";
+import { useOptionalPreview } from "@/shared/preview";
 import { AvatarUploadCard } from "./profile/AvatarUploadCard";
 import { ProfileFieldsForm } from "./profile/ProfileFieldsForm";
 import { MarketingPixelsCard } from "./profile/MarketingPixelsCard";

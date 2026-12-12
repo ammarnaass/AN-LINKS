@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { hasValidSubscriptionPeriod, getCreatorQuotaEntitlements } from "@/features/subscriptions/server";
+import { hasValidSubscriptionPeriod, getCreatorQuotaEntitlements } from "@/shared/server";
 import { isLinkWithinSchedule } from "../utils/link-schedule";
 import {
   generateProfileMetadata,

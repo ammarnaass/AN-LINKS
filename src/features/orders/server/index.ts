@@ -4,6 +4,8 @@ export * from "./order-receipt-html.helper";
 export * from "./order-refund.service";
 export * from "./order-stock-refund.helper";
 export * from "./payment-capture.service";
+export * from "./checkout-claim.service";
+export * from "./commerce-webhook-exec.helper";
 export {
   PAID_ORDER_STATUSES,
   PAID_ORDER_STATUS_SET,

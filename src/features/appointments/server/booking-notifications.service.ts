@@ -3,7 +3,7 @@ import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { processPendingOutboxBatch } from "@/features/webhooks/server";
 import { WebhookEventType } from "@/features/webhooks";
 import { sendWhatsAppMessage } from "@/features/notifications/server";
-import { getActiveSubscriptionWhere } from "@/features/subscriptions/server";
+import { getActiveSubscriptionWhere } from "@/shared/server";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 import { toIntlLocale } from "@/shared/i18n/utils/direction";
 import { getMailerStrings, resolveMailLocale, wrapMailCard } from "@/shared/i18n/utils/mailer-i18n";

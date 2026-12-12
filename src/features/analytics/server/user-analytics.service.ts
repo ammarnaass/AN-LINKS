@@ -1,0 +1,111 @@
+import { prisma } from "@/shared/db";
+import { getCreatorQuotaEntitlements } from "@/shared/server";
+import type { UserAnalyticsSummary } from "../types/analytics.types";
+import { aggregateAnalyticsBreakdowns } from "./analytics-breakdown.service";
+import { getCreatorRevenueFunnel } from "./revenue-analytics.service";
+import { getNormalizedDate } from "./tracking.service";
+
+/** Aggregate creator views, clicks, top links, geo/device breakdowns, and revenue funnel. */
+export async function buildUserAnalyticsSummary(params: {
+  userId: string;
+  username: string;
+  userRole: string;
+  rangeDays: number;
+  intlLocale: string;
+}): Promise<UserAnalyticsSummary & { analyticsLimited?: boolean }> {
+  const { userId, username, userRole, rangeDays, intlLocale } = params;
+
+  const canViewDetailed =
+    userRole === "ADMIN" ||
+    typeof (prisma as { userSubscription?: { findUnique?: unknown } }).userSubscription?.findUnique !== "function"
+      ? true
+      : (await getCreatorQuotaEntitlements(userId)).allowDetailedAnalytics;
+
+  const todayUtc = getNormalizedDate(new Date());
+  const sinceDate = new Date(todayUtc);
+  sinceDate.setUTCDate(sinceDate.getUTCDate() - (rangeDays - 1));
+  const prevSinceDate = new Date(sinceDate);
+  prevSinceDate.setUTCDate(prevSinceDate.getUTCDate() - rangeDays);
+
+  const [dailyViews, userLinks, prevLinkStats] = await Promise.all([
+    prisma.dailyProfileStat.findMany({
+      where: { username, date: { gte: sinceDate } },
+      orderBy: { date: "asc" },
+    }),
+    prisma.link.findMany({
+      where: { userId },
+      include: { stats: { where: { date: { gte: sinceDate } } } },
+    }),
+    prisma.dailyLinkStat.aggregate({
+      where: { link: { userId }, date: { gte: prevSinceDate, lt: sinceDate } },
+      _sum: { clicks: true },
+    }),
+  ]);
+
+  const totalViews = dailyViews.reduce((acc, curr) => acc + curr.views, 0);
+  const linkClicksMap = new Map<string, number>();
+  let totalClicks = 0;
+
+  for (const link of userLinks) {
+    const clicks = link.stats.reduce((acc, s) => acc + s.clicks, 0);
+    linkClicksMap.set(link.id, clicks);
+    totalClicks += clicks;
+  }
+
+  const averageCtr = totalViews > 0 ? Number(((totalClicks / totalViews) * 100).toFixed(1)) : 0;
+  const dates = Array.from({ length: rangeDays }).map((_, i) => {
+    const d = new Date(todayUtc);
+    d.setUTCDate(d.getUTCDate() - (rangeDays - 1 - i));
+    return {
+      iso: d.toISOString().split("T")[0],
+      label: d.toLocaleDateString(intlLocale, { month: "short", day: "numeric", timeZone: "UTC" }),
+    };
+  });
+
+  const chartData = dates.map((d) => {
+    const viewRecord = dailyViews.find((v) => v.date.toISOString().startsWith(d.iso));
+    let dayClicks = 0;
+    for (const link of userLinks) {
+      const stat = link.stats.find((s) => s.date.toISOString().startsWith(d.iso));
+      if (stat) dayClicks += stat.clicks;
+    }
+    return { date: d.label, views: viewRecord ? viewRecord.views : 0, clicks: dayClicks };
+  });
+
+  const topLinks = userLinks
+    .map((l) => {
+      const clicks = linkClicksMap.get(l.id) || 0;
+      const ctr = totalViews > 0 ? Number(((clicks / totalViews) * 100).toFixed(1)) : 0;
+      return { id: l.id, title: l.title, url: l.url, clicks, ctr };
+    })
+    .sort((a, b) => b.clicks - a.clicks);
+
+  const userLinkIds = userLinks.map((l) => l.id);
+  const [{ trafficSources, countries, devices, utmClicks }, revenueFunnel] = await Promise.all([
+    aggregateAnalyticsBreakdowns(userLinkIds, sinceDate, { includeFallback: false }),
+    getCreatorRevenueFunnel({ creatorId: userId, username, sinceDate, prevSinceDate, currentViews: totalViews }),
+  ]);
+
+  const prevClicks = prevLinkStats._sum.clicks ?? 0;
+  const clicksGrowthPct =
+    prevClicks > 0 ? Math.round(((totalClicks - prevClicks) / prevClicks) * 1000) / 10 : totalClicks > 0 ? 100 : 0;
+  const topLinkClicks = topLinks[0]?.clicks ?? 0;
+  const topLinkSharePct = totalClicks > 0 ? Math.round((topLinkClicks / totalClicks) * 1000) / 10 : 0;
+
+  return {
+    totalViews,
+    totalClicks,
+    averageCtr,
+    viewsGrowthPct: revenueFunnel.viewsGrowthPct,
+    clicksGrowthPct,
+    topLinkSharePct,
+    revenueFunnel: canViewDetailed ? revenueFunnel : { ...revenueFunnel, utmBreakdown: [] },
+    chartData,
+    topLinks,
+    trafficSources: canViewDetailed ? trafficSources : [],
+    countries: canViewDetailed ? countries : [],
+    devices: canViewDetailed ? devices : [],
+    utmClicks: canViewDetailed ? utmClicks : [],
+    ...(canViewDetailed ? {} : { analyticsLimited: true }),
+  };
+}

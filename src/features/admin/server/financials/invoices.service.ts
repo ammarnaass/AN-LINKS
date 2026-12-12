@@ -8,7 +8,7 @@ import type {
 } from "../../types/admin.types";
 import { logFinancialAudit } from "./audit.service";
 import { refundLivePspPayment } from "@/features/payments/server";
-import { hasValidSubscriptionPeriod } from "@/features/subscriptions/server";
+import { hasValidSubscriptionPeriod } from "@/shared/server";
 
 export async function getAdminTransactions(
   query: AdminTransactionsQuery & { search?: string } = {}

@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowUp, ArrowDown, ExternalLink, GripVertical } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
-import { LinkData } from "../types/links.types";
+import type { LinkData } from "../types/links.types";
 import { validateLinkInput } from "../validators/link.validator";
 import { detectPlatform, DEFAULT_PLATFORM_PATTERNS } from "../services/platform-detector";
 import { getSocialIcon } from "@/shared/ui";
@@ -13,6 +13,7 @@ import { LinkAbTestingPanel } from "./LinkAbTestingPanel";
 import { LinkInlineEdit } from "./LinkInlineEdit";
 import { LinkCardActions } from "./LinkCardActions";
 import { LinkCardBadges } from "./LinkCardBadges";
+import { LinkCardMoveRail } from "./LinkCardMoveRail";
 
 interface LinkCardItemProps {
   link: LinkData;
@@ -60,7 +61,6 @@ export function LinkCardItem({
       : link.platform?.nameEn || matched?.nameEn || platformSlug;
   const platformColor = link.platform?.brandColor || matched?.brandColor;
   const PlatformIcon = platformSlug ? getSocialIcon(platformSlug) : null;
-
   const hasCustomStyles = Boolean(
     link.thumbnailUrl || link.customBgColor || link.customTextColor || link.customBorderColor || link.customShadow || (link.bentoSpan && link.bentoSpan !== "1x1")
   );
@@ -73,14 +73,8 @@ export function LinkCardItem({
       setError(validation.error || t("links.editError"));
       return;
     }
-
     const detected = isHeader ? null : detectPlatform(validation.normalizedUrl);
-    onUpdate({
-      ...link,
-      title: validation.title!,
-      url: validation.normalizedUrl,
-      platformId: detected?.slug || link.platformId,
-    });
+    onUpdate({ ...link, title: validation.title!, url: validation.normalizedUrl, platformId: detected?.slug || link.platformId });
     setIsEditing(false);
     setError(null);
   };
@@ -94,12 +88,7 @@ export function LinkCardItem({
         editUrl={editUrl}
         setEditUrl={setEditUrl}
         error={error}
-        onCancel={() => {
-          setEditTitle(link.title);
-          setEditUrl(link.url);
-          setError(null);
-          setIsEditing(false);
-        }}
+        onCancel={() => { setEditTitle(link.title); setEditUrl(link.url); setError(null); setIsEditing(false); }}
         onSave={handleSave}
       />
     );
@@ -122,22 +111,15 @@ export function LinkCardItem({
         e.dataTransfer.dropEffect = "move";
         if (!isDragOver) setIsDragOver(true);
       }}
-      onDragLeave={() => {
-        if (isDragOver) setIsDragOver(false);
-      }}
+      onDragLeave={() => { if (isDragOver) setIsDragOver(false); }}
       onDrop={(e) => {
         e.preventDefault();
         setIsDragOver(false);
         const sourceId = e.dataTransfer.getData("text/plain") || draggedId;
-        if (sourceId && sourceId !== link.id) {
-          onDragReorder?.(sourceId, link.id);
-        }
+        if (sourceId && sourceId !== link.id) onDragReorder?.(sourceId, link.id);
         onDragStartId?.(null);
       }}
-      onDragEnd={() => {
-        setIsDragOver(false);
-        onDragStartId?.(null);
-      }}
+      onDragEnd={() => { setIsDragOver(false); onDragStartId?.(null); }}
       className={`group relative overflow-hidden rounded-xl p-4 transition-all border ${
         isDragOver
           ? "ring-2 ring-primary/60 border-primary bg-surface-container-high"
@@ -148,29 +130,7 @@ export function LinkCardItem({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0 flex-1">
-          <div className="flex flex-col items-center gap-0.5 mt-0.5 text-on-surface-variant">
-            <button
-              type="button"
-              onClick={() => onMove(index, "up")}
-              disabled={index === 0}
-              title={t("links.moveUp")}
-              aria-label={t("links.moveUp")}
-              className="p-1 rounded hover:bg-surface-container-highest hover:text-on-surface disabled:opacity-20 transition"
-            >
-              <ArrowUp className="w-3.5 h-3.5" />
-            </button>
-            <GripVertical className="w-4 h-4 text-outline cursor-grab" />
-            <button
-              type="button"
-              onClick={() => onMove(index, "down")}
-              disabled={index === totalCount - 1}
-              title={t("links.moveDown")}
-              aria-label={t("links.moveDown")}
-              className="p-1 rounded hover:bg-surface-container-highest hover:text-on-surface disabled:opacity-20 transition"
-            >
-              <ArrowDown className="w-3.5 h-3.5" />
-            </button>
-          </div>
+          <LinkCardMoveRail index={index} totalCount={totalCount} onMove={onMove} />
 
           <div className="flex flex-col min-w-0 flex-1">
             <LinkCardBadges link={link} hasCustomStyles={hasCustomStyles} />
@@ -203,12 +163,7 @@ export function LinkCardItem({
               </span>
               {platformSlug && platformSlug !== "custom" && PlatformIcon && (
                 <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-container-lowest border border-outline-variant/30 text-[11px] font-medium text-on-surface">
-                  {platformColor && (
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: platformColor }}
-                    />
-                  )}
+                  {platformColor && <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: platformColor }} />}
                   <PlatformIcon className="w-3.5 h-3.5 shrink-0" />
                   <span>{platformName}</span>
                 </div>

@@ -39,6 +39,10 @@ vi.mock("@/features/settings/server/profile.service", () => ({
 vi.mock("@/features/settings/server/subscription.service", () => ({
   getActiveSubscription: mockGetActiveSubscription,
 }));
+vi.mock("@/shared/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/server")>();
+  return { ...actual, getActiveSubscription: mockGetActiveSubscription };
+});
 vi.mock("@/features/webhooks/server/ssrf-fetch.service", () => ({
   safePinnedWebhookPost: mockSafePinnedWebhookPost,
 }));

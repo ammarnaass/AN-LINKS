@@ -18,6 +18,10 @@ vi.mock("next-auth", () => ({ getServerSession: mockGetSession }));
 vi.mock("@/features/settings/server/subscription.service", () => ({
   getActiveSubscription: mockGetActiveSub,
 }));
+vi.mock("@/shared/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/server")>();
+  return { ...actual, getActiveSubscription: mockGetActiveSub };
+});
 
 import { GET as getLinks, POST as postLink, PUT as putLinks } from "@/app/api/links/route";
 import { PATCH as patchLink } from "@/app/api/links/[id]/route";

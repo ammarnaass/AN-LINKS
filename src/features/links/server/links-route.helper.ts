@@ -189,7 +189,7 @@ export async function prepareBatchLinkOps(
 
 export async function enforceLinkUnarchiveQuota(userId: string, locale: Locale = "ar"): Promise<string | null> {
   if (typeof prisma.userSubscription?.findUnique !== "function") return null;
-  const { getActiveSubscription } = await import("@/features/settings/server/subscription.service");
+  const { getActiveSubscription } = await import("@/shared/server");
   const sub = await getActiveSubscription(userId);
   if (sub.quotas.links.used >= sub.quotas.links.max) {
     return getStudioLinksProfileApiCopy(locale).linksMaxUnarchive(sub.quotas.links.max);

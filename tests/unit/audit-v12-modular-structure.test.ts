@@ -131,10 +131,11 @@ describe("Audit v12 Batch 1 — Modular Structure & Barrel Guards", () => {
 
     const appFiles = walkTsFiles(path.resolve(process.cwd(), "src/app"));
     const featureFiles = walkTsFiles(featuresRoot);
+    const mwFile = path.resolve(process.cwd(), "src/middleware.ts");
     const deepLeaks: string[] = [];
     const importRegex = /from\s+["']@\/features\/([^/"'\n]+)\/([^"'\n]+)["']/g;
 
-    for (const file of [...appFiles, ...featureFiles]) {
+    for (const file of [...appFiles, ...featureFiles, ...(fs.existsSync(mwFile) ? [mwFile] : [])]) {
       const rel = path.relative(process.cwd(), file);
       const matchCur = rel.match(/^src\/features\/([^/]+)\//);
       const curFeat = matchCur?.[1] ?? null;
@@ -142,7 +143,7 @@ describe("Audit v12 Batch 1 — Modular Structure & Barrel Guards", () => {
       for (const m of content.matchAll(importRegex)) {
         const targetFeat = m[1];
         const subpath = m[2];
-        if (curFeat === targetFeat || subpath === "server") continue;
+        if (curFeat === targetFeat || subpath === "server" || subpath === "edge") continue;
         deepLeaks.push(`${rel} -> @/features/${targetFeat}/${subpath}`);
       }
     }
@@ -150,7 +151,7 @@ describe("Audit v12 Batch 1 — Modular Structure & Barrel Guards", () => {
     expect(deepLeaks).toEqual([]);
   });
 
-  it("maintains zero bidirectional (2-way) cycles across features", () => {
+  it("maintains zero bidirectional or multi-hop cycles (DAG across features)", () => {
     const featuresRoot = path.resolve(process.cwd(), "src/features");
     const features = fs
       .readdirSync(featuresRoot, { withFileTypes: true })
@@ -158,6 +159,8 @@ describe("Audit v12 Batch 1 — Modular Structure & Barrel Guards", () => {
       .map((entry) => entry.name);
 
     const edges = new Map<string, Set<string>>();
+    const adj = new Map<string, Set<string>>();
+    for (const f of features) adj.set(f, new Set());
     const featRefRe = /@\/features\/([a-zA-Z0-9_-]+)/g;
 
     for (const feat of features) {
@@ -167,6 +170,7 @@ describe("Audit v12 Batch 1 — Modular Structure & Barrel Guards", () => {
         for (const m of content.matchAll(featRefRe)) {
           const target = m[1];
           if (target === feat) continue;
+          adj.get(feat)!.add(target);
           const edgeKey = `${feat} -> ${target}`;
           if (!edges.has(edgeKey)) edges.set(edgeKey, new Set());
           edges.get(edgeKey)!.add(path.relative(featuresRoot, file));
@@ -184,6 +188,40 @@ describe("Audit v12 Batch 1 — Modular Structure & Barrel Guards", () => {
       }
     }
 
+    let idx = 0;
+    const indices = new Map<string, number>();
+    const low = new Map<string, number>();
+    const onStack = new Set<string>();
+    const stack: string[] = [];
+    const sccs: string[][] = [];
+    function strongConnect(v: string) {
+      indices.set(v, idx);
+      low.set(v, idx);
+      idx++;
+      stack.push(v);
+      onStack.add(v);
+      for (const w of adj.get(v) || []) {
+        if (!indices.has(w)) {
+          strongConnect(w);
+          low.set(v, Math.min(low.get(v)!, low.get(w)!));
+        } else if (onStack.has(w)) {
+          low.set(v, Math.min(low.get(v)!, indices.get(w)!));
+        }
+      }
+      if (low.get(v) === indices.get(v)) {
+        const comp: string[] = [];
+        while (true) {
+          const w = stack.pop()!;
+          onStack.delete(w);
+          comp.push(w);
+          if (w === v) break;
+        }
+        if (comp.length > 1) sccs.push(comp);
+      }
+    }
+    for (const f of features) if (!indices.has(f)) strongConnect(f);
+
     expect(bidirectionalCycles).toEqual([]);
+    expect(sccs).toEqual([]);
   });
 });

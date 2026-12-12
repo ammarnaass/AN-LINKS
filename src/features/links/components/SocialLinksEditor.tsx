@@ -1,14 +1,15 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { SocialItem, PlatformDTO } from "../types/links.types";
-import { SOCIAL_ICON_MAP, GenericLinkIcon, ConfirmActionModal } from "@/shared/ui";
+import type { SocialItem, PlatformDTO } from "../types/links.types";
+import { ConfirmActionModal } from "@/shared/ui";
 import { sanitizeUrl } from "@/shared/utils";
 import { DEFAULT_NETWORKS, type NetworkConfig } from "../constants/default-networks";
 import { DEFAULT_PLATFORM_PATTERNS } from "../services/platform-detector";
 import { fetchSocialPlatforms } from "../services/links.client";
+import { SocialNetworkGrid, SocialReorderingList } from "./SocialNetworkPickerSection";
 
 interface SocialLinksEditorProps {
   socials: SocialItem[];
@@ -49,8 +50,7 @@ export function SocialLinksEditor({ socials, onSocialsChange, maxSocials = 20 }:
 
   const getNetName = (net: NetworkConfig) => {
     if (locale === "ar") return net.name;
-    const match = DEFAULT_PLATFORM_PATTERNS.find((p) => p.slug === net.id);
-    return match?.nameEn || net.id;
+    return DEFAULT_PLATFORM_PATTERNS.find((p) => p.slug === net.id)?.nameEn || net.id;
   };
 
   const handleSelectNetwork = (netId: string) => {
@@ -74,29 +74,25 @@ export function SocialLinksEditor({ socials, onSocialsChange, maxSocials = 20 }:
       return;
     }
     const cleanUrl = check.normalizedUrl;
-
     const existingIndex = socials.findIndex((s) => s.network.toLowerCase() === selectedNetwork.toLowerCase());
     const currentNet = networks.find((n) => n.id === selectedNetwork);
 
     if (existingIndex >= 0) {
-      const updated = socials.map((item, idx) =>
-        idx === existingIndex ? { ...item, url: cleanUrl, platformId: currentNet?.dbId ?? item.platformId ?? null } : item
+      onSocialsChange(
+        socials.map((item, idx) =>
+          idx === existingIndex ? { ...item, url: cleanUrl, platformId: currentNet?.dbId ?? item.platformId ?? null } : item
+        )
       );
-      onSocialsChange(updated);
-    } else {
-      if (socials.length >= maxSocials) {
-        setUrlError(t("links.maxSocialsReached", { max: maxSocials }));
-        return;
-      }
-      const newSocial: SocialItem = {
-        id: `social-${Date.now()}`,
-        network: selectedNetwork,
-        url: cleanUrl,
-        position: socials.length,
-        platformId: currentNet?.dbId ?? null,
-      };
-      onSocialsChange([...socials, newSocial]);
+      return;
     }
+    if (socials.length >= maxSocials) {
+      setUrlError(t("links.maxSocialsReached", { max: maxSocials }));
+      return;
+    }
+    onSocialsChange([
+      ...socials,
+      { id: `social-${Date.now()}`, network: selectedNetwork, url: cleanUrl, position: socials.length, platformId: currentNet?.dbId ?? null },
+    ]);
   };
 
   const handleDelete = (id: string) => {
@@ -135,53 +131,17 @@ export function SocialLinksEditor({ socials, onSocialsChange, maxSocials = 20 }:
           </button>
         </div>
 
-        {isReordering && socials.length > 0 && (
-          <div className="space-y-1.5 pt-2 border-t border-outline-variant/20">
-            {socials.map((s, idx) => {
-              const matched = networks.find((n) => n.id === s.network);
-              return (
-                <div key={s.id} className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-surface-container text-xs">
-                  <span className="font-semibold">{matched ? getNetName(matched) : s.network}</span>
-                  <div className="flex items-center gap-1">
-                    <button type="button" onClick={() => handleMoveSocial(idx, "up")} disabled={idx === 0} className="p-1 rounded hover:bg-surface-container-high disabled:opacity-30" aria-label={t("links.moveUpShort")}><ArrowUp className="w-3.5 h-3.5" /></button>
-                    <button type="button" onClick={() => handleMoveSocial(idx, "down")} disabled={idx === socials.length - 1} className="p-1 rounded hover:bg-surface-container-high disabled:opacity-30" aria-label={t("links.moveDownShort")}><ArrowDown className="w-3.5 h-3.5" /></button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+        {isReordering && (
+          <SocialReorderingList socials={socials} networks={networks} getNetName={getNetName} onMove={handleMoveSocial} />
         )}
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-10 gap-2 pt-1 max-h-72 overflow-y-auto p-1">
-          {networks.map((net) => {
-            const isConnected = socials.some((s) => s.network.toLowerCase() === net.id.toLowerCase());
-            const isSelected = selectedNetwork.toLowerCase() === net.id.toLowerCase();
-            const Icon = SOCIAL_ICON_MAP[net.id.toLowerCase()] || GenericLinkIcon;
-            return (
-              <button
-                key={net.id}
-                type="button"
-                onClick={() => handleSelectNetwork(net.id)}
-                className={`flex flex-col items-center p-2.5 rounded-xl transition-all border ${
-                  isSelected
-                    ? "bg-surface-container-high border-primary shadow-[0_0_12px_rgba(78,222,163,0.2)]"
-                    : "bg-surface-container border-outline-variant/20 hover:bg-surface-container-high hover:border-outline-variant/40"
-                }`}
-              >
-                <div
-                  className={`w-9 h-9 rounded-full flex items-center justify-center mb-1.5 transition-transform ${isSelected ? "scale-110" : ""}`}
-                  style={net.brandColor ? { color: net.brandColor } : undefined}
-                >
-                  <Icon className="w-5 h-5" />
-                </div>
-                <span className="text-xs font-medium text-on-surface truncate w-full text-center">{getNetName(net)}</span>
-                <span className={`text-[10px] mt-0.5 font-semibold ${isConnected ? "text-primary" : "text-on-surface-variant/50"}`}>
-                  {isConnected ? t("links.socialActive") : t("links.socialAdd")}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <SocialNetworkGrid
+          networks={networks}
+          socials={socials}
+          selectedNetwork={selectedNetwork}
+          getNetName={getNetName}
+          onSelectNetwork={handleSelectNetwork}
+        />
       </div>
 
       <form onSubmit={handleAddSocial} className="rounded-xl bg-surface-container p-4 border border-outline-variant/30 shadow-md space-y-3">

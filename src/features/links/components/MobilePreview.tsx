@@ -1,13 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { ProfileData } from "@/features/bio";
+import type { ProfileData } from "@/shared/types/theme-profile.types";
 import { useTranslation } from "@/shared/i18n";
 import { LinkData, SocialItem } from "../types/links.types";
 import { ExternalLink, Smartphone, QrCode, RotateCw } from "lucide-react";
+import { QrShareModal } from "@/shared/ui";
 import { PhoneMockup, PhoneFinish, PhonePreviewMode } from "@/shared/ui/phone/PhoneMockup";
 import { mapLinksToPhonePreview } from "@/shared/ui/phone/phone-mappers";
-import { QrShareModal } from "@/features/bio";
 
 interface MobilePreviewProps {
   profile: ProfileData;

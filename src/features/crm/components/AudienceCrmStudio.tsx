@@ -1,23 +1,18 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Search, Loader2, Download } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import type { AudienceCustomerDTO, CrmSummaryStats } from "../types/crm.types";
-import { escapeCsvCell } from "@/shared/utils/csv";
 import { CrmSummaryGrid } from "./CrmSummaryGrid";
 import { CrmCustomersTable } from "./CrmCustomersTable";
+import { CrmToolbar, exportCrmCustomersCsv } from "./CrmToolbar";
 import { fetchCrmCustomers, updateCustomerTags } from "../services/crm.client";
 
 export function AudienceCrmStudio() {
   const { t, direction } = useTranslation();
   const [customers, setCustomers] = useState<AudienceCustomerDTO[]>([]);
-  const [summary, setSummary] = useState<CrmSummaryStats>({
-    totalCustomers: 0,
-    vipCount: 0,
-    totalLtv: 0,
-    repeatBuyers: 0,
-  });
+  const [summary, setSummary] = useState<CrmSummaryStats>({ totalCustomers: 0, vipCount: 0, totalLtv: 0, repeatBuyers: 0 });
   const [query, setQuery] = useState("");
   const [tagFilter, setTagFilter] = useState("");
   const [loading, setLoading] = useState(true);
@@ -45,146 +40,59 @@ export function AudienceCrmStudio() {
   }, [query, tagFilter, t]);
 
   useEffect(() => {
-    const t = setTimeout(() => {
-      void fetchCustomers();
-    }, 200);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => void fetchCustomers(), 200);
+    return () => clearTimeout(timer);
   }, [fetchCustomers]);
 
-  async function handleAddTag(customer: AudienceCustomerDTO) {
-    const clean = newTagInput.trim().slice(0, 40);
-    if (!clean || updatingCustomerId === customer.id) return;
-    setError(null);
-    setUpdatingCustomerId(customer.id);
-    const nextTags = Array.from(new Set([...customer.tags, clean])).slice(0, 20);
-    try {
-      const { ok, data } = await updateCustomerTags(customer.id, nextTags);
-      if (ok && data.success !== false) {
-        setCustomers((prev) =>
-          prev.map((c) => (c.id === customer.id ? { ...c, tags: nextTags } : c))
-        );
-        setNewTagInput("");
-        setEditingId(null);
-      } else {
-        setError(data.error || t("crm.addTagFailed"));
-      }
-    } catch {
-      setError(t("crm.addTagNetworkError"));
-    } finally {
-      setUpdatingCustomerId(null);
-    }
-  }
-
-  async function handleRemoveTag(customer: AudienceCustomerDTO, tagToRemove: string) {
+  async function applyTagMutation(customer: AudienceCustomerDTO, nextTags: string[], clearEdit: boolean, fallbackKey: string, netKey: string) {
     if (updatingCustomerId === customer.id) return;
     setError(null);
     setUpdatingCustomerId(customer.id);
-    const nextTags = customer.tags.filter((t) => t !== tagToRemove);
     try {
       const { ok, data } = await updateCustomerTags(customer.id, nextTags);
       if (ok && data.success !== false) {
-        setCustomers((prev) =>
-          prev.map((c) => (c.id === customer.id ? { ...c, tags: nextTags } : c))
-        );
+        setCustomers((prev) => prev.map((c) => (c.id === customer.id ? { ...c, tags: nextTags } : c)));
+        if (clearEdit) {
+          setNewTagInput("");
+          setEditingId(null);
+        }
       } else {
-        setError(data.error || t("crm.removeTagFailed"));
+        setError(data.error || t(fallbackKey));
       }
     } catch {
-      setError(t("crm.removeTagNetworkError"));
+      setError(t(netKey));
     } finally {
       setUpdatingCustomerId(null);
     }
   }
 
-  const handleExportCsv = () => {
-    if (customers.length === 0) return;
-    const header = [
-      t("crm.csvName"),
-      t("crm.csvEmail"),
-      t("crm.csvPhone"),
-      t("crm.csvSpent"),
-      t("crm.csvOrders"),
-      t("crm.csvBookings"),
-      t("crm.csvTags"),
-    ];
-    const lines = [
-      header.map(escapeCsvCell).join(","),
-      ...customers.map((c) =>
-        [c.name || "", c.email, c.phone || "", c.totalSpent.toFixed(2), c.ordersCount, c.bookingsCount, c.tags.join(" | ")]
-          .map(escapeCsvCell)
-          .join(",")
-      ),
-    ];
-    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `crm-customers-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
+  async function handleAddTag(customer: AudienceCustomerDTO) {
+    const clean = newTagInput.trim().slice(0, 40);
+    if (!clean) return;
+    const nextTags = Array.from(new Set([...customer.tags, clean])).slice(0, 20);
+    await applyTagMutation(customer, nextTags, true, "crm.addTagFailed", "crm.addTagNetworkError");
+  }
 
-  const presetTags = [
-    { value: "", label: t("crm.filterAll") },
-    { value: "مشتري-منتج", label: t("crm.tagProductBuyer") },
-    { value: "طالب-دورة", label: t("crm.tagCourseStudent") },
-    { value: "حجز-موعد", label: t("crm.tagAppointment") },
-    { value: "مشترك-نشرة", label: t("crm.tagNewsletter") },
-    { value: "راعي-تجاري", label: t("crm.tagSponsor") },
-    { value: "VIP", label: t("crm.tagVip") },
-  ];
+  async function handleRemoveTag(customer: AudienceCustomerDTO, tagToRemove: string) {
+    const nextTags = customer.tags.filter((tag) => tag !== tagToRemove);
+    await applyTagMutation(customer, nextTags, false, "crm.removeTagFailed", "crm.removeTagNetworkError");
+  }
 
   return (
     <div className="space-y-6" dir={direction}>
       <CrmSummaryGrid summary={summary} />
 
       <div className="rounded-2xl bg-surface-container-low border border-outline-variant/30 p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-on-surface-variant absolute start-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("crm.searchPlaceholder")}
-              className="w-full ps-9 pe-4 py-2 rounded-xl bg-surface border border-outline-variant/40 text-sm text-on-surface focus:outline-none focus:border-primary"
-            />
-          </div>
+        <CrmToolbar
+          query={query}
+          tagFilter={tagFilter}
+          canExport={customers.length > 0}
+          onQueryChange={setQuery}
+          onTagFilterChange={setTagFilter}
+          onExportCsv={() => exportCrmCustomersCsv(customers, t)}
+        />
 
-          <div className="flex flex-wrap items-center gap-2">
-            {presetTags.map((tag) => (
-              <button
-                key={tag.value || "all"}
-                type="button"
-                onClick={() => setTagFilter(tag.value)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
-                  tagFilter === tag.value
-                    ? "bg-primary text-on-primary"
-                    : "bg-surface text-on-surface-variant border border-outline-variant/40 hover:border-primary/40"
-                }`}
-              >
-                {tag.label}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              disabled={customers.length === 0}
-              className="px-3 py-1.5 rounded-xl bg-surface-container border border-outline-variant/40 text-xs font-bold text-on-surface hover:border-primary/40 disabled:opacity-40 inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5 text-primary" />
-              <span>{t("crm.exportCsv")}</span>
-            </button>
-          </div>
-        </div>
-
-        {error && (
-          <div className="p-3 rounded-xl bg-error/10 border border-error/30 text-error text-xs font-bold">
-            {error}
-          </div>
-        )}
+        {error && <div className="p-3 rounded-xl bg-error/10 border border-error/30 text-error text-xs font-bold">{error}</div>}
 
         {loading ? (
           <div className="py-12 flex items-center justify-center text-on-surface-variant gap-2 text-sm">
@@ -192,9 +100,7 @@ export function AudienceCrmStudio() {
             <span>{t("crm.loadingCustomers")}</span>
           </div>
         ) : customers.length === 0 ? (
-          <div className="py-12 text-center text-sm text-on-surface-variant">
-            {t("crm.emptyCustomers")}
-          </div>
+          <div className="py-12 text-center text-sm text-on-surface-variant">{t("crm.emptyCustomers")}</div>
         ) : (
           <CrmCustomersTable
             customers={customers}

@@ -5,7 +5,7 @@ import { Smartphone, X } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
 import { PhoneMockup } from "@/shared/ui/phone/PhoneMockup";
-import { PreviewState, toPhoneMockupProps } from "@/features/dashboard";
+import { PreviewState, toPhoneMockupProps } from "@/shared/preview";
 
 export interface MobilePhoneDrawerProps {
   isOpen: boolean;

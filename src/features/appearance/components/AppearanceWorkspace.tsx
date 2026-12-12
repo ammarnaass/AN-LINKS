@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Smartphone, ExternalLink } from "lucide-react";
 import { PhoneMockup } from "@/shared/ui/phone/PhoneMockup";
 import { useTranslation } from "@/shared/i18n";
-import { toPhoneMockupProps } from "@/features/dashboard";
+import { toPhoneMockupProps } from "@/shared/preview";
 import { AppearanceHeader } from "./AppearanceHeader";
 import { ThemeCustomizer } from "./ThemeCustomizer";
 import { MobilePhoneDrawer } from "./MobilePhoneDrawer";

@@ -3,28 +3,22 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Sparkles, AlertCircle, User, Mail, Lock, AtSign, Eye, EyeOff, CheckCircle2, Loader2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { validateRegistrationInput, validateUsernameFormat } from "../validators/auth.validator";
 import { registerAccount, loginWithCredentials } from "../services/auth.service";
 import { buildPreservedAuthHref, readDecodedCookie, resolvePostAuthDestination } from "../utils/auth-ui.utils";
 import { useUsernameAvailability } from "../hooks/useUsernameAvailability";
-import { AppButton, AppInput } from "@/shared/ui";
 import { GoogleAuthButton, type OAuthStatusItem } from "./GoogleAuthButton";
+import { RegisterFormFields } from "./RegisterFormFields";
 
-export function RegisterForm({
-  initialOAuthStatuses,
-}: {
-  initialOAuthStatuses?: OAuthStatusItem[];
-} = {}) {
+export function RegisterForm({ initialOAuthStatuses }: { initialOAuthStatuses?: OAuthStatusItem[] } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { t, direction, locale } = useTranslation();
-  const initialUsername = searchParams?.get("username") || "";
-
   const [formData, setFormData] = useState({
     displayName: "",
-    username: initialUsername,
+    username: searchParams?.get("username") || "",
     email: "",
     password: "",
   });
@@ -42,8 +36,7 @@ export function RegisterForm({
   const usernameError = validateUsernameFormat(formData.username, { locale });
   const usernameAvailability = useUsernameAvailability(formData.username, usernameError);
   const resolvedUsernameError = formData.username
-    ? usernameError ||
-      (usernameAvailability.status === "taken" ? t("auth.usernameTaken") : undefined)
+    ? usernameError || (usernameAvailability.status === "taken" ? t("auth.usernameTaken") : undefined)
     : undefined;
   const usernameHelperText =
     formData.username && !resolvedUsernameError
@@ -55,10 +48,7 @@ export function RegisterForm({
       : undefined;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -72,24 +62,18 @@ export function RegisterForm({
     }
 
     setIsLoading(true);
-
     try {
-      const refFromQuery = searchParams?.get("ref")?.trim();
-      const refFromCookie = readDecodedCookie("anlinks_ref");
-      const referralCode = refFromQuery || refFromCookie || undefined;
+      const referralCode = searchParams?.get("ref")?.trim() || readDecodedCookie("anlinks_ref") || undefined;
       const regRes = await registerAccount({ ...formData, referralCode });
-
       if (!regRes.ok) {
         setErrors(regRes.errors || [t("auth.registerFailed")]);
         return;
       }
-
       const loginRes = await loginWithCredentials(formData.email, formData.password);
       if (loginRes?.error) {
         setErrors([t("auth.registerAutoLoginFailed")]);
         return;
       }
-
       const candidate = resolvePostAuthDestination(searchParams, "/dashboard");
       const baseDestination = candidate.startsWith("/admin") ? "/dashboard" : candidate;
       const destination = regRes.requiresEmailVerification
@@ -105,22 +89,12 @@ export function RegisterForm({
   };
 
   return (
-    <div
-      dir={direction}
-      className="w-full max-w-md p-8 rounded-3xl bg-surface-container-high/60 border border-outline-variant/25 shadow-2xl space-y-6 text-on-surface"
-    >
-      {/* Tab Switcher */}
+    <div dir={direction} className="w-full max-w-md p-8 rounded-3xl bg-surface-container-high/60 border border-outline-variant/25 shadow-2xl space-y-6 text-on-surface">
       <div className="p-1 rounded-2xl bg-surface-container-lowest border border-outline-variant/25 flex items-center gap-1">
-        <Link
-          href={buildPreservedAuthHref("/login", searchParams)}
-          className="flex-1 py-2 text-center text-xs font-semibold rounded-xl text-on-surface-variant hover:text-on-surface transition-all"
-        >
+        <Link href={buildPreservedAuthHref("/login", searchParams)} className="flex-1 py-2 text-center text-xs font-semibold rounded-xl text-on-surface-variant hover:text-on-surface transition-all">
           {t("auth.login")}
         </Link>
-        <Link
-          href={buildPreservedAuthHref("/register", searchParams)}
-          className="flex-1 py-2 text-center text-xs font-bold rounded-xl bg-primary-container text-on-primary-container shadow-md transition-all"
-        >
+        <Link href={buildPreservedAuthHref("/register", searchParams)} className="flex-1 py-2 text-center text-xs font-bold rounded-xl bg-primary-container text-on-primary-container shadow-md transition-all">
           {t("auth.register")}
         </Link>
       </div>
@@ -131,11 +105,7 @@ export function RegisterForm({
       </div>
 
       {errors.length > 0 && (
-        <div
-          role="alert"
-          aria-live="assertive"
-          className="bg-error-container/20 border border-error/30 text-error p-3.5 rounded-2xl space-y-1 text-xs"
-        >
+        <div role="alert" aria-live="assertive" className="bg-error-container/20 border border-error/30 text-error p-3.5 rounded-2xl space-y-1 text-xs">
           {errors.map((err, i) => (
             <div key={i} className="flex items-center gap-1.5">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
@@ -145,94 +115,18 @@ export function RegisterForm({
         </div>
       )}
 
-      <form className="space-y-4" onSubmit={handleSubmit}>
-        <AppInput
-          id="register-display-name"
-          label={t("auth.displayNameLabel")}
-          type="text"
-          name="displayName"
-          required
-          autoComplete="name"
-          value={formData.displayName}
-          onChange={handleChange}
-          placeholder={t("auth.displayNamePlaceholder")}
-          startAdornment={<User className="w-4 h-4" />}
-        />
-
-        <AppInput
-          id="register-username"
-          label={t("auth.usernameSlugLabel")}
-          type="text"
-          name="username"
-          required
-          autoComplete="username"
-          value={formData.username}
-          onChange={handleChange}
-          dir="ltr"
-          placeholder="sara"
-          error={resolvedUsernameError}
-          helperText={usernameHelperText}
-          startAdornment={<AtSign className="w-4 h-4" />}
-          endAdornment={
-            usernameAvailability.status === "checking" ? (
-              <Loader2 className="w-4 h-4 animate-spin text-on-surface-variant" />
-            ) : usernameAvailability.status === "available" ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-            ) : undefined
-          }
-        />
-
-        <AppInput
-          id="register-email"
-          label={t("auth.email")}
-          type="email"
-          name="email"
-          required
-          autoComplete="email"
-          value={formData.email}
-          onChange={handleChange}
-          dir="ltr"
-          placeholder="sara@example.com"
-          startAdornment={<Mail className="w-4 h-4" />}
-        />
-
-        <AppInput
-          id="register-password"
-          label={t("auth.password")}
-          type={showPassword ? "text" : "password"}
-          name="password"
-          required
-          autoComplete="new-password"
-          value={formData.password}
-          onChange={handleChange}
-          dir="ltr"
-          placeholder={t("auth.passwordMinPlaceholder")}
-          startAdornment={<Lock className="w-4 h-4" />}
-          endAdornment={
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? t("auth.hidePassword") : t("auth.showPassword")}
-              className="p-1 text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
-            >
-              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
-          }
-        />
-
-        <AppButton
-          type="submit"
-          variant="primary"
-          size="lg"
-          fullWidth
-          isLoading={isLoading}
-          disabled={isLoading || !!usernameError || usernameAvailability.status === "taken"}
-          rightIcon={<Sparkles className="w-4 h-4" />}
-          className="mt-2"
-        >
-          {isLoading ? t("auth.creatingAccount") : t("auth.createFreeAccount")}
-        </AppButton>
-      </form>
+      <RegisterFormFields
+        formData={formData}
+        showPassword={showPassword}
+        onTogglePassword={() => setShowPassword((prev) => !prev)}
+        onChange={handleChange}
+        onSubmit={handleSubmit}
+        resolvedUsernameError={resolvedUsernameError}
+        usernameHelperText={usernameHelperText}
+        usernameStatus={usernameAvailability.status}
+        isLoading={isLoading}
+        hasUsernameFormatError={Boolean(usernameError)}
+      />
 
       <GoogleAuthButton
         mode="register"

@@ -3,11 +3,15 @@ import { prisma } from "@/shared/db";
 import {
   ACTIVE_SUBSCRIPTION_WHERE,
   getActiveSubscriptionWhere,
+  hasValidSubscriptionPeriod,
+  type SubscriptionPeriodCandidate,
 } from "@/shared/server";
 
 export {
   ACTIVE_SUBSCRIPTION_WHERE,
   getActiveSubscriptionWhere,
+  hasValidSubscriptionPeriod,
+  type SubscriptionPeriodCandidate,
 };
 
 /** Computes extended periodEnd preserving remaining paid days on early renewal/upgrade. */
@@ -36,31 +40,6 @@ export async function canUpdateNonAdminRole(tx: Prisma.TransactionClient, userId
 }
 
 /** Resolves effective subscription status & quotas for a user, honoring active trials/lifetime plans. */
-
-export interface SubscriptionPeriodCandidate {
-  status?: string | null;
-  billingCycle?: string | null;
-  currentPeriodEnd?: Date | string | null;
-}
-
-/**
- * Checks in-memory whether a subscription record currently grants active access.
- */
-export function hasValidSubscriptionPeriod(
-  sub: SubscriptionPeriodCandidate | null | undefined,
-  now: Date = new Date()
-): boolean {
-  if (!sub) return false;
-  const status = String(sub.status || "").toUpperCase();
-  if (status !== "ACTIVE" && status !== "TRIAL") return false;
-  if (String(sub.billingCycle || "").toUpperCase() === "LIFETIME") return true;
-  if (!sub.currentPeriodEnd) return false;
-  const end =
-    sub.currentPeriodEnd instanceof Date
-      ? sub.currentPeriodEnd
-      : new Date(sub.currentPeriodEnd);
-  return !Number.isNaN(end.getTime()) && end.getTime() > now.getTime();
-}
 
 export interface ExpireStaleSubscriptionsResult {
   expiredCount: number;

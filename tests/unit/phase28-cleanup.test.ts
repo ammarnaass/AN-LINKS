@@ -26,12 +26,13 @@ describe("Phase 28 Cleanup & Consistency", () => {
     expect(seedSrc).toContain("NEXTAUTH_URL");
   });
 
-  it("imports ProfileData from @/features/bio in MobilePreview.tsx", () => {
+  it("imports ProfileData from shared types without legacy BioPageContent or circular bio imports in MobilePreview.tsx", () => {
     const mobileSrc = fs.readFileSync(
       path.resolve(process.cwd(), "src/features/links/components/MobilePreview.tsx"),
       "utf8"
     );
-    expect(mobileSrc).toContain('from "@/features/bio"');
+    expect(mobileSrc).toContain('from "@/shared/types/theme-profile.types"');
+    expect(mobileSrc).not.toContain('from "@/features/bio"');
     expect(mobileSrc).not.toContain("@/components/public/BioPageContent");
   });
 });
