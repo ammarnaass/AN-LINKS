@@ -6,6 +6,7 @@ import { Receipt, X, Loader2, Printer } from "lucide-react";
 import QRCode from "qrcode";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
+import { fetchOrderReceiptDetails } from "../services/orders.client";
 
 interface OrderReceiptData {
   orderId: string;
@@ -50,11 +51,11 @@ export function OrderReceiptModal({
     setReceipt(null);
     setQrDataUrl(null);
     setError(null);
-    fetch(`/api/orders/${encodeURIComponent(orderId)}/receipt`)
-      .then(async (r) => {
-        const d = await r.json().catch(() => null);
+    fetchOrderReceiptDetails(orderId)
+      .then(async ({ ok, data }) => {
+        const d = data as { success?: boolean; receipt?: OrderReceiptData; error?: string };
         if (!active) return;
-        if (!r.ok || !d?.success || !d.receipt) {
+        if (!ok || !d?.success || !d.receipt) {
           setError(d?.error || t("store.receiptLoadError"));
           return;
         }

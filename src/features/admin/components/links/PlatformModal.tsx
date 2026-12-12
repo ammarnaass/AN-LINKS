@@ -6,6 +6,7 @@ import { PlatformUpsertInput } from "@/features/admin/types/admin.types";
 import { AppButton, AppInput, useEscapeKey } from "@/shared/ui";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { X, Check } from "lucide-react";
+import { saveAdminPlatform } from "../../services/admin-content.client";
 
 const CATEGORY_KEYS = ["SOCIAL", "VIDEO", "MESSAGING", "COMMERCE", "DEV", "MUSIC", "PROFESSIONAL", "CUSTOM"] as const;
 
@@ -65,15 +66,13 @@ export function PlatformModal({ isOpen, platform, onClose, onSaved }: PlatformMo
     setError(null);
     setIsSubmitting(true);
     try {
-      const url = platform ? `/api/admin/platforms/${platform.id}` : "/api/admin/platforms";
-      const method = platform ? "PATCH" : "POST";
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.error || t("admin.links.modalSaveError"));
+      const { ok, data } = await saveAdminPlatform(
+        platform?.id,
+        formData as unknown as Record<string, unknown>
+      );
+      if (!ok || !data.success || !data.platform) {
+        throw new Error(data.error || t("admin.links.modalSaveError"));
+      }
       onSaved(data.platform);
       onClose();
     } catch (err: unknown) {

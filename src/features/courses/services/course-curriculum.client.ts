@@ -1,3 +1,5 @@
+import { postJson } from "@/shared/lib/api-client";
+
 export async function curriculumRequest<T = Record<string, unknown>>(
   productId: string,
   options?: RequestInit & { query?: string }
@@ -17,4 +19,29 @@ export function buildQuizPayload(question: string, optionsText: string, correctI
   if (!question.trim() || opts.length < 2) return null;
   const boundedIndex = Math.min(Math.max(0, correctIndex), opts.length - 1);
   return { question: question.trim(), options: opts, correctIndex: boundedIndex };
+}
+
+export function issueCourseCertificate(
+  productId: string,
+  token: string | undefined,
+  studentName: string
+) {
+  return postJson<{
+    success?: boolean;
+    certificate?: { certificateCode?: string };
+    verifyUrl?: string;
+    error?: string;
+  }>(`/api/learn/${encodeURIComponent(productId)}/certificate`, { token, studentName });
+}
+
+export function toggleCourseLessonCompletion(
+  productId: string,
+  token: string,
+  lessonId: string,
+  completed: boolean
+) {
+  return postJson<{ success?: boolean; completedLessonIds?: string[]; error?: string }>(
+    `/api/learn/${encodeURIComponent(productId)}`,
+    { token, lessonId, completed }
+  );
 }

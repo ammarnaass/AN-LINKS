@@ -2,10 +2,9 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Truck, CheckCircle2, AlertCircle } from "lucide-react";
-import { NfcCardStudio } from "@/features/nfc-card";
+import { NfcCardStudio, fetchNfcCardOrders, NfcCarrierOption } from "@/features/nfc-card";
 import { NfcOrderModal } from "@/features/nfc-card/components/NfcOrderModal";
 import { NfcOrdersTrackerCard } from "@/features/nfc-card/components/NfcOrdersTrackerCard";
-import { NfcCarrierOption } from "@/features/nfc-card/types/nfc-orders.types";
 import { useTranslation } from "@/shared/i18n";
 
 export default function DashboardNfcCardPage() {
@@ -39,19 +38,19 @@ export default function DashboardNfcCardPage() {
     }
 
     let active = true;
-    fetch("/api/nfc-card/orders")
-      .then((r) => (r.ok ? r.json() : null))
+    fetchNfcCardOrders()
       .catch(() => null)
-      .then((ordersRes) => {
+      .then((res) => {
+        const ordersRes = res?.ok ? res.data : null;
         if (!active || !ordersRes?.success) return;
         if (typeof ordersRes.baseCardPrice === "number") {
           setBaseCardPrice(ordersRes.baseCardPrice);
         }
         if (Array.isArray(ordersRes.carrierOptions)) {
-          setCarrierOptions(ordersRes.carrierOptions);
+          setCarrierOptions(ordersRes.carrierOptions as NfcCarrierOption[]);
         }
         if (Array.isArray(ordersRes.shippingCountries)) {
-          setShippingCountries(ordersRes.shippingCountries);
+          setShippingCountries(ordersRes.shippingCountries as unknown as { code: string; labelAr: string }[]);
         }
       });
 

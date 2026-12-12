@@ -5,6 +5,11 @@ import { MessageSquareCode, Plus, Trash2, Loader2, Info } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { ConfirmActionModal } from "@/shared/ui";
 import { AutoDmRuleDTO, SocialPlatform } from "../types/social-autodm.types";
+import {
+  createAutoDmRule,
+  deleteAutoDmRule,
+  fetchAutoDmRules,
+} from "../services/social-commerce.client";
 
 export function SocialAutoDmCard() {
   const { t, direction } = useTranslation();
@@ -29,14 +34,13 @@ export function SocialAutoDmCard() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/settings/social-autodm/rules")
-      .then(async (r) => {
-        const d = await r.json().catch(() => null);
+    fetchAutoDmRules()
+      .then(({ ok, data }) => {
         if (!active) return;
-        if (r.ok && d?.success) {
-          setRules(d.rules || []);
+        if (ok && data.success) {
+          setRules(data.rules || []);
         } else {
-          setError(d?.error || t("settings.autoDmLoadError"));
+          setError(data.error || t("settings.autoDmLoadError"));
         }
       })
       .catch(() => {
@@ -59,23 +63,18 @@ export function SocialAutoDmCard() {
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch("/api/settings/social-autodm/rules", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          platform: "INSTAGRAM",
-          triggerKeyword,
-          replyMessage,
-          targetType: customUrl.trim() ? "CUSTOM_URL" : "BIO",
-          customUrl: customUrl.trim() || undefined,
-        }),
+      const { ok, data } = await createAutoDmRule({
+        platform: "INSTAGRAM",
+        triggerKeyword,
+        replyMessage,
+        targetType: customUrl.trim() ? "CUSTOM_URL" : "BIO",
+        customUrl: customUrl.trim() || undefined,
       });
-      const d = await res.json().catch(() => null);
-      if (!res.ok || !d?.success) {
-        setError(d?.error || t("settings.autoDmAddError"));
+      if (!ok || !data.success || !data.rule) {
+        setError(data.error || t("settings.autoDmAddError"));
         return;
       }
-      setRules((prev) => [d.rule, ...prev]);
+      setRules((prev) => [data.rule!, ...prev]);
       setTriggerKeyword("");
       setCustomUrl("");
     } catch {
@@ -90,12 +89,9 @@ export function SocialAutoDmCard() {
     setError(null);
     setDeletingId(id);
     try {
-      const res = await fetch(`/api/settings/social-autodm/rules?id=${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) {
-        const d = await res.json().catch(() => null);
-        setError(d?.error || t("settings.autoDmDeleteError"));
+      const { ok, data } = await deleteAutoDmRule(id);
+      if (!ok) {
+        setError(data.error || t("settings.autoDmDeleteError"));
         return;
       }
       setRules((prev) => prev.filter((r) => r.id !== id));

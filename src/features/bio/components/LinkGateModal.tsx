@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Lock, ShieldAlert, X, Loader2, ArrowLeft } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "../utils/modal-a11y";
+import { verifyBioLinkGate } from "../services/bio.client";
 
 interface LinkGateModalProps {
   isOpen: boolean;
@@ -51,13 +52,8 @@ export function LinkGateModal({
 
     try {
       setIsVerifying(true);
-      const res = await fetch("/api/bio/verify-link", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ linkId, pin }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      const { ok, data } = await verifyBioLinkGate(linkId, pin);
+      if (!ok || !data.success || !data.redirectUrl) {
         setError(data.error || t("bio.gatePinInvalid"));
         return;
       }

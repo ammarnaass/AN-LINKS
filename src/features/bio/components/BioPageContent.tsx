@@ -14,6 +14,7 @@ import { BioOwnerBar } from "./BioOwnerBar";
 import { useTranslation } from "@/shared/i18n";
 import { resolveThemeStyles, ResolvedThemeStyles } from "@/features/appearance";
 import { ProfileData, SocialItem, LinkItem, DigitalProductItem, StoreGatewayOption } from "../types/bio.types";
+import { trackBioProfileView } from "../services/bio.client";
 import { BioBookingCard } from "./booking/BioBookingCard";
 import { ConsultationServiceItem } from "@/features/appointments";
 import { BioAiAgentWidget } from "./BioAiAgentWidget";
@@ -178,7 +179,7 @@ function usePageBeacon(isPreview: boolean, username: string) {
       if (navigator.sendBeacon) {
         navigator.sendBeacon(`/api/views/${encodeURIComponent(username)}`);
       } else {
-        fetch(`/api/views/${encodeURIComponent(username)}`, { method: "POST" }).catch(() => {});
+        void trackBioProfileView(username);
       }
     }
   }, [isPreview, username]);

@@ -5,6 +5,10 @@ import { Webhook, Send, Key, Copy, Check, Trash2, RefreshCw } from "lucide-react
 import { useTranslation } from "@/shared/i18n";
 import { ConfirmActionModal } from "@/shared/ui";
 import { WebhookDeliveryStats } from "../webhooks/WebhookDeliveryStats";
+import {
+  fetchCreatorWebhook,
+  postCreatorWebhookAction,
+} from "../../services/settings-commerce.client";
 
 export function CreatorWebhooksCard() {
   const { t } = useTranslation();
@@ -30,18 +34,17 @@ export function CreatorWebhooksCard() {
 
   const fetchWebhook = useCallback(async () => {
     try {
-      const res = await fetch("/api/settings/webhooks");
-      const json = await res.json().catch(() => null);
-      if (!res.ok) {
-        setMessage({ type: "error", text: json?.error || t("settings.webhooksLoadErr") });
+      const { ok, data: json } = await fetchCreatorWebhook();
+      if (!ok) {
+        setMessage({ type: "error", text: json.error || t("settings.webhooksLoadErr") });
         return;
       }
-      if (json?.success && json.data) {
+      if (json.success && json.data) {
         setUrl(json.data.url || "");
         setEvents(json.data.events || []);
         setSecret(json.data.secretEncrypted || "");
       }
-      if (json?.success && json.stats) setStats(json.stats);
+      if (json.success && json.stats) setStats(json.stats);
     } catch {
       setMessage({ type: "error", text: t("settings.webhooksLoadNetErr") });
     }
@@ -60,12 +63,7 @@ export function CreatorWebhooksCard() {
     setSaving(true);
     setMessage(null);
     try {
-      const res = await fetch("/api/settings/webhooks", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url, events }),
-      });
-      const json = await res.json();
+      const { data: json } = await postCreatorWebhookAction({ url, events });
       if (json.success) {
         setMessage({ type: "success", text: json.message || t("settings.webhooksSaveSuccess") });
         if (json.data?.secretEncrypted && !String(json.data.secretEncrypted).includes("•")) {
@@ -85,14 +83,9 @@ export function CreatorWebhooksCard() {
     setPinging(true);
     setMessage(null);
     try {
-      const res = await fetch("/api/settings/webhooks", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "ping" }),
-      });
-      const json = await res.json();
+      const { data: json } = await postCreatorWebhookAction({ action: "ping" });
       if (json.success) {
-        setMessage({ type: "success", text: json.message });
+        setMessage({ type: "success", text: json.message || "" });
         void fetchWebhook();
       } else {
         setMessage({ type: "error", text: json.error || t("settings.webhooksPingFail") });
@@ -107,12 +100,7 @@ export function CreatorWebhooksCard() {
   const handleDelete = async () => {
     setSaving(true);
     try {
-      const res = await fetch("/api/settings/webhooks", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "delete" }),
-      });
-      const json = await res.json();
+      const { data: json } = await postCreatorWebhookAction({ action: "delete" });
       if (json.success) {
         setUrl("");
         setSecret("");

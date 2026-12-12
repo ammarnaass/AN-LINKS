@@ -4,6 +4,7 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
+import { cancelOAuth2faSession } from "../services/auth-flows.client";
 import {
   User,
   Shield,
@@ -187,7 +188,7 @@ export function UserNavMenu({ user, isAdmin, onClose }: UserNavMenuProps) {
         onClick={async () => {
           onClose();
           clearAuthCache();
-          await fetch("/api/auth/verify-oauth-2fa", { method: "DELETE" }).catch(() => {});
+          await cancelOAuth2faSession();
           await signOut({ callbackUrl: "/login" });
         }}
         className="w-full flex items-center gap-2.5 p-2 rounded-xl text-error hover:bg-error-container/20 text-xs font-bold transition-all cursor-pointer"

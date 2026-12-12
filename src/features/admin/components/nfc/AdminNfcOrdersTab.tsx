@@ -10,6 +10,11 @@ import {
 } from "@/features/nfc-card";
 import { AdminNfcOrderRow, snapshotToCardDto } from "./AdminNfcOrderExpandedRow";
 import { AdminNfcOrdersTable, ORDER_STATUSES } from "./AdminNfcOrdersTable";
+import {
+  fetchAdminNfcOrders,
+  refundAdminNfcOrder,
+  updateAdminNfcOrder,
+} from "../../services/admin-ops.client";
 
 export function AdminNfcOrdersTab() {
   const { t, locale, direction } = useTranslation();
@@ -26,15 +31,13 @@ export function AdminNfcOrdersTab() {
   const loadOrders = (filter = statusFilter) => {
     setLoading(true);
     setError(null);
-    const qs = filter && filter !== "ALL" ? `?status=${encodeURIComponent(filter)}` : "";
-    fetch(`/api/admin/nfc-orders${qs}`)
-      .then(async (r) => {
-        const d = await r.json().catch(() => null);
-        if (!r.ok || !d?.success) {
+    fetchAdminNfcOrders(filter)
+      .then(({ ok, data: d }) => {
+        if (!ok || !d?.success) {
           setError(d?.error || t("admin.nfc.loadError"));
           return;
         }
-        const rows: AdminNfcOrderRow[] = d.orders || [];
+        const rows = (d.orders || []) as AdminNfcOrderRow[];
         setOrders(rows);
         setTrackingDrafts((prev) => {
           const next = { ...prev };
@@ -57,23 +60,18 @@ export function AdminNfcOrdersTab() {
     setUpdatingId(id);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/nfc-orders/${encodeURIComponent(id)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const d = await res.json().catch(() => null);
-      if (!res.ok || !d?.success || !d.order) {
+      const { ok, data: d } = await updateAdminNfcOrder(id, payload);
+      if (!ok || !d?.success || !d.order) {
         setError(d?.error || t("admin.nfc.updateError"));
         return;
       }
       setOrders((prev) =>
         prev.map((o) =>
-          o.id === id ? { ...o, status: d.order.status, trackingNumber: d.order.trackingNumber } : o
+          o.id === id ? { ...o, status: d.order!.status, trackingNumber: d.order!.trackingNumber ?? o.trackingNumber } : o
         )
       );
       if (d.order.trackingNumber) {
-        setTrackingDrafts((prev) => ({ ...prev, [id]: d.order.trackingNumber }));
+        setTrackingDrafts((prev) => ({ ...prev, [id]: d.order!.trackingNumber! }));
       }
     } catch {
       setError(t("admin.nfc.updateNetworkError"));
@@ -89,17 +87,12 @@ export function AdminNfcOrdersTab() {
     setUpdatingId(id);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/nfc-orders/${encodeURIComponent(id)}/refund`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason }),
-      });
-      const d = await res.json().catch(() => null);
-      if (!res.ok || !d?.success || !d.order) {
+      const { ok, data: d } = await refundAdminNfcOrder(id, reason);
+      if (!ok || !d?.success || !d.order) {
         setError(d?.error || t("admin.nfc.refundError"));
         return;
       }
-      setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status: d.order.status } : o)));
+      setOrders((prev) => prev.map((o) => (o.id === id ? { ...o, status: d.order!.status } : o)));
     } catch {
       setError(t("admin.nfc.updateNetworkError"));
     } finally {

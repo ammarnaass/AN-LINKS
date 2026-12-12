@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { CourseLessonDTO, CoursePortalDataDTO } from "../types/courses.types";
 import { CoursePortalView, fetchCoursePortal } from "./CoursePortalView";
+import { toggleCourseLessonCompletion } from "../services/course-curriculum.client";
 
 export { CoursePortalView, fetchCoursePortal };
 
@@ -40,14 +41,14 @@ export function CoursePlayerPortal({ productId, token }: CoursePlayerPortalProps
     if (!portal || !token) return;
     const isCompleted = portal.completedLessonIds.includes(lessonId);
     try {
-      const res = await fetch(`/api/learn/${encodeURIComponent(productId)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, lessonId, completed: !isCompleted }),
-      });
-      const d = await res.json().catch(() => null);
-      if (res.ok && d?.success) {
-        setPortal({ ...portal, completedLessonIds: d.completedLessonIds || [] });
+      const { ok, data } = await toggleCourseLessonCompletion(
+        productId,
+        token,
+        lessonId,
+        !isCompleted
+      );
+      if (ok && data.success) {
+        setPortal({ ...portal, completedLessonIds: data.completedLessonIds || [] });
       }
     } catch {
       // Ignore transient toggle failure without breaking portal view

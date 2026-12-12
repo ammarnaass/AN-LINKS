@@ -8,6 +8,10 @@ import { ConfirmActionModal } from "@/shared/ui";
 import { ConsultationServiceItem } from "../types/appointments.types";
 import { AppBadge } from "@/shared/ui/AppBadge";
 import { ServiceFormModal } from "./ServiceFormModal";
+import {
+  deleteConsultationService,
+  toggleConsultationServiceActive,
+} from "../services/appointments.client";
 
 interface ServicesCatalogTabProps {
   services: ConsultationServiceItem[];
@@ -33,16 +37,11 @@ export function ServicesCatalogTab({ services, quota, onRefresh }: ServicesCatal
   const handleToggleActive = async (service: ConsultationServiceItem) => {
     setActionError(null);
     try {
-      const res = await fetch(`/api/appointments/services/${service.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isActive: !service.isActive }),
-      });
-      if (res.ok) {
+      const { ok, data } = await toggleConsultationServiceActive(service.id, !service.isActive);
+      if (ok) {
         await onRefresh();
       } else {
-        const d = await res.json().catch(() => null);
-        setActionError(d?.error || t("appointments.toggleServiceError"));
+        setActionError(data.error || t("appointments.toggleServiceError"));
       }
     } catch {
       setActionError(t("appointments.toggleServiceNetError"));
@@ -54,13 +53,12 @@ export function ServicesCatalogTab({ services, quota, onRefresh }: ServicesCatal
     setIsDeleting(true);
     setActionError(null);
     try {
-      const res = await fetch(`/api/appointments/services/${deletingId}`, { method: "DELETE" });
-      if (res.ok) {
+      const { ok, data } = await deleteConsultationService(deletingId);
+      if (ok) {
         setDeletingId(null);
         await onRefresh();
       } else {
-        const d = await res.json().catch(() => null);
-        setActionError(d?.error || t("appointments.deleteServiceError"));
+        setActionError(data.error || t("appointments.deleteServiceError"));
       }
     } catch {
       setActionError(t("appointments.deleteServiceNetError"));

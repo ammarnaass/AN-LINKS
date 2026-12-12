@@ -10,6 +10,10 @@ import {
   ClientBookingSummaryCard,
   PortalBookingData,
 } from "./ClientBookingSummaryCard";
+import {
+  fetchClientBookingPortal,
+  updateClientBookingPortal,
+} from "../services/appointments.client";
 
 interface ClientBookingPortalProps {
   bookingId: string;
@@ -35,16 +39,12 @@ export function ClientBookingPortal({ bookingId, initialToken }: ClientBookingPo
     }
     try {
       setLoading(true);
-      const res = await fetch(`/api/bio/bookings/${encodeURIComponent(bookingId)}`, {
-        headers: { "x-manage-token": initialToken },
-        cache: "no-store",
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      const { ok, data } = await fetchClientBookingPortal(bookingId, initialToken);
+      if (!ok || !data.success) {
         setError(data.error || t("portals.bookingPortal.verifyError"));
         return;
       }
-      setBooking(data.booking);
+      setBooking(data.booking as PortalBookingData);
       setCalendarUrls(data.calendarUrls || {});
       setError(null);
     } catch {
@@ -60,13 +60,11 @@ export function ClientBookingPortal({ bookingId, initialToken }: ClientBookingPo
 
   const handleCancel = async (reason: string) => {
     setError(null);
-    const res = await fetch(`/api/bio/bookings/${encodeURIComponent(bookingId)}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", "x-manage-token": initialToken },
-      body: JSON.stringify({ action: "cancel", cancelReason: reason }),
+    const { ok, data } = await updateClientBookingPortal(bookingId, initialToken, {
+      action: "cancel",
+      cancelReason: reason,
     });
-    const data = await res.json();
-    if (!res.ok || !data.success) {
+    if (!ok || !data.success) {
       setError(data.error || t("portals.bookingPortal.cancelError"));
       setShowCancel(false);
       return;
@@ -78,13 +76,11 @@ export function ClientBookingPortal({ bookingId, initialToken }: ClientBookingPo
 
   const handleReschedule = async (newStartTime: Date) => {
     setError(null);
-    const res = await fetch(`/api/bio/bookings/${encodeURIComponent(bookingId)}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", "x-manage-token": initialToken },
-      body: JSON.stringify({ action: "reschedule", newStartTime: newStartTime.toISOString() }),
+    const { ok, data } = await updateClientBookingPortal(bookingId, initialToken, {
+      action: "reschedule",
+      newStartTime: newStartTime.toISOString(),
     });
-    const data = await res.json();
-    if (!res.ok || !data.success) {
+    if (!ok || !data.success) {
       setError(data.error || t("portals.bookingPortal.rescheduleError"));
       setShowReschedule(false);
       return;

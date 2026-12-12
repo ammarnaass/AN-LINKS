@@ -2,11 +2,15 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { AdminLinkItem } from "@/features/admin/types/admin.types";
-import { PlatformDTO } from "@/features/links";
+import { PlatformDTO, fetchSocialPlatforms } from "@/features/links";
 import { AppCard, AppButton, AppInput } from "@/shared/ui";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
 import { Search, RefreshCw } from "lucide-react";
 import { LinksModerationTable } from "./LinksModerationTable";
+import {
+  fetchAdminModerationLinks,
+  patchAdminModerationLink,
+} from "../../services/admin-content.client";
 
 export function LinksModerationSubTab() {
   const { t, locale, direction } = useTranslation();
@@ -26,10 +30,12 @@ export function LinksModerationSubTab() {
   const [status, setStatus] = useState("all");
 
   useEffect(() => {
-    fetch("/api/platforms")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.platforms) setPlatforms(d.platforms);
+    fetchSocialPlatforms()
+      .then(({ ok, data }) => {
+        if (!ok) return;
+        const d = data as { platforms?: PlatformDTO[] } | PlatformDTO[];
+        const list = Array.isArray(d) ? d : d?.platforms;
+        if (list) setPlatforms(list);
       })
       .catch(() => {});
   }, []);
@@ -37,16 +43,14 @@ export function LinksModerationSubTab() {
   const fetchLinks = useCallback(async () => {
     setIsLoading(true);
     try {
-      const p = new URLSearchParams();
-      if (searchQuery.trim()) p.set("search", searchQuery.trim());
-      if (platformId !== "all") p.set("platformId", platformId);
-      if (status !== "all") p.set("status", status);
-      p.set("page", page.toString());
-      p.set("limit", "15");
-
-      const res = await fetch(`/api/admin/links?${p.toString()}`);
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const { ok, data } = await fetchAdminModerationLinks({
+        search: searchQuery,
+        platformId,
+        status,
+        page,
+        limit: 15,
+      });
+      if (ok && data.success) {
         setLinks(data.items || []);
         setTotal(data.total || 0);
         setTotalPages(data.totalPages || 1);
@@ -69,13 +73,8 @@ export function LinksModerationSubTab() {
     setActionLoadingId(id);
     setActionError(null);
     try {
-      const res = await fetch(`/api/admin/links/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(patch),
-      });
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const { ok, data } = await patchAdminModerationLink(id, patch);
+      if (ok && data.success) {
         setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)));
       } else {
         setActionError(data.error || t("admin.links.modUpdateError"));

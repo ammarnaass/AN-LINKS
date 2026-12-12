@@ -1,6 +1,7 @@
 import { LinkData, SocialItem, CreateLinkInput, UpdateLinkInput, BatchReorderInput } from "../types/links.types";
 import { resolveLocaleArg } from "@/shared/i18n/utils/api-messages";
 import { getClientFallbackCopy } from "@/shared/i18n/utils/settings-validation-i18n";
+import { fetchJson, postJson, uploadFormData } from "@/shared/lib/api-client";
 
 async function parseApiError(res: Response, fallback: string): Promise<string> {
   const data = await res.json().catch(() => null);
@@ -49,5 +50,22 @@ export async function batchReorderLinksClient(payload: BatchReorderInput): Promi
   });
   if (!res.ok) throw new Error(await parseApiError(res, getClientFallbackCopy(resolveLocaleArg()).reorderLinks));
   return res.json().catch(() => ({}));
+}
+
+export function suggestAiLinkTitle(url: string) {
+  return postJson<{ success?: boolean; data?: { title?: string }; title?: string; error?: string }>(
+    "/api/ai/copilot",
+    { mode: "link_suggest", url: url.trim() }
+  );
+}
+
+export function uploadLinkThumbnail(file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  return uploadFormData<{ success?: boolean; url?: string; error?: string }>("/api/upload", formData);
+}
+
+export function fetchSocialPlatforms() {
+  return fetchJson<{ success?: boolean; platforms?: unknown[] } | unknown[]>("/api/platforms");
 }
 

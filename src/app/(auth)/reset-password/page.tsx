@@ -7,6 +7,7 @@ import { AppButton, AppInput } from "@/shared/ui";
 import { useTranslation, getFontClass } from "@/shared/i18n";
 import { Lock, CheckCircle2, AlertCircle, ShieldCheck, Eye, EyeOff } from "lucide-react";
 import { buildPreservedAuthHref } from "@/features/auth/utils/auth-ui.utils";
+import { submitPasswordReset } from "@/features/auth";
 
 function ResetPasswordForm() {
   const router = useRouter();
@@ -51,14 +52,9 @@ function ResetPasswordForm() {
 
     setIsLoading(true);
     try {
-      const res = await fetch("/api/auth/reset-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, newPassword: password }),
-      });
-      const data = await res.json();
+      const { ok, data } = await submitPasswordReset(token, password);
 
-      if (!res.ok) {
+      if (!ok) {
         setErrorMessage(data.error || t("authSecondary.resetPassword.resetFailedError"));
       } else {
         setIsSuccess(true);

@@ -14,6 +14,11 @@ import { BookingsListTab, BookingRecord } from "./BookingsListTab";
 import { ServicesCatalogTab } from "./ServicesCatalogTab";
 import { AvailabilityRulesTab } from "./AvailabilityRulesTab";
 import { GoogleCalendarConnectCard } from "./GoogleCalendarConnectCard";
+import {
+  fetchAppointmentsOverview,
+  saveAppointmentsAvailability,
+  updateBookingStatusRequest,
+} from "../services/appointments.client";
 
 export function AppointmentsStudio() {
   const { t, direction } = useTranslation();
@@ -44,10 +49,9 @@ export function AppointmentsStudio() {
     try {
       setLoading(true);
       setError(null);
-      const res = await fetch("/api/appointments/overview");
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.success) {
-        setStats(data.stats);
+      const { ok, data } = await fetchAppointmentsOverview();
+      if (ok && data.success) {
+        if (data.stats) setStats(data.stats);
         setBookings(data.bookings || []);
         setServices(data.services || []);
         setAvailability(data.availability || []);
@@ -55,7 +59,7 @@ export function AppointmentsStudio() {
         setExceptions(data.exceptions || []);
         if (data.quota) setQuota(data.quota);
       } else {
-        setError(data?.error || t("appointments.loadError"));
+        setError(data.error || t("appointments.loadError"));
       }
     } catch {
       setError(t("appointments.loadNetError"));
@@ -75,16 +79,11 @@ export function AppointmentsStudio() {
   ) => {
     setError(null);
     try {
-      const res = await fetch(`/api/appointments/bookings/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status, cancelReason }),
-      });
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.success !== false) {
+      const { ok, data } = await updateBookingStatusRequest(id, status, cancelReason);
+      if (ok && data.success !== false) {
         await fetchOverview();
       } else {
-        setError(data?.error || t("appointments.updateStatusError"));
+        setError(data.error || t("appointments.updateStatusError"));
       }
     } catch {
       setError(t("appointments.updateStatusNetError"));
@@ -97,17 +96,12 @@ export function AppointmentsStudio() {
   ): Promise<boolean> => {
     setError(null);
     try {
-      const res = await fetch("/api/appointments/availability", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rules, timezone: nextTimezone }),
-      });
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.success !== false) {
+      const { ok, data } = await saveAppointmentsAvailability(rules, nextTimezone);
+      if (ok && data.success !== false) {
         await fetchOverview();
         return true;
       } else {
-        setError(data?.error || t("appointments.saveAvailError"));
+        setError(data.error || t("appointments.saveAvailError"));
         return false;
       }
     } catch {

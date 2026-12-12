@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Lock, Unlock, Play, ExternalLink, ShieldCheck } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import { unlockBioGatedMedia } from "../services/bio.client";
 
 export interface BioGatedMediaCardProps {
   product: {
@@ -37,14 +38,9 @@ export function BioGatedMediaCard({
         return;
       }
 
-      fetch("/api/bio/unlock-media", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId: product.id, token }),
-      })
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.success && data.unlocked) {
+      unlockBioGatedMedia(product.id, token)
+        .then(({ data }) => {
+          if (data.success && data.unlocked && data.mediaUrl) {
             setIsUnlocked(true);
             setMediaUrl(data.mediaUrl);
           }

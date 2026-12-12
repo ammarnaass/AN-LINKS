@@ -6,6 +6,11 @@ import { Laptop, Smartphone, Tablet, LogOut, ShieldAlert } from "lucide-react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import { ConfirmActionModal } from "@/shared/ui";
 import { UserSessionDTO } from "@/features/auth";
+import {
+  fetchUserSessions,
+  revokeOtherUserSessions,
+  revokeUserSession,
+} from "../../services/settings-account.client";
 
 export function SecuritySessionsList() {
   const { t, locale } = useTranslation();
@@ -18,14 +23,13 @@ export function SecuritySessionsList() {
 
   const loadSessions = useCallback(() => {
     setIsLoading(true);
-    fetch("/api/auth/sessions")
-      .then(async (r) => {
-        const data = await r.json().catch(() => null);
-        if (!r.ok) {
-          setFeedback({ type: "error", message: data?.error || t("settings.sessionsLoadErr") });
+    fetchUserSessions()
+      .then(({ ok, data }) => {
+        if (!ok) {
+          setFeedback({ type: "error", message: data.error || t("settings.sessionsLoadErr") });
           return;
         }
-        if (data?.sessions) setSessions(data.sessions);
+        if (data.sessions) setSessions(data.sessions);
       })
       .catch(() => setFeedback({ type: "error", message: t("settings.sessionsNetworkErr") }))
       .finally(() => setIsLoading(false));
@@ -41,13 +45,12 @@ export function SecuritySessionsList() {
       return;
     }
     try {
-      const res = await fetch(`/api/auth/sessions/${s.id}`, { method: "DELETE" });
-      const data = await res.json().catch(() => null);
-      if (res.ok) {
+      const { ok, data } = await revokeUserSession(s.id);
+      if (ok) {
         setSessions((prev) => prev.filter((item) => item.id !== s.id));
         setFeedback({ type: "success", message: t("settings.sessionsRevokeSuccess") });
       } else {
-        setFeedback({ type: "error", message: data?.error || t("settings.sessionsRevokeErr") });
+        setFeedback({ type: "error", message: data.error || t("settings.sessionsRevokeErr") });
       }
     } catch {
       setFeedback({ type: "error", message: t("settings.sessionsRevokeErr") });
@@ -57,9 +60,8 @@ export function SecuritySessionsList() {
   const handleRevokeOthers = async () => {
     setIsRevokingOthers(true);
     try {
-      const res = await fetch("/api/auth/sessions/revoke-others", { method: "POST" });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success) {
+      const { ok, data } = await revokeOtherUserSessions();
+      if (ok && data.success) {
         setFeedback({ type: "success", message: data.message || t("settings.sessionsRevokeOthersSuccess") });
         setConfirmOthersOpen(false);
         loadSessions();

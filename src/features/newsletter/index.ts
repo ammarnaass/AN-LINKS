@@ -1,5 +1,6 @@
 export * from "./types/newsletter.types";
 export * from "./services/newsletter.service";
+export * from "./services/newsletter-drip.client";
 export * from "./hooks/useNewsletterManagement";
 export * from "./components/NewsletterStatsCards";
 export * from "./components/NewsletterBioCardCustomizer";

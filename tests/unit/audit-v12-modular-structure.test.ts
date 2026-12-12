@@ -66,4 +66,28 @@ describe("Audit v12 Batch 1 — Modular Structure & Barrel Guards", () => {
     expect(CURRENCIES_SEED.length).toBeGreaterThanOrEqual(6);
     expect(SUBSCRIPTION_PLANS_SEED).toHaveLength(4);
   });
+
+  it("enforces zero direct fetch() calls inside UI components and Next.js page components", () => {
+    const featuresRoot = path.resolve(process.cwd(), "src/features");
+    const uiFiles = [
+      ...walkTsFiles(path.resolve(process.cwd(), "src/app")).filter((f) => f.endsWith(".tsx")),
+      ...fs
+        .readdirSync(featuresRoot, { withFileTypes: true })
+        .filter((d) => d.isDirectory())
+        .flatMap((d) => {
+          const compDir = path.join(featuresRoot, d.name, "components");
+          return fs.existsSync(compDir) ? walkTsFiles(compDir) : [];
+        }),
+    ];
+
+    const directFetchCallers: string[] = [];
+    for (const f of uiFiles) {
+      const content = fs.readFileSync(f, "utf8");
+      if (/\bfetch\s*\(/.test(content)) {
+        directFetchCallers.push(path.relative(process.cwd(), f));
+      }
+    }
+
+    expect(directFetchCallers).toEqual([]);
+  });
 });

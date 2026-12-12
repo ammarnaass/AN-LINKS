@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Link2, Plus, Copy, Check, Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { AffiliateLinkDTO } from "../types/creator-affiliate.types";
+import { createAffiliateLink, fetchAffiliateLinks } from "../services/affiliate.client";
 
 export function AffiliateLinksManager() {
   const { t, direction } = useTranslation();
@@ -17,14 +18,13 @@ export function AffiliateLinksManager() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/affiliate/links")
-      .then(async (r) => {
-        const d = await r.json().catch(() => null);
+    fetchAffiliateLinks()
+      .then(({ ok, data }) => {
         if (!active) return;
-        if (r.ok && d?.success) {
-          setLinks(d.links || []);
+        if (ok && data.success) {
+          setLinks(data.links || []);
         } else {
-          setError(d?.error || t("affiliate.loadLinksError"));
+          setError(data.error || t("affiliate.loadLinksError"));
         }
       })
       .catch(() => {
@@ -43,17 +43,16 @@ export function AffiliateLinksManager() {
     setError(null);
     setCreating(true);
     try {
-      const res = await fetch("/api/affiliate/links", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ creatorUsername, affiliateCode, targetType: "BIO" }),
+      const { ok, data } = await createAffiliateLink({
+        creatorUsername,
+        affiliateCode,
+        targetType: "BIO",
       });
-      const d = await res.json().catch(() => null);
-      if (!res.ok || !d?.success) {
-        setError(d?.error || t("affiliate.createLinkError"));
+      if (!ok || !data.success || !data.link) {
+        setError(data.error || t("affiliate.createLinkError"));
         return;
       }
-      setLinks((prev) => [d.link, ...prev]);
+      setLinks((prev) => [data.link!, ...prev]);
       setCreatorUsername("");
       setAffiliateCode("");
     } catch {

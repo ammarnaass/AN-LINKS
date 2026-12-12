@@ -8,6 +8,10 @@ import { AdminNewsletterStatsCards, AdminNewsletterStats } from "./AdminNewslett
 import { AdminSubscribersDirectory, AdminSubscriberItem } from "./AdminSubscribersDirectory";
 import { AdminSystemBroadcastModal } from "./AdminSystemBroadcastModal";
 import { AdminBroadcastHistoryTable, AdminBroadcastItem } from "./AdminBroadcastHistoryTable";
+import {
+  fetchAdminNewsletterData,
+  postAdminNewsletterAction,
+} from "../../services/admin-content.client";
 
 export function AdminNewsletterTab() {
   const { t, locale, direction } = useTranslation();
@@ -35,14 +39,14 @@ export function AdminNewsletterTab() {
     else setIsLoading(true);
     setErrorMsg(null);
     try {
-      const res = await fetch(`/api/admin/newsletter?page=${nextPage}&limit=50`);
-      const json = await res.json();
+      const { data: json } = await fetchAdminNewsletterData(nextPage);
       if (json.success) {
-        if (json.stats) setStats(json.stats);
+        if (json.stats) setStats(json.stats as AdminNewsletterStats);
         if (json.subscribers) {
-          setSubscribers((prev) => (append ? [...prev, ...json.subscribers] : json.subscribers));
+          const rows = json.subscribers as AdminSubscriberItem[];
+          setSubscribers((prev) => (append ? [...prev, ...rows] : rows));
         }
-        if (json.broadcasts && !append) setBroadcasts(json.broadcasts);
+        if (json.broadcasts && !append) setBroadcasts(json.broadcasts as AdminBroadcastItem[]);
         setPage(nextPage);
         setHasMoreSubscribers(Boolean(json.pagination?.hasMore));
       } else {
@@ -65,14 +69,9 @@ export function AdminNewsletterTab() {
     setIsSending(true);
     setErrorMsg(null);
     try {
-      const res = await fetch("/api/admin/newsletter", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "broadcast", ...data }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (res.ok && json.success) {
-        setMessage(json.message);
+      const { ok, data: json } = await postAdminNewsletterAction({ action: "broadcast", ...data });
+      if (ok && json.success) {
+        setMessage(json.message || null);
         setTimeout(() => setMessage(null), 4000);
         fetchData();
       } else {
@@ -89,19 +88,14 @@ export function AdminNewsletterTab() {
     setIsSending(true);
     setErrorMsg(null);
     try {
-      const res = await fetch("/api/admin/newsletter", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "broadcast",
-          subject: b.subject,
-          content: b.content || b.subject,
-          resumeBroadcastId: b.id,
-        }),
+      const { ok, data: json } = await postAdminNewsletterAction({
+        action: "broadcast",
+        subject: b.subject,
+        content: b.content || b.subject,
+        resumeBroadcastId: b.id,
       });
-      const json = await res.json().catch(() => ({}));
-      if (res.ok && json.success) {
-        setMessage(json.message);
+      if (ok && json.success) {
+        setMessage(json.message || null);
         setTimeout(() => setMessage(null), 4000);
         fetchData();
       } else {
@@ -119,13 +113,11 @@ export function AdminNewsletterTab() {
     setIsDeleting(true);
     setErrorMsg(null);
     try {
-      const res = await fetch("/api/admin/newsletter", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "delete-subscriber", subscriberId: pendingDeleteId }),
+      const { ok, data: json } = await postAdminNewsletterAction({
+        action: "delete-subscriber",
+        subscriberId: pendingDeleteId,
       });
-      const json = await res.json().catch(() => ({}));
-      if (res.ok && json.success) {
+      if (ok && json.success) {
         setPendingDeleteId(null);
         fetchData();
       } else {
@@ -138,13 +130,12 @@ export function AdminNewsletterTab() {
 
   const handleToggleStatus = async (subscriberId: string, currentStatus: string) => {
     setErrorMsg(null);
-    const res = await fetch("/api/admin/newsletter", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "toggle-status", subscriberId, currentStatus }),
+    const { ok, data: json } = await postAdminNewsletterAction({
+      action: "toggle-status",
+      subscriberId,
+      currentStatus,
     });
-    const json = await res.json().catch(() => ({}));
-    if (res.ok && json.success) fetchData();
+    if (ok && json.success) fetchData();
     else setErrorMsg(json.error || t("admin.newsletter.toggleError"));
   };
 

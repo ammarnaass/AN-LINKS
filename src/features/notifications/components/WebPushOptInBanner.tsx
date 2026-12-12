@@ -3,6 +3,10 @@
 import React, { useEffect, useState } from "react";
 import { Bell, X, CheckCircle2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import {
+  fetchWebPushSubscriptionStatus,
+  saveWebPushSubscription,
+} from "../services/notifications.client";
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -26,11 +30,10 @@ export function WebPushOptInBanner() {
     if (Notification.permission === "denied") return;
     if (localStorage.getItem("anlinks_push_dismissed") === "1") return;
 
-    fetch("/api/notifications/push/subscribe")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.success && d.vapidPublicKey && !d.hasSubscription) {
-          setVapidKey(d.vapidPublicKey);
+    fetchWebPushSubscriptionStatus()
+      .then(({ ok, data }) => {
+        if (ok && data.success && data.vapidPublicKey && !data.hasSubscription) {
+          setVapidKey(data.vapidPublicKey);
           setVisible(true);
         }
       })
@@ -54,14 +57,9 @@ export function WebPushOptInBanner() {
         applicationServerKey: appServerKey.buffer as ArrayBuffer,
       });
       const json = sub.toJSON();
-      const res = await fetch("/api/notifications/push/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.success) {
-        setPushError(data?.error || t("dashboard.pushSaveError"));
+      const { ok, data } = await saveWebPushSubscription(json.endpoint, json.keys);
+      if (!ok || !data.success) {
+        setPushError(data.error || t("dashboard.pushSaveError"));
         return;
       }
       setEnabledDone(true);

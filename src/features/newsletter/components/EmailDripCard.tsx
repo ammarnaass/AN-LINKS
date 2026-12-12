@@ -4,6 +4,11 @@ import React, { useEffect, useState } from "react";
 import { MailCheck, Plus, Trash2, Loader2, Clock } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { ConfirmActionModal } from "@/shared/ui";
+import {
+  createNewsletterDripStep,
+  deleteNewsletterDripStep,
+  fetchNewsletterDripSteps,
+} from "../services/newsletter-drip.client";
 
 interface DripStepItem {
   id: string;
@@ -25,13 +30,12 @@ export function EmailDripCard() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/settings/newsletter/drip")
-      .then(async (r) => {
-        const d = await r.json().catch(() => null);
-        if (r.ok && d?.success) {
-          setSteps(d.steps || []);
+    fetchNewsletterDripSteps()
+      .then(({ ok, data }) => {
+        if (ok && data.success) {
+          setSteps(data.steps || []);
         } else {
-          setError(d?.error || t("newsletter.dripLoadError"));
+          setError(data.error || t("newsletter.dripLoadError"));
         }
       })
       .catch(() => setError(t("newsletter.dripLoadNetError")))
@@ -43,17 +47,16 @@ export function EmailDripCard() {
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch("/api/settings/newsletter/drip", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ delayDays: Number(delayDays), subject, body }),
+      const { ok, data } = await createNewsletterDripStep({
+        delayDays: Number(delayDays),
+        subject,
+        body,
       });
-      const d = await res.json().catch(() => null);
-      if (!res.ok || !d?.success) {
-        setError(d?.error || t("newsletter.dripSaveError"));
+      if (!ok || !data.success || !data.step) {
+        setError(data.error || t("newsletter.dripSaveError"));
         return;
       }
-      setSteps((prev) => [...prev, d.step].sort((a, b) => a.delayDays - b.delayDays));
+      setSteps((prev) => [...prev, data.step!].sort((a, b) => a.delayDays - b.delayDays));
       setSubject("");
       setBody("");
     } catch {
@@ -68,10 +71,9 @@ export function EmailDripCard() {
     setIsDeleting(true);
     setError(null);
     try {
-      const res = await fetch(`/api/settings/newsletter/drip?id=${encodeURIComponent(deletingId)}`, { method: "DELETE" });
-      if (!res.ok) {
-        const d = await res.json().catch(() => null);
-        setError(d?.error || t("newsletter.dripDeleteError"));
+      const { ok, data } = await deleteNewsletterDripStep(deletingId);
+      if (!ok) {
+        setError(data.error || t("newsletter.dripDeleteError"));
         return;
       }
       setSteps((prev) => prev.filter((s) => s.id !== deletingId));

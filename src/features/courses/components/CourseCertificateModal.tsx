@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Award, Printer, X, ExternalLink, Loader2 } from "lucide-react";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
+import { issueCourseCertificate } from "../services/course-curriculum.client";
 
 interface CourseCertificateModalProps {
   isOpen: boolean;
@@ -36,18 +37,13 @@ export function CourseCertificateModal({
     setIssuing(true);
     setError(null);
     try {
-      const res = await fetch(`/api/learn/${encodeURIComponent(productId)}/certificate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, studentName }),
-      });
-      const d = await res.json();
-      if (!res.ok || !d.success) {
-        setError(d.error || t("portals.courses.certIssueError"));
+      const { ok, data } = await issueCourseCertificate(productId, token, studentName);
+      if (!ok || !data.success) {
+        setError(data.error || t("portals.courses.certIssueError"));
         return;
       }
-      setCertificateCode(d.certificate?.certificateCode || null);
-      setVerifyUrl(d.verifyUrl || null);
+      setCertificateCode(data.certificate?.certificateCode || null);
+      setVerifyUrl(data.verifyUrl || null);
     } finally {
       setIssuing(false);
     }

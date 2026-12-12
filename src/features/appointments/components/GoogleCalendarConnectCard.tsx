@@ -5,6 +5,11 @@ import { Calendar, CheckCircle2, AlertCircle, RefreshCw, Unlink, ExternalLink, V
 import { useTranslation } from "@/shared/i18n";
 import { ConfirmActionModal } from "@/shared/ui";
 import { CalendarIntegrationDTO } from "../types/calendar-sync.types";
+import {
+  connectGoogleCalendar,
+  disconnectGoogleCalendar,
+  fetchGoogleCalendarStatus,
+} from "../services/appointments.client";
 
 export function GoogleCalendarConnectCard() {
   const { t } = useTranslation();
@@ -18,9 +23,8 @@ export function GoogleCalendarConnectCard() {
     try {
       setLoading(true);
       setError(null);
-      const res = await fetch("/api/appointments/calendar/status");
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const { ok, data } = await fetchGoogleCalendarStatus();
+      if (ok && data.success) {
         setIntegration(data.status || data.integration || null);
       } else {
         setError(data.error || t("appointments.gcalFetchError"));
@@ -40,8 +44,7 @@ export function GoogleCalendarConnectCard() {
     try {
       setActionLoading(true);
       setError(null);
-      const res = await fetch("/api/appointments/calendar/connect");
-      const data = await res.json();
+      const { data } = await connectGoogleCalendar();
       if (data.success && data.authUrl) {
         window.location.href = data.authUrl;
       } else {
@@ -58,8 +61,7 @@ export function GoogleCalendarConnectCard() {
     try {
       setActionLoading(true);
       setError(null);
-      const res = await fetch("/api/appointments/calendar/disconnect", { method: "POST" });
-      const data = await res.json();
+      const { data } = await disconnectGoogleCalendar();
       if (data.success) {
         setConfirmDisconnectOpen(false);
         await fetchStatus();

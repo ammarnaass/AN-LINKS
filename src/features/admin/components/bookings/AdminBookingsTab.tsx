@@ -5,6 +5,7 @@ import { Calendar, Coins, CheckCircle2, Layers, Search, XCircle, Loader2, Refres
 import { ConfirmActionModal } from "@/shared/ui";
 import { AppBadge } from "@/shared/ui/AppBadge";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
+import { cancelAdminBooking, fetchAdminBookings } from "../../services/admin-ops.client";
 
 interface AdminBookingItem {
   id: string;
@@ -51,14 +52,10 @@ export function AdminBookingsTab() {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      const q = new URLSearchParams({ status: statusFilter, search });
-      const res = await fetch(`/api/admin/bookings?${q.toString()}`);
-      if (res.ok) {
-        const json = await res.json();
-        if (json.success) {
-          setBookings(json.bookings || []);
-          setStats(json.stats || null);
-        }
+      const { ok, data: json } = await fetchAdminBookings(statusFilter, search);
+      if (ok && json.success) {
+        setBookings((json.bookings || []) as AdminBookingItem[]);
+        setStats(json.stats || null);
       }
     } finally {
       setLoading(false);
@@ -75,17 +72,11 @@ export function AdminBookingsTab() {
     setActionError(null);
     try {
       setCancellingId(bookingId);
-      const res = await fetch("/api/admin/bookings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          bookingId,
-          action: "cancel",
-          cancelReason: reason?.trim() || t("admin.bookings.cancelDefaultReason"),
-        }),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.success) {
+      const { ok, data: json } = await cancelAdminBooking(
+        bookingId,
+        reason?.trim() || t("admin.bookings.cancelDefaultReason")
+      );
+      if (!ok || !json.success) {
         setActionError(json.error || t("admin.bookings.cancelError"));
         return;
       }

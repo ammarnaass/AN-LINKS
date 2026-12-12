@@ -11,6 +11,7 @@ import {
   formatTierPrice,
   mergeLiveBannerTiers,
 } from "../utils/pricing-banner-helper";
+import { fetchPublicSubscriptionPlans } from "../services/landing.client";
 
 function BillingToggle({ isYearly, onToggle }: { isYearly: boolean; onToggle: () => void }) {
   const { locale, direction } = useTranslation();
@@ -173,10 +174,14 @@ export function PricingBannerSection(_props: PricingBannerSectionProps) {
   useEffect(() => {
     if (typeof fetch !== "function") return;
     let active = true;
-    fetch("/api/subscriptions/plans")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (!active || !json?.success) return;
+    fetchPublicSubscriptionPlans()
+      .then(({ ok, data }) => {
+        if (!active || !ok || !data?.success) return;
+        const json = data as {
+          success?: boolean;
+          plans?: LivePlanCatalogItem[];
+          currency?: { code?: string; symbol?: string };
+        };
         if (Array.isArray(json.plans)) setLivePlans(json.plans);
         if (json.currency?.code) {
           setLiveCurrency({

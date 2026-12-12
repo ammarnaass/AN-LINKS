@@ -8,6 +8,12 @@ import { SystemNotificationItem, NotificationPayload } from "@/features/notifica
 import { NotificationStatsCards } from "./NotificationStatsCards";
 import { NotificationFormModal } from "./NotificationFormModal";
 import { NotificationTable } from "./NotificationTable";
+import {
+  deleteAdminNotification,
+  fetchAdminNotificationsList,
+  patchAdminNotificationActive,
+  saveAdminNotification,
+} from "../../services/admin-content.client";
 
 export function AdminNotificationsTab() {
   const { t, locale, direction } = useTranslation();
@@ -21,9 +27,8 @@ export function AdminNotificationsTab() {
   const fetchNotifications = useCallback(async () => {
     try {
       setIsLoading(true);
-      const res = await fetch("/api/admin/notifications");
-      if (res.ok) {
-        const data = await res.json();
+      const { ok, data } = await fetchAdminNotificationsList();
+      if (ok) {
         setNotifications(data.notifications || []);
       }
     } catch (err) {
@@ -38,20 +43,9 @@ export function AdminNotificationsTab() {
   }, [fetchNotifications]);
 
   const handleSave = async (payload: NotificationPayload) => {
-    if (editingItem) {
-      const res = await fetch(`/api/admin/notifications/${editingItem.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) throw new Error(t("admin.notifications.updateError"));
-    } else {
-      const res = await fetch("/api/admin/notifications", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) throw new Error(t("admin.notifications.createError"));
+    const { ok } = await saveAdminNotification(editingItem?.id, payload);
+    if (!ok) {
+      throw new Error(t(editingItem ? "admin.notifications.updateError" : "admin.notifications.createError"));
     }
     await fetchNotifications();
   };
@@ -60,8 +54,8 @@ export function AdminNotificationsTab() {
     if (!pendingDeleteId) return;
     setIsDeleting(true);
     try {
-      const res = await fetch(`/api/admin/notifications/${pendingDeleteId}`, { method: "DELETE" });
-      if (res.ok) {
+      const { ok } = await deleteAdminNotification(pendingDeleteId);
+      if (ok) {
         setNotifications((prev) => prev.filter((item) => item.id !== pendingDeleteId));
         setPendingDeleteId(null);
       }
@@ -78,11 +72,7 @@ export function AdminNotificationsTab() {
       prev.map((n) => (n.id === item.id ? { ...n, isActive: nextState } : n))
     );
     try {
-      await fetch(`/api/admin/notifications/${item.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isActive: nextState }),
-      });
+      await patchAdminNotificationActive(item.id, nextState);
     } catch {
       await fetchNotifications();
     }

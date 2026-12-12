@@ -5,6 +5,10 @@ import { Sparkles, X, Loader2, BookOpen, CheckCircle2 } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
 import { ProductBlueprintDTO } from "@/features/ai";
+import {
+  generateAiProductBlueprint,
+  publishAiProductBlueprint,
+} from "../../services/settings-ai.client";
 
 interface AiProductStudioModalProps {
   isOpen: boolean;
@@ -31,13 +35,8 @@ export function AiProductStudioModal({ isOpen, onClose, onPublished }: AiProduct
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/products/ai-generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic, targetAudience }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      const { ok, data } = await generateAiProductBlueprint(topic, targetAudience);
+      if (!ok || !data.success || !data.blueprint) {
         setError(data.error || t("settings.aiStudioGenErr"));
         return;
       }
@@ -55,17 +54,11 @@ export function AiProductStudioModal({ isOpen, onClose, onPublished }: AiProduct
     setPublishing(true);
     setError(null);
     try {
-      const res = await fetch("/api/products/ai-generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "publish",
-          blueprint,
-          customPrice: Number(customPrice) || blueprint.suggestedPrice,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      const { ok, data } = await publishAiProductBlueprint(
+        blueprint,
+        Number(customPrice) || blueprint.suggestedPrice
+      );
+      if (!ok || !data.success || !data.product) {
         setError(data.error || t("settings.aiStudioPubErr"));
         return;
       }

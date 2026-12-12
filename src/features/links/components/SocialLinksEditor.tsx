@@ -8,6 +8,7 @@ import { SOCIAL_ICON_MAP, GenericLinkIcon, ConfirmActionModal } from "@/shared/u
 import { sanitizeUrl } from "@/shared/utils";
 import { DEFAULT_NETWORKS, type NetworkConfig } from "../constants/default-networks";
 import { DEFAULT_PLATFORM_PATTERNS } from "../services/platform-detector";
+import { fetchSocialPlatforms } from "../services/links.client";
 
 interface SocialLinksEditorProps {
   socials: SocialItem[];
@@ -26,9 +27,10 @@ export function SocialLinksEditor({ socials, onSocialsChange, maxSocials = 20 }:
 
   useEffect(() => {
     let active = true;
-    fetch("/api/platforms")
-      .then((res) => (res.ok ? res.json() : Promise.reject()))
-      .then((json: { success?: boolean; platforms?: PlatformDTO[] } | PlatformDTO[]) => {
+    fetchSocialPlatforms()
+      .then(({ ok, data }) => {
+        if (!ok) return;
+        const json = data as { success?: boolean; platforms?: PlatformDTO[] } | PlatformDTO[];
         const list = Array.isArray(json) ? json : Array.isArray(json?.platforms) ? json.platforms : [];
         if (!active || list.length === 0) return;
         setNetworks(

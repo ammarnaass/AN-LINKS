@@ -9,6 +9,7 @@ import type {
   PublicGatewayOption,
 } from "@/features/appointments";
 import { addDaysToDateStr } from "@/features/appointments";
+import { fetchBioAvailableSlots } from "../../services/bio.client";
 
 export interface SlotsLoadedMeta {
   creatorTimezone: string;
@@ -70,11 +71,8 @@ export function BookingDateSlotStep({
       try {
         setLoading(true);
         setLoadError(null);
-        const res = await fetch(
-          `/api/bio/${encodeURIComponent(username)}/appointments/slots?serviceId=${encodeURIComponent(service.id)}&date=${encodeURIComponent(selectedDate)}`
-        );
-        const data = await res.json().catch(() => null);
-        if (!res.ok || !data?.success) {
+        const { ok, data } = await fetchBioAvailableSlots(username, service.id, selectedDate);
+        if (!ok || !data?.success) {
           if (isMounted) {
             setSlots([]);
             setLoadError(data?.error || t("bio.bookingLoadError"));
@@ -82,17 +80,17 @@ export function BookingDateSlotStep({
           return;
         }
         if (isMounted) {
-          const normalized = (data.slots || []).map((s: ConsultationSlot) => ({
-            ...s,
+          const normalized = (data.slots || []).map((s) => ({
+            ...(s as unknown as ConsultationSlot),
             startDateTime: new Date(s.startDateTime),
             endDateTime: new Date(s.endDateTime),
           }));
           setSlots(normalized);
-          if (data.creatorTimezone || data.timezone) setTimezone(data.creatorTimezone || data.timezone);
+          if (data.creatorTimezone || data.timezone) setTimezone(data.creatorTimezone || data.timezone || "");
           if (Array.isArray(data.availableDaysMask)) setAvailableDaysMask(data.availableDaysMask);
           if (Array.isArray(data.blockedDates)) setBlockedDates(data.blockedDates);
           setBlockReason(data.isBlockedDate ? data.blockReason || t("bio.bookingScheduledHoliday") : null);
-          setGateways(Array.isArray(data.gateways) ? data.gateways : []);
+          setGateways(Array.isArray(data.gateways) ? (data.gateways as PublicGatewayOption[]) : []);
         }
       } catch {
         if (isMounted) {

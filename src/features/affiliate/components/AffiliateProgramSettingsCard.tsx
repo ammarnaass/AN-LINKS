@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Users, Save, Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { CreatorAffiliateProgramDTO } from "../types/creator-affiliate.types";
+import { fetchAffiliateProgramSettings, saveAffiliateProgramSettings } from "../services/affiliate.client";
 
 export function AffiliateProgramSettingsCard() {
   const { t, direction } = useTranslation();
@@ -17,17 +18,16 @@ export function AffiliateProgramSettingsCard() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/affiliate/program")
-      .then(async (r) => {
-        const d = await r.json().catch(() => null);
+    fetchAffiliateProgramSettings()
+      .then(({ ok, data }) => {
         if (!active) return;
-        if (r.ok && d?.success && d.program) {
-          const loadedProgram = d.program as CreatorAffiliateProgramDTO;
+        if (ok && data.success && data.program) {
+          const loadedProgram = data.program as CreatorAffiliateProgramDTO;
           setIsEnabled(Boolean(loadedProgram.isEnabled));
           setRate(String(loadedProgram.defaultCommissionRate ?? 20));
           setCookieDays(String(loadedProgram.cookieDurationDays ?? 30));
         } else {
-          setError(d?.error || t("affiliate.loadProgramError"));
+          setError(data.error || t("affiliate.loadProgramError"));
         }
       })
       .catch(() => {
@@ -47,20 +47,15 @@ export function AffiliateProgramSettingsCard() {
     setMsg(null);
     setError(null);
     try {
-      const res = await fetch("/api/affiliate/program", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          isEnabled,
-          defaultCommissionRate: Number(rate),
-          cookieDurationDays: Number(cookieDays),
-        }),
+      const { ok, data } = await saveAffiliateProgramSettings({
+        isEnabled,
+        defaultCommissionRate: Number(rate),
+        cookieDurationDays: Number(cookieDays),
       });
-      const d = await res.json().catch(() => null);
-      if (res.ok && d?.success) {
+      if (ok && data.success) {
         setMsg(t("affiliate.saveProgramSuccess"));
       } else {
-        setError(d?.error || t("affiliate.saveProgramError"));
+        setError(data.error || t("affiliate.saveProgramError"));
       }
     } catch {
       setError(t("affiliate.saveProgramNetworkError"));

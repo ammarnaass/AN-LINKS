@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { Package, Truck, ExternalLink, RotateCw, XCircle } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { NfcOrderDTO } from "../types/nfc-orders.types";
+import { cancelNfcCardOrder, fetchNfcCardOrders } from "../services/nfc-card.client";
 
 const STATUS_STYLE_MAP: Record<string, { color: string; step: number }> = {
   PENDING_PAYMENT: { color: "text-amber-400 bg-amber-400/10 border-amber-400/20", step: 1 },
@@ -26,15 +27,14 @@ export function NfcOrdersTrackerCard() {
   const fetchOrders = useCallback(() => {
     setIsLoading(true);
     setError(null);
-    fetch("/api/nfc-card/orders")
-      .then(async (r) => {
-        const data = await r.json().catch(() => null);
-        if (!r.ok || !data?.success) {
-          setError(data?.error || t("nfcStudio.ordersLoadError"));
+    fetchNfcCardOrders()
+      .then(({ ok, data }) => {
+        if (!ok || !data.success) {
+          setError(data.error || t("nfcStudio.ordersLoadError"));
           return;
         }
         if (Array.isArray(data.orders)) {
-          setOrders(data.orders);
+          setOrders(data.orders as NfcOrderDTO[]);
         }
       })
       .catch(() => setError(t("nfcStudio.ordersLoadNetError")))
@@ -48,16 +48,13 @@ export function NfcOrdersTrackerCard() {
   const handleCancelPending = async (orderId: string) => {
     setCancellingId(orderId);
     try {
-      const res = await fetch(`/api/nfc-card/orders?id=${encodeURIComponent(orderId)}`, {
-        method: "DELETE",
-      });
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.success) {
+      const { ok, data } = await cancelNfcCardOrder(orderId);
+      if (ok && data.success) {
         setOrders((prev) =>
           prev.map((o) => (o.id === orderId ? { ...o, status: "CANCELLED" } : o))
         );
       } else {
-        setError(data?.error || t("nfcStudio.ordersCancelError"));
+        setError(data.error || t("nfcStudio.ordersCancelError"));
       }
     } catch {
       setError(t("nfcStudio.ordersCancelNetError"));

@@ -6,6 +6,7 @@ import { AppCard, AppButton } from "@/shared/ui";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
 import { Link2, MousePointerClick, Layers, RefreshCw } from "lucide-react";
 import { AnalyticsDeviceCountryCards } from "./AnalyticsDeviceCountryCards";
+import { fetchAdminLinkAnalytics } from "../../services/admin-content.client";
 
 export function PlatformAnalyticsSubTab() {
   const { t, locale, direction } = useTranslation();
@@ -19,12 +20,11 @@ export function PlatformAnalyticsSubTab() {
     setIsLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/admin/links/analytics");
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      const { ok, data: json } = await fetchAdminLinkAnalytics();
+      if (!ok || !json.success) {
         throw new Error(json.error || t("admin.links.anFetchError"));
       }
-      setData(json.data || json);
+      setData((json.data || json) as AdminPlatformAnalyticsResponse);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t("admin.links.anLoadError"));
     } finally {

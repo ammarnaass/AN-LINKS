@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Calendar, Mail, ShoppingBag, Sparkles, Webhook, CheckCircle2 } from "lucide-react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import type { DashboardSummaryData } from "../types/dashboard.types";
+import { fetchDashboardSummary } from "../services/dashboard.client";
 
 interface DashboardSummaryStripProps {
   onServicesCount?: (count: number) => void;
@@ -19,16 +20,15 @@ export function DashboardSummaryStrip({ onServicesCount, refreshTrigger = 0 }: D
   useEffect(() => {
     let active = true;
     setLoadFailed(false);
-    fetch("/api/dashboard/summary")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
+    fetchDashboardSummary()
+      .then(({ ok, data }) => {
         if (!active) return;
-        if (!json?.success || !json.summary) {
+        if (!ok || !data.success || !data.summary) {
           setLoadFailed(true);
           return;
         }
-        setSummary(json.summary);
-        onServicesCount?.(json.summary.activeServicesCount ?? 0);
+        setSummary(data.summary);
+        onServicesCount?.(data.summary.activeServicesCount ?? 0);
       })
       .catch(() => {
         if (active) setLoadFailed(true);

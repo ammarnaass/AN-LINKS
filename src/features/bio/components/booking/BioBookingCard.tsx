@@ -10,6 +10,7 @@ import { BookingServiceStep } from "./BookingServiceStep";
 import { BookingDateSlotStep, SlotsLoadedMeta } from "./BookingDateSlotStep";
 import { BookingClientForm } from "./BookingClientForm";
 import { BookingConfirmationStep } from "./BookingConfirmationStep";
+import { bookBioConsultation, claimPendingBioBooking } from "../../services/bio.client";
 
 interface BioBookingCardProps {
   username: string;
@@ -59,23 +60,18 @@ export function BioBookingCard({
       cached = null;
     }
 
-    fetch(`/api/bio/${encodeURIComponent(username)}/checkout/claim`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ref, kind: "booking", email: cached?.email || "" }),
-    })
-      .then((r) => r.json())
-      .then((data) => {
+    claimPendingBioBooking(username, ref, cached?.email || "")
+      .then(({ data }) => {
         if (!data?.success || data?.pending || !data?.booking) return;
         setConfirmedData({
-          booking: data.booking,
+          booking: data.booking as never,
           calendarUrls: cached?.calendarUrls || {},
           manageUrl: cached?.manageUrl,
         });
         setStep("confirmed");
         window.sessionStorage.removeItem(`anlinks_pending_booking_${ref}`);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [username, isPreview]);
 
   if (!services || services.length === 0) return null;
@@ -120,23 +116,17 @@ export function BioBookingCard({
 
     try {
       setIsSubmitting(true);
-      const res = await fetch(`/api/bio/${encodeURIComponent(username)}/appointments/book`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          serviceId: selectedService.id,
-          startTime: new Date(selectedSlot.startDateTime).toISOString(),
-          clientName: clientData.clientName,
-          clientEmail: clientData.clientEmail,
-          clientPhone: clientData.clientPhone,
-          clientNotes: clientData.clientNotes,
-          clientTimezone: clientData.clientTimezone,
-          gatewayCode: clientData.gatewayCode,
-        }),
+      const { ok, data } = await bookBioConsultation(username, {
+        serviceId: selectedService.id,
+        startTime: new Date(selectedSlot.startDateTime).toISOString(),
+        clientName: clientData.clientName,
+        clientEmail: clientData.clientEmail,
+        clientPhone: clientData.clientPhone,
+        clientNotes: clientData.clientNotes,
+        clientTimezone: clientData.clientTimezone,
+        gatewayCode: clientData.gatewayCode,
       });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      if (!ok || !data.success) {
         setError(data.error || t("bio.bookingFailed"));
         return;
       }
@@ -147,13 +137,17 @@ export function BioBookingCard({
               `anlinks_pending_booking_${data.claimRef}`,
               JSON.stringify({ email: clientData.clientEmail.trim().toLowerCase(), calendarUrls: data.calendarUrls, manageUrl: data.manageUrl })
             );
-          } catch {}
+          } catch { }
         }
         window.location.href = data.checkoutUrl;
         return;
       }
 
-      setConfirmedData({ booking: data.booking, calendarUrls: data.calendarUrls, manageUrl: data.manageUrl });
+      setConfirmedData({
+        booking: data.booking as never,
+        calendarUrls: data.calendarUrls || {},
+        manageUrl: data.manageUrl,
+      });
       setStep("confirmed");
     } catch {
       setError(t("bio.bookingError"));

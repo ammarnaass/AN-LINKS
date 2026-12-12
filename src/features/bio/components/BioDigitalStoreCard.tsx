@@ -10,6 +10,7 @@ import { ProductReviewsModal } from "./ProductReviewsModal";
 import { filterStorefrontProducts, type StoreCategoryFilter } from "../utils/store-filter";
 import { claimPendingStoreOrder, postStoreCheckoutRequest, validateStoreCouponRequest } from "../utils/store-checkout.client";
 import { buildGeoRatesFromConfigs } from "@/features/scarcity";
+import { fetchPublicCurrencies } from "../services/bio.client";
 
 interface BioDigitalStoreCardProps {
   username: string;
@@ -42,10 +43,9 @@ export function BioDigitalStoreCard({ username, products, storeGateways, accentC
   useEffect(() => {
     if (isPreview || !hasProducts) return;
     let active = true;
-    fetch("/api/currencies")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => {
-        if (active && json?.success && Array.isArray(json.currencies) && json.currencies.length > 0) {
+    fetchPublicCurrencies()
+      .then(({ ok, data: json }) => {
+        if (active && ok && json?.success && Array.isArray(json.currencies) && json.currencies.length > 0) {
           setLiveRates(buildGeoRatesFromConfigs(json.currencies));
         }
       })

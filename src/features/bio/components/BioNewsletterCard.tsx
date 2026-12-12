@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Mail, CheckCircle2, Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { getAccentContrastTextClass } from "@/shared/i18n/utils/accent-contrast";
+import { subscribeBioCreatorNewsletter } from "../services/bio-engagement.client";
 
 interface BioNewsletterCardProps {
   username: string;
@@ -49,14 +50,9 @@ export function BioNewsletterCard({
     setErrorMessage("");
 
     try {
-      const res = await fetch(`/api/bio/${encodeURIComponent(username)}/subscribe`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
+      const { ok, data } = await subscribeBioCreatorNewsletter(username, email);
 
-      const data = await res.json();
-      if (res.ok && data.success) {
+      if (ok && data.success) {
         setIsSuccess(true);
         setEmail("");
       } else {

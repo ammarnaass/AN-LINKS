@@ -7,6 +7,10 @@ import { getFontClass, useTranslation } from "@/shared/i18n";
 import { AdminOAuthProviderDTO, OAuthProviderKey } from "../types/oauth.types";
 import { OAuthProviderCard, ProviderFormState } from "./oauth/OAuthProviderCard";
 import { OAuthVisibilityBar } from "./oauth/OAuthVisibilityBar";
+import {
+  fetchAdminOAuthProviders,
+  saveAdminOAuthProvider,
+} from "../services/admin-ops.client";
 
 export function AdminAuthProvidersTab() {
   const { t, locale, direction } = useTranslation();
@@ -35,10 +39,9 @@ export function AdminAuthProvidersTab() {
   };
 
   useEffect(() => {
-    fetch("/api/admin/auth-providers")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.success && Array.isArray(data.providers)) {
+    fetchAdminOAuthProviders()
+      .then(({ ok, data }) => {
+        if (ok && data.success && Array.isArray(data.providers)) {
           setProviders(data.providers);
           hydrateForms(data.providers);
         }
@@ -57,23 +60,18 @@ export function AdminAuthProvidersTab() {
     setSavingKey(providerKey);
 
     try {
-      const res = await fetch("/api/admin/auth-providers", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          provider: providerKey,
-          isEnabled: payload.isEnabled,
-          showWhenDisabled: payload.showWhenDisabled,
-          clientId: payload.form?.clientId,
-          clientSecret: payload.form?.clientSecret || undefined,
-          extraConfig:
-            providerKey === "apple" && payload.form
-              ? { teamId: payload.form.teamId, keyId: payload.form.keyId }
-              : undefined,
-        }),
+      const { ok, data } = await saveAdminOAuthProvider({
+        provider: providerKey,
+        isEnabled: payload.isEnabled,
+        showWhenDisabled: payload.showWhenDisabled,
+        clientId: payload.form?.clientId,
+        clientSecret: payload.form?.clientSecret || undefined,
+        extraConfig:
+          providerKey === "apple" && payload.form
+            ? { teamId: payload.form.teamId, keyId: payload.form.keyId }
+            : undefined,
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      if (!ok || !data.success || !data.providers) {
         setCardErrors((prev) => ({
           ...prev,
           [providerKey]: data.error || t("admin.oauth.saveError"),
@@ -111,13 +109,12 @@ export function AdminAuthProvidersTab() {
     try {
       let latest: AdminOAuthProviderDTO[] | null = null;
       for (const p of disabledList) {
-        const res = await fetch("/api/admin/auth-providers", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ provider: p.provider, isEnabled: false, showWhenDisabled }),
+        const { ok, data } = await saveAdminOAuthProvider({
+          provider: p.provider,
+          isEnabled: false,
+          showWhenDisabled,
         });
-        const data = await res.json();
-        if (res.ok && data.success) latest = data.providers;
+        if (ok && data.success && data.providers) latest = data.providers;
       }
       if (latest) {
         setProviders(latest);

@@ -11,6 +11,7 @@ import {
   SubscriptionCheckoutModal,
   PRICING_PLANS,
   PricingPlan,
+  fetchPublicSubscriptionPlans,
 } from "@/features/landing";
 import { getDictionary, useTranslation } from "@/shared/i18n";
 import { localizePlanBadge } from "@/shared/i18n/utils/accent-contrast";
@@ -43,11 +44,10 @@ export default function PricingPage() {
   useEffect(() => {
     if (typeof fetch !== "function") return;
     let active = true;
-    fetch("/api/subscriptions/plans")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (!active || !json?.success) return;
-        if (Array.isArray(json.plans)) setLivePlans(json.plans);
+    fetchPublicSubscriptionPlans()
+      .then(({ ok, data: json }) => {
+        if (!active || !ok || !json?.success) return;
+        if (Array.isArray(json.plans)) setLivePlans(json.plans as LivePlanWithMeta[]);
         if (json.currency?.code) {
           const code = String(json.currency.code).toUpperCase();
           setActiveCurrency({

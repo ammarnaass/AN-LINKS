@@ -6,6 +6,7 @@ import { useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
 import { ConsultationServiceItem, MeetingType } from "../types/appointments.types";
 import { ServiceMeetingFields } from "./ServiceMeetingFields";
+import { saveConsultationService } from "../services/appointments.client";
 
 interface ServiceFormModalProps {
   initialService: ConsultationServiceItem | null;
@@ -49,24 +50,19 @@ export function ServiceFormModal({
         : "/api/appointments/services";
       const method = isEdit ? "PATCH" : "POST";
 
-      const res = await fetch(endpoint, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title,
-          description,
-          durationMinutes: Number(duration),
-          price: Number(price),
-          currency,
-          meetingType,
-          meetingLocation,
-          bufferMinutes: Number(bufferMinutes),
-          intakePrompt,
-        }),
+      const { ok, data } = await saveConsultationService(endpoint, method, {
+        title,
+        description,
+        durationMinutes: Number(duration),
+        price: Number(price),
+        currency,
+        meetingType,
+        meetingLocation,
+        bufferMinutes: Number(bufferMinutes),
+        intakePrompt,
       });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        setError(json.error || t("appointments.serviceSaveError"));
+      if (!ok || !data.success) {
+        setError(data.error || t("appointments.serviceSaveError"));
         return;
       }
       await onSaved();

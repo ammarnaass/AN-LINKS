@@ -6,6 +6,7 @@ import { signOut, useSession } from "next-auth/react";
 import { LogIn, KeyRound, LogOut } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { loginWithCredentials } from "../services/auth.service";
+import { cancelOAuth2faSession, verifyOAuth2faSession } from "../services/auth-flows.client";
 import { clearAuthCache } from "../hooks/useCurrentUser";
 import {
   buildPreservedAuthHref,
@@ -59,7 +60,7 @@ export function LoginForm({
   const handleCancelOAuth2fa = async () => {
     setIsLoading(true);
     try {
-      await fetch("/api/auth/verify-oauth-2fa", { method: "DELETE" }).catch(() => {});
+      await cancelOAuth2faSession();
       clearAuthCache();
       await signOut({ callbackUrl: "/login" });
     } catch {
@@ -77,14 +78,9 @@ export function LoginForm({
 
     try {
       if (oauth2faMode) {
-        const res = await fetch("/api/auth/verify-oauth-2fa", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ totpCode: totpCode.trim() }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.success) {
-          if (res.status === 401) {
+        const { ok, status, data } = await verifyOAuth2faSession(totpCode.trim());
+        if (!ok || !data.success) {
+          if (status === 401) {
             setOauth2faMode(false);
             setNeedsTwoFactor(false);
           }

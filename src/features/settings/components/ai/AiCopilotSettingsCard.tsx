@@ -5,6 +5,7 @@ import { Sparkles, Bot, Check } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { ALLOWED_AI_TONES, AiTone } from "../../validators/ai-settings.validator";
 import { AiCopilotPlayground } from "./AiCopilotPlayground";
+import { fetchAiSettings, saveAiSettings } from "../../services/settings-ai.client";
 
 export function AiCopilotSettingsCard() {
   const { t } = useTranslation();
@@ -44,16 +45,15 @@ export function AiCopilotSettingsCard() {
   }, [defaultNiche]);
 
   useEffect(() => {
-    fetch("/api/settings/ai")
-      .then(async (r) => {
-        const json = await r.json().catch(() => null);
-        if (!r.ok || !json?.success) {
-          setMessage({ type: "error", text: json?.error || t("settings.aiLoadErr") });
+    fetchAiSettings()
+      .then(({ ok, data: json }) => {
+        if (!ok || !json.success) {
+          setMessage({ type: "error", text: json.error || t("settings.aiLoadErr") });
           return;
         }
         if (json.data) {
           nicheLoadedRef.current = true;
-          setTone(json.data.tone || "professional");
+          setTone((json.data.tone as AiTone) || "professional");
           setNiche(json.data.niche || defaultNiche);
           setAutoSuggestTitle(json.data.autoSuggestTitle !== false);
           setTotalGenerations(json.data.totalGenerations ?? 0);
@@ -78,16 +78,11 @@ export function AiCopilotSettingsCard() {
     setSaving(true);
     setMessage(null);
     try {
-      const res = await fetch("/api/settings/ai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tone, niche, autoSuggestTitle }),
-      });
-      const json = await res.json().catch(() => null);
-      if (res.ok && json?.success) {
+      const { ok, data: json } = await saveAiSettings({ tone, niche, autoSuggestTitle });
+      if (ok && json.success) {
         setMessage({ type: "success", text: json.message || t("settings.aiSaveSuccess") });
       } else {
-        setMessage({ type: "error", text: json?.error || t("settings.aiSaveFailed") });
+        setMessage({ type: "error", text: json.error || t("settings.aiSaveFailed") });
       }
     } catch {
       setMessage({ type: "error", text: t("settings.aiSaveNetworkErr") });

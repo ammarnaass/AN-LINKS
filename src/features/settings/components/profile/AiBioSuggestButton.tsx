@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Sparkles, Loader2, Check } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import { runAiCopilotPrompt } from "../../services/settings-ai.client";
 
 interface AiBioSuggestButtonProps {
   displayName?: string;
@@ -24,16 +25,11 @@ export function AiBioSuggestButton({
     setLoading(true);
     setVariants([]);
     try {
-      const res = await fetch("/api/ai/copilot", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: "bio_suggest",
-          niche: displayName || t("settings.aiDefaultNiche"),
-          currentBio,
-        }),
+      const { data } = await runAiCopilotPrompt({
+        mode: "bio_suggest",
+        niche: displayName || t("settings.aiDefaultNiche"),
+        currentBio,
       });
-      const data = await res.json().catch(() => ({}));
       if (data.success) {
         const options = data.data?.options || data.suggestions;
         const primaryBio = data.data?.bio || (Array.isArray(options) ? options[0] : undefined);

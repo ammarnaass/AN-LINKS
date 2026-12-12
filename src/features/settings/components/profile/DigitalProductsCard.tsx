@@ -9,6 +9,12 @@ import { CourseCurriculumEditor } from "@/features/courses";
 import { DigitalProductsList } from "./DigitalProductsList";
 import { type VaultUploadMeta } from "./VaultFileUploader";
 import { DigitalProductCreateForm, type ProductTypeOption } from "./DigitalProductCreateForm";
+import {
+  createCreatorDigitalProduct,
+  deleteCreatorDigitalProduct,
+  fetchCreatorDigitalProducts,
+  updateCreatorDigitalProduct,
+} from "../../services/settings-commerce.client";
 
 interface CreatorProduct {
   id: string;
@@ -55,13 +61,12 @@ export function DigitalProductsCard() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/products")
-      .then(async (res) => {
-        const data = await res.json().catch(() => null);
-        if (res.ok && data?.success && Array.isArray(data.products)) {
-          setProducts(data.products);
+    fetchCreatorDigitalProducts()
+      .then(({ ok, data }) => {
+        if (ok && data.success && Array.isArray(data.products)) {
+          setProducts(data.products as CreatorProduct[]);
         } else {
-          setError(data?.error || t("settings.productsLoadErr"));
+          setError(data.error || t("settings.productsLoadErr"));
         }
       })
       .catch(() => setError(t("settings.productsLoadNetErr")));
@@ -78,35 +83,30 @@ export function DigitalProductsCard() {
           ? new Date(Date.now() + hoursNum * 3600_000).toISOString()
           : undefined;
 
-      const res = await fetch("/api/products", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title,
-          price: productType === "LEAD_MAGNET" ? 0 : Number(price),
-          productType,
-          bundleProductIds: productType === "BUNDLE" ? bundleProductIds : undefined,
-          fileUrl: productType !== "TIP" && productType !== "BUNDLE" ? fileUrl : undefined,
-          vaultAssetKey: vaultMeta?.vaultAssetKey,
-          vaultFileName: vaultMeta?.vaultFileName,
-          vaultContentType: vaultMeta?.vaultContentType,
-          isScarcityActive: marketing.isScarcityActive,
-          flashSalePrice: marketing.flashSalePrice ? Number(marketing.flashSalePrice) : undefined,
-          flashSaleEndsAt,
-          stockLimit: marketing.stockLimit ? Number(marketing.stockLimit) : undefined,
-          isOrderBumpActive: marketing.isOrderBumpActive,
-          orderBumpProductId: marketing.orderBumpProductId || undefined,
-          bumpPrice: marketing.bumpPrice ? Number(marketing.bumpPrice) : undefined,
-          bumpHeadline: marketing.bumpHeadline || undefined,
-          pppEnabled: marketing.pppEnabled,
-        }),
+      const { ok, data } = await createCreatorDigitalProduct({
+        title,
+        price: productType === "LEAD_MAGNET" ? 0 : Number(price),
+        productType,
+        bundleProductIds: productType === "BUNDLE" ? bundleProductIds : undefined,
+        fileUrl: productType !== "TIP" && productType !== "BUNDLE" ? fileUrl : undefined,
+        vaultAssetKey: vaultMeta?.vaultAssetKey,
+        vaultFileName: vaultMeta?.vaultFileName,
+        vaultContentType: vaultMeta?.vaultContentType,
+        isScarcityActive: marketing.isScarcityActive,
+        flashSalePrice: marketing.flashSalePrice ? Number(marketing.flashSalePrice) : undefined,
+        flashSaleEndsAt,
+        stockLimit: marketing.stockLimit ? Number(marketing.stockLimit) : undefined,
+        isOrderBumpActive: marketing.isOrderBumpActive,
+        orderBumpProductId: marketing.orderBumpProductId || undefined,
+        bumpPrice: marketing.bumpPrice ? Number(marketing.bumpPrice) : undefined,
+        bumpHeadline: marketing.bumpHeadline || undefined,
+        pppEnabled: marketing.pppEnabled,
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      if (!ok || !data.success || !data.product) {
         setError(data.error || t("settings.productsAddErr"));
         return;
       }
-      setProducts((prev) => [data.product, ...prev]);
+      setProducts((prev) => [data.product as CreatorProduct, ...prev]);
       setTitle("");
       setFileUrl("");
       setVaultMeta(null);
@@ -124,17 +124,14 @@ export function DigitalProductsCard() {
   ): Promise<boolean> => {
     setError(null);
     try {
-      const res = await fetch(`/api/products/${encodeURIComponent(id)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(patch),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.success) {
-        setError(data?.error || t("settings.productsUpdateErr"));
+      const { ok, data } = await updateCreatorDigitalProduct(id, patch);
+      if (!ok || !data.success) {
+        setError(data.error || t("settings.productsUpdateErr"));
         return false;
       }
-      setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, ...data.product } : p)));
+      setProducts((prev) =>
+        prev.map((p) => (p.id === id ? { ...p, ...(data.product as Partial<CreatorProduct>) } : p))
+      );
       return true;
     } catch {
       setError(t("settings.productsUpdateNetErr"));
@@ -145,10 +142,9 @@ export function DigitalProductsCard() {
   const handleDelete = async (id: string) => {
     setError(null);
     try {
-      const res = await fetch(`/api/products/${encodeURIComponent(id)}`, { method: "DELETE" });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.success) {
-        setError(data?.error || t("settings.productsDeleteErr"));
+      const { ok, data } = await deleteCreatorDigitalProduct(id);
+      if (!ok || !data.success) {
+        setError(data.error || t("settings.productsDeleteErr"));
         return;
       }
       if (data.archived) {

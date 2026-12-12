@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { MailCheck, X, Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { useCurrentUser } from "@/features/auth";
+import { resendVerificationEmailRequest, useCurrentUser } from "@/features/auth";
 
 export function EmailVerificationBanner() {
   const searchParams = useSearchParams();
@@ -26,16 +26,11 @@ export function EmailVerificationBanner() {
     setSending(true);
     setFeedback(null);
     try {
-      const res = await fetch("/api/auth/resend-verification", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: user?.email || undefined }),
-      });
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.success) {
+      const { ok, data } = await resendVerificationEmailRequest(user?.email || undefined);
+      if (ok && data.success) {
         setFeedback({ type: "success", text: t("dashboard.verificationResentSuccess") });
       } else {
-        setFeedback({ type: "error", text: data?.error || t("dashboard.verificationResentError") });
+        setFeedback({ type: "error", text: data.error || t("dashboard.verificationResentError") });
       }
     } catch {
       setFeedback({ type: "error", text: t("dashboard.verificationResentError") });

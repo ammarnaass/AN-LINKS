@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Star, X, Loader2, ShieldCheck } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "../utils/modal-a11y";
+import { fetchBioProductReviews, submitBioProductReview } from "../services/bio-engagement.client";
 
 interface ReviewEntry {
   id: string;
@@ -45,9 +46,8 @@ export function ProductReviewsModal({
     if (!productId) return;
     setLoading(true);
     setFeedback(null);
-    fetch(`/api/bio/${encodeURIComponent(username)}/reviews?productId=${encodeURIComponent(productId)}`)
-      .then((r) => r.json())
-      .then((d) => {
+    fetchBioProductReviews(username, productId)
+      .then(({ data: d }) => {
         if (d?.success) {
           setReviews(d.reviews || []);
           setAverageRating(d.averageRating || 0);
@@ -63,24 +63,19 @@ export function ProductReviewsModal({
     setSubmitting(true);
     setFeedback(null);
     try {
-      const res = await fetch(`/api/bio/${encodeURIComponent(username)}/reviews`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          productId,
-          buyerEmail,
-          orderId: orderId.trim() || undefined,
-          buyerName,
-          rating,
-          comment,
-        }),
+      const { ok, data: d } = await submitBioProductReview(username, {
+        productId,
+        buyerEmail,
+        orderId: orderId.trim() || undefined,
+        buyerName,
+        rating,
+        comment,
       });
-      const d = await res.json();
-      if (!res.ok || !d.success) {
+      if (!ok || !d.success || !d.review) {
         setFeedback(d.error || t("bio.reviewsSaveError"));
         return;
       }
-      setReviews((prev) => [d.review, ...prev.filter((r) => r.id !== d.review.id)]);
+      setReviews((prev) => [d.review!, ...prev.filter((r) => r.id !== d.review!.id)]);
       setComment("");
       setFeedback(t("bio.reviewsSavedSuccess"));
     } finally {

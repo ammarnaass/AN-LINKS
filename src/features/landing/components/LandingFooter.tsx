@@ -6,6 +6,7 @@ import { BrandLogo, LanguageSwitcher } from "@/shared/ui";
 import { useTranslation } from "@/shared/i18n";
 import { getLandingContent } from "../constants/i18n";
 import { Check, Loader2 } from "lucide-react";
+import { subscribePublicNewsletter } from "../services/landing.client";
 
 export function LandingFooter() {
   const { locale, t } = useTranslation();
@@ -25,14 +26,9 @@ export function LandingFooter() {
     setStatus("loading");
     setFeedback("");
     try {
-      const res = await fetch("/api/newsletter/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      const data = await res.json().catch(() => ({}));
+      const { ok, data } = await subscribePublicNewsletter(email);
 
-      if (!res.ok || !data.success) {
+      if (!ok || !data.success) {
         throw new Error(data.error || t("footerNewsletter.subscribeError"));
       }
 

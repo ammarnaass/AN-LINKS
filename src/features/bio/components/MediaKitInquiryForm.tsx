@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Briefcase, Send, CheckCircle2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { getAccentContrastTextClass } from "@/shared/i18n/utils/accent-contrast";
+import { submitSponsorMediaKitInquiry } from "../services/bio-engagement.client";
 
 interface MediaKitInquiryFormProps {
   username: string;
@@ -26,17 +27,17 @@ export function MediaKitInquiryForm({ username, accentColor }: MediaKitInquiryFo
     setError(null);
     setDoneMessage(null);
     try {
-      const res = await fetch(`/api/bio/${encodeURIComponent(username)}/sponsor-inquiry`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ brandName, email, budget, message }),
+      const { ok, data: json } = await submitSponsorMediaKitInquiry(username, {
+        brandName,
+        email,
+        budget,
+        message,
       });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      if (!ok || !json.success) {
         setError(json.error || t("portals.mediaKit.submitError"));
         return;
       }
-      setDoneMessage(json.message);
+      setDoneMessage(json.message || "");
       setBrandName("");
       setEmail("");
       setBudget("");

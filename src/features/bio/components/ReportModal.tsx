@@ -4,6 +4,7 @@ import React, { useState, useCallback } from "react";
 import { Flag, X, AlertTriangle, CheckCircle } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "../utils/modal-a11y";
+import { submitProfileReport } from "../services/bio-engagement.client";
 
 interface ReportModalProps {
   username: string;
@@ -38,15 +39,9 @@ export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: Rep
     setStatusMessage(null);
 
     try {
-      const res = await fetch("/api/reports", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, reason, details }),
-      });
-
-      const data = await res.json();
-      if (res.ok) {
-        setStatusMessage({ type: "success", text: data.message });
+      const { ok, data } = await submitProfileReport({ username, reason, details });
+      if (ok) {
+        setStatusMessage({ type: "success", text: data.message || "" });
         setTimeout(() => {
           handleClose();
           setStatusMessage(null);

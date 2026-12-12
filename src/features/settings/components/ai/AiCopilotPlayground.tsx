@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Loader2, Play } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import { runAiCopilotPrompt } from "../../services/settings-ai.client";
 
 interface AiCopilotPlaygroundProps {
   onGenerated: () => void;
@@ -21,17 +22,12 @@ export function AiCopilotPlayground({ onGenerated }: AiCopilotPlaygroundProps) {
     setTestFeedback(null);
     try {
       const isUrl = testInput.startsWith("http://") || testInput.startsWith("https://");
-      const res = await fetch("/api/ai/copilot", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          isUrl
-            ? { mode: "link_suggest", url: testInput.trim() }
-            : { mode: "bio_suggest", niche: testInput.trim() }
-        ),
-      });
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.success) {
+      const { ok, data } = await runAiCopilotPrompt(
+        isUrl
+          ? { mode: "link_suggest", url: testInput.trim() }
+          : { mode: "bio_suggest", niche: testInput.trim() }
+      );
+      if (ok && data.success) {
         setTestFeedback({
           type: "success",
           text:
@@ -45,7 +41,7 @@ export function AiCopilotPlayground({ onGenerated }: AiCopilotPlaygroundProps) {
       } else {
         setTestFeedback({
           type: "error",
-          text: data?.error || t("settings.aiPlaygroundUnavailable"),
+          text: data.error || t("settings.aiPlaygroundUnavailable"),
         });
       }
     } catch {

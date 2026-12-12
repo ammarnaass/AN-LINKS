@@ -4,6 +4,10 @@ import React, { useState } from "react";
 import { CalendarOff, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { AvailabilityExceptionItem } from "../types/appointments.types";
+import {
+  addAvailabilityException,
+  deleteAvailabilityException,
+} from "../services/appointments.client";
 
 interface AvailabilityExceptionsCardProps {
   exceptions: AvailabilityExceptionItem[];
@@ -26,18 +30,13 @@ export function AvailabilityExceptionsCard({
     setError(null);
     try {
       setSaving(true);
-      const res = await fetch("/api/appointments/availability", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "add_exception", date, reason }),
-      });
-      if (res.ok) {
+      const { ok, data } = await addAvailabilityException(date, reason);
+      if (ok) {
         setDate("");
         setReason("");
         await onRefresh();
       } else {
-        const d = await res.json().catch(() => null);
-        setError(d?.error || t("appointments.excAddError"));
+        setError(data.error || t("appointments.excAddError"));
       }
     } catch {
       setError(t("appointments.excAddNetError"));
@@ -49,14 +48,11 @@ export function AvailabilityExceptionsCard({
   const handleDelete = async (id: string) => {
     setError(null);
     try {
-      const res = await fetch(`/api/appointments/availability?exceptionId=${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
-      if (res.ok) {
+      const { ok, data } = await deleteAvailabilityException(id);
+      if (ok) {
         await onRefresh();
       } else {
-        const d = await res.json().catch(() => null);
-        setError(d?.error || t("appointments.excDelError"));
+        setError(data.error || t("appointments.excDelError"));
       }
     } catch {
       setError(t("appointments.excDelNetError"));

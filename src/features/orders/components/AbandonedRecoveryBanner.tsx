@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { RotateCcw, Send, Loader2, CheckCircle2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import { fetchAbandonedRecoveryCount, triggerAbandonedRecoveryBatch } from "../services/orders.client";
 
 export function AbandonedRecoveryBanner() {
   const { t } = useTranslation();
@@ -14,15 +15,14 @@ export function AbandonedRecoveryBanner() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/orders/recovery")
-      .then(async (r) => {
-        const d = await r.json().catch(() => null);
+    fetchAbandonedRecoveryCount()
+      .then(({ ok, data }) => {
         if (!active) return;
-        if (!r.ok || !d?.success) {
-          setErrorMsg(d?.error || t("store.recoveryCheckError"));
+        if (!ok || !data.success) {
+          setErrorMsg(data.error || t("store.recoveryCheckError"));
           return;
         }
-        setEligibleCount(Number(d.recoverableCount) || 0);
+        setEligibleCount(Number(data.recoverableCount) || 0);
       })
       .catch(() => {
         if (active) setErrorMsg(t("store.recoveryCheckNetworkError"));
@@ -40,10 +40,9 @@ export function AbandonedRecoveryBanner() {
     setMessage(null);
     setErrorMsg(null);
     try {
-      const res = await fetch("/api/orders/recovery", { method: "POST" });
-      const d = await res.json().catch(() => null);
-      if (res.ok && d?.success) {
-        const sent = Number(d.sentCount) || 0;
+      const { ok, data } = await triggerAbandonedRecoveryBatch();
+      if (ok && data.success) {
+        const sent = Number(data.sentCount) || 0;
         if (sent === 0) {
           setErrorMsg(t("store.recoveryNoneValid"));
         } else {
@@ -51,7 +50,7 @@ export function AbandonedRecoveryBanner() {
           setEligibleCount(0);
         }
       } else {
-        setErrorMsg(d?.error || t("store.recoverySendError"));
+        setErrorMsg(data.error || t("store.recoverySendError"));
       }
     } catch {
       setErrorMsg(t("store.recoverySendNetworkError"));

@@ -7,6 +7,7 @@ import { AppButton, AppInput } from "@/shared/ui";
 import { useTranslation, getFontClass } from "@/shared/i18n";
 import { Mail, ArrowLeft, CheckCircle2, AlertCircle, KeyRound } from "lucide-react";
 import { buildPreservedAuthHref } from "@/features/auth/utils/auth-ui.utils";
+import { requestPasswordReset } from "@/features/auth";
 
 function ForgotPasswordForm() {
   const searchParams = useSearchParams();
@@ -27,19 +28,14 @@ function ForgotPasswordForm() {
     setPreviewToken(null);
 
     try {
-      const res = await fetch("/api/auth/forgot-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      const data = await res.json();
+      const { ok, data } = await requestPasswordReset(email);
 
-      if (!res.ok) {
+      if (!ok) {
         setErrorMessage(data.error || t("authSecondary.forgotPassword.sendError"));
       } else {
-        setSuccessMessage(data.message);
-        if (data.resetToken) {
-          setPreviewToken(data.resetToken);
+        setSuccessMessage(data.message || null);
+        if (data.previewResetToken) {
+          setPreviewToken(data.previewResetToken);
         }
       }
     } catch {

@@ -5,6 +5,10 @@ import { Banknote, CheckCircle2, XCircle, Loader2, RefreshCw, Zap } from "lucide
 import { AppCard, ConfirmActionModal } from "@/shared/ui";
 import { AppBadge } from "@/shared/ui/AppBadge";
 import { useTranslation } from "@/shared/i18n";
+import {
+  fetchAdminPayoutRequests,
+  processAdminPayoutAction,
+} from "../../../../services/admin-ops.client";
 
 interface AdminPayoutRow {
   id: string;
@@ -40,10 +44,9 @@ export function AdminPayoutsSection() {
     try {
       setLoading(true);
       setActionError(null);
-      const res = await fetch("/api/admin/payouts");
-      const json = await res.json().catch(() => ({}));
-      if (res.ok && json.success) {
-        setRequests(json.requests || []);
+      const { ok, data: json } = await fetchAdminPayoutRequests();
+      if (ok && json.success) {
+        setRequests((json.requests || []) as AdminPayoutRow[]);
         setSarieEnabled(Boolean(json.sarieEnabled));
       } else {
         setActionError(json.error || t("admin.financials.invoices.payoutsLoadErr"));
@@ -83,13 +86,13 @@ export function AdminPayoutsSection() {
 
     try {
       setBusyId(payoutId);
-      const res = await fetch("/api/admin/payouts", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ payoutId, action, transferReference, rejectionReason }),
+      const { ok, data: json } = await processAdminPayoutAction({
+        payoutId,
+        action,
+        transferReference,
+        rejectionReason,
       });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || !json.success) {
+      if (!ok || !json.success) {
         setActionError(json.error || t("admin.financials.invoices.payoutUpdateErr"));
         return;
       }

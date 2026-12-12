@@ -9,6 +9,7 @@ import {
   TrafficSourcesTable,
   DevicesAndGeoBreakdown,
   TopLinkPerformance,
+  fetchAnalyticsDashboard,
 } from "@/features/analytics";
 import { UserAnalyticsSummary } from "@/features/analytics/types/analytics.types";
 import { RevenueFunnelCard } from "@/features/analytics/components/RevenueFunnelCard";
@@ -28,11 +29,10 @@ export default function AnalyticsPage() {
   useEffect(() => {
     setIsLoading(true);
     setFetchError(null);
-    fetch(`/api/analytics?range=${range}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.success && data.analytics) {
-          setAnalytics(data.analytics);
+    fetchAnalyticsDashboard(String(range))
+      .then(({ ok, data }) => {
+        if (ok && data?.success && data.analytics) {
+          setAnalytics(data.analytics as UserAnalyticsSummary);
         } else {
           setFetchError(tRef.current("analytics.fetchError"));
         }

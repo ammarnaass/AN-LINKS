@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Receipt, CheckCircle2, Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import { fetchTaxSettings, saveTaxVatNumber } from "../../services/settings-commerce.client";
 
 export function TaxSettingsCard() {
   const { t, direction } = useTranslation();
@@ -13,13 +14,12 @@ export function TaxSettingsCard() {
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/settings/tax")
-      .then(async (r) => {
-        const d = await r.json().catch(() => null);
-        if (r.ok && d?.success) {
-          setVatNumber(d.vatNumber || "");
+    fetchTaxSettings()
+      .then(({ ok, data }) => {
+        if (ok && data.success) {
+          setVatNumber(data.vatNumber || "");
         } else {
-          setErr(d?.error || t("settings.taxLoadErr"));
+          setErr(data.error || t("settings.taxLoadErr"));
         }
       })
       .catch(() => setErr(t("settings.taxLoadNetErr")))
@@ -32,14 +32,9 @@ export function TaxSettingsCard() {
     setMsg(null);
     setErr(null);
     try {
-      const res = await fetch("/api/settings/tax", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ vatNumber }),
-      });
-      const d = await res.json().catch(() => null);
-      if (!res.ok || !d?.success) {
-        setErr(d?.error || t("settings.taxSaveErr"));
+      const { ok, data } = await saveTaxVatNumber(vatNumber);
+      if (!ok || !data.success) {
+        setErr(data.error || t("settings.taxSaveErr"));
         return;
       }
       setMsg(t("settings.taxSavedSuccess"));

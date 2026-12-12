@@ -6,3 +6,4 @@ export * from "./components/TopLinksTable";
 export * from "./components/TrafficSourcesTable";
 export * from "./components/DevicesAndGeoBreakdown";
 export * from "./utils/quick-metrics";
+export * from "./services/analytics.client";

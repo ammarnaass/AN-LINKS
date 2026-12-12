@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ShoppingBag, Loader2, DollarSign, TrendingUp, Sparkles, Receipt, Search, AlertCircle, RefreshCw } from "lucide-react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import { CreatorOrderRowDTO, CreatorOrdersStatsDTO } from "../types/orders.types";
+import { fetchCreatorOrdersHistory } from "../services/orders.client";
 import { AbandonedRecoveryBanner } from "./AbandonedRecoveryBanner";
 import { OrderReceiptModal } from "./OrderReceiptModal";
 
@@ -26,14 +27,13 @@ export function CreatorOrdersStudio() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/orders");
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.success) {
-        setError(data?.error || t("store.loadOrdersError"));
+      const { ok, data } = await fetchCreatorOrdersHistory();
+      if (!ok || !data.success) {
+        setError(data.error || t("store.loadOrdersError"));
         return;
       }
-      setOrders(data.orders || []);
-      setStats(data.stats || null);
+      setOrders((data.orders || []) as CreatorOrderRowDTO[]);
+      setStats((data.stats as CreatorOrdersStatsDTO) || null);
     } catch {
       setError(t("store.loadOrdersNetworkError"));
     } finally {

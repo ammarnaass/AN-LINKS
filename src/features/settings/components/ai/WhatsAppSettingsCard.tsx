@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { MessageCircle, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import { fetchWhatsAppSettings, updateWhatsAppAlerts } from "../../services/settings-ai.client";
 
 export function WhatsAppSettingsCard() {
   const { t, direction } = useTranslation();
@@ -13,14 +14,13 @@ export function WhatsAppSettingsCard() {
   const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
-    fetch("/api/settings/whatsapp")
-      .then(async (r) => {
-        const data = await r.json().catch(() => null);
-        if (r.ok && data?.success) {
+    fetchWhatsAppSettings()
+      .then(({ ok, data }) => {
+        if (ok && data.success) {
           setEnabled(Boolean(data.whatsappAlertsEnabled));
           setConfigured(Boolean(data.configured));
         } else {
-          setStatusMessage({ type: "error", text: data?.error || t("settings.waLoadErr") });
+          setStatusMessage({ type: "error", text: data.error || t("settings.waLoadErr") });
         }
       })
       .catch(() => setStatusMessage({ type: "error", text: t("settings.waLoadNetErr") }))
@@ -31,20 +31,15 @@ export function WhatsAppSettingsCard() {
     setSaving(true);
     setStatusMessage(null);
     try {
-      const res = await fetch("/api/settings/whatsapp", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ whatsappAlertsEnabled: nextValue }),
-      });
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.success) {
+      const { ok, data } = await updateWhatsAppAlerts(nextValue);
+      if (ok && data.success) {
         setEnabled(Boolean(data.whatsappAlertsEnabled));
         setStatusMessage({
           type: "success",
           text: data.whatsappAlertsEnabled ? t("settings.waEnabledMsg") : t("settings.waDisabledMsg"),
         });
       } else {
-        setStatusMessage({ type: "error", text: data?.error || t("settings.waSaveErr") });
+        setStatusMessage({ type: "error", text: data.error || t("settings.waSaveErr") });
       }
     } catch {
       setStatusMessage({ type: "error", text: t("settings.waSaveNetErr") });

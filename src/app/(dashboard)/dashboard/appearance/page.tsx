@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { ThemeCustomizer, AppearanceHeader, MobilePhoneDrawer } from "@/features/appearance";
+import { ThemeCustomizer, AppearanceHeader, MobilePhoneDrawer, patchAppearanceProfile } from "@/features/appearance";
 import { usePreview, toPhoneMockupProps } from "@/features/dashboard";
 import { PhoneMockup } from "@/shared/ui/phone/PhoneMockup";
 import { Smartphone, ExternalLink } from "lucide-react";
@@ -60,13 +60,8 @@ export default function AppearancePage() {
     setIsSaving(true);
     setSaveError(null);
     try {
-      const res = await fetch("/api/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(getAppearancePatchPayload()),
-        signal: controller.signal,
-      });
-      if (res.ok) {
+      const { ok } = await patchAppearanceProfile(getAppearancePatchPayload(), { signal: controller.signal });
+      if (ok) {
         const timeStr = new Date().toLocaleTimeString(toIntlLocale(locale), { hour: "2-digit", minute: "2-digit" });
         setLastAutoSaved(
           isManual
@@ -114,12 +109,7 @@ export default function AppearancePage() {
     return () => {
       if (hasUserEditedRef.current && latestPayloadRef.current) {
         hasUserEditedRef.current = false;
-        void fetch("/api/profile", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(latestPayloadRef.current),
-          keepalive: true,
-        }).catch(() => {});
+        void patchAppearanceProfile(latestPayloadRef.current, { keepalive: true }).catch(() => {});
       }
     };
   }, []);

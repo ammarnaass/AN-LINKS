@@ -1,3 +1,4 @@
+import { fetchJson, postJson } from "@/shared/lib/api-client";
 import { ActiveNotificationDto } from "../types/notification.types";
 
 export async function fetchActiveNotifications(): Promise<ActiveNotificationDto[]> {
@@ -27,4 +28,20 @@ export async function trackNotificationClick(id: string): Promise<void> {
   } catch {
     // Ignore tracking failures gracefully
   }
+}
+
+export function fetchWebPushSubscriptionStatus() {
+  return fetchJson<{
+    success?: boolean;
+    vapidPublicKey?: string;
+    hasSubscription?: boolean;
+    error?: string;
+  }>("/api/notifications/push/subscribe");
+}
+
+export function saveWebPushSubscription(endpoint: string | undefined, keys: Record<string, string> | undefined) {
+  return postJson<{ success?: boolean; error?: string }>(
+    "/api/notifications/push/subscribe",
+    { endpoint, keys }
+  );
 }

@@ -4,7 +4,11 @@ import React, { useEffect, useState } from "react";
 import { Mail, Download, Receipt, PackageCheck, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
-import type { BuyerLibraryOrderItem } from "@/features/orders";
+import {
+  fetchBuyerLibraryOrders,
+  requestBuyerLibraryMagicLink,
+  type BuyerLibraryOrderItem,
+} from "@/features/orders";
 
 export default function BuyerLibraryPage() {
   const { locale, direction, t } = useTranslation();
@@ -21,14 +25,13 @@ export default function BuyerLibraryPage() {
     if (!token) return;
 
     setLoading(true);
-    fetch(`/api/library/orders?token=${encodeURIComponent(token)}`)
-      .then((res) => res.json().then((d) => ({ ok: res.ok, d })))
-      .then(({ ok, d }) => {
+    fetchBuyerLibraryOrders(token)
+      .then(({ ok, data: d }) => {
         if (!ok || !d.success) {
           setError(d.error || t("portals.library.expiredToken"));
           return;
         }
-        setTokenEmail(d.email);
+        setTokenEmail(d.email || null);
         setOrders(d.orders || []);
       })
       .catch(() => setError(t("portals.library.connectError")))
@@ -41,17 +44,12 @@ export default function BuyerLibraryPage() {
     setError(null);
     setStatusMessage(null);
     try {
-      const res = await fetch("/api/library/request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
+      const { ok, data: json } = await requestBuyerLibraryMagicLink(email);
+      if (!ok || !json.success) {
         setError(json.error || t("portals.library.sendError"));
         return;
       }
-      setStatusMessage(json.message);
+      setStatusMessage(json.message || null);
       setEmail("");
     } catch {
       setError(t("portals.library.requestError"));

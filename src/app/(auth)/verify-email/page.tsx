@@ -7,6 +7,7 @@ import { Mail, CheckCircle2, AlertCircle, Loader2, ArrowLeft, MailCheck } from "
 import { AppButton, AppInput } from "@/shared/ui";
 import { useTranslation, getFontClass } from "@/shared/i18n";
 import { buildPreservedAuthHref } from "@/features/auth/utils/auth-ui.utils";
+import { resendVerificationEmailRequest, verifyEmailTokenRequest } from "@/features/auth";
 
 type VerifyStatus = "idle" | "verifying" | "success" | "error";
 
@@ -31,14 +32,9 @@ function VerifyEmailContent() {
     setStatus("verifying");
     setMessage(null);
 
-    fetch("/api/auth/verify-email", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token }),
-    })
-      .then(async (res) => {
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
+    verifyEmailTokenRequest(token)
+      .then(({ ok, data }) => {
+        if (!ok) {
           setStatus("error");
           setMessage(data.error || t("authSecondary.verifyEmail.invalidTokenError"));
           return;
@@ -59,16 +55,11 @@ function VerifyEmailContent() {
     setResendSuccess(null);
 
     try {
-      const res = await fetch("/api/auth/resend-verification", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: resendEmail }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      const { ok, data } = await resendVerificationEmailRequest(resendEmail);
+      if (!ok) {
         setResendError(data.error || t("authSecondary.verifyEmail.resendError"));
       } else {
-        setResendSuccess(data.message);
+        setResendSuccess(data.message || null);
       }
     } catch {
       setResendError(t("authSecondary.verifyEmail.networkError"));

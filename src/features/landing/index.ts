@@ -1,4 +1,5 @@
 export * from "./types/landing.types";
+export * from "./services/landing.client";
 export * from "./types/pricing.types";
 export * from "./validators/claim.validator";
 export * from "./constants/pricing-plans";

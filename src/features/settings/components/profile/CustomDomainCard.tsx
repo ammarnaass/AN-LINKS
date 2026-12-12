@@ -5,6 +5,12 @@ import { useTranslation } from "@/shared/i18n";
 import { ConfirmActionModal } from "@/shared/ui";
 import { DnsInstructionsBox } from "./DnsInstructionsBox";
 import { CustomDomainSyncWarning } from "./CustomDomainDnsStatus";
+import {
+  fetchCustomDomainData,
+  removeCustomDomain,
+  saveCustomDomain,
+  verifyCustomDomainDns,
+} from "../../services/settings-account.client";
 
 interface DomainData {
   customDomain: string | null;
@@ -30,16 +36,15 @@ export function CustomDomainCard() {
   const fetchDomainData = useCallback(async () => {
     try {
       setIsLoading(true);
-      const res = await fetch("/api/profile/custom-domain");
-      const json = await res.json().catch(() => null);
-      if (res.ok && json?.success && json.data) {
+      const { ok, data: json } = await fetchCustomDomainData();
+      if (ok && json.success && json.data) {
         setDomainData(json.data);
         if (json.data.customDomain) {
           setDomainInput(json.data.customDomain);
         }
         setStatusMessage(null);
       } else {
-        setStatusMessage({ text: json?.error || t("settings.domainLoadErr"), isError: true });
+        setStatusMessage({ text: json.error || t("settings.domainLoadErr"), isError: true });
       }
     } catch {
       setStatusMessage({ text: t("settings.domainLoadNetErr"), isError: true });
@@ -57,14 +62,9 @@ export function CustomDomainCard() {
     setStatusMessage(null);
 
     try {
-      const res = await fetch("/api/profile/custom-domain", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ domain: domainInput }),
-      });
-      const json = await res.json();
+      const { data: json } = await saveCustomDomain(domainInput);
       if (json.success) {
-        setStatusMessage({ text: json.message, isError: false });
+        setStatusMessage({ text: json.message || "", isError: false });
         await fetchDomainData();
       } else {
         setStatusMessage({ text: json.error || t("settings.domainSaveFailed"), isError: true });
@@ -81,12 +81,11 @@ export function CustomDomainCard() {
     setStatusMessage(null);
 
     try {
-      const res = await fetch("/api/profile/custom-domain", { method: "PUT" });
-      const json = await res.json();
+      const { data: json } = await verifyCustomDomainDns();
 
       if (json.success && json.verified) {
         setHostingSyncWarning(json.data?.hostingSynced === false);
-        setStatusMessage({ text: json.message, isError: false });
+        setStatusMessage({ text: json.message || "", isError: false });
         await fetchDomainData();
       } else {
         setStatusMessage({ text: json.error || t("settings.domainDnsIncomplete"), isError: true });
@@ -103,8 +102,7 @@ export function CustomDomainCard() {
     setStatusMessage(null);
 
     try {
-      const res = await fetch("/api/profile/custom-domain", { method: "DELETE" });
-      const json = await res.json();
+      const { data: json } = await removeCustomDomain();
 
       if (json.success) {
         setDomainInput("");

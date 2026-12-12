@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Upload, Trash2, Link as LinkIcon, Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { MAX_IMAGE_FILE_SIZE, MAX_IMAGE_FILE_SIZE_MB } from "@/shared/constants/upload";
+import { uploadAppearanceImage } from "../services/appearance.client";
 
 interface AvatarUploadFieldProps {
   avatarUrl?: string | null;
@@ -39,16 +40,8 @@ export function AvatarUploadField({
 
     try {
       setIsUploading(true);
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      const { ok, data } = await uploadAppearanceImage(file);
+      if (!ok || !data.success || !data.url) {
         throw new Error(data.error || t("appearance.avatarUploadFailed"));
       }
 

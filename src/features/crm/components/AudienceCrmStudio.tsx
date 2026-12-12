@@ -7,6 +7,7 @@ import type { AudienceCustomerDTO, CrmSummaryStats } from "../types/crm.types";
 import { escapeCsvCell } from "@/shared/utils/csv";
 import { CrmSummaryGrid } from "./CrmSummaryGrid";
 import { CrmCustomersTable } from "./CrmCustomersTable";
+import { fetchCrmCustomers, updateCustomerTags } from "../services/crm.client";
 
 export function AudienceCrmStudio() {
   const { t, direction } = useTranslation();
@@ -29,16 +30,12 @@ export function AudienceCrmStudio() {
     setLoading(true);
     setError(null);
     try {
-      const params = new URLSearchParams();
-      if (query.trim()) params.set("q", query.trim());
-      if (tagFilter.trim()) params.set("tag", tagFilter.trim());
-      const res = await fetch(`/api/crm/customers?${params.toString()}`);
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.success) {
+      const { ok, data } = await fetchCrmCustomers(query, tagFilter);
+      if (ok && data.success) {
         setCustomers(data.customers || []);
         if (data.summary) setSummary(data.summary);
       } else {
-        setError(data?.error || t("crm.loadFailed"));
+        setError(data.error || t("crm.loadFailed"));
       }
     } catch {
       setError(t("crm.loadNetworkError"));
@@ -61,20 +58,15 @@ export function AudienceCrmStudio() {
     setUpdatingCustomerId(customer.id);
     const nextTags = Array.from(new Set([...customer.tags, clean])).slice(0, 20);
     try {
-      const res = await fetch("/api/crm/customers", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ customerId: customer.id, tags: nextTags }),
-      });
-      const d = await res.json().catch(() => null);
-      if (res.ok && d?.success !== false) {
+      const { ok, data } = await updateCustomerTags(customer.id, nextTags);
+      if (ok && data.success !== false) {
         setCustomers((prev) =>
           prev.map((c) => (c.id === customer.id ? { ...c, tags: nextTags } : c))
         );
         setNewTagInput("");
         setEditingId(null);
       } else {
-        setError(d?.error || t("crm.addTagFailed"));
+        setError(data.error || t("crm.addTagFailed"));
       }
     } catch {
       setError(t("crm.addTagNetworkError"));
@@ -89,18 +81,13 @@ export function AudienceCrmStudio() {
     setUpdatingCustomerId(customer.id);
     const nextTags = customer.tags.filter((t) => t !== tagToRemove);
     try {
-      const res = await fetch("/api/crm/customers", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ customerId: customer.id, tags: nextTags }),
-      });
-      const d = await res.json().catch(() => null);
-      if (res.ok && d?.success !== false) {
+      const { ok, data } = await updateCustomerTags(customer.id, nextTags);
+      if (ok && data.success !== false) {
         setCustomers((prev) =>
           prev.map((c) => (c.id === customer.id ? { ...c, tags: nextTags } : c))
         );
       } else {
-        setError(d?.error || t("crm.removeTagFailed"));
+        setError(data.error || t("crm.removeTagFailed"));
       }
     } catch {
       setError(t("crm.removeTagNetworkError"));

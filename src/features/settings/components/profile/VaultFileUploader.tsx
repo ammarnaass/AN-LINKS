@@ -3,6 +3,11 @@
 import React, { useState } from "react";
 import { Upload, Lock, Loader2, CheckCircle2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import {
+  presignVaultUpload,
+  putVaultFileToPresignedUrl,
+  uploadVaultFileDirect,
+} from "../../services/settings-commerce.client";
 
 const MAX_CLIENT_VAULT_BYTES = 25 * 1024 * 1024;
 const SERVERLESS_DIRECT_LIMIT_BYTES = 4 * 1024 * 1024;
@@ -35,32 +40,26 @@ export function VaultFileUploader({ value, onUploaded, onError }: VaultFileUploa
 
     setUploading(true);
     try {
-      const presignRes = await fetch("/api/products/vault/upload", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: "presign",
-          fileName: file.name,
-          mimeType: file.type || "application/octet-stream",
-          size: file.size,
-        }),
-      });
-      if (presignRes.ok) {
-        const pData = await presignRes.json();
-        if (pData?.mode === "presign" && pData.uploadUrl) {
-          const putRes = await fetch(pData.uploadUrl, {
-            method: "PUT",
-            headers: { "Content-Type": pData.vaultContentType || "application/octet-stream" },
-            body: file,
-          });
-          if (!putRes.ok) {
+      const { ok: presignOk, data: pData } = await presignVaultUpload(
+        file.name,
+        file.type || "application/octet-stream",
+        file.size
+      );
+      if (presignOk) {
+        if (pData.mode === "presign" && pData.uploadUrl) {
+          const uploadedOk = await putVaultFileToPresignedUrl(
+            pData.uploadUrl,
+            pData.vaultContentType || "application/octet-stream",
+            file
+          );
+          if (!uploadedOk) {
             onError(t("settings.vaultUploadFail"));
             return;
           }
           onUploaded({
-            vaultAssetKey: pData.vaultAssetKey,
-            vaultFileName: pData.vaultFileName,
-            vaultContentType: pData.vaultContentType,
+            vaultAssetKey: pData.vaultAssetKey || "",
+            vaultFileName: pData.vaultFileName || file.name,
+            vaultContentType: pData.vaultContentType || "application/octet-stream",
           });
           return;
         }
@@ -70,18 +69,15 @@ export function VaultFileUploader({ value, onUploaded, onError }: VaultFileUploa
         return;
       }
 
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/products/vault/upload", { method: "POST", body: fd });
-      const d = await res.json().catch(() => null);
-      if (!res.ok || !d?.success) {
-        onError(d?.error || t("settings.vaultUploadFail"));
+      const { ok, data: d } = await uploadVaultFileDirect(file);
+      if (!ok || !d.success) {
+        onError(d.error || t("settings.vaultUploadFail"));
         return;
       }
       onUploaded({
-        vaultAssetKey: d.vaultAssetKey,
-        vaultFileName: d.vaultFileName,
-        vaultContentType: d.vaultContentType,
+        vaultAssetKey: d.vaultAssetKey || "",
+        vaultFileName: d.vaultFileName || file.name,
+        vaultContentType: d.vaultContentType || "application/octet-stream",
       });
     } catch {
       onError(t("settings.vaultUploadNetErr"));

@@ -6,6 +6,7 @@ import { Upload, Trash2, LinkIcon, Loader2, Sparkles } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { MAX_IMAGE_FILE_SIZE, MAX_IMAGE_FILE_SIZE_MB } from "@/shared/constants/upload";
 import { sanitizeThumbnailUrl } from "@/shared/utils";
+import { uploadAppearanceImage } from "../services/appearance.client";
 
 interface BackgroundImagePickerProps {
   customBackground?: string | null;
@@ -60,16 +61,8 @@ export function BackgroundImagePicker({
 
     try {
       setIsUploading(true);
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const res = await fetch("/api/upload?purpose=background", {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      const { ok, data } = await uploadAppearanceImage(file, "background");
+      if (!ok || !data.success || !data.url) {
         throw new Error(data.error || t("appearance.bgUploadFailed"));
       }
 

@@ -6,6 +6,7 @@ import { useTranslation } from "@/shared/i18n";
 import { LinkData } from "../types/links.types";
 import { MAX_IMAGE_FILE_SIZE, MAX_IMAGE_FILE_SIZE_MB } from "@/shared/constants/upload";
 import { sanitizeThumbnailUrl } from "@/shared/utils";
+import { uploadLinkThumbnail } from "../services/links.client";
 
 interface LinkThumbnailUploaderProps {
   link: LinkData;
@@ -38,12 +39,8 @@ export function LinkThumbnailUploader({ link, onUpdate }: LinkThumbnailUploaderP
 
     try {
       setIsUploading(true);
-      const formData = new FormData();
-      formData.append("file", file);
-
-      const res = await fetch("/api/upload", { method: "POST", body: formData });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      const { ok, data } = await uploadLinkThumbnail(file);
+      if (!ok || !data.success || !data.url) {
         throw new Error(data.error || t("links.uploadFailed"));
       }
       onUpdate({ ...link, thumbnailUrl: data.url });

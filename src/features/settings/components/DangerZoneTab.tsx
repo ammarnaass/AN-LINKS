@@ -4,6 +4,10 @@ import React, { useEffect, useState } from "react";
 import { AlertTriangle, Clock, FileSpreadsheet, FileJson } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { ConfirmActionModal } from "@/shared/ui";
+import {
+  fetchDeletionRequestStatus,
+  submitAccountDeletionRequest,
+} from "../services/settings-account.client";
 
 export function DangerZoneTab() {
   const { t, direction } = useTranslation();
@@ -19,10 +23,9 @@ export function DangerZoneTab() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/settings/delete-request")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (active && d?.success && d.pending) {
+    fetchDeletionRequestStatus()
+      .then(({ ok, data }) => {
+        if (active && ok && data.success && data.pending) {
           setDeletionPending(true);
         }
       })
@@ -42,21 +45,16 @@ export function DangerZoneTab() {
     setIsSubmitting(true);
     setDeleteFeedback(null);
     try {
-      const res = await fetch("/api/settings/delete-request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPassword }),
-      });
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.success) {
+      const { ok, data } = await submitAccountDeletionRequest(currentPassword);
+      if (ok && data.success) {
         setDeletionPending(true);
-        setDeleteFeedback({ type: "success", text: data.message });
+        setDeleteFeedback({ type: "success", text: data.message || "" });
         setCurrentPassword("");
         setIsConfirmOpen(false);
       } else {
         setDeleteFeedback({
           type: "error",
-          text: data?.error || t("settings.deleteRequestError"),
+          text: data.error || t("settings.deleteRequestError"),
         });
         setIsConfirmOpen(false);
       }

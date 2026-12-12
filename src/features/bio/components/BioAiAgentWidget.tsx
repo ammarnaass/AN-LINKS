@@ -5,6 +5,7 @@ import { Bot, X, Send, Sparkles, ExternalLink, Calendar, ShoppingBag, Loader2 } 
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { getAccentContrastTextClass } from "@/shared/i18n/utils/accent-contrast";
 import { BioAgentMessage, BioAgentActionCard } from "@/features/ai";
+import { sendBioAiAgentMessage } from "../services/bio-engagement.client";
 
 interface BioAiAgentWidgetProps {
   username: string;
@@ -59,16 +60,11 @@ export function BioAiAgentWidget({
     setLoading(true);
 
     try {
-      const res = await fetch(`/api/bio/${encodeURIComponent(username)}/ai-agent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, history: nextHistory }),
-      });
-      const data = await res.json();
+      const { data } = await sendBioAiAgentMessage(username, text, nextHistory);
       if (data.success && data.reply) {
         setMessages((prev) => [
           ...prev,
-          { role: "assistant", content: data.reply, actions: data.actions || [] },
+          { role: "assistant", content: data.reply!, actions: data.actions || [] },
         ]);
       } else {
         setMessages((prev) => [...prev, { role: "assistant", content: t("bio.aiReplyFallback") }]);

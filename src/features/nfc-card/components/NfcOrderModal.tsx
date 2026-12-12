@@ -5,6 +5,7 @@ import { X, CreditCard, Loader2, AlertCircle } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
 import { NfcCarrier, NfcCarrierOption, NfcOrderDTO } from "../types/nfc-orders.types";
+import { createNfcCardOrderRequest } from "../services/nfc-card.client";
 import { NfcOrderSuccessView } from "./NfcOrderSuccessView";
 import {
   CountryOption,
@@ -80,15 +81,10 @@ export function NfcOrderModal({
         }
       }
 
-      const res = await fetch("/api/nfc-card/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          cardId, recipientName, phoneNumber, country, city, district, streetAddress, postalCode, carrier,
-        }),
+      const { ok, data } = await createNfcCardOrderRequest({
+        cardId, recipientName, phoneNumber, country, city, district, streetAddress, postalCode, carrier,
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      if (!ok || !data.success) {
         setError(data.error || t("portals.nfcModal.orderFailed"));
         return;
       }
@@ -96,8 +92,8 @@ export function NfcOrderModal({
         window.location.href = data.checkoutUrl;
         return;
       }
-      setSuccessOrder(data.order);
-      onOrderSuccess?.(data.order);
+      setSuccessOrder(data.order as NfcOrderDTO);
+      onOrderSuccess?.(data.order as NfcOrderDTO);
     } catch {
       setError(t("portals.nfcModal.serverError"));
     } finally {

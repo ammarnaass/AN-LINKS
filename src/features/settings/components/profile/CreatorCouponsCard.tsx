@@ -4,6 +4,11 @@ import React, { useEffect, useState } from "react";
 import { TicketPercent, Plus, Trash2, Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { ConfirmActionModal } from "@/shared/ui";
+import {
+  createCreatorCoupon,
+  deleteCreatorCoupon,
+  fetchCreatorCoupons,
+} from "../../services/settings-commerce.client";
 
 interface CouponItem {
   id: string;
@@ -29,13 +34,12 @@ export function CreatorCouponsCard() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/products/coupons")
-      .then(async (r) => {
-        const d = await r.json().catch(() => null);
-        if (r.ok && d?.success) {
-          setCoupons(d.coupons || []);
+    fetchCreatorCoupons()
+      .then(({ ok, data }) => {
+        if (ok && data.success) {
+          setCoupons(data.coupons || []);
         } else {
-          setError(d?.error || t("settings.couponsLoadErr"));
+          setError(data.error || t("settings.couponsLoadErr"));
         }
       })
       .catch(() => setError(t("settings.couponsLoadNetErr")))
@@ -47,22 +51,17 @@ export function CreatorCouponsCard() {
     setError(null);
     setSaving(true);
     try {
-      const res = await fetch("/api/products/coupons", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code,
-          discountType,
-          discountValue: Number(discountValue),
-          maxUses: maxUses ? Number(maxUses) : null,
-        }),
+      const { ok, data } = await createCreatorCoupon({
+        code,
+        discountType,
+        discountValue: Number(discountValue),
+        maxUses: maxUses ? Number(maxUses) : null,
       });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.success) {
-        setError(data?.error || t("settings.couponsCreateErr"));
+      if (!ok || !data.success || !data.coupon) {
+        setError(data.error || t("settings.couponsCreateErr"));
         return;
       }
-      setCoupons((prev) => [data.coupon, ...prev]);
+      setCoupons((prev) => [data.coupon!, ...prev]);
       setCode("");
       setMaxUses("");
     } catch {
@@ -76,12 +75,9 @@ export function CreatorCouponsCard() {
     setError(null);
     setDeletingId(id);
     try {
-      const res = await fetch(`/api/products/coupons?id=${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.success) {
-        setError(data?.error || t("settings.couponsDeleteErr"));
+      const { ok, data } = await deleteCreatorCoupon(id);
+      if (!ok || !data.success) {
+        setError(data.error || t("settings.couponsDeleteErr"));
         return;
       }
       setCoupons((prev) => prev.filter((c) => c.id !== id));

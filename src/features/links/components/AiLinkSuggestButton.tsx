@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Sparkles, Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import { suggestAiLinkTitle } from "../services/links.client";
 
 interface AiLinkSuggestButtonProps {
   url: string;
@@ -19,14 +20,9 @@ export function AiLinkSuggestButton({ url, onSuggest }: AiLinkSuggestButtonProps
     setLoading(true);
     setErrorText(null);
     try {
-      const res = await fetch("/api/ai/copilot", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "link_suggest", url: url.trim() }),
-      });
-      const data = await res.json().catch(() => ({}));
+      const { ok, data } = await suggestAiLinkTitle(url);
       const suggestedTitle = data.data?.title || data.title;
-      if (res.ok && data.success && suggestedTitle) {
+      if (ok && data.success && suggestedTitle) {
         onSuggest(suggestedTitle);
       } else {
         setErrorText(data.error || t("links.aiSuggestPaidOnly"));

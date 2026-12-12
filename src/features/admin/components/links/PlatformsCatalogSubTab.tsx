@@ -7,6 +7,11 @@ import { getFontClass, useTranslation } from "@/shared/i18n";
 import { Plus, RefreshCw } from "lucide-react";
 import { PlatformModal } from "./PlatformModal";
 import { PlatformsTable } from "./PlatformsTable";
+import {
+  deleteAdminPlatform,
+  fetchAdminPlatformsCatalog,
+  toggleAdminPlatformEnabled,
+} from "../../services/admin-content.client";
 
 export function PlatformsCatalogSubTab() {
   const { t, locale, direction } = useTranslation();
@@ -23,9 +28,8 @@ export function PlatformsCatalogSubTab() {
     setIsLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/admin/platforms");
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      const { ok, data } = await fetchAdminPlatformsCatalog();
+      if (!ok || !data.success) {
         throw new Error(data.error || t("admin.links.catalogFetchError"));
       }
       setPlatforms(data.platforms || []);
@@ -46,13 +50,8 @@ export function PlatformsCatalogSubTab() {
     setError(null);
     try {
       const nextEnabled = !platform.isEnabled;
-      const res = await fetch(`/api/admin/platforms/${platform.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isEnabled: nextEnabled }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      const { ok, data } = await toggleAdminPlatformEnabled(platform.id, nextEnabled);
+      if (!ok || !data.success) {
         throw new Error(data.error || t("admin.links.catalogUpdateError"));
       }
       setPlatforms((prev) =>
@@ -71,9 +70,8 @@ export function PlatformsCatalogSubTab() {
     setActionLoadingId(platform.id);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/platforms/${platform.id}`, { method: "DELETE" });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
+      const { ok, data } = await deleteAdminPlatform(platform.id);
+      if (!ok || !data.success) {
         throw new Error(data.error || t("admin.links.catalogDeleteError"));
       }
       setPlatforms((prev) => prev.filter((p) => p.id !== platform.id));
