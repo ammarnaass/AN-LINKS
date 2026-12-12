@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
 import { isUsernameReserved } from "@/shared/utils/reserved-usernames";
 import { sanitizeThumbnailUrl } from "@/shared/utils/url-sanitizer";
-import { getPlatformSettingsAsync } from "@/features/admin/server";
+import { getPlatformSettingsAsync } from "@/shared/server";
 import { recordReferralAttribution } from "@/features/affiliate/server";
 import { hasBoundOAuthIdentity, recordOAuthIdentityLink } from "./oauth-identity-link.helper";
 

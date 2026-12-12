@@ -10,4 +10,6 @@ export * from "./components/AuthSideBanner";
 export * from "./components/AuthProvider";
 export * from "./components/UserNavDropdown";
 export * from "./components/UserNavMenu";
+export * from "./components/ResetPasswordView";
+export * from "./components/VerifyEmailView";
 export * from "./hooks/useCurrentUser";

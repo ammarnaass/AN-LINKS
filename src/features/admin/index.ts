@@ -27,6 +27,7 @@ export * from "./components/AdminReportsTab";
 export * from "./components/AdminSessionsTab";
 export * from "./components/AdminAnalyticsSkeleton";
 export * from "./components/AdminSidebar";
+export * from "./components/AdminConsoleShell";
 export * from "./components/sidebar";
 export * from "./components/AdminSidebarPullHandle";
 export * from "./components/payments/AdminFinancialsContainer";

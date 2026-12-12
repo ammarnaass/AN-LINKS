@@ -35,16 +35,9 @@ export interface AdminGatewayConfig {
   webhookSecret: string;
 }
 
-export interface AdminPlatformSettings {
-  siteName: string;
-  supportEmail: string;
-  canonicalDomain: string;
-  maintenanceMode: boolean;
-  maintenanceMessage: string;
-  allowRegistration: boolean;
-  rateLimitMaxAttempts: number;
-  linkSentinelActive: boolean;
-}
+import type { AdminPlatformSettings } from "@/shared/types/platform.types";
+
+export type { AdminPlatformSettings };
 
 export interface RoleUpdateInput { role: "ADMIN" | "USER"; }
 export interface SuspendUserInput { isSuspended: boolean; }

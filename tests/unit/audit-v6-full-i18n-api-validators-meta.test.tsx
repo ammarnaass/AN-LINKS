@@ -29,6 +29,9 @@ vi.mock("@/shared/lib/request-security", () => ({ enforceSameOrigin: vi.fn().moc
 vi.mock("@/features/admin/server/admin.service", () => ({
   getPlatformSettingsAsync: vi.fn().mockResolvedValue({ allowRegistration: true }),
 }));
+vi.mock("@/shared/lib/platform-runtime.server", () => ({
+  getPlatformSettingsAsync: vi.fn().mockResolvedValue({ allowRegistration: true }),
+}));
 vi.mock("@/features/auth/server/email-verification.service", () => ({
   createAndSendVerificationToken: vi.fn().mockResolvedValue({ sent: true }),
 }));

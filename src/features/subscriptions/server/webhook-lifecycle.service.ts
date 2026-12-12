@@ -4,6 +4,7 @@ import {
   canUpdateNonAdminRole,
   computeExtendedPeriodEnd,
 } from "./active-subscription.helper";
+import { resolveSubscriptionCouponInTx } from "./webhook-lifecycle-coupon.helper";
 
 export interface ProcessPaymentSuccessParams {
   invoiceId: string;
@@ -48,50 +49,14 @@ export async function processPaymentSuccess(params: ProcessPaymentSuccessParams)
   await prisma.$transaction(async (tx) => {
     const cleanCoupon =
       typeof params.couponCode === "string" ? params.couponCode.trim().toUpperCase() || null : null;
-    let couponMaxUses: number | null = null;
-    let skipCouponIncrement = false;
-
-    if (cleanCoupon) {
-      const promo =
-        typeof tx.promotionCoupon?.findUnique === "function"
-          ? await tx.promotionCoupon.findUnique({
-              where: { code: cleanCoupon },
-              select: { maxUses: true, maxUsesPerUser: true },
-            })
-          : null;
-      if (promo && typeof promo.maxUses === "number") couponMaxUses = promo.maxUses;
-      const maxPerUser = promo && typeof promo.maxUsesPerUser === "number" && promo.maxUsesPerUser > 0 ? promo.maxUsesPerUser : null;
-
-      if (maxPerUser !== null && typeof tx.financialInvoice?.count === "function") {
-        const priorUserPaidCount =
-          Number(
-            await tx.financialInvoice.count({
-              where: { userId: params.userId, couponCode: cleanCoupon, status: "PAID", id: { not: params.invoiceId } },
-            })
-          ) || 0;
-        if (priorUserPaidCount >= maxPerUser) {
-          const existingInv =
-            typeof tx.financialInvoice?.findUnique === "function"
-              ? await tx.financialInvoice.findUnique({ where: { id: params.invoiceId }, select: { status: true } })
-              : null;
-          if (!params.allowLateCouponOveruse && existingInv?.status !== "PAID") {
-            throw new Error("COUPON_MAX_USES_PER_USER_EXCEEDED");
-          }
-          skipCouponIncrement = true;
-          if (typeof tx.financialAuditLog?.create === "function") {
-            await tx.financialAuditLog.create({
-              data: {
-                adminId: params.userId,
-                action: "SUBSCRIPTION_COUPON_LATE_OVERUSE",
-                entity: "FinancialInvoice",
-                entityId: params.invoiceId,
-                details: { couponCode: cleanCoupon, priorUserPaidCount, maxUsesPerUser: maxPerUser, gatewayCode: params.gatewayCode },
-              },
-            });
-          }
-        }
-      }
-    }
+    const { couponMaxUses, skipCouponIncrement } = await resolveSubscriptionCouponInTx({
+      tx,
+      userId: params.userId,
+      invoiceId: params.invoiceId,
+      gatewayCode: params.gatewayCode,
+      cleanCoupon,
+      allowLateCouponOveruse: params.allowLateCouponOveruse,
+    });
 
     if (typeof tx.financialInvoice?.updateMany === "function") {
       const claim = await tx.financialInvoice.updateMany({

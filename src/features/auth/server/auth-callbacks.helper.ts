@@ -13,8 +13,7 @@ import {
   provisionOAuthUserWithReason,
   type ProvisionedOAuthUser,
 } from "./oauth-provision.service";
-import { markUserAuthStateInEdge } from "./session-revocation.service";
-import { logSecurityEvent } from "@/features/settings/server";
+import { markUserAuthStateInEdge, logSecurityEvent } from "@/shared/server";
 
 export const OAUTH_PROVIDER_KEYS = new Set(["google", "facebook", "apple"]);
 

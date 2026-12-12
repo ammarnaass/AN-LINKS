@@ -1,4 +1,5 @@
 import type {
+  ProfileData,
   ButtonStyle,
   ButtonShadow,
   BorderRadius,
@@ -13,6 +14,7 @@ import type {
 } from "@/shared/types/theme-profile.types";
 
 export type {
+  ProfileData,
   ButtonStyle,
   ButtonShadow,
   BorderRadius,
@@ -25,43 +27,6 @@ export type {
   BadgeShape,
   BadgeSize,
 };
-
-export interface ProfileData {
-  displayName: string;
-  bio?: string | null;
-  avatarUrl?: string | null;
-  location?: string | null;
-  timezone?: string | null;
-  themeKey?: string | null;
-  accentColor?: string | null;
-  buttonStyle?: string | null;
-  borderRadius?: string | null;
-  font?: string | null;
-  backgroundType?: string | null;
-  customBackground?: string | null;
-  buttonShadow?: string | null;
-  socialPosition?: string | null;
-  cardStyle?: string | null;
-  layoutMode?: "LIST" | "BENTO_2D" | string | null;
-  bgOverlayOpacity?: number | null;
-  isPublished?: boolean | null;
-  metaPixelId?: string | null;
-  tiktokPixelId?: string | null;
-  googleAnalyticsId?: string | null;
-  snapchatPixelId?: string | null;
-  avatarFrameShape?: AvatarFrameShape | string | null;
-  avatarBorderWidth?: AvatarBorderWidth | string | null;
-  avatarBorderColor?: string | null;
-  badgeEnabled?: boolean | null;
-  badgeShape?: BadgeShape | string | null;
-  badgeSize?: BadgeSize | string | null;
-  badgeColor?: string | null;
-  badgeIcon?: string | null;
-  newsletterEnabled?: boolean | null;
-  newsletterTitle?: string | null;
-  newsletterSubtitle?: string | null;
-  newsletterButtonText?: string | null;
-}
 
 export interface SocialItem {
   id: string;

@@ -3,7 +3,7 @@ import { DigitalProduct, DigitalOrder, Prisma } from "@prisma/client";
 import { resolveDigitalDeliveryUrl } from "./digital-vault.service";
 import { incrementProductSalesAtomicTx } from "./atomic-commerce-guards.helper";
 import { resolveCapturedGatewayTxId } from "@/features/payments/server";
-import type { OutOfStockBumpItem } from "@/features/orders/server";
+import type { OutOfStockBumpItem } from "@/shared/types/commerce.types";
 
 export interface ResolvedBumpResult {
   hasBump: boolean;

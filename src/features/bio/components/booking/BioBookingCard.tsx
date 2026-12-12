@@ -4,10 +4,13 @@ import React, { useState, useEffect } from "react";
 import { Calendar, AlertCircle } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import {
-  ConsultationServiceItem, ConsultationSlot, PublicGatewayOption,
+  BookingDateSlotStep,
+  ConsultationServiceItem,
+  ConsultationSlot,
+  PublicGatewayOption,
+  SlotsLoadedMeta,
 } from "@/features/appointments";
 import { BookingServiceStep } from "./BookingServiceStep";
-import { BookingDateSlotStep, SlotsLoadedMeta } from "./BookingDateSlotStep";
 import { BookingClientForm } from "./BookingClientForm";
 import { BookingConfirmationStep } from "./BookingConfirmationStep";
 import { bookBioConsultation, claimPendingBioBooking } from "../../services/bio.client";

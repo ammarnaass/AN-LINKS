@@ -27,7 +27,7 @@ import {
   extractWebhookResolvedPaymentId,
 } from "@/features/payments/server/psp-webhook-parsers.service";
 import { handleRecurringSubscriptionWebhook } from "@/features/courses/server/recurring-webhook.service";
-import { captureDigitalOrderByGatewayTxId } from "@/features/payments/server/payment-capture.service";
+import { captureDigitalOrderByGatewayTxId } from "@/features/orders/server/payment-capture.service";
 import { refundAdminInvoice } from "@/features/admin/server/financials/invoices.service";
 import * as paymentsWebhookRoute from "@/app/api/payments/webhook/[gateway]/route";
 import * as subWebhookRoute from "@/app/api/subscriptions/webhooks/[gateway]/route";

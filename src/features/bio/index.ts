@@ -17,4 +17,8 @@ export * from "./components/BioOwnerBar";
 export * from "./components/ProfileJsonLd";
 export * from "./components/profile/ProfileBadgeRenderer";
 export * from "./components/BioGatedMediaCard";
-export * from "./components/booking/BookingDateSlotStep";
+export {
+  BookingDateSlotStep,
+  fetchBioAvailableSlots,
+  type SlotsLoadedMeta,
+} from "@/features/appointments";

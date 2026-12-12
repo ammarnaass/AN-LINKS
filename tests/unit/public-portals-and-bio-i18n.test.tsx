@@ -483,7 +483,7 @@ describe("Task 3: Public Portals & Bio i18n / RTL-LTR / Modal A11y", () => {
       "src/features/bio/components/BioAiAgentWidget.tsx",
       "src/features/bio/components/booking/BioBookingCard.tsx",
       "src/features/bio/components/booking/BookingServiceStep.tsx",
-      "src/features/bio/components/booking/BookingDateSlotStep.tsx",
+      "src/features/appointments/components/BookingDateSlotStep.tsx",
       "src/features/bio/components/booking/BookingClientForm.tsx",
       "src/features/bio/components/booking/BookingConfirmationStep.tsx",
       "src/features/nfc-card/components/NfcOrderModal.tsx",

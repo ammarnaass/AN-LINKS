@@ -11,8 +11,7 @@ import {
 } from "./auth-constants";
 import { verifyOAuth2faProof } from "./oauth-2fa.service";
 import { resolveAuthSecret } from "./auth-secret";
-import { markSessionRevokedInEdge } from "./session-revocation.service";
-import { logSecurityEvent } from "@/features/settings/server";
+import { markSessionRevokedInEdge, logSecurityEvent } from "@/shared/server";
 import { createDynamicAuthOptions } from "./dynamic-auth";
 import { authorizeCredentials, resolveRequestMeta } from "./credentials-authorize.helper";
 import {

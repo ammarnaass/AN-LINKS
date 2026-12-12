@@ -2,6 +2,7 @@ export * from "./nfc-error-messages";
 export * from "./nfc-fulfillment.service";
 export * from "./nfc-refund.service";
 export * from "./nfc-card.service";
+export * from "./nfc-checkout.service";
 export * from "./nfc-card.mapper";
 export {
   getNfcAppOrigin,

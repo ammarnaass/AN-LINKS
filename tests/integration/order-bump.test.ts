@@ -4,7 +4,7 @@ import {
   resolveOrderBumpForCheckout,
   createChildBumpOrderTx,
 } from "@/features/products/server/order-bump.service";
-import { captureDigitalOrderByGatewayTxId } from "@/features/payments/server/payment-capture.service";
+import { captureDigitalOrderByGatewayTxId } from "@/features/orders/server/payment-capture.service";
 
 describe("Order Bumps & AOV Maximization Engine", () => {
   const testEmail = `bump_test_${Date.now()}@anlinks.dev`;

@@ -9,7 +9,7 @@ import {
   verifySignedDownloadToken,
 } from "@/features/products/server/digital-vault.service";
 import { createVerifiedProductReview } from "@/features/products/server/product-reviews.service";
-import { captureDigitalOrderByGatewayTxId } from "@/features/payments/server/payment-capture.service";
+import { captureDigitalOrderByGatewayTxId } from "@/features/orders/server/payment-capture.service";
 import { runPaidOrderSideEffects } from "@/features/products/server/checkout-fulfillment.service";
 import { prisma } from "@/shared/db";
 

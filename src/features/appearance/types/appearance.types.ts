@@ -1,5 +1,5 @@
-import type { ProfileData } from "@/features/bio";
 import type {
+  ProfileData,
   ButtonStyle,
   ButtonShadow,
   BorderRadius,

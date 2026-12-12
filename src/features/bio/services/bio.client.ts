@@ -32,25 +32,6 @@ export function unlockBioGatedMedia(productId: string, token: string) {
   );
 }
 
-export function fetchBioAvailableSlots(username: string, serviceId: string, date: string) {
-  return fetchJson<{
-    success?: boolean;
-    slots?: Array<{ startDateTime: string; endDateTime: string; [key: string]: unknown }>;
-    creatorTimezone?: string;
-    timezone?: string;
-    availableDaysMask?: number[];
-    blockedDates?: string[];
-    isBlockedDate?: boolean;
-    blockReason?: string;
-    gateways?: unknown[];
-    error?: string;
-  }>(
-    `/api/bio/${encodeURIComponent(username)}/appointments/slots?serviceId=${encodeURIComponent(
-      serviceId
-    )}&date=${encodeURIComponent(date)}`
-  );
-}
-
 export function bookBioConsultation(username: string, payload: Record<string, unknown>) {
   return postJson<{
     success?: boolean;

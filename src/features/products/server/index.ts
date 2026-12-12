@@ -1,5 +1,6 @@
 export * from "./atomic-commerce-guards.helper";
 export * from "./bio-checkout.helper";
+export * from "./bio-checkout-exec.helper";
 export * from "./bundle-fulfillment.service";
 export * from "./checkout-fulfillment.service";
 export * from "./checkout-pricing.helper";

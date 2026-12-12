@@ -7,9 +7,9 @@ import type {
   ConsultationServiceItem,
   ConsultationSlot,
   PublicGatewayOption,
-} from "@/features/appointments";
-import { addDaysToDateStr } from "@/features/appointments";
-import { fetchBioAvailableSlots } from "../../services/bio.client";
+} from "../types/appointments.types";
+import { addDaysToDateStr } from "../utils/timezone";
+import { fetchBioAvailableSlots } from "../services/appointments.client";
 
 export interface SlotsLoadedMeta {
   creatorTimezone: string;
@@ -102,13 +102,11 @@ export function BookingDateSlotStep({
       }
     }
     loadSlots();
-    return () => {
-      isMounted = false;
-    };
-  }, [username, service.id, service.durationMinutes, service.currency, selectedDate, isPreview, t]);
+    return () => { isMounted = false; };
+  }, [username, service.id, service.currency, service.durationMinutes, selectedDate, isPreview, t]);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {!hideHeader && onBack && (
         <div className="flex items-center justify-between pb-2 border-b border-outline-variant/25">
           <button

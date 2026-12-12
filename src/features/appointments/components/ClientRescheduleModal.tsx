@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { CalendarClock, X, Loader2 } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
-import { BookingDateSlotStep } from "@/features/bio";
+import { BookingDateSlotStep } from "./BookingDateSlotStep";
 import { ConsultationServiceItem, ConsultationSlot } from "../types/appointments.types";
 
 interface ClientRescheduleModalProps {

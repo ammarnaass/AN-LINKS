@@ -41,7 +41,7 @@ import { processOutOfStockBumpRefunds, refundDigitalOrderByCreatorOrAdmin } from
 import { cancelBookingAtomic } from "@/features/appointments/server/booking-lifecycle.service";
 import { updateCreatorBookingStatus } from "@/features/appointments/server/bookings.service";
 import { createChildBumpOrderTx } from "@/features/products/server/order-bump.service";
-import { captureDigitalOrderByGatewayTxId } from "@/features/payments/server/payment-capture.service";
+import { captureDigitalOrderByGatewayTxId } from "@/features/orders/server/payment-capture.service";
 import { POST as bioCheckoutPost } from "@/app/api/bio/[username]/checkout/route";
 
 describe("Task 2: Order/Booking Refunds, Ledger Debits & Bump Settlement", () => {

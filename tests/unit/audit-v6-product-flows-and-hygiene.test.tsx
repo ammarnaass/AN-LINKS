@@ -137,7 +137,7 @@ describe("Audit v6 Task 6: Curriculum CRUD/Quiz, Store/CRM/Booking UX & Social C
     expect(crmHtml.toLowerCase()).toContain("sponsor");
 
     const bookingStepSrc = fs.readFileSync(
-      path.join(process.cwd(), "src/features/bio/components/booking/BookingDateSlotStep.tsx"),
+      path.join(process.cwd(), "src/features/appointments/components/BookingDateSlotStep.tsx"),
       "utf8"
     );
     expect(bookingStepSrc).toContain("loadError");

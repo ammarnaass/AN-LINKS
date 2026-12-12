@@ -149,4 +149,41 @@ describe("Audit v12 Batch 1 — Modular Structure & Barrel Guards", () => {
 
     expect(deepLeaks).toEqual([]);
   });
+
+  it("maintains zero bidirectional (2-way) cycles across features", () => {
+    const featuresRoot = path.resolve(process.cwd(), "src/features");
+    const features = fs
+      .readdirSync(featuresRoot, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+
+    const edges = new Map<string, Set<string>>();
+    const featRefRe = /@\/features\/([a-zA-Z0-9_-]+)/g;
+
+    for (const feat of features) {
+      const files = walkTsFiles(path.join(featuresRoot, feat));
+      for (const file of files) {
+        const content = fs.readFileSync(file, "utf8");
+        for (const m of content.matchAll(featRefRe)) {
+          const target = m[1];
+          if (target === feat) continue;
+          const edgeKey = `${feat} -> ${target}`;
+          if (!edges.has(edgeKey)) edges.set(edgeKey, new Set());
+          edges.get(edgeKey)!.add(path.relative(featuresRoot, file));
+        }
+      }
+    }
+
+    const bidirectionalCycles: string[] = [];
+    for (const [edge, sources] of [...edges.entries()].sort()) {
+      const [a, b] = edge.split(" -> ");
+      if (a < b && edges.has(`${b} -> ${a}`)) {
+        bidirectionalCycles.push(
+          `${a} <-> ${b} (${[...sources].slice(0, 2).join(", ")})`
+        );
+      }
+    }
+
+    expect(bidirectionalCycles).toEqual([]);
+  });
 });

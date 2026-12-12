@@ -1,5 +1,14 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
+import {
+  ACTIVE_SUBSCRIPTION_WHERE,
+  getActiveSubscriptionWhere,
+} from "@/shared/server";
+
+export {
+  ACTIVE_SUBSCRIPTION_WHERE,
+  getActiveSubscriptionWhere,
+};
 
 /** Computes extended periodEnd preserving remaining paid days on early renewal/upgrade. */
 export function computeExtendedPeriodEnd(
@@ -26,27 +35,7 @@ export async function canUpdateNonAdminRole(tx: Prisma.TransactionClient, userId
   return currentUser?.role !== "ADMIN";
 }
 
-/**
- * Builds a Prisma `where` filter matching active or trial subscriptions
- * whose billing period is still valid (or LIFETIME).
- */
-export function getActiveSubscriptionWhere(now: Date = new Date()) {
-  return {
-    status: { in: ["ACTIVE", "TRIAL"] as string[] },
-    OR: [{ billingCycle: "LIFETIME" }, { currentPeriodEnd: { gt: now } }],
-  };
-}
-
-/**
- * Shared Prisma `where` condition for active/trial non-expired subscriptions.
- * Uses a getter for `OR` so `new Date()` is evaluated freshly per query.
- */
-export const ACTIVE_SUBSCRIPTION_WHERE = {
-  status: { in: ["ACTIVE", "TRIAL"] as string[] },
-  get OR() {
-    return [{ billingCycle: "LIFETIME" }, { currentPeriodEnd: { gt: new Date() } }];
-  },
-};
+/** Resolves effective subscription status & quotas for a user, honoring active trials/lifetime plans. */
 
 export interface SubscriptionPeriodCandidate {
   status?: string | null;

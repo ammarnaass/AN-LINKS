@@ -1,10 +1,14 @@
-export type OAuthProviderKey = "google" | "facebook" | "apple";
+import type {
+  OAuthProviderKey,
+  OAuthExtraConfig,
+  RuntimeOAuthProviderConfig,
+} from "@/shared/types/platform.types";
 
-export interface OAuthExtraConfig {
-  teamId?: string;
-  keyId?: string;
-  showWhenDisabled?: boolean;
-}
+export type {
+  OAuthProviderKey,
+  OAuthExtraConfig,
+  RuntimeOAuthProviderConfig,
+};
 
 export interface AdminOAuthProviderDTO {
   provider: OAuthProviderKey;
@@ -27,13 +31,6 @@ export interface UpdateOAuthProviderInput {
   showWhenDisabled?: boolean;
   clientId?: string;
   clientSecret?: string;
-  extraConfig?: OAuthExtraConfig;
-}
-
-export interface RuntimeOAuthProviderConfig {
-  provider: OAuthProviderKey;
-  clientId: string;
-  clientSecret: string;
   extraConfig?: OAuthExtraConfig;
 }
 

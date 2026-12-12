@@ -158,7 +158,7 @@ async function syncEdgeAuthState(
       prisma.userSession.updateMany({ where: { userId, isActive: true }, data: { isActive: false } })
     ).catch(() => {});
   }
-  const { markUserAuthStateInEdge } = await import("@/features/auth/server/session-revocation.service");
+  const { markUserAuthStateInEdge } = await import("@/shared/server");
   await Promise.resolve(markUserAuthStateInEdge(userId, state)).catch(() => {});
 }
 

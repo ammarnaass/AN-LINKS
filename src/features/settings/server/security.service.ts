@@ -1,28 +1,9 @@
 import { prisma } from "@/shared/db";
 import { hashPassword, verifyPassword } from "@/shared/lib/password";
+import { logSecurityEvent } from "@/shared/server";
 import { validatePasswordChange } from "../validators/settings.validator";
 
-export async function logSecurityEvent(
-  userId: string,
-  eventType: string,
-  ipAddress?: string,
-  userAgent?: string,
-  details?: Record<string, unknown>
-) {
-  try {
-    await prisma.securityAuditLog.create({
-      data: {
-        userId,
-        eventType,
-        ipAddress: ipAddress || null,
-        userAgent: userAgent || null,
-        details: details ? JSON.parse(JSON.stringify(details)) : undefined,
-      },
-    });
-  } catch (err) {
-    console.error("Failed to log security event:", err);
-  }
-}
+export { logSecurityEvent };
 
 export async function changePassword(
   userId: string,
@@ -78,7 +59,7 @@ export async function changePassword(
   ]);
 
   const { markSessionRevokedInEdge, markUserAuthStateInEdge } = await import(
-    "@/features/auth/server/session-revocation.service"
+    "@/shared/server"
   );
   if (currentSessionToken) {
     if (Array.isArray(otherSessions) && otherSessions.length > 0) {

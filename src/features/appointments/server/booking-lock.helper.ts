@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
-import { executePspRefundIfLive } from "@/features/orders/server";
+import { executePspRefundIfLive } from "@/features/payments/server";
 import { reverseAffiliateConversionsTx } from "@/features/affiliate/server";
 import { enqueueBookingWebhookTx } from "./booking-notifications.service";
 import { isValidSafeHttpsUrl } from "../validators/appointments.validator";

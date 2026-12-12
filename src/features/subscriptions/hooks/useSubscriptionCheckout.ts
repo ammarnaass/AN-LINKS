@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { PRICING_PLANS } from "@/features/landing";
+import { PRICING_PLANS } from "@/shared/constants/pricing-plans";
 import { getCheckoutCopy } from "../utils/checkout-copy";
 import {
   AppliedCoupon,
   CurrencyOption,
   DEFAULT_CHECKOUT_CURRENCIES,
   LiveSubscriptionPlan,
-  PricingBreakdown,
   SUBSCRIPTION_VAT_RATE,
   computeSubscriptionPricingBreakdown,
   fetchLiveCheckoutCatalog,
@@ -19,40 +18,12 @@ import {
   validateSubscriptionCouponRequest,
 } from "../services/subscriptions.client";
 
-export interface UseSubscriptionCheckoutOptions {
-  planSlug: string;
-  initialYearly?: boolean;
-  initialLivePlans?: LiveSubscriptionPlan[];
-  initialCurrencyCode?: string;
-  initialVatRate?: number;
-  locale?: string;
-}
+import type {
+  UseSubscriptionCheckoutOptions,
+  UseSubscriptionCheckoutResult,
+} from "../types/subscription-checkout.types";
 
-export interface UseSubscriptionCheckoutResult {
-  isYearly: boolean;
-  setIsYearly: (val: boolean) => void;
-  selectedGateway: string;
-  setSelectedGateway: (gw: string) => void;
-  selectedCurrencyCode: string;
-  setSelectedCurrencyCode: (code: string) => void;
-  liveCurrencies: CurrencyOption[];
-  activeCurrency: CurrencyOption;
-  couponCode: string;
-  setCouponCode: (code: string) => void;
-  appliedCoupon: AppliedCoupon | null;
-  couponStatusMsg: string | null;
-  isValidatingCoupon: boolean;
-  isSubmitting: boolean;
-  errorMessage: string | null;
-  setErrorMessage: (msg: string | null) => void;
-  isSuccess: boolean;
-  setIsSuccess: (val: boolean) => void;
-  monthlySubtotal: number;
-  yearlyMonthlyEquiv: number;
-  breakdown: PricingBreakdown;
-  handleValidateCoupon: () => Promise<void>;
-  handleCheckout: () => Promise<void>;
-}
+export type { UseSubscriptionCheckoutOptions, UseSubscriptionCheckoutResult };
 
 export function useSubscriptionCheckout({
   planSlug,

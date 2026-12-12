@@ -69,7 +69,7 @@ import { getClientIp } from "@/shared/lib/rate-limiter";
 import { validateSettingsProfile } from "@/features/settings/validators/settings.validator";
 import { NotificationToastContainer } from "@/features/notifications/components/NotificationToastContainer";
 import { refreshSessionMetadata } from "@/features/auth/server/session.service";
-import * as adminServiceModule from "@/features/admin/server/admin.service";
+import * as adminServiceModule from "@/shared/lib/platform-runtime.server";
 
 describe("Phase 35 Login, Session & Security Hardening Suite", () => {
   beforeEach(() => {

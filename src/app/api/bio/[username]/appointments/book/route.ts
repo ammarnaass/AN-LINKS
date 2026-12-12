@@ -2,14 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { BOOKING_EMAIL_REGEX } from "@/features/appointments";
+import { BOOKING_EMAIL_REGEX, buildBookingCreatedPayload } from "@/features/appointments";
 import {
+  assertNoGoogleCalendarConflict,
   dispatchBookingSideEffects,
   getCreatorAppointmentQuota,
   reserveSlotAtomic,
 } from "@/features/appointments/server";
-import { createLivePspCheckoutSession } from "@/features/payments/server";
-import { assertNoGoogleCalendarConflict } from "@/features/appointments/server";
+import { resolvePaidBookingGatewayCheckout } from "@/features/payments/server";
 import { resolveMediaEntitlementSecret } from "@/features/bio/server";
 import { notifyNewBooking } from "@/features/notifications/server";
 import { upsertAudienceCustomer } from "@/features/crm/server";
@@ -18,14 +18,8 @@ import { runInBackground } from "@/shared/lib/background-task";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ username: string }> }
-) {
-  const rateLimit = await enforceRateLimitAsync(req, "bio-book", {
-    maxAttempts: 15,
-    windowMs: 60000,
-  });
+export async function POST(req: NextRequest, { params }: { params: Promise<{ username: string }> }) {
+  const rateLimit = await enforceRateLimitAsync(req, "bio-book", { maxAttempts: 15, windowMs: 60000 });
   if (rateLimit) return rateLimit;
 
   try {
@@ -37,19 +31,13 @@ export async function POST(
 
     const user = await prisma.user.findUnique({
       where: { username: cleanUsername },
-      include: {
-        profile: {
-          select: { displayName: true, isPublished: true, timezone: true, whatsappAlertsEnabled: true },
-        },
-      },
+      include: { profile: { select: { displayName: true, isPublished: true, timezone: true, whatsappAlertsEnabled: true } } },
     });
-
     if (!user || user.isSuspended || !user.profile?.isPublished) {
       return NextResponse.json({ success: false, error: t.accountUnavailable }, { status: 404 });
     }
 
     const { serviceId, clientName, clientEmail, clientPhone, clientNotes, clientTimezone, gatewayCode, startTime } = body;
-
     if (!serviceId || !clientName || clientName.trim().length < 2 || !startTime) {
       return NextResponse.json({ success: false, error: t.bookFieldsReq }, { status: 400 });
     }
@@ -62,12 +50,8 @@ export async function POST(
       return NextResponse.json({ success: false, error: t.bookStartInvalid }, { status: 400 });
     }
 
-    const service = await prisma.consultationService.findFirst({
-      where: { id: serviceId, creatorId: user.id, isActive: true },
-    });
-    if (!service) {
-      return NextResponse.json({ success: false, error: t.serviceUnavailable }, { status: 404 });
-    }
+    const service = await prisma.consultationService.findFirst({ where: { id: serviceId, creatorId: user.id, isActive: true } });
+    if (!service) return NextResponse.json({ success: false, error: t.serviceUnavailable }, { status: 404 });
 
     const serviceDurationMinutes = Math.max(5, Number(service.durationMinutes) || 30);
     const serviceBufferMinutes = Math.max(0, Number(service.bufferMinutes) || 0);
@@ -91,72 +75,27 @@ export async function POST(
       if (!quota.allowPaidServices) {
         return NextResponse.json({ success: false, error: t.paidConsultDisabled }, { status: 403 });
       }
-      const gwCode = typeof gatewayCode === "string" ? gatewayCode.trim() : "";
-      const gateway = await prisma.paymentGateway.findFirst({
-        where: { code: gwCode, isEnabled: true, supportedCurrencies: { has: service.currency } },
+      const gw = await resolvePaidBookingGatewayCheckout({
+        gatewayCode, serviceId: service.id, serviceTitle: service.title, servicePrice: service.price,
+        serviceCurrency: service.currency, creatorId: user.id, cleanUsername,
+        clientEmail: String(clientEmail), clientName: String(clientName),
+        clientReferenceId: clientReferenceId!, reqOrigin: req.nextUrl.origin || "", t,
       });
-      if (!gateway) {
-        return NextResponse.json({ success: false, error: t.gatewayCurrencyReq }, { status: 400 });
-      }
-      gatewayFeePercentage = gateway.feePercentage || 0;
-      gatewayFeeFixed = gateway.feeFixed || 0;
-      if (!gateway.isTestMode) {
-        const baseUrl = (process.env.NEXTAUTH_URL || req.nextUrl.origin || "").replace(/\/$/, "");
-        const psp = await createLivePspCheckoutSession({
-          gatewayCode: gateway.code,
-          referenceId: clientReferenceId!,
-          amount: service.price,
-          currency: service.currency,
-          title: service.title,
-          buyerEmail: String(clientEmail).trim().toLowerCase(),
-          buyerName: String(clientName).trim(),
-          successUrl: `${baseUrl}/${encodeURIComponent(cleanUsername)}?booking_paid=${encodeURIComponent(clientReferenceId!)}`,
-          cancelUrl: `${baseUrl}/${encodeURIComponent(cleanUsername)}?booking_cancelled=1`,
-          callbackUrl: `${baseUrl}/api/payments/webhook/${encodeURIComponent(gateway.code)}`,
-          metadata: { serviceId: service.id, creatorId: user.id, referenceId: clientReferenceId! },
-          publishableKey: gateway.publishableKey,
-          secretKeyEncrypted: gateway.secretKeyEncrypted,
-        });
-        if (!psp.ok || !psp.checkoutUrl) {
-          return NextResponse.json(
-            { success: false, error: psp.error || t.livePspAuthReq },
-            { status: 402 }
-          );
-        }
-        liveCheckoutUrl = psp.checkoutUrl;
-        paymentId = psp.providerTxId || clientReferenceId;
-      } else if (process.env.NODE_ENV === "production" && process.env.ALLOW_SANDBOX_CHECKOUT !== "true") {
-        return NextResponse.json(
-          { success: false, error: t.sandboxBookingDisabled },
-          { status: 402 }
-        );
-      } else {
-        isSandbox = true;
-      }
+      if (!gw.ok) return NextResponse.json({ success: false, error: gw.error }, { status: gw.status });
+      ({ isSandbox, liveCheckoutUrl, gatewayFeePercentage, gatewayFeeFixed, paymentId } = gw);
     }
 
     const rawRefCode = req.cookies.get("anlinks_ref")?.value?.trim() || null;
     const eligibleRefCode = !isSandbox && service.price > 0 ? rawRefCode : null;
     const isPendingLive = Boolean(liveCheckoutUrl);
     const { booking, manageToken, creatorTimezone } = await reserveSlotAtomic({
-      serviceId,
-      creatorId: user.id,
-      clientName: String(clientName),
-      clientEmail: String(clientEmail),
-      clientPhone: clientPhone ? String(clientPhone) : undefined,
-      clientNotes: clientNotes ? String(clientNotes) : undefined,
+      serviceId, creatorId: user.id, clientName: String(clientName), clientEmail: String(clientEmail),
+      clientPhone: clientPhone ? String(clientPhone) : undefined, clientNotes: clientNotes ? String(clientNotes) : undefined,
       clientTimezone: clientTimezone ? String(clientTimezone) : undefined,
-      gatewayCode: service.price > 0 ? String(gatewayCode) : "free",
-      startTime: start,
+      gatewayCode: service.price > 0 ? String(gatewayCode) : "free", startTime: start,
       status: isPendingLive ? "PENDING_PAYMENT" : "CONFIRMED",
       lockedUntil: isPendingLive ? new Date(Date.now() + 15 * 60_000) : null,
-      isSandbox,
-      paymentId,
-      clientReferenceId,
-      affiliateCode: eligibleRefCode,
-      preferredLocale: reqLocale,
-      gatewayFeePercentage,
-      gatewayFeeFixed,
+      isSandbox, paymentId, clientReferenceId, affiliateCode: eligibleRefCode, preferredLocale: reqLocale, gatewayFeePercentage, gatewayFeeFixed,
     });
 
     if (!isPendingLive) {
@@ -166,63 +105,27 @@ export async function POST(
         await runInBackground(() => recordAffiliateConversionIfAttributed({ bookingId: booking.id, creatorId: user.id, grossAmount: booking.amountPaid ?? service.price, currency: service.currency || "SAR", refCode: eligibleRefCode, buyerEmail: booking.clientEmail }));
       }
       await dispatchBookingSideEffects({
-        kind: "confirmed", bookingId: booking.id, manageToken, clientName: booking.clientName, clientEmail: booking.clientEmail, clientPhone: booking.clientPhone, whatsappEnabled: Boolean(user.profile?.whatsappAlertsEnabled),
-        creatorEmail: user.email, creatorName: user.profile.displayName || user.username, serviceTitle: service.title, meetingType: service.meetingType, meetingUrl: booking.meetingUrl, meetingLocation: service.meetingLocation, startTime: booking.startTime, endTime: booking.endTime, creatorTimezone,
-        locale: reqLocale,
+        kind: "confirmed", bookingId: booking.id, manageToken, clientName: booking.clientName, clientEmail: booking.clientEmail,
+        clientPhone: booking.clientPhone, whatsappEnabled: Boolean(user.profile?.whatsappAlertsEnabled),
+        creatorEmail: user.email, creatorName: user.profile.displayName || user.username, serviceTitle: service.title,
+        meetingType: service.meetingType, meetingUrl: booking.meetingUrl, meetingLocation: service.meetingLocation,
+        startTime: booking.startTime, endTime: booking.endTime, creatorTimezone, locale: reqLocale,
       });
     }
 
-    const tokenParam = encodeURIComponent(manageToken);
-    const res = NextResponse.json({
-      success: true,
-      pending: isPendingLive,
-      checkoutUrl: liveCheckoutUrl,
-      claimRef: clientReferenceId,
-      booking: {
-        id: booking.id,
-        clientName: booking.clientName,
-        startTime: booking.startTime,
-        endTime: booking.endTime,
-        status: booking.status,
-        isSandbox,
-        amountPaid: booking.amountPaid,
-        currency: service.currency,
-        meetingType: service.meetingType,
-        meetingLocation: service.meetingLocation,
-        meetingUrl: booking.meetingUrl,
-      },
-      manageToken,
-      manageUrl: `/bookings/${booking.id}?token=${tokenParam}`,
-      meetingUrl: booking.meetingUrl,
-      calendarUrls: {
-        google: `/api/appointments/${booking.id}/calendar?format=google&token=${tokenParam}`,
-        outlook: `/api/appointments/${booking.id}/calendar?format=outlook&token=${tokenParam}`,
-        ics: `/api/appointments/${booking.id}/calendar?token=${tokenParam}`,
-      },
-    });
+    const res = NextResponse.json(
+      buildBookingCreatedPayload({ booking, service, isPendingLive, liveCheckoutUrl, clientReferenceId, isSandbox, manageToken })
+    );
     if (isPendingLive && clientReferenceId) {
-      const sig = crypto
-        .createHmac("sha256", resolveMediaEntitlementSecret())
-        .update(`claim:${clientReferenceId}`)
-        .digest("hex");
-      res.cookies.set("anlinks_claim_sig", sig, {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
-        path: "/",
-        maxAge: 3600,
-      });
+      const sig = crypto.createHmac("sha256", resolveMediaEntitlementSecret()).update(`claim:${clientReferenceId}`).digest("hex");
+      res.cookies.set("anlinks_claim_sig", sig, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 3600 });
     }
     return res;
   } catch (error) {
     const t = getPublicApiCopy(resolveApiLocale(req));
     const msg = error instanceof Error ? error.message : t.bookFailed;
-    if (msg === "SLOT_BUSY_CALENDAR") {
-      return NextResponse.json({ success: false, code: "SLOT_BUSY_CALENDAR", error: t.slotBusyCalendar }, { status: 409 });
-    }
-    if (msg === "SLOT_ALREADY_RESERVED") {
-      return NextResponse.json({ success: false, error: t.slotReserved }, { status: 409 });
-    }
+    if (msg === "SLOT_BUSY_CALENDAR") return NextResponse.json({ success: false, code: "SLOT_BUSY_CALENDAR", error: t.slotBusyCalendar }, { status: 409 });
+    if (msg === "SLOT_ALREADY_RESERVED") return NextResponse.json({ success: false, error: t.slotReserved }, { status: 409 });
     return NextResponse.json({ success: false, error: msg }, { status: 400 });
   }
 }

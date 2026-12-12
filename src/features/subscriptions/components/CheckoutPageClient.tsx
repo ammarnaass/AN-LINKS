@@ -7,7 +7,7 @@ import { ArrowLeft, ArrowRight, Check, Loader2, Sparkles } from "lucide-react";
 import { BrandLogo, LanguageSwitcher, ThemeToggle } from "@/shared/ui";
 import { getDictionary, getFontClass, useTranslation } from "@/shared/i18n";
 import { useCurrentUser, UserNavDropdown } from "@/features/auth";
-import { PRICING_PLANS } from "@/features/landing";
+import { PRICING_PLANS } from "@/shared/constants/pricing-plans";
 import { useSubscriptionCheckout } from "../hooks/useSubscriptionCheckout";
 import { CheckoutPaymentPanel } from "./CheckoutPaymentPanel";
 

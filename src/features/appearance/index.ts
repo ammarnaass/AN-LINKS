@@ -21,4 +21,5 @@ export * from "./components/profile/BadgeIconPickerModal";
 export * from "./utils/sanitizer";
 export * from "./utils/theme-resolver";
 export * from "./services/appearance.client";
+export * from "./components/AppearanceWorkspace";
 

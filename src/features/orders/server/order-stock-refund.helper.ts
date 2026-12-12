@@ -1,6 +1,5 @@
 import { prisma } from "@/shared/db";
-import { executePspRefundIfLive } from "@/features/orders/server";
-import type { CaptureExpectedAmounts } from "./nfc-capture.helper";
+import { executePspRefundIfLive, type CaptureExpectedAmounts } from "@/features/payments/server";
 
 export interface StockExhaustedParentOrder {
   id: string;

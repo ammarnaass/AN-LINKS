@@ -66,7 +66,7 @@ import { verifyAndResetPassword } from "@/features/auth/server/password-reset.se
 import { validatePasswordChange } from "@/features/settings/validators/settings.validator";
 import { executeAccountDeletion } from "@/features/admin/server/admin.service";
 import { SocialOAuthButtons } from "@/features/auth/components/GoogleAuthButton";
-import * as adminServiceModule from "@/features/admin/server/admin.service";
+import * as adminServiceModule from "@/shared/lib/platform-runtime.server";
 
 describe("Phase 32 Post-Audit Remediation Suite", () => {
   beforeEach(() => {

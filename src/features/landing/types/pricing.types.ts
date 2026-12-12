@@ -1,19 +1,6 @@
-import { PlanPriceEntry } from "@/shared/lib/pricing-calculator";
+import type { PricingPlan } from "@/shared/constants/pricing-plans";
 
-export interface PricingPlan {
-  id: string;
-  name: string;
-  tag: string;
-  priceMonthly: number;
-  priceYearly: number;
-  priceYearlyTotal?: number;
-  prices?: PlanPriceEntry[];
-  description: string;
-  features: string[];
-  isPopular?: boolean;
-  ctaText: string;
-  ctaLink: string;
-}
+export type { PricingPlan };
 
 export interface PricingComparisonRow {
   category: string;

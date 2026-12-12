@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { captureStoreOrBookingPayment } from "@/features/payments/server";
+import { captureStoreOrBookingPayment } from "@/features/orders/server";
 import { handleRecurringSubscriptionWebhook } from "@/features/courses/server";
 import {
   classifyWebhookEventKind,

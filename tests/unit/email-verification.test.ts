@@ -51,6 +51,9 @@ vi.mock("@/features/auth/server/session-guard", () => ({
 vi.mock("@/features/admin/server/admin.service", () => ({
   getPlatformSettingsAsync: mockGetPlatformSettingsAsync,
 }));
+vi.mock("@/shared/lib/platform-runtime.server", () => ({
+  getPlatformSettingsAsync: mockGetPlatformSettingsAsync,
+}));
 vi.mock("@/features/affiliate/server/affiliate.service", () => ({
   recordReferralAttribution: mockRecordReferralAttribution,
 }));

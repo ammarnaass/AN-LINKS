@@ -36,6 +36,13 @@ vi.mock("@/shared/db", () => ({ prisma: mockPrisma }));
 vi.mock("@/features/auth/server/session-revocation.service", () => ({
   markUserAuthStateInEdge: mockSyncEdge,
 }));
+vi.mock("@/shared/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/server")>();
+  return {
+    ...actual,
+    markUserAuthStateInEdge: mockSyncEdge,
+  };
+});
 vi.mock("next-auth", () => ({
   getServerSession: mockGetServerSession,
 }));

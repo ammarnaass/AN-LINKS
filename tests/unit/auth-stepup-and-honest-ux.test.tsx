@@ -114,6 +114,15 @@ vi.mock("@/features/settings/server/security.service", () => ({
 vi.mock("@/features/admin/server/admin.service", () => ({
   getPlatformSettingsAsync: mockGetPlatformSettingsAsync,
 }));
+vi.mock("@/shared/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/server")>();
+  return {
+    ...actual,
+    logSecurityEvent: mockLogSecurityEvent,
+    markUserAuthStateInEdge: mockMarkUserAuthStateInEdge,
+    getPlatformSettingsAsync: mockGetPlatformSettingsAsync,
+  };
+});
 vi.mock("@/features/affiliate/server/affiliate.service", () => ({
   recordReferralAttribution: vi.fn(),
   processSubscriptionCommission: vi.fn(),
