@@ -125,6 +125,7 @@ export const PAYMENT_GATEWAYS_SEED = [
 export const CURRENCIES_SEED = [
   {
     code: "SAR",
+    decimals: 2,
     nameAr: "ريال سعودي",
     symbol: "ر.س",
     exchangeRateToUSD: 3.7508,
@@ -134,6 +135,7 @@ export const CURRENCIES_SEED = [
   },
   {
     code: "AED",
+    decimals: 2,
     nameAr: "درهم إماراتي",
     symbol: "د.إ",
     exchangeRateToUSD: 3.6725,
@@ -143,6 +145,7 @@ export const CURRENCIES_SEED = [
   },
   {
     code: "KWD",
+    decimals: 3,
     nameAr: "دينار كويتي",
     symbol: "د.ك",
     exchangeRateToUSD: 0.3075,
@@ -152,6 +155,7 @@ export const CURRENCIES_SEED = [
   },
   {
     code: "EGP",
+    decimals: 2,
     nameAr: "جنيه مصري",
     symbol: "ج.م",
     exchangeRateToUSD: 50.25,
@@ -161,6 +165,7 @@ export const CURRENCIES_SEED = [
   },
   {
     code: "USD",
+    decimals: 2,
     nameAr: "دولار أمريكي",
     symbol: "$",
     exchangeRateToUSD: 1.0,
@@ -170,6 +175,7 @@ export const CURRENCIES_SEED = [
   },
   {
     code: "EUR",
+    decimals: 2,
     nameAr: "يورو أوروبي",
     symbol: "€",
     exchangeRateToUSD: 0.955,

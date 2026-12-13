@@ -30,6 +30,7 @@ jobs:
       NEXTAUTH_SECRET: ci-test-secret-key-at-least-32-chars
       NEXTAUTH_URL: http://localhost:3000
       PAYMENT_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      SEED_ADMIN_PASSWORD: ci-admin-password-at-least-12
 
     steps:
       - name: Checkout Repository
@@ -46,6 +47,9 @@ jobs:
 
       - name: Sync Prisma Migrations & Generate Client
         run: npx prisma migrate deploy && npx prisma generate
+
+      - name: Verify No Migration Drift
+        run: ./scripts/check-migration-parity.sh
 
       - name: Seed Reference Database
         run: npm run seed

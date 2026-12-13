@@ -50,11 +50,15 @@ npm install
 cp .env.example .env
 ```
 
-3. **مزامنة المخطط، توليد عميل Prisma، وبذر البيانات:**
+3. **تطبيق الهجرات، توليد عميل Prisma، وبذر البيانات:**
 ```bash
-npx prisma db push && npx prisma generate
+npx prisma migrate deploy && npx prisma generate
+# يتطلب SEED_ADMIN_PASSWORD في .env (انظر .env.example)
 npm run seed
 ```
+
+> لا تستخدم `prisma db push` في أي بيئة مشتركة. للتحقق من عدم وجود انحراف بين المخطط والهجرات:
+> `SHADOW_DATABASE_URL=... npm run db:migrate:diff`
 
 4. **تشغيل فحوصات الجودة واختبارات الوحدات للتأكد من سلامة النظام:**
 ```bash

@@ -353,6 +353,7 @@ model CurrencyConfig {
   code                String   @id // SAR, AED, USD, KWD, EGP, EUR
   nameAr              String
   symbol              String   // ر.س, د.إ, $, ج.م
+  decimals            Int      @default(2) // أسّ ISO 4217: 0 لـ JPY، 2 لـ SAR، 3 لـ KWD/BHD/OMR
   exchangeRateToUSD   Float    // سعر الصرف مقابل الدولار
   isBaseCurrency      Boolean  @default(false)
   isActive            Boolean  @default(true)

@@ -28,6 +28,7 @@ export async function seedFinancials(prisma: PrismaClient): Promise<void> {
       update: {
         nameAr: cur.nameAr,
         symbol: cur.symbol,
+        decimals: cur.decimals,
         exchangeRateToUSD: cur.exchangeRateToUSD,
         isBaseCurrency: cur.isBaseCurrency,
         isActive: cur.isActive,
