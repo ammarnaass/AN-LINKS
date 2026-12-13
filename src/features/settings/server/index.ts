@@ -6,4 +6,5 @@ export * from "./payouts.service";
 export * from "./profile.service";
 export * from "./security.service";
 export * from "./subscription.service";
+export * from "./subscribers-api.service";
 export * from "./two-factor.service";

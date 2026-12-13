@@ -14,4 +14,6 @@ export * from "./server/financials/invoices.service";
 export * from "./server/financials/overview.service";
 export * from "./server/financials/plans.service";
 export * from "./server/admin-newsletter-broadcast.helper";
+export * from "./server/admin-newsletter-api.service";
+export * from "./server/admin-bookings.service";
 export * from "./server/admin-payouts.service";

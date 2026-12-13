@@ -12,3 +12,4 @@ export {
   verifyEdge2faProof,
   type EdgeAuthState,
 } from "./server/edge-middleware.helper";
+export { executeEdgeMiddleware } from "./server/edge-middleware-routing.helper";

@@ -8,4 +8,6 @@ export * from "./password-stepup.helper";
 export * from "./credentials-authorize.helper";
 export * from "./oauth-provision.service";
 export * from "./oauth-identity-link.helper";
+export * from "./register-user.service";
+export * from "./oauth-2fa-verify.service";
 export { signOAuth2faProof, verifyOAuth2faProof } from "./oauth-2fa.service";
