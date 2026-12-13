@@ -1,26 +1,23 @@
 import { PrismaClient } from "@prisma/client";
-import bcrypt from "bcryptjs";
+import { hashSeedPassword } from "./seed-password.helper.ts";
 import { seedFinancials } from "./seed-financials.ts";
 import { seedPlatforms } from "./seed-platforms.ts";
 import { seedFathiAccount } from "./seed-fathi.ts";
 import { seedFamousCreators } from "./seed-creators.ts";
 import { seedNotifications } from "./seed-notifications.ts";
-import { assertSeedAllowed, shouldOverwriteSeedPasswords } from "./seed-guard.helper.ts";
+import { assertSeedAllowed, resolveSeedPassword, shouldOverwriteSeedPasswords } from "./seed-guard.helper.ts";
 
 const prisma = new PrismaClient();
-
-async function hashPassword(password: string): Promise<string> {
-  const salt = await bcrypt.genSalt(10);
-  return bcrypt.hash(password, salt);
-}
 
 async function main() {
   assertSeedAllowed();
   const overwritePasswords = shouldOverwriteSeedPasswords();
   console.log("🌱 Starting AN LINKS database seeding...");
 
-  const adminHash = await hashPassword("Admin@123456");
-  const clientHash = await hashPassword("Client@123456");
+  const adminHash = await hashSeedPassword(resolveSeedPassword("ADMIN", process.env));
+  const clientHash = await hashSeedPassword(
+    resolveSeedPassword("CLIENT", process.env, { fallbackToRandom: true })
+  );
 
   // 1. Seed System Admin
   const admin = await prisma.user.upsert({

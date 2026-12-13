@@ -1,16 +1,13 @@
 import { PrismaClient } from "@prisma/client";
-import bcrypt from "bcryptjs";
+import { hashSeedPassword } from "./seed-password.helper.ts";
 import { FAMOUS_CREATORS } from "./data/creators-data.ts";
-import { shouldOverwriteSeedPasswords } from "./seed-guard.helper.ts";
-
-async function hashPassword(password: string): Promise<string> {
-  const salt = await bcrypt.genSalt(10);
-  return bcrypt.hash(password, salt);
-}
+import { resolveSeedPassword, shouldOverwriteSeedPasswords } from "./seed-guard.helper.ts";
 
 export async function seedFamousCreators(prisma: PrismaClient) {
   console.log("🌟 Seeding VIP Showcase Creators...");
-  const defaultPassword = await hashPassword("Creator@123456");
+  const defaultPassword = await hashSeedPassword(
+    resolveSeedPassword("CREATOR", process.env, { fallbackToRandom: true })
+  );
   const overwritePasswords = shouldOverwriteSeedPasswords();
 
   for (const c of FAMOUS_CREATORS) {

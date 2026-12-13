@@ -64,7 +64,8 @@ CUSTOM_DOMAIN_CNAME_TARGET="cname.vercel-dns.com"
 # 3. تشفير بوابات الدفع، حماية الوسائط، ومهام Cron
 # -------------------------------------------------------------
 # مفتاح تشفير بيانات اعتماد البوابات والرموز (سلسلة 64 حرف Hex: openssl rand -hex 32)
-PAYMENT_ENCRYPTION_KEY="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+# إلزامي — لا تعِد استخدام قيمة المثال، وولّد مفتاحاً مستقلاً لكل بيئة.
+PAYMENT_ENCRYPTION_KEY="<generate-with: openssl rand -hex 32>"
 
 # مفتاح توقيع استحقاقات الوسائط المحمية وروابط OAuth (32+ بايت عشوائية مستقلة)
 MEDIA_ENTITLEMENT_SECRET="replace-with-separate-32-byte-secret"
@@ -209,19 +210,22 @@ vercel --prod
 ### 1. تطبيق جداول المخطط (Schema Migration)
 من جهازك المحلي (مع ضبط رابط `DATABASE_URL` السحابي مؤقتاً في ملف `.env`):
 ```bash
-npx prisma db push
+npx prisma migrate deploy
 ```
+> **تحذير:** لا تستخدم `npx prisma db push` مع قاعدة مشتركة أو إنتاجية؛ فهو لا يسجّل هجرة ولا يضمن rollback.
+> إذا كانت القاعدة أُنشئت سابقاً بـ `db push`، طبّق خطوات baseline الموثّقة في `docs/OPERATIONS.md` قبل `migrate deploy`.
 
 ### 2. بذر البيانات الإدارية والافتراضية (Seeding)
-لتشغيل بذر الحسابات الافتراضية، بوابات الدفع، العملات، وخطط الاشتراكات (يُدار أمر البذر عبر `prisma.config.ts`):
+البذر **يتطلب** `SEED_ADMIN_PASSWORD` (12 حرفاً على الأقل)، ويرفض العمل على قاعدة غير محلية إلا مع `ALLOW_PRODUCTION_SEED=true`:
 ```bash
+# في .env: SEED_ADMIN_PASSWORD="$(openssl rand -base64 32)"
 npm run seed
 # أو مباشرة عبر:
 npx prisma db seed
 ```
 > سيؤدي هذا إلى إنشاء:
-> - حساب مدير النظام الرئيسي: `admin@anlinks.dev` باسم مستخدم `@sysadmin`
-> - حساب العميل التجريبي: `client@anlinks.dev` باسم مستخدم `@faisal_client`
+> - حساب مدير النظام الرئيسي: `admin@anlinks.dev` باسم مستخدم `@sysadmin` (كلمة المرور من `SEED_ADMIN_PASSWORD`)
+> - حساب العميل التجريبي: `client@anlinks.dev` باسم مستخدم `@faisal_client` (كلمة مرور عشوائية ما لم تضبط `SEED_CLIENT_PASSWORD`)
 > - بوابات الدفع المدعومة (Tap, Moyasar, Stripe, PayPal, Paddle, وغيرها)
 > - الخطط التسعيرية والعملات ومعدلات التحويل
 
