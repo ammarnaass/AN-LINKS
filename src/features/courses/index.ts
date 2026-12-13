@@ -1,5 +1,6 @@
 export * from "./types/courses.types";
 export * from "./services/course-curriculum.client";
+export * from "./services/course-portal.client";
 export * from "./components/CertificateVerificationView";
 export * from "./components/CourseCertificateModal";
 export * from "./components/CourseCurriculumEditor";

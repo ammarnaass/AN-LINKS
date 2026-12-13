@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 import type { LinkData, SocialItem } from "@/features/links";
-import { usePreview } from "@/features/dashboard";
+import { usePreview } from "../context/PreviewContext";
 import {
   createLinkClient,
   updateLinkClient,
@@ -12,6 +12,7 @@ import {
 import { resolveLocaleArg } from "@/shared/i18n/utils/api-messages";
 import { getClientFallbackCopy } from "@/shared/i18n/utils/settings-validation-i18n";
 import { patchDashboardPublishStatus } from "../services/dashboard.client";
+import { buildLinkUpdatePatch, restoreLinkOrder } from "./dashboard-actions.helper";
 
 /** Encapsulates queued link/social mutations and rollback handling for DashboardPage. */
 export function useDashboardActions() {
@@ -64,29 +65,7 @@ export function useDashboardActions() {
     updateLinks((prev) => prev.map((l) => (l.id === id ? { ...l, ...updated } : l)));
     enqueueBatchSave(
       async () => {
-        const saved = await updateLinkClient(id, {
-          title: updated.title,
-          url: updated.url,
-          type: updated.type,
-          icon: updated.icon,
-          isActive: updated.isActive,
-          isPinned: updated.isPinned,
-          isArchived: updated.isArchived,
-          platformId: updated.platformId,
-          thumbnailUrl: updated.thumbnailUrl,
-          customBgColor: updated.customBgColor,
-          customTextColor: updated.customTextColor,
-          customBorderColor: updated.customBorderColor,
-          customShadow: updated.customShadow,
-          bentoSpan: updated.bentoSpan,
-          scheduledStart: updated.scheduledStart,
-          scheduledEnd: updated.scheduledEnd,
-          pinCode: updated.pinCode,
-          isSensitive: updated.isSensitive,
-          abTestEnabled: updated.abTestEnabled,
-          abVariantTitle: updated.abVariantTitle,
-          abVariantUrl: updated.abVariantUrl,
-        });
+        const saved = await updateLinkClient(id, buildLinkUpdatePatch(updated));
         if (saved?.id) {
           updateLinks((prev) => prev.map((l) => (l.id === saved.id ? { ...l, ...saved } : l)));
         }
@@ -150,12 +129,7 @@ export function useDashboardActions() {
       },
       c.saveOrderErr,
       () => {
-        updateLinks((prev) => {
-          const rankMap = new Map(prevOrder.map((id, idx) => [id, idx]));
-          return [...prev]
-            .sort((a, b) => (rankMap.get(a.id) ?? 9999) - (rankMap.get(b.id) ?? 9999))
-            .map((l, idx) => ({ ...l, position: idx }));
-        });
+        updateLinks((prev) => restoreLinkOrder(prev, prevOrder));
       }
     );
   };

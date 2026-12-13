@@ -2,20 +2,18 @@
 
 import React from "react";
 import { useTranslation } from "@/shared/i18n";
-import {
-  LandingHeader,
-  HeroSection,
-  PhoneMockup,
-  PartnersMarqueeSection,
-  FeaturesSection,
-  TemplateGallerySection,
-  HowItWorksSection,
-  PricingBannerSection,
-  TestimonialsSection,
-  FaqSection,
-  GiantCtaSection,
-  LandingFooter,
-} from "@/features/landing";
+import { LandingHeader } from "./LandingHeader";
+import { HeroSection } from "./HeroSection";
+import { PhoneMockup } from "./PhoneMockup";
+import { PartnersMarqueeSection } from "./PartnersMarqueeSection";
+import { FeaturesSection } from "./FeaturesSection";
+import { TemplateGallerySection } from "./TemplateGallerySection";
+import { HowItWorksSection } from "./HowItWorksSection";
+import { PricingBannerSection } from "./PricingBannerSection";
+import { TestimonialsSection } from "./TestimonialsSection";
+import { FaqSection } from "./FaqSection";
+import { GiantCtaSection } from "./GiantCtaSection";
+import { LandingFooter } from "./LandingFooter";
 
 export function LandingPageClient() {
   const { direction } = useTranslation();
@@ -28,28 +26,19 @@ export function LandingPageClient() {
       <LandingHeader />
 
       <main className="w-full pt-20 bg-surface-container-lowest flex-1">
-        <div className="flex flex-col w-full overflow-hidden text-on-surface">
-          <HeroSection />
-
-          <section className="relative px-4 sm:px-6 pb-20 sm:pb-28">
-            <div className="max-w-4xl mx-auto">
-              <PhoneMockup />
-            </div>
-          </section>
-
-          <PartnersMarqueeSection />
-          <FeaturesSection />
-          <TemplateGallerySection />
-          <HowItWorksSection />
-          <PricingBannerSection />
-          <TestimonialsSection />
-          <FaqSection />
-          <GiantCtaSection />
-        </div>
+        <HeroSection />
+        <PhoneMockup />
+        <PartnersMarqueeSection />
+        <FeaturesSection />
+        <TemplateGallerySection />
+        <HowItWorksSection />
+        <PricingBannerSection />
+        <TestimonialsSection />
+        <FaqSection />
+        <GiantCtaSection />
       </main>
 
       <LandingFooter />
     </div>
   );
 }
-

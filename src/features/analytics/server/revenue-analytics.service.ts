@@ -1,12 +1,13 @@
 import { prisma } from "@/shared/db";
 import {
-  BASELINE_RATES_TO_USD,
-  convertCurrencyAmount,
   PAID_ORDER_STATUSES,
   PAID_ORDER_STATUS_SET,
-  summarizePaidRevenueByCurrency,
 } from "@/shared/lib/revenue-aggregation";
 import type { CreatorRevenueFunnel, UtmRevenueSource } from "../types/analytics.types";
+import {
+  buildRevenueFunnelSummary,
+  type RevenueSourceRow,
+} from "./revenue-funnel-math.helper";
 
 export type { CreatorRevenueFunnel, UtmRevenueSource };
 
@@ -17,14 +18,6 @@ export interface GetRevenueFunnelParams {
   prevSinceDate: Date;
   currentViews: number;
   prevViews?: number;
-}
-
-interface RevenueSourceRow {
-  currency?: string | null;
-  utmSource?: string | null;
-  gross: number;
-  net: number;
-  count: number;
 }
 
 /** Computes live-order revenue funnel, conversion rate, period views growth, and UTM source attribution. */
@@ -114,13 +107,6 @@ export async function getCreatorRevenueFunnel(params: GetRevenueFunnelParams): P
       : Promise.resolve([]),
   ]);
 
-  const rateMap: Record<string, number> = { ...BASELINE_RATES_TO_USD };
-  for (const cfg of Array.isArray(currencyRows) ? currencyRows : []) {
-    if (cfg?.code && Number(cfg.exchangeRateToUSD) > 0) {
-      rateMap[cfg.code.toUpperCase()] = Number(cfg.exchangeRateToUSD);
-    }
-  }
-
   const bookingRevenueRows: RevenueSourceRow[] = (Array.isArray(bookingRecords) ? bookingRecords : []).map(
     (booking) => {
       const gross = Number(booking.amountPaid ?? 0) || 0;
@@ -135,26 +121,6 @@ export async function getCreatorRevenueFunnel(params: GetRevenueFunnelParams): P
       };
     }
   );
-
-  const allRevenueRows = [...revenueRows, ...bookingRevenueRows];
-  const currSummary = summarizePaidRevenueByCurrency(allRevenueRows);
-  const primaryCurrency = currSummary.primaryCurrency;
-  const utmMap = new Map<string, { revenue: number; orders: number }>();
-  let normalizedGrossTotal = 0;
-  let normalizedNetTotal = 0;
-
-  for (const row of allRevenueRows) {
-    const normalizedGross = convertCurrencyAmount(row.gross, row.currency, primaryCurrency, rateMap);
-    const normalizedNet = convertCurrencyAmount(row.net, row.currency, primaryCurrency, rateMap);
-    normalizedGrossTotal += normalizedGross;
-    normalizedNetTotal += normalizedNet;
-
-    const sourceKey = row.utmSource?.trim() || "مباشر";
-    const existing = utmMap.get(sourceKey) ?? { revenue: 0, orders: 0 };
-    existing.revenue += normalizedGross;
-    existing.orders += row.count;
-    utmMap.set(sourceKey, existing);
-  }
 
   let prevViewsTotal = params.prevViews;
   if (typeof prevViewsTotal !== "number") {
@@ -175,31 +141,10 @@ export async function getCreatorRevenueFunnel(params: GetRevenueFunnelParams): P
     }
   }
 
-  const paidOrdersCount = currSummary.totalPaidOrdersCount;
-  const conversionRatePct = currentViews > 0 ? Math.round((paidOrdersCount / currentViews) * 1000) / 10 : 0;
-  const viewsGrowthPct =
-    prevViewsTotal > 0
-      ? Math.round(((currentViews - prevViewsTotal) / prevViewsTotal) * 1000) / 10
-      : currentViews > 0
-        ? 100
-        : 0;
-
-  const utmBreakdown: UtmRevenueSource[] = Array.from(utmMap.entries())
-    .map(([source, data]) => ({
-      source,
-      revenue: Math.round(data.revenue * 100) / 100,
-      orders: data.orders,
-    }))
-    .sort((a, b) => b.revenue - a.revenue);
-
-  return {
-    grossRevenue: Math.round(normalizedGrossTotal * 100) / 100,
-    netRevenue: Math.round(normalizedNetTotal * 100) / 100,
-    primaryCurrency,
-    currencyTotals: currSummary.currencyTotals,
-    paidOrdersCount,
-    conversionRatePct,
-    viewsGrowthPct,
-    utmBreakdown,
-  };
+  return buildRevenueFunnelSummary({
+    allRevenueRows: [...revenueRows, ...bookingRevenueRows],
+    currencyRows: Array.isArray(currencyRows) ? currencyRows : [],
+    currentViews,
+    prevViewsTotal,
+  });
 }

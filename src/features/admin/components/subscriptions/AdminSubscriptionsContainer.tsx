@@ -5,13 +5,17 @@ import { useAdminFinancials } from "../../hooks/useAdminFinancials";
 import { AdminSubscriptionPlanItem } from "../../types/admin.types";
 import { AppButton } from "@/shared/ui";
 import { getFontClass, useTranslation } from "@/shared/i18n";
-import { Package, RotateCcw, CheckCircle2, AlertCircle, X, Sparkles, Tag } from "lucide-react";
+import { Package, RotateCcw } from "lucide-react";
 import { PlansSubTab } from "../payments/tabs/PlansSubTab";
 import { PlanQuotasSubTab } from "../payments/tabs/PlanQuotasSubTab";
 import { CouponsSubTab } from "../payments/tabs/CouponsSubTab";
 import { PlanEditorModal } from "../payments/modals/PlanEditorModal";
 import { CouponEditorModal } from "../payments/modals/CouponEditorModal";
 import { SubscriptionsSubTabNav, SubscriptionSubTab } from "./SubscriptionsSubTabNav";
+import {
+  SubscriptionsFeedbackBanner,
+  SubscriptionsStatsGrid,
+} from "./SubscriptionsOverviewParts";
 
 export interface AdminSubscriptionsContainerProps {
   initialSubTab?: SubscriptionSubTab;
@@ -82,64 +86,18 @@ export function AdminSubscriptionsContainer({
       </div>
 
       {financials.feedback && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`p-4 rounded-xl flex items-center justify-between text-xs font-semibold ${
-            financials.feedback.type === "success"
-              ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30"
-              : "bg-error/10 text-error border border-error/30"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {financials.feedback.type === "success" ? (
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-            ) : (
-              <AlertCircle className="w-4 h-4 shrink-0 text-error" />
-            )}
-            <span>{financials.feedback.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={financials.clearFeedback}
-            className="p-1 rounded-lg hover:bg-surface-container/50 text-on-surface-variant hover:text-on-surface cursor-pointer"
-            aria-label={t("admin.shell.closeNotice")}
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        <SubscriptionsFeedbackBanner
+          feedback={financials.feedback}
+          onClear={financials.clearFeedback}
+        />
       )}
 
       {!hideOverviewStats && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30 flex items-center justify-between">
-            <div>
-              <span className="text-xs text-on-surface-variant font-medium">{t("admin.financials.subs.totalPlans")}</span>
-              <p className="text-xl font-bold font-mono text-on-surface mt-1">{totalPlans}</p>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-              <Package className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30 flex items-center justify-between">
-            <div>
-              <span className="text-xs text-on-surface-variant font-medium">{t("admin.financials.subs.activePlans")}</span>
-              <p className="text-xl font-bold font-mono text-emerald-400 mt-1">{activePlans}</p>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-              <Sparkles className="w-5 h-5" />
-            </div>
-          </div>
-          <div className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30 flex items-center justify-between">
-            <div>
-              <span className="text-xs text-on-surface-variant font-medium">{t("admin.financials.subs.activeCoupons")}</span>
-              <p className="text-xl font-bold font-mono text-secondary mt-1">{activeCoupons}</p>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center">
-              <Tag className="w-5 h-5" />
-            </div>
-          </div>
-        </div>
+        <SubscriptionsStatsGrid
+          totalPlans={totalPlans}
+          activePlans={activePlans}
+          activeCoupons={activeCoupons}
+        />
       )}
 
       {!hideSubNav && (

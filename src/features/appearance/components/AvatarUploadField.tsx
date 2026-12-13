@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React from "react";
 import Image from "next/image";
 import { Upload, Trash2, Link as LinkIcon, Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { MAX_IMAGE_FILE_SIZE, MAX_IMAGE_FILE_SIZE_MB } from "@/shared/constants/upload";
-import { uploadAppearanceImage } from "../services/appearance.client";
+import { MAX_IMAGE_FILE_SIZE_MB } from "@/shared/constants/upload";
+import { useAvatarUpload } from "../hooks/useAvatarUpload";
 
 interface AvatarUploadFieldProps {
   avatarUrl?: string | null;
@@ -19,52 +19,12 @@ export function AvatarUploadField({
   onAvatarChange,
 }: AvatarUploadFieldProps) {
   const { t } = useTranslation();
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
-  const [showUrlInput, setShowUrlInput] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const {
+    isUploading, uploadError, isDragging, setIsDragging,
+    showUrlInput, setShowUrlInput, fileInputRef, handleFileChange, handleDrop,
+  } = useAvatarUpload(onAvatarChange, t);
 
   const initialLetter = (displayName?.trim()?.charAt(0) || "A").toUpperCase();
-
-  const handleUploadFile = async (file: File) => {
-    setUploadError(null);
-    if (!file.type.startsWith("image/")) {
-      setUploadError(t("appearance.invalidImageType"));
-      return;
-    }
-    if (file.size > MAX_IMAGE_FILE_SIZE) {
-      setUploadError(t("appearance.maxAvatarSize", { mb: MAX_IMAGE_FILE_SIZE_MB }));
-      return;
-    }
-
-    try {
-      setIsUploading(true);
-      const { ok, data } = await uploadAppearanceImage(file);
-      if (!ok || !data.success || !data.url) {
-        throw new Error(data.error || t("appearance.avatarUploadFailed"));
-      }
-
-      onAvatarChange(data.url);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : t("appearance.avatarUploadError");
-      setUploadError(msg);
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) handleUploadFile(file);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) handleUploadFile(file);
-  };
 
   return (
     <div className="space-y-3">

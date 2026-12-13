@@ -1,0 +1,77 @@
+import {
+  BASELINE_RATES_TO_USD,
+  convertCurrencyAmount,
+  summarizePaidRevenueByCurrency,
+} from "@/shared/lib/revenue-aggregation";
+import type { CreatorRevenueFunnel, UtmRevenueSource } from "../types/analytics.types";
+
+export interface RevenueSourceRow {
+  currency?: string | null;
+  utmSource?: string | null;
+  gross: number;
+  net: number;
+  count: number;
+}
+
+/** Aggregate normalized revenue, UTM attribution, conversion rate, and view growth for a creator. */
+export function buildRevenueFunnelSummary(params: {
+  allRevenueRows: RevenueSourceRow[];
+  currencyRows: Array<{ code?: string; exchangeRateToUSD?: unknown }>;
+  currentViews: number;
+  prevViewsTotal: number;
+}): CreatorRevenueFunnel {
+  const { allRevenueRows, currencyRows, currentViews, prevViewsTotal } = params;
+  const rateMap: Record<string, number> = { ...BASELINE_RATES_TO_USD };
+  for (const cfg of Array.isArray(currencyRows) ? currencyRows : []) {
+    if (cfg?.code && Number(cfg.exchangeRateToUSD) > 0) {
+      rateMap[cfg.code.toUpperCase()] = Number(cfg.exchangeRateToUSD);
+    }
+  }
+
+  const currSummary = summarizePaidRevenueByCurrency(allRevenueRows);
+  const primaryCurrency = currSummary.primaryCurrency;
+  const utmMap = new Map<string, { revenue: number; orders: number }>();
+  let normalizedGrossTotal = 0;
+  let normalizedNetTotal = 0;
+
+  for (const row of allRevenueRows) {
+    const normalizedGross = convertCurrencyAmount(row.gross, row.currency, primaryCurrency, rateMap);
+    const normalizedNet = convertCurrencyAmount(row.net, row.currency, primaryCurrency, rateMap);
+    normalizedGrossTotal += normalizedGross;
+    normalizedNetTotal += normalizedNet;
+
+    const sourceKey = row.utmSource?.trim() || "مباشر";
+    const existing = utmMap.get(sourceKey) ?? { revenue: 0, orders: 0 };
+    existing.revenue += normalizedGross;
+    existing.orders += row.count;
+    utmMap.set(sourceKey, existing);
+  }
+
+  const paidOrdersCount = currSummary.totalPaidOrdersCount;
+  const conversionRatePct = currentViews > 0 ? Math.round((paidOrdersCount / currentViews) * 1000) / 10 : 0;
+  const viewsGrowthPct =
+    prevViewsTotal > 0
+      ? Math.round(((currentViews - prevViewsTotal) / prevViewsTotal) * 1000) / 10
+      : currentViews > 0
+        ? 100
+        : 0;
+
+  const utmBreakdown: UtmRevenueSource[] = Array.from(utmMap.entries())
+    .map(([source, data]) => ({
+      source,
+      revenue: Math.round(data.revenue * 100) / 100,
+      orders: data.orders,
+    }))
+    .sort((a, b) => b.revenue - a.revenue);
+
+  return {
+    grossRevenue: Math.round(normalizedGrossTotal * 100) / 100,
+    netRevenue: Math.round(normalizedNetTotal * 100) / 100,
+    primaryCurrency,
+    currencyTotals: currSummary.currencyTotals,
+    paidOrdersCount,
+    conversionRatePct,
+    viewsGrowthPct,
+    utmBreakdown,
+  };
+}

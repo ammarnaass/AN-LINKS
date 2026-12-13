@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { CourseLessonDTO, CoursePortalDataDTO } from "../types/courses.types";
-import { CoursePortalView, fetchCoursePortal } from "./CoursePortalView";
+import { CoursePortalView } from "./CoursePortalView";
+import { fetchCoursePortal } from "../services/course-portal.client";
 import { toggleCourseLessonCompletion } from "../services/course-curriculum.client";
 
 export { CoursePortalView, fetchCoursePortal };

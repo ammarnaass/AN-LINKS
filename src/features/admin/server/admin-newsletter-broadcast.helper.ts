@@ -1,9 +1,14 @@
 import { prisma } from "@/shared/db";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
-import { createUnsubscribeSignature, escapeHtml } from "@/shared/lib/html-escape";
+import { escapeHtml } from "@/shared/lib/html-escape";
+import {
+  BROADCAST_BATCH_SIZE,
+  buildAdminBroadcastEmailContent,
+  countBroadcastAudienceRecipients,
+  fetchBroadcastRecipientPage,
+} from "./admin-newsletter-recipients.helper";
 
 const BROADCAST_DEADLINE_MS = 7500;
-const BATCH_SIZE = 20;
 
 export interface AdminBroadcastParams {
   adminUserId: string;
@@ -11,44 +16,6 @@ export interface AdminBroadcastParams {
   content: string;
   targetAudience?: string;
   resumeBroadcastId?: string;
-}
-
-async function fetchRecipientPage(
-  audience: string,
-  cursorEmail: string | null
-): Promise<Array<{ email: string }>> {
-  if (audience === "ALL_USERS") {
-    return prisma.user.findMany({
-      where: {
-        isSuspended: false,
-        newsletterOptOut: false,
-        ...(cursorEmail ? { email: { gt: cursorEmail } } : {}),
-      },
-      orderBy: { email: "asc" },
-      take: BATCH_SIZE,
-      select: { email: true },
-    });
-  }
-  return prisma.creatorSubscriber.findMany({
-    where: {
-      status: "ACTIVE",
-      ...(cursorEmail ? { email: { gt: cursorEmail } } : {}),
-    },
-    orderBy: { email: "asc" },
-    take: BATCH_SIZE,
-    select: { email: true },
-  });
-}
-
-async function countAudienceRecipients(audience: string): Promise<number | null> {
-  if (audience === "ALL_USERS") {
-    if (typeof prisma.user?.count !== "function") return null;
-    const count = await prisma.user.count({ where: { isSuspended: false, newsletterOptOut: false } });
-    return typeof count === "number" ? count : null;
-  }
-  if (typeof prisma.creatorSubscriber?.count !== "function") return null;
-  const count = await prisma.creatorSubscriber.count({ where: { status: "ACTIVE" } });
-  return typeof count === "number" ? count : null;
 }
 
 export async function dispatchAdminNewsletterBroadcast(params: AdminBroadcastParams) {
@@ -97,7 +64,7 @@ export async function dispatchAdminNewsletterBroadcast(params: AdminBroadcastPar
       break;
     }
 
-    const rawBatch = await fetchRecipientPage(effectiveAudience, dbCursor);
+    const rawBatch = await fetchBroadcastRecipientPage(effectiveAudience, dbCursor);
     if (!rawBatch || rawBatch.length === 0) {
       if (processedPages === 0) {
         if (isResuming && resumeId) {
@@ -136,9 +103,12 @@ export async function dispatchAdminNewsletterBroadcast(params: AdminBroadcastPar
         break;
       }
 
-      const sig = createUnsubscribeSignature("platform", to);
-      const unsubUrl = `${baseUrl}/api/newsletter/unsubscribe?email=${encodeURIComponent(to)}&sig=${encodeURIComponent(sig)}`;
-      const html = `<div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:28px;background:#0f172a;color:#f8fafc;border-radius:16px;"><h2 style="color:#4edea3;margin-top:0;">${escapeHtml(cleanSubject)}</h2>${bodyHtml}<hr style="border-color:#1e293b;margin:24px 0;"/><p style="font-size:11px;color:#64748b;">رسالة من منصة AN LINKS. <a href="${unsubUrl}" style="color:#4edea3;">إلغاء الاشتراك</a></p></div>`;
+      const { unsubUrl, html } = buildAdminBroadcastEmailContent({
+        cleanSubject,
+        bodyHtml,
+        recipientEmail: to,
+        baseUrl,
+      });
 
       try {
         const res = await sendTransactionalEmail({
@@ -164,11 +134,11 @@ export async function dispatchAdminNewsletterBroadcast(params: AdminBroadcastPar
 
     if (timedOutPartial || incompleteDueToError) break;
     dbCursor = rawBatch[rawBatch.length - 1]?.email?.trim().toLowerCase() || dbCursor;
-    if (rawBatch.length < BATCH_SIZE) break;
+    if (rawBatch.length < BROADCAST_BATCH_SIZE) break;
   }
 
   const totalDelivered = existingSent + deliveredCount;
-  const counted = await countAudienceRecipients(effectiveAudience);
+  const counted = await countBroadcastAudienceRecipients(effectiveAudience);
   const totalRecipients = counted !== null ? Math.max(counted, totalDelivered) : totalDelivered;
   const isPartial = timedOutPartial || (incompleteDueToError && totalDelivered > 0);
   const finalStatus = isPartial ? "PARTIAL" : totalDelivered > 0 && !incompleteDueToError ? "SENT" : "FAILED";

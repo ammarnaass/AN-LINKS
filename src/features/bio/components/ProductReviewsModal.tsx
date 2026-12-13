@@ -5,6 +5,7 @@ import { Star, X, Loader2, ShieldCheck } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "../utils/modal-a11y";
 import { fetchBioProductReviews, submitBioProductReview } from "../services/bio-engagement.client";
+import { ProductReviewForm } from "./ProductReviewForm";
 
 interface ReviewEntry {
   id: string;
@@ -117,64 +118,21 @@ export function ProductReviewsModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30 space-y-2.5">
-          <p className="text-xs font-bold text-on-surface">{t("bio.reviewsAddTitle")}</p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <input
-              type="email"
-              required
-              value={buyerEmail}
-              onChange={(e) => setBuyerEmail(e.target.value)}
-              placeholder={t("bio.reviewsEmailPlaceholder")}
-              className="px-3 py-2 rounded-xl bg-surface border border-outline-variant/30 text-xs"
-            />
-            <input
-              type="text"
-              required
-              dir="ltr"
-              value={orderId}
-              onChange={(e) => setOrderId(e.target.value)}
-              placeholder={t("bio.reviewsOrderPlaceholder")}
-              className="px-3 py-2 rounded-xl bg-surface border border-outline-variant/30 text-xs"
-            />
-            <input
-              type="text"
-              value={buyerName}
-              onChange={(e) => setBuyerName(e.target.value)}
-              placeholder={t("bio.reviewsNamePlaceholder")}
-              className="px-3 py-2 rounded-xl bg-surface border border-outline-variant/30 text-xs"
-            />
-          </div>
-          <div className="flex items-center gap-2 text-xs">
-            <span>{t("bio.reviewsRatingLabel")}</span>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                onClick={() => setRating(n)}
-                className="p-1 cursor-pointer"
-              >
-                <Star className={`w-4 h-4 ${n <= rating ? "text-amber-400 fill-amber-400" : "text-on-surface-variant"}`} />
-              </button>
-            ))}
-          </div>
-          <textarea
-            required
-            rows={2}
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            placeholder={t("bio.reviewsCommentPlaceholder")}
-            className="w-full px-3 py-2 rounded-xl bg-surface border border-outline-variant/30 text-xs"
-          />
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full py-2 rounded-xl bg-primary text-on-primary text-xs font-bold cursor-pointer"
-          >
-            {submitting ? t("bio.reviewsSubmitting") : t("bio.reviewsSubmitBtn")}
-          </button>
-          {feedback && <p className="text-[11px] font-semibold text-amber-400">{feedback}</p>}
-        </form>
+        <ProductReviewForm
+          buyerEmail={buyerEmail}
+          onEmailChange={setBuyerEmail}
+          orderId={orderId}
+          onOrderIdChange={setOrderId}
+          buyerName={buyerName}
+          onNameChange={setBuyerName}
+          rating={rating}
+          onRatingChange={setRating}
+          comment={comment}
+          onCommentChange={setComment}
+          submitting={submitting}
+          feedback={feedback}
+          onSubmit={handleSubmit}
+        />
 
         {loading ? (
           <div className="py-6 flex justify-center"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>

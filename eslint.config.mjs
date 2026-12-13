@@ -1,4 +1,5 @@
-import { dirname } from "path";
+import fs from "fs";
+import path, { dirname } from "path";
 import { fileURLToPath } from "url";
 import { FlatCompat } from "@eslint/eslintrc";
 
@@ -20,6 +21,65 @@ const BASE_RESTRICTED_PATTERNS = [
     message: "Legacy @/components and @/lib paths are deprecated; use @/shared/* or @/features/*.",
   },
 ];
+
+const CLIENT_SERVER_PATTERNS = [
+  {
+    group: [
+      "@/features/*/server",
+      "@/shared/server",
+      "@/shared/db",
+      "@/shared/db/*",
+      "../server",
+      "../server/*",
+    ],
+    message:
+      "Client UI, hooks, context, and client services must never import server or database modules.",
+  },
+];
+
+const FEATURE_NAMES = fs
+  .readdirSync(path.join(__dirname, "src", "features"))
+  .filter((name) => fs.statSync(path.join(__dirname, "src", "features", name)).isDirectory());
+
+const selfBarrelRule = (feat) => ({
+  group: [`@/features/${feat}`],
+  message: `Do not import @/features/${feat} from inside features/${feat}; use relative imports instead.`,
+});
+
+const FEATURE_SELF_ALIAS_BLOCKS = FEATURE_NAMES.flatMap((feat) => [
+  {
+    files: [`src/features/${feat}/**/*.ts`, `src/features/${feat}/**/*.tsx`],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [...BASE_RESTRICTED_PATTERNS, selfBarrelRule(feat)] },
+      ],
+    },
+  },
+  {
+    files: [
+      `src/features/${feat}/components/**/*.ts`,
+      `src/features/${feat}/components/**/*.tsx`,
+      `src/features/${feat}/hooks/**/*.ts`,
+      `src/features/${feat}/hooks/**/*.tsx`,
+      `src/features/${feat}/context/**/*.ts`,
+      `src/features/${feat}/context/**/*.tsx`,
+      `src/features/${feat}/services/*.client.ts`,
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            ...BASE_RESTRICTED_PATTERNS,
+            ...CLIENT_SERVER_PATTERNS,
+            selfBarrelRule(feat),
+          ],
+        },
+      ],
+    },
+  },
+]);
 
 const eslintConfig = [
   {
@@ -43,49 +103,7 @@ const eslintConfig = [
   {
     files: ["src/**/*.ts", "src/**/*.tsx"],
     rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: BASE_RESTRICTED_PATTERNS,
-        },
-      ],
-    },
-  },
-  {
-    files: [
-      "src/features/*/components/**/*.ts",
-      "src/features/*/components/**/*.tsx",
-      "src/features/*/hooks/**/*.ts",
-      "src/features/*/hooks/**/*.tsx",
-      "src/features/*/context/**/*.ts",
-      "src/features/*/context/**/*.tsx",
-      "src/features/*/services/*.client.ts",
-      "src/shared/ui/**/*.ts",
-      "src/shared/ui/**/*.tsx",
-      "src/shared/preview/**/*.ts",
-      "src/shared/preview/**/*.tsx",
-    ],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            ...BASE_RESTRICTED_PATTERNS,
-            {
-              group: [
-                "@/features/*/server",
-                "@/shared/server",
-                "@/shared/db",
-                "@/shared/db/*",
-                "../server",
-                "../server/*",
-              ],
-              message:
-                "Client UI, hooks, context, and client services must never import server or database modules.",
-            },
-          ],
-        },
-      ],
+      "no-restricted-imports": ["error", { patterns: BASE_RESTRICTED_PATTERNS }],
     },
   },
   {
@@ -105,6 +123,30 @@ const eslintConfig = [
       ],
     },
   },
+  {
+    files: [
+      "src/shared/ui/**/*.ts",
+      "src/shared/ui/**/*.tsx",
+      "src/shared/preview/**/*.ts",
+      "src/shared/preview/**/*.tsx",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            ...BASE_RESTRICTED_PATTERNS,
+            ...CLIENT_SERVER_PATTERNS,
+            {
+              group: ["@/features/*", "@/features/*/*"],
+              message: "src/shared/** must remain dependency-free from src/features/**.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  ...FEATURE_SELF_ALIAS_BLOCKS,
   {
     files: ["tests/**/*.ts", "tests/**/*.tsx"],
     rules: {
