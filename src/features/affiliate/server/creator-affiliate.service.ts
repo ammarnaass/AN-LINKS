@@ -1,6 +1,5 @@
 import { prisma } from "@/shared/db";
 import {
-  CreatorAffiliateProgramDTO,
   AffiliateLinkDTO,
   CreateAffiliateLinkInput,
 } from "../types/creator-affiliate.types";
@@ -10,47 +9,20 @@ import {
   recordAffiliateConversionIfAttributed,
 } from "./creator-affiliate-conversion.helper";
 import { affiliateError } from "./affiliate-error-messages";
+import {
+  getAppBaseUrl,
+  getOrCreateAffiliateProgram,
+  updateCreatorAffiliateProgram,
+} from "./creator-affiliate-program.helper";
 
 export {
+  getAppBaseUrl,
+  getOrCreateAffiliateProgram,
+  updateCreatorAffiliateProgram,
   normalizeAffiliateCode,
   normalizeCommissionToSar,
   recordAffiliateConversionIfAttributed,
 };
-
-export function getAppBaseUrl(): string {
-  return (process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "https://anlinks.dev").replace(/\/$/, "");
-}
-
-export async function getOrCreateAffiliateProgram(
-  userId: string
-): Promise<CreatorAffiliateProgramDTO> {
-  const existing = await prisma.creatorAffiliateProgram.findUnique({
-    where: { userId },
-  });
-  if (existing) {
-    return {
-      ...existing,
-      createdAt: existing.createdAt.toISOString(),
-      updatedAt: existing.updatedAt.toISOString(),
-    };
-  }
-
-  const created = await prisma.creatorAffiliateProgram.create({
-    data: {
-      userId,
-      isEnabled: true,
-      defaultCommissionRate: 20.0,
-      cookieDurationDays: 30,
-      allowSelfReferrals: false,
-    },
-  });
-
-  return {
-    ...created,
-    createdAt: created.createdAt.toISOString(),
-    updatedAt: created.updatedAt.toISOString(),
-  };
-}
 
 export async function createAffiliateLink(
   input: CreateAffiliateLinkInput

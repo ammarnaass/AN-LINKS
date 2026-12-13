@@ -1,12 +1,12 @@
 "use client";
 
-import React, { useId, useState } from "react";
+import React, { useId } from "react";
 import { AlertCircle } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
-import { ConsultationServiceItem, MeetingType } from "../types/appointments.types";
+import { ConsultationServiceItem } from "../types/appointments.types";
 import { ServiceMeetingFields } from "./ServiceMeetingFields";
-import { saveConsultationService } from "../services/appointments.client";
+import { useServiceFormState } from "../hooks/useServiceFormState";
 
 interface ServiceFormModalProps {
   initialService: ConsultationServiceItem | null;
@@ -23,56 +23,15 @@ export function ServiceFormModal({
 }: ServiceFormModalProps) {
   const { t, direction } = useTranslation();
   const titleId = useId();
-  const isEdit = Boolean(initialService);
-  const [title, setTitle] = useState(initialService?.title || "");
-  const [description, setDescription] = useState(initialService?.description || "");
-  const [duration, setDuration] = useState(initialService?.durationMinutes || 30);
-  const [price, setPrice] = useState(initialService?.price ?? (allowPaidServices ? 150 : 0));
-  const [currency, setCurrency] = useState(initialService?.currency || "SAR");
-  const [meetingType, setMeetingType] = useState<MeetingType>(
-    (initialService?.meetingType as MeetingType) || "ONLINE"
-  );
-  const [meetingLocation, setMeetingLocation] = useState(initialService?.meetingLocation || "");
-  const [bufferMinutes, setBufferMinutes] = useState(initialService?.bufferMinutes ?? 10);
-  const [intakePrompt, setIntakePrompt] = useState(initialService?.intakePrompt || "");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const s = useServiceFormState({ initialService, allowPaidServices, onClose, onSaved, t });
+  const {
+    isEdit, title, setTitle, description, setDescription, duration, setDuration,
+    price, setPrice, currency, setCurrency, meetingType, setMeetingType,
+    meetingLocation, setMeetingLocation, bufferMinutes, setBufferMinutes,
+    intakePrompt, setIntakePrompt, isSubmitting, error, handleSubmit,
+  } = s;
 
   useEscapeKey(!isSubmitting, onClose);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    try {
-      setIsSubmitting(true);
-      const endpoint = isEdit
-        ? `/api/appointments/services/${initialService!.id}`
-        : "/api/appointments/services";
-      const method = isEdit ? "PATCH" : "POST";
-
-      const { ok, data } = await saveConsultationService(endpoint, method, {
-        title,
-        description,
-        durationMinutes: Number(duration),
-        price: Number(price),
-        currency,
-        meetingType,
-        meetingLocation,
-        bufferMinutes: Number(bufferMinutes),
-        intakePrompt,
-      });
-      if (!ok || !data.success) {
-        setError(data.error || t("appointments.serviceSaveError"));
-        return;
-      }
-      await onSaved();
-      onClose();
-    } catch {
-      setError(t("appointments.serviceNetworkError"));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   return (
     <div

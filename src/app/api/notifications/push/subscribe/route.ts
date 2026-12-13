@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerAuthStatus } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { assertSafeWebhookUrl } from "@/features/webhooks/server";
-import { prisma } from "@/shared/db";
 import {
+  getUserPushSubscriptionCount,
   registerPushSubscription,
   removePushSubscription,
 } from "@/features/notifications/server";
@@ -17,9 +17,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
 
-  const count = await prisma.webPushSubscription.count({
-    where: { userId: auth.user.id },
-  });
+  const count = await getUserPushSubscriptionCount(auth.user.id);
   const vapidPublicKey =
     process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() ||
     process.env.VAPID_PUBLIC_KEY?.trim() ||

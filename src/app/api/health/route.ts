@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/shared/db";
+import { checkDatabaseConnectivity } from "@/shared/server";
 
 /**
  * Liveness & readiness healthcheck endpoint for container orchestrators and uptime probes.
@@ -7,7 +7,7 @@ import { prisma } from "@/shared/db";
 export async function GET() {
   const startedAt = Date.now();
   try {
-    await prisma.$queryRaw`SELECT 1`;
+    await checkDatabaseConnectivity();
     return NextResponse.json(
       {
         status: "healthy",

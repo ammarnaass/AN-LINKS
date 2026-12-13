@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
-import { prisma } from "@/shared/db";
-import { getOrCreateAffiliateProgram } from "@/features/affiliate/server";
+import {
+  getOrCreateAffiliateProgram,
+  updateCreatorAffiliateProgram,
+} from "@/features/affiliate/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
@@ -30,37 +32,11 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json().catch(() => ({}));
-    const program = await getOrCreateAffiliateProgram(session.user.id);
-
-    const rawRate = Number(body.defaultCommissionRate);
-    const rawCookieDays = Number(body.cookieDurationDays);
-
-    const updated = await prisma.creatorAffiliateProgram.update({
-      where: { id: program.id },
-      data: {
-        isEnabled: body.isEnabled !== undefined ? Boolean(body.isEnabled) : program.isEnabled,
-        defaultCommissionRate:
-          body.defaultCommissionRate !== undefined && Number.isFinite(rawRate)
-            ? Math.max(1, Math.min(90, rawRate))
-            : program.defaultCommissionRate,
-        cookieDurationDays:
-          body.cookieDurationDays !== undefined && Number.isFinite(rawCookieDays)
-            ? Math.max(1, Math.min(180, rawCookieDays))
-            : program.cookieDurationDays,
-        allowSelfReferrals:
-          body.allowSelfReferrals !== undefined
-            ? Boolean(body.allowSelfReferrals)
-            : program.allowSelfReferrals,
-      },
-    });
+    const updated = await updateCreatorAffiliateProgram(session.user.id, body);
 
     return NextResponse.json({
       success: true,
-      program: {
-        ...updated,
-        createdAt: updated.createdAt.toISOString(),
-        updatedAt: updated.updatedAt.toISOString(),
-      },
+      program: updated,
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : t.affUpdateErr;

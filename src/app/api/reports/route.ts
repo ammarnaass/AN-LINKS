@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import prisma from "@/shared/db/prisma";
+import { submitBioContentReport } from "@/features/bio/server";
 import { validateReportInput } from "@/features/bio";
 import { truncateIp } from "@/shared/utils/bot-detector";
 import { enforceRateLimitAsync, getClientIp } from "@/shared/lib/rate-limiter";
@@ -40,14 +40,11 @@ export async function POST(request: NextRequest) {
 
     const reporterIp = truncateIp(getClientIp(request));
 
-    await prisma.report.create({
-      data: {
-        username: validation.username!,
-        reason: validation.reason!,
-        details: validation.details,
-        reporterIp,
-        status: "PENDING",
-      },
+    await submitBioContentReport({
+      username: validation.username!,
+      reason: validation.reason!,
+      details: validation.details,
+      reporterIp,
     });
 
     return NextResponse.json(

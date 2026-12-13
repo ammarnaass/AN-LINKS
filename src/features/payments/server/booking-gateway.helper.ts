@@ -111,3 +111,8 @@ export async function resolvePaidBookingGatewayCheckout(params: {
     paymentId: clientReferenceId,
   };
 }
+
+/** Look up configured payment gateway by unique code for PSP webhook validation & decryption. */
+export async function findPaymentGatewayByCode(gatewayCode: string) {
+  return prisma.paymentGateway.findUnique({ where: { code: gatewayCode } });
+}

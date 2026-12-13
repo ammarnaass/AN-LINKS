@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
-import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { BOOKING_EMAIL_REGEX, buildBookingCreatedPayload } from "@/features/appointments";
 import {
   assertNoGoogleCalendarConflict,
   dispatchBookingSideEffects,
+  findActiveCreatorServiceForBooking,
+  findPublishedCreatorForBooking,
   getCreatorAppointmentQuota,
   reserveSlotAtomic,
 } from "@/features/appointments/server";
@@ -29,11 +30,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ use
     const { username } = await params;
     const cleanUsername = username.toLowerCase().trim();
 
-    const user = await prisma.user.findUnique({
-      where: { username: cleanUsername },
-      include: { profile: { select: { displayName: true, isPublished: true, timezone: true, whatsappAlertsEnabled: true } } },
-    });
-    if (!user || user.isSuspended || !user.profile?.isPublished) {
+    const user = await findPublishedCreatorForBooking(cleanUsername);
+    if (!user || !user.profile) {
       return NextResponse.json({ success: false, error: t.accountUnavailable }, { status: 404 });
     }
 
@@ -50,7 +48,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ use
       return NextResponse.json({ success: false, error: t.bookStartInvalid }, { status: 400 });
     }
 
-    const service = await prisma.consultationService.findFirst({ where: { id: serviceId, creatorId: user.id, isActive: true } });
+    const service = await findActiveCreatorServiceForBooking(serviceId, user.id);
     if (!service) return NextResponse.json({ success: false, error: t.serviceUnavailable }, { status: 404 });
 
     const serviceDurationMinutes = Math.max(5, Number(service.durationMinutes) || 30);

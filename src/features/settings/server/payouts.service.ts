@@ -105,3 +105,12 @@ export async function getPayoutHistory(userId: string) {
     take: 20,
   });
 }
+
+/** Check if the user has a local credentials password hash set (for IBAN change step-up). */
+export async function userHasPasswordForPayouts(userId: string): Promise<boolean> {
+  const userRecord = await prisma.user?.findUnique?.({
+    where: { id: userId },
+    select: { passwordHash: true },
+  });
+  return Boolean(userRecord?.passwordHash);
+}

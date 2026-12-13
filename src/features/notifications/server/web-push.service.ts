@@ -152,3 +152,8 @@ export async function notifyNewAffiliateCommission(
     tag: `affiliate-${data.linkCode}-${Date.now()}`,
   });
 }
+
+/** Count registered WebPush endpoints belonging to a user. */
+export async function getUserPushSubscriptionCount(userId: string): Promise<number> {
+  return prisma.webPushSubscription.count({ where: { userId } });
+}

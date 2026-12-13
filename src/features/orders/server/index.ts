@@ -6,6 +6,7 @@ export * from "./order-stock-refund.helper";
 export * from "./payment-capture.service";
 export * from "./checkout-claim.service";
 export * from "./commerce-webhook-exec.helper";
+export * from "./orders-api.service";
 export {
   PAID_ORDER_STATUSES,
   PAID_ORDER_STATUS_SET,

@@ -179,3 +179,20 @@ export async function getPublicOAuthStatuses(): Promise<PublicOAuthProviderStatu
     showWhenDisabled: visibilityMap.get(provider) ?? true,
   }));
 }
+
+/** Persist non-blocking security audit trail entry after admin updates an OAuth provider. */
+export async function recordAdminOAuthUpdateAuditLog(params: {
+  adminUserId: string;
+  provider: string;
+  isEnabled: boolean;
+}) {
+  await prisma.securityAuditLog
+    .create({
+      data: {
+        userId: params.adminUserId,
+        eventType: "ADMIN_OAUTH_PROVIDER_UPDATE",
+        details: { provider: params.provider, isEnabled: params.isEnabled },
+      },
+    })
+    .catch(() => {});
+}

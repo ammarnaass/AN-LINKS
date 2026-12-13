@@ -1,9 +1,11 @@
+import { prisma } from "@/shared/db";
 import { getDirection } from "@/shared/i18n/utils/direction";
 import { getMailerStrings } from "@/shared/i18n/utils/mailer-i18n";
 import {
   createUnsubscribeSignature,
   escapeHtml,
   sanitizeHttpUrl,
+  verifyUnsubscribeSignature,
 } from "@/shared/lib/html-escape";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 
@@ -37,4 +39,61 @@ export function buildBioSubscriberWelcomeEmailHtml(params: {
   html += `<p style="margin-top: 24px; font-size: 14px; color: #64748b;">${mailCopy.welcomeRegards(safeCreatorName)}</p>`;
   html += `<p style="margin-top: 16px; font-size: 11px; color: #94a3b8;"><a href="${escapeHtml(unsubUrl)}" style="color: #94a3b8;">${escapeHtml(mailCopy.welcomeUnsub)}</a></p></div>`;
   return html;
+}
+
+/** Verify creator newsletter availability and upsert active audience subscriber record. */
+export async function lookupCreatorNewsletterAndSubscribe(params: {
+  cleanUsername: string;
+  email: string;
+  name: string | null;
+  reqLocale: Locale;
+}) {
+  const { cleanUsername, email, name, reqLocale } = params;
+  const creator = await prisma.user.findUnique({
+    where: { username: cleanUsername },
+    select: {
+      id: true,
+      isSuspended: true,
+      profile: {
+        select: {
+          newsletterEnabled: true,
+          displayName: true,
+          welcomeSubject: true,
+          welcomeBody: true,
+          welcomeGiftUrl: true,
+        },
+      },
+    },
+  });
+
+  if (!creator || creator.isSuspended) return { status: "not_found" as const };
+  if (creator.profile && creator.profile.newsletterEnabled === false) return { status: "disabled" as const };
+
+  const subscriber = await prisma.creatorSubscriber.upsert({
+    where: { creatorId_email: { creatorId: creator.id, email } },
+    update: { name: name || undefined, status: "ACTIVE", preferredLocale: reqLocale },
+    create: { creatorId: creator.id, email, name, source: "bio_page", preferredLocale: reqLocale, status: "ACTIVE" },
+  });
+
+  return { status: "ok" as const, creator, subscriber };
+}
+
+/** Verify signed unsubscribe token for a creator bio newsletter subscriber and mark UNSUBSCRIBED. */
+export async function unsubscribeCreatorAudienceSubscriber(params: {
+  username: string;
+  email: string;
+  sig: string;
+}): Promise<boolean> {
+  const creator = await prisma.user.findUnique({
+    where: { username: params.username.toLowerCase().trim() },
+    select: { id: true },
+  });
+  if (!creator || !verifyUnsubscribeSignature(creator.id, params.email, params.sig)) {
+    return false;
+  }
+  await prisma.creatorSubscriber.updateMany({
+    where: { creatorId: creator.id, email: params.email },
+    data: { status: "UNSUBSCRIBED" },
+  });
+  return true;
 }

@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server";
-import { prisma } from "@/shared/db";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { verifyBuyerLibraryToken } from "@/features/orders/server";
 import {
   createVerifiedProductReview,
+  findActiveCreatorIdByUsername,
   listStorefrontProductReviews,
 } from "@/features/products/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
@@ -20,15 +20,12 @@ export async function GET(
   const productId = req.nextUrl.searchParams.get("productId") || undefined;
   const t = getPublicApiCopy(resolveApiLocale(req));
 
-  const creator = await prisma.user.findUnique({
-    where: { username: username.toLowerCase().trim() },
-    select: { id: true, isSuspended: true },
-  });
-  if (!creator || creator.isSuspended) {
+  const creatorId = await findActiveCreatorIdByUsername(username);
+  if (!creatorId) {
     return NextResponse.json({ success: false, error: t.accountUnavailable }, { status: 404 });
   }
 
-  const summary = await listStorefrontProductReviews(creator.id, productId);
+  const summary = await listStorefrontProductReviews(creatorId, productId);
   return NextResponse.json({ success: true, ...summary });
 }
 
@@ -49,11 +46,8 @@ export async function POST(
   const body = await req.json().catch(() => ({}));
   const t = getPublicApiCopy(resolveApiLocale(req));
 
-  const creator = await prisma.user.findUnique({
-    where: { username: username.toLowerCase().trim() },
-    select: { id: true, isSuspended: true },
-  });
-  if (!creator || creator.isSuspended) {
+  const creatorId = await findActiveCreatorIdByUsername(username);
+  if (!creatorId) {
     return NextResponse.json({ success: false, error: t.accountUnavailable }, { status: 404 });
   }
 
@@ -82,7 +76,7 @@ export async function POST(
   try {
     const review = await createVerifiedProductReview({
       productId: String(body.productId || ""),
-      creatorId: creator.id,
+      creatorId,
       buyerEmail,
       buyerName: String(body.buyerName || ""),
       rating: Number(body.rating || 5),

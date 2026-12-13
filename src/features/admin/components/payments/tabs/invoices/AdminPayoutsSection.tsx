@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
-import { Banknote, CheckCircle2, XCircle, Loader2, RefreshCw, Zap } from "lucide-react";
+import { Banknote, Loader2, RefreshCw } from "lucide-react";
 import { AppCard, ConfirmActionModal } from "@/shared/ui";
 import { AppBadge } from "@/shared/ui/AppBadge";
 import { useTranslation } from "@/shared/i18n";
@@ -9,26 +9,16 @@ import {
   fetchAdminPayoutRequests,
   processAdminPayoutAction,
 } from "../../../../services/admin-ops.client";
-
-interface AdminPayoutRow {
-  id: string;
-  amount: number;
-  currency: string;
-  status: string;
-  payoutRail?: string | null;
-  sarieTxRef?: string | null;
-  requestedAt: string;
-  transferReference?: string | null;
-  user?: {
-    username: string;
-    email: string;
-    payoutProfile?: { bankName: string; iban: string; beneficiaryName: string } | null;
-  } | null;
-}
+import {
+  AdminPayoutRowCard,
+  buildPayoutActionModalProps,
+  type AdminPayoutRow,
+  type PendingPayoutAction,
+} from "./AdminPayoutRowCard";
 
 type PendingPayoutModal = {
   payoutId: string;
-  action: "TRANSFERRED" | "REJECT" | "SARIE_DISPATCH";
+  action: PendingPayoutAction;
 } | null;
 
 export function AdminPayoutsSection() {
@@ -63,7 +53,7 @@ export function AdminPayoutsSection() {
     loadRequests();
   }, [loadRequests]);
 
-  const requestAction = (payoutId: string, action: "TRANSFERRED" | "REJECT" | "SARIE_DISPATCH") => {
+  const requestAction = (payoutId: string, action: PendingPayoutAction) => {
     setActionError(null);
     if (action === "SARIE_DISPATCH" && !sarieEnabled) {
       setActionError(t("admin.financials.invoices.sarieProdBlocked"));
@@ -75,14 +65,14 @@ export function AdminPayoutsSection() {
   const confirmPayoutAction = async (inputValue?: string) => {
     if (!pendingModal) return;
     const { payoutId, action } = pendingModal;
-    let transferReference: string | undefined;
-    let rejectionReason: string | undefined;
-
-    if (action === "TRANSFERRED") {
-      transferReference = inputValue?.trim() || `MANUAL-${Date.now().toString().slice(-6)}`;
-    } else if (action === "REJECT") {
-      rejectionReason = inputValue?.trim() || t("admin.financials.invoices.rejectFallbackReason");
-    }
+    const transferReference =
+      action === "TRANSFERRED"
+        ? inputValue?.trim() || `MANUAL-${Date.now().toString().slice(-6)}`
+        : undefined;
+    const rejectionReason =
+      action === "REJECT"
+        ? inputValue?.trim() || t("admin.financials.invoices.rejectFallbackReason")
+        : undefined;
 
     try {
       setBusyId(payoutId);
@@ -105,27 +95,7 @@ export function AdminPayoutsSection() {
     }
   };
 
-  const modalProps = pendingModal
-    ? pendingModal.action === "SARIE_DISPATCH"
-      ? {
-          title: t("admin.financials.invoices.sarieConfirmTitle"),
-          description: t("admin.financials.invoices.sarieConfirmDesc"),
-          variant: "primary" as const,
-        }
-      : pendingModal.action === "TRANSFERRED"
-        ? {
-            title: t("admin.financials.invoices.manualPromptTitle"),
-            inputLabel: t("admin.financials.invoices.manualPromptLabel"),
-            defaultValue: `MANUAL-${Date.now().toString().slice(-6)}`,
-            variant: "primary" as const,
-          }
-        : {
-            title: t("admin.financials.invoices.rejectPromptTitle"),
-            inputLabel: t("admin.financials.invoices.rejectPromptLabel"),
-            defaultValue: t("admin.financials.invoices.rejectDefaultReason"),
-            variant: "danger" as const,
-          }
-    : null;
+  const modalProps = pendingModal ? buildPayoutActionModalProps(pendingModal.action, t) : null;
 
   return (
     <AppCard className="p-5 bg-surface-container-low border-outline-variant/30 space-y-4">
@@ -159,56 +129,15 @@ export function AdminPayoutsSection() {
         <p className="text-xs text-on-surface-variant text-center py-4">{t("admin.financials.invoices.payoutsEmpty")}</p>
       ) : (
         <div className="space-y-2.5">
-          {requests.map((r) => {
-            const canAct = r.status === "PENDING" || r.status === "APPROVED";
-            const badge = r.status === "TRANSFERRED" ? "success" : r.status === "REJECTED" ? "error" : "warning";
-            return (
-              <div key={r.id} className="p-3.5 rounded-xl bg-surface-container/60 border border-outline-variant/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-on-surface" dir="ltr">@{r.user?.username || "creator"}</span>
-                    <span className="font-mono font-black text-primary">{r.amount} {r.currency}</span>
-                    <AppBadge variant={badge} className="text-[10px]">{r.status}</AppBadge>
-                  </div>
-                  <div className="text-[11px] text-on-surface-variant">
-                    {r.user?.payoutProfile
-                      ? `${r.user.payoutProfile.bankName} — ${r.user.payoutProfile.iban} (${r.user.payoutProfile.beneficiaryName})`
-                      : t("admin.financials.invoices.noBankProfile")}
-                  </div>
-                </div>
-                {canAct && (
-                  <div className="flex items-center gap-2 self-end sm:self-center flex-wrap">
-                    <button
-                      type="button"
-                      disabled={busyId === r.id || !sarieEnabled}
-                      onClick={() => requestAction(r.id, "SARIE_DISPATCH")}
-                      className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold inline-flex items-center gap-1 cursor-pointer shadow-sm text-[11px]"
-                      title={sarieEnabled ? t("admin.financials.invoices.sarieBtnActiveTitle") : t("admin.financials.invoices.sarieBtnDisabledTitle")}
-                    >
-                      <Zap className="w-3.5 h-3.5" />
-                      {sarieEnabled ? t("admin.financials.invoices.sarieBtnActive") : t("admin.financials.invoices.sarieBtnDisabled")}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busyId === r.id}
-                      onClick={() => requestAction(r.id, "TRANSFERRED")}
-                      className="px-2.5 py-1.5 rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest font-bold inline-flex items-center gap-1 cursor-pointer text-[11px]"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" /> {t("admin.financials.invoices.manualApproveBtn")}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busyId === r.id}
-                      onClick={() => requestAction(r.id, "REJECT")}
-                      className="px-2.5 py-1.5 rounded-lg bg-error/10 text-error hover:bg-error/20 font-bold inline-flex items-center gap-1 cursor-pointer text-[11px]"
-                    >
-                      <XCircle className="w-3.5 h-3.5" /> {t("admin.financials.invoices.rejectBtn")}
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          {requests.map((r) => (
+            <AdminPayoutRowCard
+              key={r.id}
+              row={r}
+              sarieEnabled={sarieEnabled}
+              busy={busyId === r.id}
+              onRequestAction={requestAction}
+            />
+          ))}
         </div>
       )}
 

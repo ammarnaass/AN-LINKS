@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { TicketPercent, Plus, Trash2, Loader2 } from "lucide-react";
+import { TicketPercent, Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { ConfirmActionModal } from "@/shared/ui";
 import {
@@ -9,20 +9,15 @@ import {
   deleteCreatorCoupon,
   fetchCreatorCoupons,
 } from "../../services/settings-commerce.client";
-
-interface CouponItem {
-  id: string;
-  code: string;
-  discountType: string;
-  discountValue: number;
-  maxUses: number | null;
-  usedCount: number;
-  isActive: boolean;
-}
+import {
+  CreatorCouponForm,
+  CreatorCouponRow,
+  type CreatorCouponItem,
+} from "./CreatorCouponParts";
 
 export function CreatorCouponsCard() {
   const { t, direction } = useTranslation();
-  const [coupons, setCoupons] = useState<CouponItem[]>([]);
+  const [coupons, setCoupons] = useState<CreatorCouponItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -36,11 +31,8 @@ export function CreatorCouponsCard() {
   useEffect(() => {
     fetchCreatorCoupons()
       .then(({ ok, data }) => {
-        if (ok && data.success) {
-          setCoupons(data.coupons || []);
-        } else {
-          setError(data.error || t("settings.couponsLoadErr"));
-        }
+        if (ok && data.success) setCoupons(data.coupons || []);
+        else setError(data.error || t("settings.couponsLoadErr"));
       })
       .catch(() => setError(t("settings.couponsLoadNetErr")))
       .finally(() => setLoading(false));
@@ -101,53 +93,18 @@ export function CreatorCouponsCard() {
         </div>
       </div>
 
-      <form onSubmit={handleCreate} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-        <input
-          type="text"
-          required
-          dir="ltr"
-          value={code}
-          onChange={(e) => setCode(e.target.value.toUpperCase())}
-          placeholder={t("settings.couponsCodePlaceholder")}
-          className="px-3 py-2 rounded-xl bg-surface-container-lowest/80 border border-white/10 text-xs text-on-surface"
-        />
-        <select
-          value={discountType}
-          onChange={(e) => setDiscountType(e.target.value as "PERCENT" | "FIXED")}
-          className="px-3 py-2 rounded-xl bg-surface-container-lowest/80 border border-white/10 text-xs text-on-surface"
-        >
-          <option value="PERCENT">{t("settings.couponsPercent")}</option>
-          <option value="FIXED">{t("settings.couponsFixed")}</option>
-        </select>
-        <input
-          type="number"
-          required
-          min="1"
-          step="0.5"
-          value={discountValue}
-          onChange={(e) => setDiscountValue(e.target.value)}
-          placeholder={t("settings.couponsValuePlaceholder")}
-          className="px-3 py-2 rounded-xl bg-surface-container-lowest/80 border border-white/10 text-xs text-on-surface"
-        />
-        <div className="flex gap-2">
-          <input
-            type="number"
-            min="1"
-            value={maxUses}
-            onChange={(e) => setMaxUses(e.target.value)}
-            placeholder={t("settings.couponsMaxPlaceholder")}
-            className="w-24 px-2.5 py-2 rounded-xl bg-surface-container-lowest/80 border border-white/10 text-xs text-on-surface"
-          />
-          <button
-            type="submit"
-            disabled={saving}
-            className="flex-1 px-3 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
-          >
-            {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
-            <span>{t("settings.couponsAddBtn")}</span>
-          </button>
-        </div>
-      </form>
+      <CreatorCouponForm
+        code={code}
+        onCodeChange={setCode}
+        discountType={discountType}
+        onDiscountTypeChange={setDiscountType}
+        discountValue={discountValue}
+        onDiscountValueChange={setDiscountValue}
+        maxUses={maxUses}
+        onMaxUsesChange={setMaxUses}
+        saving={saving}
+        onSubmit={handleCreate}
+      />
 
       {error && <p className="text-xs text-error font-medium">{error}</p>}
 
@@ -160,37 +117,7 @@ export function CreatorCouponsCard() {
       ) : (
         <div className="space-y-2">
           {coupons.map((c) => (
-            <div
-              key={c.id}
-              className="flex items-center justify-between p-3 rounded-2xl bg-surface-container-lowest/60 border border-white/5 text-xs"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="px-2.5 py-0.5 rounded-lg bg-amber-500/15 text-amber-400 font-mono font-bold" dir="ltr">
-                  {c.code}
-                </span>
-                <span className="font-semibold text-on-surface">
-                  {t("settings.couponsDiscountLabel", {
-                    val: c.discountValue,
-                    unit: c.discountType === "PERCENT" ? "%" : t("settings.couponsCurrencyUnit"),
-                  })}
-                </span>
-                <span className="text-[11px] text-on-surface-variant">
-                  {t("settings.couponsUsedLabel", {
-                    used: c.usedCount,
-                    max: c.maxUses ? ` / ${c.maxUses}` : "",
-                  })}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setConfirmDeleteId(c.id)}
-                className="p-1.5 rounded-lg text-on-surface-variant hover:text-error cursor-pointer"
-                title={t("settings.couponsDeleteTitle")}
-                aria-label={t("settings.couponsDeleteTitle")}
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <CreatorCouponRow key={c.id} coupon={c} onRequestDelete={setConfirmDeleteId} />
           ))}
         </div>
       )}

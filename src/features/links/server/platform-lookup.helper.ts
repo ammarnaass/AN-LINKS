@@ -32,3 +32,11 @@ export async function resolvePlatformIdCached(
   cache.set(clean, resolved);
   return resolved;
 }
+
+/** Return all enabled social/link platforms sorted by admin sortOrder. */
+export async function listEnabledPlatforms() {
+  return prisma.platform.findMany({
+    where: { isEnabled: true },
+    orderBy: { sortOrder: "asc" },
+  });
+}

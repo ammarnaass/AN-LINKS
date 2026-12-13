@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/shared/db";
+import { isUsernameRegistered } from "@/features/auth/server";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { validateUsernameFormat } from "@/features/auth";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
@@ -30,12 +30,8 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const existing = await prisma.user.findUnique({
-      where: { username: cleanUsername },
-      select: { id: true },
-    });
-
-    if (existing) {
+    const taken = await isUsernameRegistered(cleanUsername);
+    if (taken) {
       return NextResponse.json(
         { available: false, reason: t.usernameTaken },
         { status: 200, headers: { "Cache-Control": "no-store" } }

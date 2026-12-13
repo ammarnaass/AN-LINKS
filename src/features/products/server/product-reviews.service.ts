@@ -129,3 +129,13 @@ export async function listStorefrontProductReviews(creatorId: string, productId?
 
   return { reviews, count, averageRating };
 }
+
+/** Resolve active, non-suspended creator ID by storefront username. */
+export async function findActiveCreatorIdByUsername(username: string): Promise<string | null> {
+  const user = await prisma.user.findUnique({
+    where: { username: username.toLowerCase().trim() },
+    select: { id: true, isSuspended: true },
+  });
+  if (!user || user.isSuspended) return null;
+  return user.id;
+}

@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { resolveEffectiveProductPrice } from "@/features/scarcity";
-import { validateCreatorCoupon } from "@/features/products/server";
+import { findActiveStorefrontProductForCoupon, validateCreatorCoupon } from "@/features/products/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
@@ -22,17 +21,10 @@ export async function POST(
   const productId = typeof body?.productId === "string" ? body.productId.trim() : "";
   const code = typeof body?.code === "string" ? body.code.trim() : "";
 
-  const creator = await prisma.user.findUnique({
-    where: { username: username.toLowerCase().trim() },
-    select: { id: true, isSuspended: true },
-  });
-  if (!creator || creator.isSuspended) {
+  const { creator, product } = await findActiveStorefrontProductForCoupon(username, productId);
+  if (!creator) {
     return NextResponse.json({ success: false, error: t.storeUnavailable }, { status: 404 });
   }
-
-  const product = await prisma.digitalProduct.findFirst({
-    where: { id: productId, creatorId: creator.id, isActive: true },
-  });
   if (!product) {
     return NextResponse.json({ success: false, error: t.productMissing }, { status: 404 });
   }

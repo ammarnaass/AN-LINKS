@@ -128,3 +128,15 @@ export async function updateCustomerTags(creatorId: string, customerId: string, 
     data: { tags: cleanTags },
   });
 }
+
+/** Resolve active creator ID from encoded username for public sponsor/CRM intake. */
+export async function findActiveCreatorIdForInquiry(username: string): Promise<string | null> {
+  const cleanUsername = decodeURIComponent(username).toLowerCase().trim();
+  if (!cleanUsername) return null;
+  const user = await prisma.user.findUnique({
+    where: { username: cleanUsername },
+    select: { id: true, isSuspended: true },
+  });
+  if (!user || user.isSuspended) return null;
+  return user.id;
+}

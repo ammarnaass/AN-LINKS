@@ -73,3 +73,22 @@ export async function upsertManualCreatorSubscriber(creatorId: string, email: st
     create: { creatorId, email, name, source: "manual", status: "ACTIVE" },
   });
 }
+
+/** Update ACTIVE/UNSUBSCRIBED status of a subscriber owned by the creator. */
+export async function updateCreatorSubscriberStatus(
+  id: string,
+  creatorId: string,
+  status: "ACTIVE" | "UNSUBSCRIBED"
+) {
+  const existing = await prisma.creatorSubscriber.findFirst({ where: { id, creatorId } });
+  if (!existing) return null;
+  return prisma.creatorSubscriber.update({ where: { id }, data: { status } });
+}
+
+/** Delete a subscriber owned by the creator. */
+export async function deleteCreatorSubscriber(id: string, creatorId: string): Promise<boolean> {
+  const existing = await prisma.creatorSubscriber.findFirst({ where: { id, creatorId } });
+  if (!existing) return false;
+  await prisma.creatorSubscriber.delete({ where: { id } });
+  return true;
+}

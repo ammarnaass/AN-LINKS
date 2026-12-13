@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
-import { prisma } from "@/shared/db";
 import { normalizeTimezone } from "@/features/appointments";
 import {
   updateCreatorBookingStatus,
   dispatchBookingSideEffects,
+  findCreatorNotificationProfile,
 } from "@/features/appointments/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
@@ -44,15 +44,7 @@ export async function PATCH(
     );
 
     if (body.status === "CANCELLED") {
-      const creator = await prisma.user.findUnique({
-        where: { id: session.user.id },
-        select: {
-          email: true,
-          username: true,
-          preferredLocale: true,
-          profile: { select: { displayName: true, timezone: true, whatsappAlertsEnabled: true } },
-        },
-      });
+      const creator = await findCreatorNotificationProfile(session.user.id);
       const mailLocale = (updated as { preferredLocale?: string | null }).preferredLocale || creator?.preferredLocale || locale;
       const tMail = getStudioApiCopy(resolveApiLocale(req, mailLocale));
 

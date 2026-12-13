@@ -7,3 +7,4 @@ export * from "./server/subscription-checkout.helper";
 export * from "./server/subscription-coupon.helper";
 export * from "./server/subscription-checkout-exec.helper";
 export * from "./server/subscription-webhook-exec.helper";
+export * from "./server/public-plans.service";

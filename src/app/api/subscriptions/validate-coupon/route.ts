@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server";
-import { prisma } from "@/shared/db";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { checkCouponEligibility } from "@/features/subscriptions/server";
+import { checkCouponEligibility, findPromotionCouponByCode } from "@/features/subscriptions/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
@@ -45,7 +44,7 @@ export async function POST(request: NextRequest) {
     }
 
     const code = rawCode.trim().toUpperCase();
-    const coupon = await prisma.promotionCoupon.findUnique({ where: { code } });
+    const coupon = await findPromotionCouponByCode(code);
     const session = await getServerSession(authOptions).catch(() => null);
     // Support both schema property (applicablePlanSlugs) and potential alias (allowedPlans)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

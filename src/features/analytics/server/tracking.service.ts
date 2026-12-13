@@ -123,3 +123,14 @@ export async function recordPageView(username: string, userAgent: string | null,
   }
 }
 
+/** Verify username belongs to a non-suspended, non-deleted account before logging page views. */
+export async function isPublicBioUsernameActive(username: string): Promise<boolean> {
+  if (typeof prisma.user?.findUnique !== "function") return true;
+  const clean = decodeURIComponent(username).toLowerCase().trim();
+  const user = await prisma.user.findUnique({
+    where: { username: clean },
+    select: { isSuspended: true, isDeleted: true },
+  });
+  return Boolean(user && !user.isSuspended && !user.isDeleted);
+}
+

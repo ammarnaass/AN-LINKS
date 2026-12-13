@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/shared/db";
+import { listEnabledPlatforms } from "@/features/links/server";
 import { PlatformDTO } from "@/features/links";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
@@ -7,10 +7,7 @@ import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 export async function GET(req: NextRequest) {
   const t = getStudioApiCopy(resolveApiLocale(req));
   try {
-    const platforms = await prisma.platform.findMany({
-      where: { isEnabled: true },
-      orderBy: { sortOrder: "asc" },
-    });
+    const platforms = await listEnabledPlatforms();
 
     const mapped: PlatformDTO[] = platforms.map((p) => ({
       id: p.id,

@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { verifyUnsubscribeSignature } from "@/shared/lib/html-escape";
+import { unsubscribeCreatorAudienceSubscriber } from "@/features/bio/server";
 import { getPublicHtmlCopy, resolvePublicLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
@@ -37,22 +36,13 @@ async function handleUnsubscribe(
     );
   }
 
-  const creator = await prisma.user.findUnique({
-    where: { username: username.toLowerCase().trim() },
-    select: { id: true, profile: { select: { displayName: true } } },
-  });
-
-  if (!creator || !verifyUnsubscribeSignature(creator.id, email, sig)) {
+  const unsubscribed = await unsubscribeCreatorAudienceSubscriber({ username, email, sig });
+  if (!unsubscribed) {
     return NextResponse.json(
       { success: false, error: t.unsubInvalidSig },
       { status: 403 }
     );
   }
-
-  await prisma.creatorSubscriber.updateMany({
-    where: { creatorId: creator.id, email },
-    data: { status: "UNSUBSCRIBED" },
-  });
 
   const ui = getPublicHtmlCopy(locale);
   const copy = ui.bioUnsub();

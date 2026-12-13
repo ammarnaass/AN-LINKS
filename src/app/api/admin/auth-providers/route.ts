@@ -5,8 +5,8 @@ import {
   getAdminOAuthProviders,
   updateOAuthProviderConfig,
   isValidOAuthProvider,
+  recordAdminOAuthUpdateAuditLog,
 } from "@/features/admin/server";
-import { prisma } from "@/shared/db";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
@@ -51,15 +51,11 @@ export async function PUT(request: NextRequest) {
         body.extraConfig && typeof body.extraConfig === "object" ? body.extraConfig : undefined,
     });
 
-    await prisma.securityAuditLog
-      .create({
-        data: {
-          userId: guard.user.id,
-          eventType: "ADMIN_OAUTH_PROVIDER_UPDATE",
-          details: { provider, isEnabled: Boolean(body.isEnabled) },
-        },
-      })
-      .catch(() => {});
+    await recordAdminOAuthUpdateAuditLog({
+      adminUserId: guard.user.id,
+      provider,
+      isEnabled: Boolean(body.isEnabled),
+    });
 
     return NextResponse.json({
       success: true,

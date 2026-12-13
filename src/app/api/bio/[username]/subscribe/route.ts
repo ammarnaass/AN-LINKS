@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { enqueueWebhookEvent } from "@/features/webhooks/server";
 import { upsertAudienceCustomer } from "@/features/crm/server";
-import { buildBioSubscriberWelcomeEmailHtml } from "@/features/bio/server";
+import {
+  buildBioSubscriberWelcomeEmailHtml,
+  lookupCreatorNewsletterAndSubscribe,
+} from "@/features/bio/server";
 import { runInBackground } from "@/shared/lib/background-task";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
@@ -38,35 +40,14 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     }
 
     const cleanUsername = username.toLowerCase().trim();
-    const creator = await prisma.user.findUnique({
-      where: { username: cleanUsername },
-      select: {
-        id: true,
-        isSuspended: true,
-        profile: {
-          select: {
-            newsletterEnabled: true,
-            displayName: true,
-            welcomeSubject: true,
-            welcomeBody: true,
-            welcomeGiftUrl: true,
-          },
-        },
-      },
-    });
-
-    if (!creator || creator.isSuspended) {
+    const result = await lookupCreatorNewsletterAndSubscribe({ cleanUsername, email, name, reqLocale });
+    if (result.status === "not_found") {
       return NextResponse.json({ success: false, error: t.creatorMissing }, { status: 404 });
     }
-    if (creator.profile && creator.profile.newsletterEnabled === false) {
+    if (result.status === "disabled") {
       return NextResponse.json({ success: false, error: t.newsletterDisabled }, { status: 400 });
     }
-
-    const subscriber = await prisma.creatorSubscriber.upsert({
-      where: { creatorId_email: { creatorId: creator.id, email } },
-      update: { name: name || undefined, status: "ACTIVE", preferredLocale: reqLocale },
-      create: { creatorId: creator.id, email, name, source: "bio_page", preferredLocale: reqLocale, status: "ACTIVE" },
-    });
+    const { creator, subscriber } = result;
 
     if (creator.profile?.welcomeSubject && creator.profile?.welcomeBody) {
       const subject = creator.profile.welcomeSubject;

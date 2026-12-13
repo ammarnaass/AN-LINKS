@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server";
-import { prisma } from "@/shared/db";
-import { buildUserAnalyticsSummary } from "@/features/analytics/server";
+import { buildUserAnalyticsSummary, findAnalyticsUserIdentity } from "@/features/analytics/server";
 import { normalizeLocale, toIntlLocale } from "@/shared/i18n/utils/direction";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
@@ -15,10 +14,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
 
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { username: true, role: true },
-    });
+    const user = await findAnalyticsUserIdentity(session.user.id);
     if (!user) {
       return NextResponse.json({ success: false, error: t.userNotFound }, { status: 404 });
     }

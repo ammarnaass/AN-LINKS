@@ -25,25 +25,31 @@ vi.mock("@/shared/lib/rate-limiter", () => ({
   enforceRateLimitAsync: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock("@/features/appointments/server", () => ({
-  assertNoGoogleCalendarConflict: vi.fn().mockResolvedValue(undefined),
-  dispatchBookingSideEffects: vi.fn().mockResolvedValue(undefined),
-  getCreatorAppointmentQuota: vi.fn().mockResolvedValue({ allowPaidServices: true }),
-  reserveSlotAtomic: vi.fn().mockResolvedValue({
-    booking: {
-      id: "book_1",
-      clientName: "سارة",
-      clientEmail: "sara@example.com",
-      clientPhone: null,
-      meetingUrl: "https://meet.jit.si/test",
-      startTime: new Date("2028-06-15T10:00:00Z"),
-      endTime: new Date("2028-06-15T10:30:00Z"),
-      amountPaid: 0,
-    },
-    manageToken: "tok_1",
-    creatorTimezone: "Asia/Riyadh",
-  }),
-}));
+vi.mock("@/features/appointments/server", async () => {
+  const actual = await vi.importActual<typeof import("@/features/appointments/server")>(
+    "@/features/appointments/server"
+  );
+  return {
+    ...actual,
+    assertNoGoogleCalendarConflict: vi.fn().mockResolvedValue(undefined),
+    dispatchBookingSideEffects: vi.fn().mockResolvedValue(undefined),
+    getCreatorAppointmentQuota: vi.fn().mockResolvedValue({ allowPaidServices: true }),
+    reserveSlotAtomic: vi.fn().mockResolvedValue({
+      booking: {
+        id: "book_1",
+        clientName: "سارة",
+        clientEmail: "sara@example.com",
+        clientPhone: null,
+        meetingUrl: "https://meet.jit.si/test",
+        startTime: new Date("2028-06-15T10:00:00Z"),
+        endTime: new Date("2028-06-15T10:30:00Z"),
+        amountPaid: 0,
+      },
+      manageToken: "tok_1",
+      creatorTimezone: "Asia/Riyadh",
+    }),
+  };
+});
 
 vi.mock("@/features/notifications/server", () => ({
   notifyNewBooking: vi.fn().mockResolvedValue({ sent: 1, pruned: 0 }),

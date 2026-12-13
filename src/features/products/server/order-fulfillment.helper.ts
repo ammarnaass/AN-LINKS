@@ -4,10 +4,6 @@ import {
   createEntitlementToken,
   resolveMediaEntitlementSecret,
 } from "@/features/bio/server";
-import {
-  hashEnrollmentToken,
-  provisionCourseEnrollment,
-} from "@/features/courses/server";
 import { runInBackground } from "@/shared/lib/background-task";
 import { fulfillBundleDeliverables, type BundleDeliverableItem } from "./bundle-fulfillment.service";
 import { resolveDigitalDeliveryUrl } from "./digital-vault.service";
@@ -15,6 +11,10 @@ import {
   resolvePrimaryCoursePortalUrl,
   sendCourseOrBundleAccessEmail,
 } from "./order-access-email.helper";
+import {
+  resolveOrProvisionCourseAccess,
+  resolvePreservedBundleDeliverables,
+} from "./order-preservation.helper";
 
 export interface FulfillOrderItemInput {
   orderId: string;
@@ -36,101 +36,6 @@ export interface FulfillOrderItemResult {
   coursePortalUrl: string | null;
   bundleDeliverables: BundleDeliverableItem[];
   entitlementToken: string | null;
-}
-
-function extractPortalToken(url: string | null | undefined): string | null {
-  if (!url) return null;
-  const match = url.match(/[?&]token=([^&]+)/);
-  if (!match?.[1]) return null;
-  try {
-    return decodeURIComponent(match[1]).trim() || null;
-  } catch {
-    return match[1].trim() || null;
-  }
-}
-
-async function resolveOrProvisionCourseAccess(params: {
-  productId: string;
-  buyerEmail: string;
-  orderId: string;
-  productType: string;
-  existingDeliveryUrl?: string | null;
-  preserveExisting?: boolean;
-}): Promise<{ portalUrl: string | null; newlyProvisioned: boolean }> {
-  const email = params.buyerEmail.trim().toLowerCase();
-  if (params.preserveExisting && typeof prisma.courseEnrollment?.findUnique === "function") {
-    const existing = await prisma.courseEnrollment
-      .findUnique({
-        where: { productId_buyerEmail: { productId: params.productId, buyerEmail: email } },
-        select: { status: true, expiresAt: true, accessTokenHash: true, orderId: true },
-      })
-      .catch(() => null);
-    const active =
-      existing &&
-      existing.status === "ACTIVE" &&
-      (!existing.expiresAt || existing.expiresAt.getTime() > Date.now());
-    if (active && params.existingDeliveryUrl) {
-      const token = extractPortalToken(params.existingDeliveryUrl);
-      if (
-        (token && existing.accessTokenHash && existing.accessTokenHash === hashEnrollmentToken(token)) ||
-        existing.orderId === params.orderId
-      ) {
-        return { portalUrl: params.existingDeliveryUrl, newlyProvisioned: false };
-      }
-    }
-  }
-
-  const enrolled = await provisionCourseEnrollment({
-    productId: params.productId,
-    buyerEmail: email,
-    orderId: params.orderId,
-    productType: params.productType,
-  }).catch(() => null);
-  return { portalUrl: enrolled?.portalUrl || null, newlyProvisioned: Boolean(enrolled?.portalUrl) };
-}
-
-async function resolvePreservedBundleDeliverables(
-  input: FulfillOrderItemInput
-): Promise<{ deliverables: BundleDeliverableItem[]; newlyProvisioned: boolean }> {
-  const cleanIds = Array.from(new Set((input.bundleProductIds || []).map((id) => id.trim()).filter(Boolean)));
-  if (cleanIds.length === 0 || typeof prisma.digitalProduct?.findMany !== "function") {
-    return { deliverables: [], newlyProvisioned: false };
-  }
-  const childProducts = await prisma.digitalProduct.findMany({
-    where: { id: { in: cleanIds }, creatorId: input.creatorId },
-    select: { id: true, title: true, productType: true, vaultAssetKey: true, fileUrl: true },
-  });
-  const deliverables: BundleDeliverableItem[] = [];
-  let newlyProvisioned = false;
-  for (const child of childProducts) {
-    if (child.productType === "COURSE" || child.productType === "MEMBERSHIP") {
-      const matchingUrl = input.existingDeliveryUrl?.includes(child.id) ? input.existingDeliveryUrl : null;
-      const res = await resolveOrProvisionCourseAccess({
-        productId: child.id,
-        buyerEmail: input.buyerEmail,
-        orderId: input.orderId,
-        productType: child.productType,
-        existingDeliveryUrl: matchingUrl,
-        preserveExisting: true,
-      });
-      if (res.newlyProvisioned) newlyProvisioned = true;
-      deliverables.push({ productId: child.id, productTitle: child.title, productType: child.productType, accessUrl: res.portalUrl });
-    } else {
-      deliverables.push({
-        productId: child.id,
-        productTitle: child.title,
-        productType: child.productType,
-        accessUrl: resolveDigitalDeliveryUrl({
-          productId: child.id,
-          buyerEmail: input.buyerEmail,
-          productType: child.productType,
-          vaultAssetKey: child.vaultAssetKey,
-          fileUrl: child.fileUrl,
-        }),
-      });
-    }
-  }
-  return { deliverables, newlyProvisioned };
 }
 
 /** Shared fulfillment helper for parent orders and captured child bump orders across checkout, webhooks, and claim. */

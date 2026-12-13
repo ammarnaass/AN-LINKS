@@ -1,4 +1,4 @@
-import prisma from "@/shared/db/prisma";
+import { prisma } from "@/shared/db";
 import { hashPassword } from "@/shared/lib/password";
 import { validateRegistrationInput } from "../validators/auth.validator";
 import { createAndSendVerificationToken } from "./email-verification.service";
@@ -64,4 +64,13 @@ export async function sendRegistrationVerificationSafe(email: string, reqLocale:
     return { sent: false };
   });
   return Boolean(result.sent);
+}
+
+/** Check whether a normalized username slug already exists in User table. */
+export async function isUsernameRegistered(cleanUsername: string): Promise<boolean> {
+  const existing = await prisma.user.findUnique({
+    where: { username: cleanUsername },
+    select: { id: true },
+  });
+  return Boolean(existing);
 }

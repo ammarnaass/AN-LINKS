@@ -10,6 +10,7 @@ export * from "./server/bookings.service";
 export * from "./server/google-calendar.service";
 export * from "./server/calendar-busy.helper";
 export * from "./server/public-slots.service";
+export * from "./server/booking-queries.service";
 export {
   deriveBookingManageToken,
   verifyBookingOrHashManageToken,

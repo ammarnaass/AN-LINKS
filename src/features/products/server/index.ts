@@ -13,3 +13,5 @@ export * from "./order-bump.service";
 export * from "./order-fulfillment.helper";
 export * from "./product-marketing.helper";
 export * from "./product-reviews.service";
+export * from "./products-crud.service";
+export * from "./vault-download.service";

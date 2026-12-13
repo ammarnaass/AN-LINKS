@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server";
-import { prisma } from "@/shared/db";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
+  findCreatorRecoverySettings,
   listRecoverablePendingOrders,
   processAbandonedCheckoutsRecovery,
 } from "@/features/products/server";
@@ -51,13 +51,7 @@ export async function POST(req: NextRequest) {
   );
   if (limited) return limited;
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: {
-      username: true,
-      profile: { select: { whatsappAlertsEnabled: true } },
-    },
-  });
+  const user = await findCreatorRecoverySettings(session.user.id);
 
   if (!user) {
     return NextResponse.json({ success: false, error: t.userNotFound }, { status: 404 });

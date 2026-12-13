@@ -1,9 +1,8 @@
 "use client";
 
 import React, { useId, useMemo, useState } from "react";
-import { Printer, Download, X, FileCode, CheckCircle2, AlertCircle } from "lucide-react";
+import { AlertCircle, Printer, X } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { AppButton } from "@/shared/ui";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
 import { NfcCardConfigDTO, NFC_CARD_MATERIALS, NFC_CARD_SHAPES } from "../types/nfc.types";
 import { PrintPaperSize, PrintSide } from "../types/nfc-print.types";
@@ -12,6 +11,7 @@ import { triggerCardPrint } from "../utils/nfc-canvas-export.utils";
 import { exportNfcCardFaces } from "../utils/nfc-print-export.helper";
 import { NfcPrintSheet } from "./NfcPrintSheet";
 import { NfcPrintControlsBar } from "./NfcPrintControlsBar";
+import { NfcPrintModalFooter } from "./NfcPrintModalFooter";
 
 interface NfcPrintModalProps {
   card: NfcCardConfigDTO;
@@ -48,7 +48,6 @@ export function NfcPrintModal({
     () => NFC_CARD_SHAPES.find((s) => s.key === card.cardShape) || NFC_CARD_SHAPES[0],
     [card.cardShape]
   );
-
   const barcodeSvg = useMemo(
     () =>
       generateCode128Svg(card.barcodeValue || `AN-${card.username.toUpperCase()}`, {
@@ -59,8 +58,6 @@ export function NfcPrintModal({
       }),
     [card.barcodeValue, card.username]
   );
-
-  const qrMarkup = liveQrSvg || card.qrSvgMarkup;
 
   if (!isOpen) return null;
 
@@ -163,7 +160,7 @@ export function NfcPrintModal({
             card={card}
             material={material}
             shape={shape}
-            qrMarkup={qrMarkup}
+            qrMarkup={liveQrSvg || card.qrSvgMarkup}
             barcodeSvg={barcodeSvg}
             side={side}
             includeCropMarks={includeCropMarks}
@@ -172,47 +169,13 @@ export function NfcPrintModal({
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-outline-variant/20 print:hidden">
-          <div className="flex flex-wrap items-center gap-2">
-            <AppButton
-              type="button"
-              variant="primary"
-              size="md"
-              leftIcon={<Printer className="w-4 h-4" />}
-              onClick={triggerCardPrint}
-            >
-              {t("nfcStudio.printNowBtn")}
-            </AppButton>
-
-            <AppButton
-              type="button"
-              variant="outline"
-              size="md"
-              isLoading={isExporting}
-              leftIcon={
-                exportSuccess ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <Download className="w-4 h-4" />
-              }
-              onClick={() => void handleExport("png")}
-            >
-              {exportSuccess ? t("nfcStudio.exportSuccessBtn") : t("nfcStudio.downloadPng300Btn")}
-            </AppButton>
-
-            <AppButton
-              type="button"
-              variant="outline"
-              size="md"
-              disabled={isExporting}
-              leftIcon={<FileCode className="w-4 h-4" />}
-              onClick={() => void handleExport("svg")}
-            >
-              {t("nfcStudio.exportVectorSvgBtn")}
-            </AppButton>
-          </div>
-
-          <AppButton type="button" variant="outline" size="md" onClick={onClose}>
-            {t("common.close")}
-          </AppButton>
-        </div>
+        <NfcPrintModalFooter
+          isExporting={isExporting}
+          exportSuccess={exportSuccess}
+          onPrint={triggerCardPrint}
+          onExport={(fmt) => void handleExport(fmt)}
+          onClose={onClose}
+        />
       </div>
     </div>
   );

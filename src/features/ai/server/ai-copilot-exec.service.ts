@@ -13,6 +13,18 @@ export interface CopilotExecutionResult {
   body: Record<string, unknown>;
 }
 
+/** Check whether a creator's active plan & daily AI quota permit blueprint/product generation. */
+export async function hasAiProductQuotaAllowance(userId: string, role?: string | null): Promise<boolean> {
+  if (role === "ADMIN") return true;
+  const sub = await prisma.userSubscription.findFirst({
+    where: { userId, status: { in: ["ACTIVE", "TRIAL"] } },
+    include: { plan: { include: { quotas: true } } },
+  });
+  const planSlug = sub?.plan?.slug || "free";
+  const quota = await readAiPrefsAndCheckQuota(userId, planSlug, role);
+  return sub?.plan?.quotas?.allowAiCopilot !== false && quota.allowed;
+}
+
 /** Check plan entitlement + daily quota, then run `bio_suggest` or `link_suggest` mode. */
 export async function executeAiCopilotAction(params: {
   userId: string;

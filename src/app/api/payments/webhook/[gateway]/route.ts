@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { executeCommerceWebhookEvent } from "@/features/orders/server";
-import { verifyGatewayWebhookAuth, type PspWebhookPayload } from "@/features/payments/server";
+import { findPaymentGatewayByCode, verifyGatewayWebhookAuth, type PspWebhookPayload } from "@/features/payments/server";
 
 interface RouteParams {
   params: Promise<{ gateway: string }>;
@@ -25,7 +24,7 @@ export async function POST(req: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ success: false, error: "Invalid JSON payload" }, { status: 400 });
     }
 
-    const pg = await prisma.paymentGateway.findUnique({ where: { code: gateway } });
+    const pg = await findPaymentGatewayByCode(gateway);
     if (process.env.NODE_ENV !== "test" && !pg?.webhookSecret) {
       return NextResponse.json({ success: false, error: "Gateway webhook secret not configured" }, { status: 401 });
     }

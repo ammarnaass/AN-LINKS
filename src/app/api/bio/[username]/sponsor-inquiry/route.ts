@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { upsertAudienceCustomer } from "@/features/crm/server";
+import { findActiveCreatorIdForInquiry, upsertAudienceCustomer } from "@/features/crm/server";
 import { enqueueWebhookEvent } from "@/features/webhooks/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
@@ -35,24 +34,21 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       );
     }
 
-    const creator = await prisma.user.findUnique({
-      where: { username: decodeURIComponent(username).toLowerCase().trim() },
-      select: { id: true, isSuspended: true },
-    });
+    const creatorId = await findActiveCreatorIdForInquiry(username);
 
-    if (!creator || creator.isSuspended) {
+    if (!creatorId) {
       return NextResponse.json({ success: false, error: t.accountUnavailable }, { status: 404 });
     }
 
     await upsertAudienceCustomer({
-      creatorId: creator.id,
+      creatorId,
       email,
       name: brandName,
       tag: "راعي-تجاري",
     });
 
     void enqueueWebhookEvent({
-      creatorId: creator.id,
+      creatorId,
       event: "lead.collected",
       payload: {
         source: "media_kit_sponsor",

@@ -1,20 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server";
-import { prisma } from "@/shared/db";
-import {
-  PasswordStepUpError,
-  requirePasswordStepUp,
-} from "@/features/auth/server";
+import { PasswordStepUpError, requirePasswordStepUp } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import {
-  getPayoutProfile,
-  updatePayoutProfile,
   getPayoutBalance,
-  requestPayout,
   getPayoutHistory,
+  getPayoutProfile,
+  requestPayout,
+  updatePayoutProfile,
+  userHasPasswordForPayouts,
 } from "@/features/settings/server";
 import { getCreatorAffiliateSummary } from "@/features/affiliate/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
@@ -24,31 +21,17 @@ export async function GET(req: NextRequest) {
   const t = getSettingsApiCopy(resolveApiLocale(req));
   try {
     const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
-    }
+    if (!session?.user?.id) return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
 
-    const [profile, balance, history, affiliate, userRecord] = await Promise.all([
+    const [profile, balance, history, affiliate, hasPassword] = await Promise.all([
       getPayoutProfile(session.user.id),
       getPayoutBalance(session.user.id),
       getPayoutHistory(session.user.id),
       getCreatorAffiliateSummary(session.user.id),
-      prisma.user?.findUnique?.({
-        where: { id: session.user.id },
-        select: { passwordHash: true },
-      }),
+      userHasPasswordForPayouts(session.user.id),
     ]);
 
-    return NextResponse.json({
-      success: true,
-      data: {
-        profile,
-        balance,
-        history,
-        affiliate,
-        hasPassword: Boolean(userRecord?.passwordHash),
-      },
-    });
+    return NextResponse.json({ success: true, data: { profile, balance, history, affiliate, hasPassword } });
   } catch (err: unknown) {
     return safeApiErrorResponse(err, t.payoutsFetchErr, 500, "Settings payouts GET error");
   }
@@ -61,9 +44,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
-    }
+    if (!session?.user?.id) return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
 
     const limited = await enforceRateLimitAsync(
       req,
@@ -74,15 +55,12 @@ export async function POST(req: NextRequest) {
     if (limited) return limited;
 
     const body = await req.json().catch(() => null);
-    if (!body || typeof body !== "object") {
-      return NextResponse.json({ success: false, error: t.invalidRequest }, { status: 400 });
-    }
+    if (!body || typeof body !== "object") return NextResponse.json({ success: false, error: t.invalidRequest }, { status: 400 });
     const { action, iban, beneficiaryName, amount, currentPassword } = body;
 
     if (action === "update-iban") {
       const existingProfile = await getPayoutProfile(session.user.id);
-      const cleanIncomingIban =
-        typeof iban === "string" ? iban.replace(/\s+/g, "").toUpperCase() : "";
+      const cleanIncomingIban = typeof iban === "string" ? iban.replace(/\s+/g, "").toUpperCase() : "";
       if (!existingProfile?.iban || existingProfile.iban !== cleanIncomingIban) {
         await requirePasswordStepUp(session.user.id, currentPassword);
       }

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/shared/db";
-import { detectVisitorCurrency } from "@/features/subscriptions/server";
+import { detectVisitorCurrency, listActivePublicCurrencies } from "@/features/subscriptions/server";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getCommercialApiCopy } from "@/shared/i18n/utils/commerce-api-i18n";
@@ -9,18 +8,7 @@ export async function GET(request: NextRequest) {
   const reqLocale = resolveApiLocale(request);
   const copy = getCommercialApiCopy(reqLocale);
   try {
-    const currencies = await prisma.currencyConfig.findMany({
-      where: { isActive: true },
-      orderBy: [{ isBaseCurrency: "desc" }, { code: "asc" }],
-      select: {
-        code: true,
-        nameAr: true,
-        symbol: true,
-        exchangeRateToUSD: true,
-        isBaseCurrency: true,
-        autoDetectCountries: true,
-      },
-    });
+    const currencies = await listActivePublicCurrencies();
 
     const detectedCurrency = await detectVisitorCurrency(request.headers);
 

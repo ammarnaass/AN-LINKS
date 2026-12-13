@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server";
-import { prisma } from "@/shared/db";
 import { escapeCsvCell } from "@/shared/utils/csv";
-import { getNormalizedDate } from "@/features/analytics/server";
+import { fetchCreatorAnalyticsCsvRows, getNormalizedDate } from "@/features/analytics/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getCsvExportCopy } from "@/shared/i18n/utils/api-messages";
 
@@ -19,30 +18,16 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: copy.unauthorized }, { status: 401 });
     }
 
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { username: true },
-    });
-    if (!user) {
-      return NextResponse.json({ success: false, error: copy.userNotFound }, { status: 404 });
-    }
-
     const rawRange = Number(request.nextUrl.searchParams.get("range"));
     const rangeDays = rawRange === 7 || rawRange === 14 ? rawRange : 30;
     const sinceDate = getNormalizedDate(new Date());
     sinceDate.setUTCDate(sinceDate.getUTCDate() - rangeDays);
 
-    const [dailyViews, userLinks] = await Promise.all([
-      prisma.dailyProfileStat.findMany({
-        where: { username: user.username, date: { gte: sinceDate } },
-        orderBy: { date: "asc" },
-      }),
-      prisma.link.findMany({
-        where: { userId: session.user.id },
-        orderBy: { clicksCount: "desc" },
-        select: { title: true, url: true, clicksCount: true, isActive: true },
-      }),
-    ]);
+    const exportData = await fetchCreatorAnalyticsCsvRows(session.user.id, sinceDate);
+    if (!exportData) {
+      return NextResponse.json({ success: false, error: copy.userNotFound }, { status: 404 });
+    }
+    const { dailyViews, userLinks } = exportData;
 
     const lines: string[] = [];
     lines.push(copy.viewsHeader);

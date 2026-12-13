@@ -109,3 +109,33 @@ export async function buildUserAnalyticsSummary(params: {
     ...(canViewDetailed ? {} : { analyticsLimited: true }),
   };
 }
+
+/** Look up creator username & role for analytics summary endpoints. */
+export async function findAnalyticsUserIdentity(userId: string) {
+  return prisma.user.findUnique({
+    where: { id: userId },
+    select: { username: true, role: true },
+  });
+}
+
+/** Fetch daily views and ordered link click rows for CSV export. */
+export async function fetchCreatorAnalyticsCsvRows(userId: string, sinceDate: Date) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { username: true },
+  });
+  if (!user) return null;
+
+  const [dailyViews, userLinks] = await Promise.all([
+    prisma.dailyProfileStat.findMany({
+      where: { username: user.username, date: { gte: sinceDate } },
+      orderBy: { date: "asc" },
+    }),
+    prisma.link.findMany({
+      where: { userId },
+      orderBy: { clicksCount: "desc" },
+      select: { title: true, url: true, clicksCount: true, isActive: true },
+    }),
+  ]);
+  return { dailyViews, userLinks };
+}

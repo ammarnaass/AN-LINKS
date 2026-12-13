@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/shared/db";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { isLinkWithinSchedule } from "@/features/bio";
-import { createSignedLinkUnlockToken } from "@/features/links/server";
+import { createSignedLinkUnlockToken, findPublicLinkForPinVerification } from "@/features/links/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
@@ -27,24 +26,7 @@ export async function POST(request: NextRequest) {
     );
     if (limited) return limited;
 
-    const link = await prisma.link.findUnique({
-      where: { id: linkId },
-      select: {
-        id: true,
-        pinCode: true,
-        isActive: true,
-        isArchived: true,
-        scheduledStart: true,
-        scheduledEnd: true,
-        user: {
-          select: {
-            isSuspended: true,
-            isDeleted: true,
-            profile: { select: { isPublished: true } },
-          },
-        },
-      },
-    });
+    const link = await findPublicLinkForPinVerification(linkId);
 
     if (
       !link ||

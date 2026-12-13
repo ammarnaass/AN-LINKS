@@ -2,33 +2,7 @@ import { prisma } from "@/shared/db";
 import { UserSessionDTO, AdminSessionDTO } from "../types/session.types";
 import { AUTH_LONG_SESSION_SECONDS } from "./auth-constants";
 import { markSessionRevokedInEdge } from "./session-revocation.service";
-
-function parseUserAgent(ua?: string | null): { browser: string; os: string; deviceType: "desktop" | "mobile" | "tablet" } {
-  if (!ua) return { browser: "متصفح غير معروف", os: "نظام غير معروف", deviceType: "desktop" };
-  const lower = ua.toLowerCase();
-
-  let os = "Linux";
-  if (lower.includes("win")) os = "Windows";
-  else if (lower.includes("mac") && !lower.includes("iphone") && !lower.includes("ipad")) os = "macOS";
-  else if (lower.includes("iphone")) os = "iOS (iPhone)";
-  else if (lower.includes("ipad")) os = "iPadOS";
-  else if (lower.includes("android")) os = "Android";
-
-  let browser = "Chrome";
-  if (lower.includes("edg/")) browser = "Microsoft Edge";
-  else if (lower.includes("firefox")) browser = "Firefox";
-  else if (lower.includes("safari") && !lower.includes("chrome")) browser = "Safari";
-  else if (lower.includes("opr") || lower.includes("opera")) browser = "Opera";
-
-  let deviceType: "desktop" | "mobile" | "tablet" = "desktop";
-  if (lower.includes("iphone") || (lower.includes("android") && lower.includes("mobile"))) {
-    deviceType = "mobile";
-  } else if (lower.includes("ipad") || lower.includes("tablet")) {
-    deviceType = "tablet";
-  }
-
-  return { browser, os, deviceType };
-}
+import { parseSessionUserAgent, redactSessionToken } from "./session-ua.helper";
 
 export async function recordSession(
   userId: string,
@@ -37,7 +11,7 @@ export async function recordSession(
   userAgent?: string | null,
   ttlSeconds: number = AUTH_LONG_SESSION_SECONDS
 ): Promise<void> {
-  const { browser, os, deviceType } = parseUserAgent(userAgent);
+  const { browser, os, deviceType } = parseSessionUserAgent(userAgent);
   const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
 
   await prisma.userSession.upsert({
@@ -65,11 +39,6 @@ export async function recordSession(
       isActive: true,
     },
   });
-}
-
-function redactSessionToken(token: string): string {
-  if (!token || token.length <= 8) return "****";
-  return `****${token.slice(-8)}`;
 }
 
 export async function getUserActiveSessions(userId: string, currentToken?: string): Promise<UserSessionDTO[]> {
@@ -210,7 +179,7 @@ export async function refreshSessionMetadata(
 ): Promise<void> {
   if (!sessionToken) return;
   const hasUserAgent = Boolean(userAgent && userAgent.trim());
-  const parsed = hasUserAgent ? parseUserAgent(userAgent) : null;
+  const parsed = hasUserAgent ? parseSessionUserAgent(userAgent) : null;
   try {
     await prisma.userSession.updateMany({
       where: { sessionToken, isActive: true },

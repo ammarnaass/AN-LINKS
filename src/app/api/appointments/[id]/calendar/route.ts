@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server";
-import { prisma } from "@/shared/db";
 import {
   generateIcsCalendarEvent,
   generateGoogleCalendarUrl,
   generateOutlookCalendarUrl,
 } from "@/features/appointments";
-import { verifyBookingOrHashManageToken } from "@/features/appointments/server";
+import { findBookingForCalendarExport, verifyBookingOrHashManageToken } from "@/features/appointments/server";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
@@ -23,19 +22,7 @@ export async function GET(
     const token =
       req.headers.get("x-manage-token") || url.searchParams.get("token") || "";
 
-    const booking = await prisma.appointmentBooking.findUnique({
-      where: { id },
-      include: {
-        service: true,
-        creator: {
-          select: {
-            id: true,
-            username: true,
-            profile: { select: { displayName: true } },
-          },
-        },
-      },
-    });
+    const booking = await findBookingForCalendarExport(id);
 
     if (!booking) {
       return NextResponse.json({ success: false, error: t.bookingNotFound }, { status: 404 });
