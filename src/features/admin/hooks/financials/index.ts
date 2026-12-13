@@ -1,4 +1,4 @@
-export * from "./types";
+export * from "../../types/financial-hooks.types";
 export * from "./useFinancialsGateways";
 export * from "./useFinancialsPlans";
 export * from "./useFinancialsCurrencies";

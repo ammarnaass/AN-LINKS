@@ -3,7 +3,7 @@
 import { useState, useCallback, useRef } from "react";
 import type { AdminSubscriptionPlanItem, UpsertPlanInput, AdminPlanQuotaConfig } from "../../types/admin.types";
 import { upsertAdminPlan, deleteAdminPlan, updateAdminPlanQuotas } from "../../services/admin-financials.client";
-import type { FinancialActionCallbacks } from "./types";
+import type { FinancialActionCallbacks } from "../../types/financial-hooks.types";
 
 export function useFinancialsPlans(
   callbacks?: FinancialActionCallbacks,

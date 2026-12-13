@@ -3,7 +3,7 @@
 import { useState, useCallback, useRef } from "react";
 import type { AdminGatewayDetails, UpdateGatewayInput } from "../../types/admin.types";
 import { updateAdminGateway } from "../../services/admin-financials.client";
-import type { FinancialActionCallbacks } from "./types";
+import type { FinancialActionCallbacks } from "../../types/financial-hooks.types";
 
 export function useFinancialsGateways(
   callbacks?: FinancialActionCallbacks,

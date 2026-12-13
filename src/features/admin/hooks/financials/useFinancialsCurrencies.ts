@@ -12,7 +12,7 @@ import {
   syncLiveExchangeRates,
   fetchAdminCurrencies,
 } from "../../services/admin-financials.client";
-import type { FinancialActionCallbacks } from "./types";
+import type { FinancialActionCallbacks } from "../../types/financial-hooks.types";
 
 export function useFinancialsCurrencies(
   callbacks?: FinancialActionCallbacks,

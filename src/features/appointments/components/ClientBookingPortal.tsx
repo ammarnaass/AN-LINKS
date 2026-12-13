@@ -1,19 +1,13 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React from "react";
 import Link from "next/link";
 import { CalendarClock, XCircle, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { ClientCancelModal } from "./ClientCancelModal";
 import { ClientRescheduleModal } from "./ClientRescheduleModal";
-import {
-  ClientBookingSummaryCard,
-  PortalBookingData,
-} from "./ClientBookingSummaryCard";
-import {
-  fetchClientBookingPortal,
-  updateClientBookingPortal,
-} from "../services/appointments.client";
+import { ClientBookingSummaryCard } from "./ClientBookingSummaryCard";
+import { useClientBookingPortal } from "../hooks/useClientBookingPortal";
 
 interface ClientBookingPortalProps {
   bookingId: string;
@@ -23,72 +17,19 @@ interface ClientBookingPortalProps {
 export function ClientBookingPortal({ bookingId, initialToken }: ClientBookingPortalProps) {
   const { locale, direction, t } = useTranslation();
   const fontClass = getFontClass(locale);
-  const [booking, setBooking] = useState<PortalBookingData | null>(null);
-  const [calendarUrls, setCalendarUrls] = useState<{ google?: string; outlook?: string; ics?: string }>({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [showCancel, setShowCancel] = useState(false);
-  const [showReschedule, setShowReschedule] = useState(false);
-
-  const loadBooking = useCallback(async () => {
-    if (!initialToken) {
-      setError(t("portals.bookingPortal.missingToken"));
-      setLoading(false);
-      return;
-    }
-    try {
-      setLoading(true);
-      const { ok, data } = await fetchClientBookingPortal(bookingId, initialToken);
-      if (!ok || !data.success) {
-        setError(data.error || t("portals.bookingPortal.verifyError"));
-        return;
-      }
-      setBooking(data.booking as PortalBookingData);
-      setCalendarUrls(data.calendarUrls || {});
-      setError(null);
-    } catch {
-      setError(t("portals.bookingPortal.loadError"));
-    } finally {
-      setLoading(false);
-    }
-  }, [bookingId, initialToken, t]);
-
-  useEffect(() => {
-    loadBooking();
-  }, [loadBooking]);
-
-  const handleCancel = async (reason: string) => {
-    setError(null);
-    const { ok, data } = await updateClientBookingPortal(bookingId, initialToken, {
-      action: "cancel",
-      cancelReason: reason,
-    });
-    if (!ok || !data.success) {
-      setError(data.error || t("portals.bookingPortal.cancelError"));
-      setShowCancel(false);
-      return;
-    }
-    setShowCancel(false);
-    setFeedback(t("portals.bookingPortal.cancelSuccess"));
-    await loadBooking();
-  };
-
-  const handleReschedule = async (newStartTime: Date) => {
-    setError(null);
-    const { ok, data } = await updateClientBookingPortal(bookingId, initialToken, {
-      action: "reschedule",
-      newStartTime: newStartTime.toISOString(),
-    });
-    if (!ok || !data.success) {
-      setError(data.error || t("portals.bookingPortal.rescheduleError"));
-      setShowReschedule(false);
-      return;
-    }
-    setShowReschedule(false);
-    setFeedback(t("portals.bookingPortal.rescheduleSuccess"));
-    await loadBooking();
-  };
+  const {
+    booking,
+    calendarUrls,
+    loading,
+    error,
+    feedback,
+    showCancel,
+    setShowCancel,
+    showReschedule,
+    setShowReschedule,
+    handleCancel,
+    handleReschedule,
+  } = useClientBookingPortal(bookingId, initialToken, t);
 
   if (loading) {
     return (
@@ -111,6 +52,16 @@ export function ClientBookingPortal({ bookingId, initialToken }: ClientBookingPo
   }
 
   const isConfirmed = booking.status === "CONFIRMED";
+  const statusTone = isConfirmed
+    ? "bg-primary/15 text-primary"
+    : booking.status === "COMPLETED"
+      ? "bg-emerald-500/15 text-emerald-500"
+      : "bg-error/15 text-error";
+  const statusLabel = isConfirmed
+    ? t("portals.bookingPortal.statusConfirmed")
+    : booking.status === "COMPLETED"
+      ? t("portals.bookingPortal.statusCompleted")
+      : t("portals.bookingPortal.statusCancelled");
 
   return (
     <div className={`min-h-screen bg-surface text-on-surface py-10 px-4 ${fontClass}`} dir={direction}>
@@ -123,21 +74,7 @@ export function ClientBookingPortal({ bookingId, initialToken }: ClientBookingPo
               {t("portals.bookingPortal.withCreator", { name: booking.creator.displayName, username: booking.creator.username })}
             </Link>
           </div>
-          <span
-            className={`px-3 py-1 rounded-full text-xs font-bold ${
-              isConfirmed
-                ? "bg-primary/15 text-primary"
-                : booking.status === "COMPLETED"
-                ? "bg-emerald-500/15 text-emerald-500"
-                : "bg-error/15 text-error"
-            }`}
-          >
-            {isConfirmed
-              ? t("portals.bookingPortal.statusConfirmed")
-              : booking.status === "COMPLETED"
-              ? t("portals.bookingPortal.statusCompleted")
-              : t("portals.bookingPortal.statusCancelled")}
-          </span>
+          <span className={`px-3 py-1 rounded-full text-xs font-bold ${statusTone}`}>{statusLabel}</span>
         </div>
 
         {error && (

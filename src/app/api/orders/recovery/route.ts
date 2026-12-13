@@ -8,6 +8,7 @@ import {
   listRecoverablePendingOrders,
   processAbandonedCheckoutsRecovery,
 } from "@/features/products/server";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
@@ -18,19 +19,23 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
 
-  const pending = await listRecoverablePendingOrders(session.user.id);
-  return NextResponse.json({
-    success: true,
-    recoverableCount: pending.length,
-    orders: pending.map((o) => ({
-      id: o.id,
-      buyerEmail: o.buyerEmail,
-      amount: o.amount,
-      currency: o.currency,
-      productTitle: o.product?.title || t.digitalProductFallback,
-      createdAt: o.createdAt,
-    })),
-  });
+  try {
+    const pending = await listRecoverablePendingOrders(session.user.id);
+    return NextResponse.json({
+      success: true,
+      recoverableCount: pending.length,
+      orders: pending.map((o) => ({
+        id: o.id,
+        buyerEmail: o.buyerEmail,
+        amount: o.amount,
+        currency: o.currency,
+        productTitle: o.product?.title || t.digitalProductFallback,
+        createdAt: o.createdAt,
+      })),
+    });
+  } catch (error) {
+    return safeApiErrorResponse(error, t.libraryFetchErr, 500, "Orders recovery GET error");
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -51,17 +56,20 @@ export async function POST(req: NextRequest) {
   );
   if (limited) return limited;
 
-  const user = await findCreatorRecoverySettings(session.user.id);
+  try {
+    const user = await findCreatorRecoverySettings(session.user.id);
+    if (!user) {
+      return NextResponse.json({ success: false, error: t.userNotFound }, { status: 404 });
+    }
 
-  if (!user) {
-    return NextResponse.json({ success: false, error: t.userNotFound }, { status: 404 });
+    const result = await processAbandonedCheckoutsRecovery({
+      creatorId: session.user.id,
+      creatorUsername: user.username,
+      whatsappEnabled: Boolean(user.profile?.whatsappAlertsEnabled),
+    });
+
+    return NextResponse.json({ success: true, ...result });
+  } catch (error) {
+    return safeApiErrorResponse(error, t.recoverySendErr, 500, "Orders recovery POST error");
   }
-
-  const result = await processAbandonedCheckoutsRecovery({
-    creatorId: session.user.id,
-    creatorUsername: user.username,
-    whatsappEnabled: Boolean(user.profile?.whatsappAlertsEnabled),
-  });
-
-  return NextResponse.json({ success: true, ...result });
 }

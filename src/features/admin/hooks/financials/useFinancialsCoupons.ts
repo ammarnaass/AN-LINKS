@@ -7,7 +7,7 @@ import {
   toggleAdminCoupon,
   deleteAdminCoupon,
 } from "../../services/admin-financials.client";
-import type { FinancialActionCallbacks } from "./types";
+import type { FinancialActionCallbacks } from "../../types/financial-hooks.types";
 
 export function useFinancialsCoupons(
   callbacks?: FinancialActionCallbacks,

@@ -3,7 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import type { AdminTransactionsQuery, AdminTransactionsResult } from "../../types/admin.types";
 import { fetchAdminTransactions } from "../../services/admin-financials.client";
-import type { FinancialActionCallbacks } from "./types";
+import type { FinancialActionCallbacks } from "../../types/financial-hooks.types";
 
 export function useFinancialsTransactions(
   callbacks?: FinancialActionCallbacks,

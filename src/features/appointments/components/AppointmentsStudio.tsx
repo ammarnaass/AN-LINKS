@@ -1,114 +1,32 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState } from "react";
 import { Calendar, Layers, Clock, RefreshCw } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import {
-  BookingOverviewStats,
-  ConsultationServiceItem,
-  AvailabilityRuleInput,
-  AvailabilityExceptionItem,
-} from "../types/appointments.types";
 import { AppointmentsStatsCards } from "./AppointmentsStatsCards";
-import { BookingsListTab, BookingRecord } from "./BookingsListTab";
+import { BookingsListTab } from "./BookingsListTab";
 import { ServicesCatalogTab } from "./ServicesCatalogTab";
 import { AvailabilityRulesTab } from "./AvailabilityRulesTab";
 import { GoogleCalendarConnectCard } from "./GoogleCalendarConnectCard";
-import {
-  fetchAppointmentsOverview,
-  saveAppointmentsAvailability,
-  updateBookingStatusRequest,
-} from "../services/appointments.client";
+import { useAppointmentsStudio } from "../hooks/useAppointmentsStudio";
 
 export function AppointmentsStudio() {
   const { t, direction } = useTranslation();
   const [activeTab, setActiveTab] = useState<"bookings" | "services" | "availability" | "calendar">("bookings");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [stats, setStats] = useState<BookingOverviewStats>({
-    totalBookings: 0,
-    upcomingConfirmed: 0,
-    completedBookings: 0,
-    totalRevenue: 0,
-    netRevenue: 0,
-    currency: "SAR",
-  });
-  const [bookings, setBookings] = useState<BookingRecord[]>([]);
-  const [services, setServices] = useState<ConsultationServiceItem[]>([]);
-  const [availability, setAvailability] = useState<AvailabilityRuleInput[]>([]);
-  const [timezone, setTimezone] = useState("Asia/Riyadh");
-  const [exceptions, setExceptions] = useState<AvailabilityExceptionItem[]>([]);
-  const [quota, setQuota] = useState({
-    allowAppointments: true,
-    maxServices: 100,
-    allowPaidServices: true,
-    storeCommissionRate: 5.0,
-  });
-
-  const fetchOverview = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const { ok, data } = await fetchAppointmentsOverview();
-      if (ok && data.success) {
-        if (data.stats) setStats(data.stats);
-        setBookings(data.bookings || []);
-        setServices(data.services || []);
-        setAvailability(data.availability || []);
-        if (data.timezone) setTimezone(data.timezone);
-        setExceptions(data.exceptions || []);
-        if (data.quota) setQuota(data.quota);
-      } else {
-        setError(data.error || t("appointments.loadError"));
-      }
-    } catch {
-      setError(t("appointments.loadNetError"));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
-
-  useEffect(() => {
-    fetchOverview();
-  }, [fetchOverview]);
-
-  const handleStatusChange = async (
-    id: string,
-    status: "COMPLETED" | "CANCELLED",
-    cancelReason?: string
-  ) => {
-    setError(null);
-    try {
-      const { ok, data } = await updateBookingStatusRequest(id, status, cancelReason);
-      if (ok && data.success !== false) {
-        await fetchOverview();
-      } else {
-        setError(data.error || t("appointments.updateStatusError"));
-      }
-    } catch {
-      setError(t("appointments.updateStatusNetError"));
-    }
-  };
-
-  const handleSaveAvailability = async (
-    rules: AvailabilityRuleInput[],
-    nextTimezone: string
-  ): Promise<boolean> => {
-    setError(null);
-    try {
-      const { ok, data } = await saveAppointmentsAvailability(rules, nextTimezone);
-      if (ok && data.success !== false) {
-        await fetchOverview();
-        return true;
-      } else {
-        setError(data.error || t("appointments.saveAvailError"));
-        return false;
-      }
-    } catch {
-      setError(t("appointments.saveAvailNetError"));
-      return false;
-    }
-  };
+  const {
+    loading,
+    error,
+    stats,
+    bookings,
+    services,
+    availability,
+    timezone,
+    exceptions,
+    quota,
+    fetchOverview,
+    handleStatusChange,
+    handleSaveAvailability,
+  } = useAppointmentsStudio(t);
 
   return (
     <div dir={direction} className="space-y-6">
@@ -165,19 +83,9 @@ export function AppointmentsStudio() {
 
       <div className="pt-2">
         {activeTab === "bookings" && (
-          <BookingsListTab
-            bookings={bookings}
-            creatorTimezone={timezone}
-            onStatusChange={handleStatusChange}
-          />
+          <BookingsListTab bookings={bookings} creatorTimezone={timezone} onStatusChange={handleStatusChange} />
         )}
-        {activeTab === "services" && (
-          <ServicesCatalogTab
-            services={services}
-            quota={quota}
-            onRefresh={fetchOverview}
-          />
-        )}
+        {activeTab === "services" && <ServicesCatalogTab services={services} quota={quota} onRefresh={fetchOverview} />}
         {activeTab === "availability" && (
           <AvailabilityRulesTab
             initialRules={availability}

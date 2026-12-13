@@ -1,73 +1,25 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { AlertTriangle, Clock, FileSpreadsheet, FileJson } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { ConfirmActionModal } from "@/shared/ui";
-import {
-  fetchDeletionRequestStatus,
-  submitAccountDeletionRequest,
-} from "../services/settings-account.client";
+import { useDangerZoneAccount } from "../hooks/useDangerZoneAccount";
 
 export function DangerZoneTab() {
   const { t, direction } = useTranslation();
-  const [isExporting, setIsExporting] = useState<string | null>(null);
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
-  const [deletionPending, setDeletionPending] = useState(false);
-  const [deleteFeedback, setDeleteFeedback] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    fetchDeletionRequestStatus()
-      .then(({ ok, data }) => {
-        if (active && ok && data.success && data.pending) {
-          setDeletionPending(true);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const handleExport = (format: "json" | "csv") => {
-    setIsExporting(format);
-    window.location.href = `/api/settings/export?format=${format}`;
-    setTimeout(() => setIsExporting(null), 2000);
-  };
-
-  const handleRequestDeletion = async () => {
-    setIsSubmitting(true);
-    setDeleteFeedback(null);
-    try {
-      const { ok, data } = await submitAccountDeletionRequest(currentPassword);
-      if (ok && data.success) {
-        setDeletionPending(true);
-        setDeleteFeedback({ type: "success", text: data.message || "" });
-        setCurrentPassword("");
-        setIsConfirmOpen(false);
-      } else {
-        setDeleteFeedback({
-          type: "error",
-          text: data.error || t("settings.deleteRequestError"),
-        });
-        setIsConfirmOpen(false);
-      }
-    } catch {
-      setDeleteFeedback({
-        type: "error",
-        text: t("settings.deleteRequestNetworkError"),
-      });
-      setIsConfirmOpen(false);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  const {
+    isExporting,
+    currentPassword,
+    setCurrentPassword,
+    isSubmitting,
+    isConfirmOpen,
+    setIsConfirmOpen,
+    deletionPending,
+    deleteFeedback,
+    handleExport,
+    handleRequestDeletion,
+  } = useDangerZoneAccount(t);
 
   return (
     <section
@@ -85,12 +37,8 @@ export function DangerZoneTab() {
       <div className="space-y-4">
         <div className="p-4 rounded-xl bg-surface-container border border-outline-variant/20 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h4 className="font-bold text-sm text-on-surface">
-              {t("settings.dataPortabilityTitle")}
-            </h4>
-            <p className="text-xs text-on-surface-variant mt-1">
-              {t("settings.dataPortabilityDesc")}
-            </p>
+            <h4 className="font-bold text-sm text-on-surface">{t("settings.dataPortabilityTitle")}</h4>
+            <p className="text-xs text-on-surface-variant mt-1">{t("settings.dataPortabilityDesc")}</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
@@ -111,9 +59,7 @@ export function DangerZoneTab() {
               title={t("settings.exportCsvTitle")}
             >
               <FileSpreadsheet className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-              <span>
-                {isExporting === "csv" ? t("settings.exportPreparing") : "CSV (Excel)"}
-              </span>
+              <span>{isExporting === "csv" ? t("settings.exportPreparing") : "CSV (Excel)"}</span>
             </button>
           </div>
         </div>

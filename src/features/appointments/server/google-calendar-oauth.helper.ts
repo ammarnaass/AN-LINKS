@@ -117,7 +117,11 @@ export async function exchangeGoogleOAuthCode(
       headers: { Authorization: `Bearer ${tokens.access_token}` },
     });
     if (userinfoRes.ok) userEmail = (await userinfoRes.json()).email || null;
-  } catch {}
+  } catch (err) {
+    if (process.env.NODE_ENV !== "test") {
+      console.warn("[GoogleCalendarOAuth] Optional userinfo lookup failed:", err);
+    }
+  }
 
   const encryptedAccessToken = encryptCalendarToken(tokens.access_token);
   const encryptedRefreshToken = tokens.refresh_token

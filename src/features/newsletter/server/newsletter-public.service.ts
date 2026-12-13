@@ -82,7 +82,11 @@ export async function applyNewsletterUnsubscribe(params: {
 
   try {
     await prisma.user?.updateMany?.({ where: { email }, data: { newsletterOptOut: true } });
-  } catch {}
+  } catch (err) {
+    if (process.env.NODE_ENV !== "test") {
+      console.warn("[NewsletterUnsubscribe] Fallback user opt-out update failed:", err);
+    }
+  }
   await prisma.creatorSubscriber?.updateMany?.({
     where: { email },
     data: { status: "UNSUBSCRIBED" },

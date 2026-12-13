@@ -26,14 +26,20 @@ const CLIENT_SERVER_PATTERNS = [
   {
     group: [
       "@/features/*/server",
+      "@/features/*/server/*",
       "@/shared/server",
+      "@/shared/server/*",
       "@/shared/db",
       "@/shared/db/*",
       "../server",
       "../server/*",
+      "../../server",
+      "../../server/*",
+      "../../../server",
+      "../../../server/*",
     ],
     message:
-      "Client UI, hooks, context, and client services must never import server or database modules.",
+      "Client UI, hooks, context, utils, validators, and client services must never import server or database modules.",
   },
 ];
 
@@ -64,7 +70,11 @@ const FEATURE_SELF_ALIAS_BLOCKS = FEATURE_NAMES.flatMap((feat) => [
       `src/features/${feat}/hooks/**/*.tsx`,
       `src/features/${feat}/context/**/*.ts`,
       `src/features/${feat}/context/**/*.tsx`,
-      `src/features/${feat}/services/*.client.ts`,
+      `src/features/${feat}/services/**/*.client.ts`,
+      `src/features/${feat}/utils/**/*.ts`,
+      `src/features/${feat}/utils/**/*.tsx`,
+      `src/features/${feat}/validators/**/*.ts`,
+      `src/features/${feat}/validators/**/*.tsx`,
     ],
     rules: {
       "no-restricted-imports": [

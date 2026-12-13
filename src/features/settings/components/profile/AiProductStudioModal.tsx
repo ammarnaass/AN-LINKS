@@ -1,14 +1,11 @@
 "use client";
 
-import React, { useId, useState } from "react";
-import { Sparkles, X, Loader2, BookOpen, CheckCircle2 } from "lucide-react";
+import React, { useId } from "react";
+import { Sparkles, X, Loader2 } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
-import { ProductBlueprintDTO } from "@/features/ai";
-import {
-  generateAiProductBlueprint,
-  publishAiProductBlueprint,
-} from "../../services/settings-ai.client";
+import { useAiProductStudio } from "../../hooks/useAiProductStudio";
+import { AiBlueprintPreviewCard } from "./AiBlueprintPreviewCard";
 
 interface AiProductStudioModalProps {
   isOpen: boolean;
@@ -19,65 +16,23 @@ interface AiProductStudioModalProps {
 export function AiProductStudioModal({ isOpen, onClose, onPublished }: AiProductStudioModalProps) {
   const { t, locale, direction } = useTranslation();
   const titleId = useId();
-  const [topic, setTopic] = useState("");
-  const [targetAudience, setTargetAudience] = useState("");
-  const [customPrice, setCustomPrice] = useState("");
-  const [blueprint, setBlueprint] = useState<ProductBlueprintDTO | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [publishing, setPublishing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    topic,
+    setTopic,
+    targetAudience,
+    setTargetAudience,
+    customPrice,
+    setCustomPrice,
+    blueprint,
+    loading,
+    publishing,
+    error,
+    handleGenerate,
+    handlePublish,
+  } = useAiProductStudio({ t, onPublished, onClose });
 
   useEscapeKey(isOpen && !loading && !publishing, onClose);
   if (!isOpen) return null;
-
-  const handleGenerate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
-    try {
-      const { ok, data } = await generateAiProductBlueprint(topic, targetAudience);
-      if (!ok || !data.success || !data.blueprint) {
-        setError(data.error || t("settings.aiStudioGenErr"));
-        return;
-      }
-      setBlueprint(data.blueprint);
-      setCustomPrice(String(data.blueprint.suggestedPrice || 149));
-    } catch {
-      setError(t("settings.aiSaveNetworkErr"));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handlePublish = async () => {
-    if (!blueprint) return;
-    setPublishing(true);
-    setError(null);
-    try {
-      const { ok, data } = await publishAiProductBlueprint(
-        blueprint,
-        Number(customPrice) || blueprint.suggestedPrice
-      );
-      if (!ok || !data.success || !data.product) {
-        setError(data.error || t("settings.aiStudioPubErr"));
-        return;
-      }
-      onPublished({
-        id: data.product.productId,
-        title: data.product.title,
-        price: data.product.price,
-        currency: data.product.currency,
-        fileUrl: data.product.fileUrl,
-      });
-      setBlueprint(null);
-      setTopic("");
-      onClose();
-    } catch {
-      setError(t("settings.aiStudioPubNetErr"));
-    } finally {
-      setPublishing(false);
-    }
-  };
 
   return (
     <div
@@ -140,46 +95,14 @@ export function AiProductStudioModal({ isOpen, onClose, onPublished }: AiProduct
         </form>
 
         {blueprint && (
-          <div className="p-4 rounded-2xl bg-surface-container-low border border-primary/30 space-y-4 text-xs">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h4 className="text-sm font-black text-on-surface">{blueprint.title}</h4>
-                <p className="text-on-surface-variant mt-0.5">{blueprint.subtitle}</p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-on-surface-variant">{t("settings.aiStudioPriceLabel")}</span>
-                <input
-                  type="number"
-                  min={1}
-                  value={customPrice}
-                  onChange={(e) => setCustomPrice(e.target.value)}
-                  className="w-20 px-2 py-1 rounded-lg bg-surface-container border border-outline-variant/40 font-mono text-on-surface"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              {blueprint.chapters.map((ch) => (
-                <div key={ch.chapterNumber} className="p-3 rounded-xl bg-surface-container border border-outline-variant/20 space-y-1">
-                  <div className="font-bold text-on-surface flex items-center gap-1.5">
-                    <BookOpen className="w-3.5 h-3.5 text-primary" />
-                    <span>{t("settings.aiStudioChapterLabel", { num: ch.chapterNumber, title: ch.title })}</span>
-                  </div>
-                  <p className="text-[11px] text-on-surface-variant">{ch.summary}</p>
-                </div>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              disabled={publishing}
-              onClick={handlePublish}
-              className="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black flex items-center justify-center gap-1.5 hover:brightness-110 cursor-pointer"
-            >
-              {publishing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-              <span>{t("settings.aiStudioPublishBtn")}</span>
-            </button>
-          </div>
+          <AiBlueprintPreviewCard
+            blueprint={blueprint}
+            customPrice={customPrice}
+            onChangePrice={setCustomPrice}
+            publishing={publishing}
+            onPublish={handlePublish}
+            t={t}
+          />
         )}
       </div>
     </div>
