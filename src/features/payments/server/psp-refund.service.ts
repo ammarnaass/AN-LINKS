@@ -1,5 +1,10 @@
 import { resolveLiveSecretKey } from "./psp-adapters.service";
 import { MOYASAR_GATEWAYS } from "./psp-webhook-parsers.service";
+import {
+  fromMinorUnits,
+  toMajorUnits,
+  toMinorUnits,
+} from "@/shared/lib/currency-units";
 
 const UNSUPPORTED_REFUND_ERROR =
   "الاسترجاع الآلي غير مدعوم لهذه البوابة؛ نفّذ الاسترجاع يدوياً من لوحة البوابة أولاً";
@@ -102,9 +107,9 @@ export async function refundLivePspPayment(params: {
     return { ok: false, error: "مفاتيح بوابة الدفع الحية غير مهيأة لتنفيذ الاسترجاع" };
   }
 
-  const minor = Math.round(params.amount * 100);
   const currency = (params.currency || "SAR").toUpperCase();
   try {
+    const minor = toMinorUnits(params.amount, currency);
     const targetId = await resolveRefundTargetId(code, params.providerTxId, key);
 
     if (isStripe) {
@@ -133,7 +138,7 @@ export async function refundLivePspPayment(params: {
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           charge_id: targetId,
-          amount: Number(params.amount.toFixed(2)),
+          amount: toMajorUnits(params.amount, currency),
           currency,
           reason: "requested_by_customer",
         }),
@@ -149,7 +154,7 @@ export async function refundLivePspPayment(params: {
           signal: AbortSignal.timeout(6000),
           headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            total_amount: { amount: Number(params.amount.toFixed(2)), currency },
+            total_amount: { amount: toMajorUnits(params.amount, currency), currency },
             comment: "Customer refund",
           }),
         }
@@ -164,7 +169,7 @@ export async function refundLivePspPayment(params: {
           method: "POST",
           signal: AbortSignal.timeout(6000),
           headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ amount: params.amount.toFixed(2) }),
+          body: JSON.stringify({ amount: fromMinorUnits(minor, currency) }),
         }
       );
       return res.ok ? { ok: true } : { ok: false, error: `Tabby refund failed (HTTP ${res.status})` };

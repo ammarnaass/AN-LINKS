@@ -1,5 +1,10 @@
 import crypto from "crypto";
 import { resolveStoredSecret } from "@/shared/lib/crypto";
+import {
+  fromMinorUnits,
+  toMajorUnits,
+  toMinorUnits,
+} from "@/shared/lib/currency-units";
 
 export interface PspCheckoutInput {
   gatewayCode: string;
@@ -113,9 +118,9 @@ export async function createLivePspCheckoutSession(
   }
 
   const code = input.gatewayCode.toLowerCase();
-  const minorUnits = Math.round(input.amount * 100);
 
   try {
+    const minorUnits = toMinorUnits(input.amount, input.currency);
     if (code === "stripe") {
       const form = new URLSearchParams({
         mode: "payment",
@@ -170,7 +175,7 @@ export async function createLivePspCheckoutSession(
         signal: AbortSignal.timeout(8000),
         headers: { Authorization: `Bearer ${secretKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({
-          amount: Number(input.amount.toFixed(2)),
+          amount: toMajorUnits(input.amount, input.currency),
           currency: input.currency.toUpperCase(),
           description: input.title,
           reference: { order: input.referenceId },
@@ -193,14 +198,14 @@ export async function createLivePspCheckoutSession(
         code === "tamara"
           ? {
               order_reference_id: input.referenceId,
-              total_amount: { amount: Number(input.amount.toFixed(2)), currency: input.currency.toUpperCase() },
+              total_amount: { amount: toMajorUnits(input.amount, input.currency), currency: input.currency.toUpperCase() },
               description: input.title,
               consumer: { first_name: input.buyerName || "Customer", email: input.buyerEmail },
               merchant_url: { success: input.successUrl, failure: input.cancelUrl, cancel: input.cancelUrl, notification: input.callbackUrl },
             }
           : {
               payment: {
-                amount: input.amount.toFixed(2),
+                amount: fromMinorUnits(minorUnits, input.currency),
                 currency: input.currency.toUpperCase(),
                 description: input.title,
                 buyer: { email: input.buyerEmail, name: input.buyerName || "Customer" },
