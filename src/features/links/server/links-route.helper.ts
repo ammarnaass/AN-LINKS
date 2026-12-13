@@ -1,6 +1,6 @@
 import { prisma } from "@/shared/db";
-import { BatchReorderInput, CreateLinkInput } from "@/features/links/types/links.types";
-import { resolvePlatformIdCached } from "@/features/links/server/platform-lookup.helper";
+import { BatchReorderInput, CreateLinkInput } from "../types/links.types";
+import { resolvePlatformIdCached } from "./platform-lookup.helper";
 import { sanitizeUrl, sanitizeThumbnailUrl } from "@/shared/utils/url-sanitizer";
 import {
   ALLOWED_BENTO_SPANS,
@@ -10,8 +10,8 @@ import {
   parseOptionalDate,
   parseSafeStyleField,
   validateLinkScheduleRange,
-} from "@/features/links/server/link-validation.helper";
-import { extractYouTubeEmbedUrl, extractSpotifyEmbedUrl } from "@/features/links/utils/media-embed";
+} from "./link-validation.helper";
+import { extractYouTubeEmbedUrl, extractSpotifyEmbedUrl } from "../utils/media-embed";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 import { getStudioLinksProfileApiCopy } from "@/shared/i18n/utils/studio-links-profile-i18n";
 

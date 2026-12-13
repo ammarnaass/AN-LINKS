@@ -29,6 +29,43 @@ const eslintConfig = [
   },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/features/*/*", "!@/features/*/server", "!@/features/*/edge"],
+              message:
+                "Import features only via their public barrel (@/features/<feature>, /server, or /edge). Use relative imports inside the same feature.",
+            },
+            {
+              group: ["@/components/*", "@/lib/*"],
+              message: "Legacy @/components and @/lib paths are deprecated; use @/shared/* or @/features/*.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/shared/**/*.ts", "src/shared/**/*.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/features/*", "@/features/*/*"],
+              message: "src/shared/** must remain dependency-free from src/features/**.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["tests/**/*.ts", "tests/**/*.tsx"],
     rules: {
       "@typescript-eslint/no-explicit-any": "off",

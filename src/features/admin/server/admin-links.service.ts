@@ -6,7 +6,7 @@ import {
   AdminLinksQuery,
   AdminLinksResponse,
   AdminPlatformAnalyticsResponse,
-} from "@/features/admin/types/admin.types";
+} from "../types/admin.types";
 
 export async function getAdminPlatforms(): Promise<PlatformDTO[]> {
   const platforms = await prisma.platform.findMany({

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { resolveAuthSecret } from "@/features/auth/server/auth-secret";
-import { getEdgeAuthErrorCopy, type EdgeLocale } from "@/features/auth/server/edge-locale.helper";
-import { buildContentSecurityPolicy } from "@/features/auth/server/edge-csp.helper";
+import { resolveAuthSecret } from "./auth-secret";
+import { getEdgeAuthErrorCopy, type EdgeLocale } from "./edge-locale.helper";
+import { buildContentSecurityPolicy } from "./edge-csp.helper";
 
 export interface EdgeOverlayResult {
   invalidated: boolean;

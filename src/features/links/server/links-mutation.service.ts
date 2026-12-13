@@ -1,7 +1,7 @@
 import { prisma } from "@/shared/db";
-import type { UpdateLinkInput } from "@/features/links/types/links.types";
+import type { UpdateLinkInput } from "../types/links.types";
 import { sanitizeUrl, sanitizeThumbnailUrl } from "@/shared/utils/url-sanitizer";
-import { extractSpotifyEmbedUrl, extractYouTubeEmbedUrl } from "@/features/links/utils/media-embed";
+import { extractSpotifyEmbedUrl, extractYouTubeEmbedUrl } from "../utils/media-embed";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 import {

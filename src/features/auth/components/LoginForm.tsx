@@ -1,131 +1,42 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { signOut, useSession } from "next-auth/react";
+import React from "react";
 import { LogIn, KeyRound, LogOut } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { loginWithCredentials } from "../services/auth.service";
-import { cancelOAuth2faSession, verifyOAuth2faSession } from "../services/auth-flows.client";
-import { clearAuthCache } from "../hooks/useCurrentUser";
-import {
-  buildPreservedAuthHref,
-  resolvePostAuthDestination,
-  resolveVerifiedPostLoginDestination,
-  translateAuthErrorCode,
-} from "../utils/auth-ui.utils";
+import { buildPreservedAuthHref, resolvePostAuthDestination } from "../utils/auth-ui.utils";
+import { useLoginFormState } from "../hooks/useLoginForm";
 import { AppButton, AppInput } from "@/shared/ui";
 import { GoogleAuthButton, type OAuthStatusItem } from "./GoogleAuthButton";
 import { LoginCredentialsFields } from "./LoginCredentialsFields";
 import { LoginFormHeader } from "./LoginFormHeader";
 
-export function LoginForm({
-  initialOAuthStatuses,
-}: {
-  initialOAuthStatuses?: OAuthStatusItem[];
-} = {}) {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+export function LoginForm({ initialOAuthStatuses }: { initialOAuthStatuses?: OAuthStatusItem[] } = {}) {
   const { t, direction } = useTranslation();
-  const { update: updateSession, status: sessionStatus } = useSession();
-  const isVerify2faQuery = searchParams?.get("verify2fa") === "1";
-  const queryErrorCode = searchParams?.get("error");
-  const isOAuth2faReady = isVerify2faQuery && sessionStatus === "authenticated";
-
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [totpCode, setTotpCode] = useState("");
-  const [needsTwoFactor, setNeedsTwoFactor] = useState(isOAuth2faReady);
-  const [oauth2faMode, setOauth2faMode] = useState(isOAuth2faReady);
-  const [rememberMe, setRememberMe] = useState(true);
-  const [error, setError] = useState<string | null>(() => translateAuthErrorCode(queryErrorCode, t));
-  const [twoFactorNotice, setTwoFactorNotice] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-
-  useEffect(() => {
-    if (isVerify2faQuery && sessionStatus === "authenticated") {
-      setOauth2faMode(true);
-      setNeedsTwoFactor(true);
-    } else if ((!isVerify2faQuery || sessionStatus === "unauthenticated") && oauth2faMode) {
-      setOauth2faMode(false);
-      setNeedsTwoFactor(false);
-    }
-  }, [isVerify2faQuery, sessionStatus, oauth2faMode]);
-
-  useEffect(() => {
-    setError(translateAuthErrorCode(queryErrorCode, t));
-  }, [queryErrorCode, t]);
-
-  const handleCancelOAuth2fa = async () => {
-    setIsLoading(true);
-    try {
-      await cancelOAuth2faSession();
-      clearAuthCache();
-      await signOut({ callbackUrl: "/login" });
-    } catch {
-      router.push("/login");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setTwoFactorNotice(null);
-    setIsLoading(true);
-
-    try {
-      if (oauth2faMode) {
-        const { ok, status, data } = await verifyOAuth2faSession(totpCode.trim());
-        if (!ok || !data.success) {
-          if (status === 401) {
-            setOauth2faMode(false);
-            setNeedsTwoFactor(false);
-          }
-          setError(data.error || t("auth.invalid2faCode"));
-          return;
-        }
-        await updateSession?.().catch(() => {});
-        const destination = await resolveVerifiedPostLoginDestination(searchParams);
-        router.push(destination);
-        router.refresh();
-        return;
-      }
-
-      const result = await loginWithCredentials(
-        email,
-        password,
-        needsTwoFactor && totpCode.trim() ? totpCode.trim() : undefined,
-        rememberMe
-      );
-
-      if (result?.error) {
-        if (result.error === "2FA_REQUIRED" || result.error.includes("2FA")) {
-          setNeedsTwoFactor(true);
-          setTwoFactorNotice(t("auth.twoFactorRequiredNotice"));
-        } else {
-          setError(result.error);
-        }
-      } else {
-        await updateSession?.().catch(() => {});
-        const destination = await resolveVerifiedPostLoginDestination(searchParams);
-        router.push(destination);
-        router.refresh();
-      }
-    } catch {
-      setError(t("auth.unexpectedError"));
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const {
+    searchParams,
+    email,
+    setEmail,
+    password,
+    setPassword,
+    showPassword,
+    setShowPassword,
+    totpCode,
+    setTotpCode,
+    needsTwoFactor,
+    setNeedsTwoFactor,
+    oauth2faMode,
+    rememberMe,
+    setRememberMe,
+    error,
+    twoFactorNotice,
+    setTwoFactorNotice,
+    isLoading,
+    handleCancelOAuth2fa,
+    handleSubmit,
+  } = useLoginFormState();
 
   return (
-    <div
-      dir={direction}
-      className="w-full max-w-md p-8 rounded-3xl bg-surface-container-high/60 border border-outline-variant/25 shadow-2xl space-y-6 text-on-surface"
-    >
+    <div dir={direction} className="w-full max-w-md p-8 rounded-3xl bg-surface-container-high/60 border border-outline-variant/25 shadow-2xl space-y-6 text-on-surface">
       <LoginFormHeader
         oauth2faMode={oauth2faMode}
         loginHref={buildPreservedAuthHref("/login", searchParams)}
@@ -179,11 +90,7 @@ export function LoginForm({
           isLoading={isLoading}
           rightIcon={<LogIn className="w-4 h-4 rtl:rotate-180" />}
         >
-          {isLoading
-            ? t("auth.verifying")
-            : oauth2faMode
-              ? t("auth.confirmCodeAndContinue")
-              : t("auth.login")}
+          {isLoading ? t("auth.verifying") : oauth2faMode ? t("auth.confirmCodeAndContinue") : t("auth.login")}
         </AppButton>
 
         {oauth2faMode && (

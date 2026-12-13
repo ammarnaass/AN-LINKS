@@ -4,6 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { PRICING_PLANS } from "@/shared/constants/pricing-plans";
 import { getCheckoutCopy } from "../utils/checkout-copy";
 import {
+  submitSubscriptionCheckoutAction,
+  validateSubscriptionCouponAction,
+} from "../utils/checkout-actions";
+import {
   AppliedCoupon,
   CurrencyOption,
   DEFAULT_CHECKOUT_CURRENCIES,
@@ -13,11 +17,6 @@ import {
   fetchLiveCheckoutCatalog,
   resolvePlanPriceAmount,
 } from "../utils/pricing-calculator";
-import {
-  submitSubscriptionCheckoutRequest,
-  validateSubscriptionCouponRequest,
-} from "../services/subscriptions.client";
-
 import type {
   UseSubscriptionCheckoutOptions,
   UseSubscriptionCheckoutResult,
@@ -47,18 +46,9 @@ export function useSubscriptionCheckout({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
 
-  useEffect(() => {
-    setIsYearly(initialYearly);
-  }, [initialYearly]);
-
-  useEffect(() => {
-    setAppliedCoupon(null);
-    setCouponStatusMsg(null);
-  }, [planSlug]);
-
-  useEffect(() => {
-    if (initialLivePlans?.length) setLivePlans(initialLivePlans);
-  }, [initialLivePlans]);
+  useEffect(() => { setIsYearly(initialYearly); }, [initialYearly]);
+  useEffect(() => { setAppliedCoupon(null); setCouponStatusMsg(null); }, [planSlug]);
+  useEffect(() => { if (initialLivePlans?.length) setLivePlans(initialLivePlans); }, [initialLivePlans]);
 
   useEffect(() => {
     let active = true;
@@ -68,9 +58,7 @@ export function useSubscriptionCheckout({
       if (typeof vatRate === "number") setServerVatRate(vatRate);
       if (currencies) {
         setLiveCurrencies(currencies);
-        if (detectedCurrency && currencies.some((m) => m.code === detectedCurrency)) {
-          setSelectedCurrencyCode(detectedCurrency);
-        }
+        if (detectedCurrency && currencies.some((m) => m.code === detectedCurrency)) setSelectedCurrencyCode(detectedCurrency);
       }
     });
     return () => { active = false; };
@@ -83,42 +71,21 @@ export function useSubscriptionCheckout({
 
   const effectivePrices = useMemo(() => {
     const liveMatch = livePlans.find((p) => p.slug === planSlug);
-    if (liveMatch?.prices?.length) return liveMatch.prices;
-    return PRICING_PLANS.find((p) => p.id === planSlug)?.prices;
+    return liveMatch?.prices?.length ? liveMatch.prices : PRICING_PLANS.find((p) => p.id === planSlug)?.prices;
   }, [livePlans, planSlug]);
 
   const monthlySubtotal = useMemo(
-    () =>
-      resolvePlanPriceAmount({
-        planSlug,
-        prices: effectivePrices,
-        cycle: "MONTHLY",
-        targetCurrency: activeCurrency.code,
-        currencies: liveCurrencies,
-      }),
+    () => resolvePlanPriceAmount({ planSlug, prices: effectivePrices, cycle: "MONTHLY", targetCurrency: activeCurrency.code, currencies: liveCurrencies }),
     [planSlug, effectivePrices, activeCurrency.code, liveCurrencies]
   );
-
   const yearlySubtotal = useMemo(
-    () =>
-      resolvePlanPriceAmount({
-        planSlug,
-        prices: effectivePrices,
-        cycle: "YEARLY",
-        targetCurrency: activeCurrency.code,
-        currencies: liveCurrencies,
-      }),
+    () => resolvePlanPriceAmount({ planSlug, prices: effectivePrices, cycle: "YEARLY", targetCurrency: activeCurrency.code, currencies: liveCurrencies }),
     [planSlug, effectivePrices, activeCurrency.code, liveCurrencies]
   );
-
   const yearlyMonthlyEquiv = Math.round(yearlySubtotal / 12);
+
   const breakdown = useMemo(
-    () =>
-      computeSubscriptionPricingBreakdown({
-        subtotal: isYearly ? yearlySubtotal : monthlySubtotal,
-        coupon: appliedCoupon,
-        vatRate: serverVatRate,
-      }),
+    () => computeSubscriptionPricingBreakdown({ subtotal: isYearly ? yearlySubtotal : monthlySubtotal, coupon: appliedCoupon, vatRate: serverVatRate }),
     [isYearly, yearlySubtotal, monthlySubtotal, appliedCoupon, serverVatRate]
   );
 
@@ -129,33 +96,15 @@ export function useSubscriptionCheckout({
   };
 
   const handleValidateCoupon = async () => {
-    const clean = couponCode.trim().toUpperCase();
-    if (!clean) return;
+    const cleanCode = couponCode.trim().toUpperCase();
+    if (!cleanCode) return;
     setIsValidatingCoupon(true);
     setCouponStatusMsg(null);
     setErrorMessage(null);
     try {
-      const { ok, data: json } = await validateSubscriptionCouponRequest(
-        clean,
-        planSlug,
-        breakdown.subtotal
-      );
-      if (!ok || !json.valid || !json.coupon) {
-        setAppliedCoupon(null);
-        setCouponStatusMsg(json.error || getCheckoutCopy(locale).invalidCoupon);
-        return;
-      }
-      const coupon: AppliedCoupon = {
-        code: String(json.coupon.code || clean),
-        discountType: String(json.coupon.discountType || "PERCENTAGE"),
-        discountValue: Number(json.coupon.discountValue || 0),
-      };
-      setAppliedCoupon(coupon);
-      const label =
-        coupon.discountType === "PERCENTAGE"
-          ? `${coupon.discountValue}%`
-          : `${coupon.discountValue} ${activeCurrency.symbol}`;
-      setCouponStatusMsg(getCheckoutCopy(locale).couponApplied(label));
+      const res = await validateSubscriptionCouponAction({ cleanCode, planSlug, subtotal: breakdown.subtotal, currencySymbol: activeCurrency.symbol, locale });
+      setAppliedCoupon(res.coupon);
+      setCouponStatusMsg(res.statusMsg);
     } catch {
       setCouponStatusMsg(getCheckoutCopy(locale).couponValidateError);
     } finally {
@@ -166,26 +115,22 @@ export function useSubscriptionCheckout({
   const handleCheckout = async () => {
     setIsSubmitting(true);
     setErrorMessage(null);
-    const copy = getCheckoutCopy(locale);
     try {
-      const { ok, data } = await submitSubscriptionCheckoutRequest({
+      const res = await submitSubscriptionCheckoutAction({
         planSlug,
-        billingCycle: isYearly ? "YEARLY" : "MONTHLY",
+        isYearly,
         gatewayCode: selectedGateway,
         currency: activeCurrency.code,
         couponCode: appliedCoupon?.code || couponCode.trim() || undefined,
+        locale,
       });
-      if (!ok) {
-        throw new Error(data.error || copy.checkoutFailed);
-      }
-      const nextUrl = data.redirectUrl || data.checkoutUrl;
-      if (!data.activated && nextUrl) {
-        window.location.href = nextUrl;
+      if (res.redirectUrl) {
+        window.location.href = res.redirectUrl;
         return;
       }
-      if (data.activated || data.success) setIsSuccess(true);
+      if (res.activated) setIsSuccess(true);
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : copy.unexpectedError);
+      setErrorMessage(err instanceof Error ? err.message : getCheckoutCopy(locale).unexpectedError);
     } finally {
       setIsSubmitting(false);
     }

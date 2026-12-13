@@ -1,8 +1,7 @@
 import type { Locale } from "../types/i18n.types";
 
-export function getAdminApiCopy(locale: Locale) {
-  return {
-    ar: {
+const ADMIN_API_COPY = {
+  ar: {
       unauthorized: "غير مصرح",
       forbidden: "صلاحيات الإدارة مطلوبة",
       invalidRequest: "طلب غير صالح",
@@ -224,5 +223,8 @@ export function getAdminApiCopy(locale: Locale) {
       userSuspended: "Compte suspendu avec succès",
       userUnsuspended: "Suspension du compte levée avec succès",
     },
-  }[locale];
+} as const;
+
+export function getAdminApiCopy(locale: Locale) {
+  return ADMIN_API_COPY[locale];
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { AdminLinkItem } from "@/features/admin/types/admin.types";
+import { AdminLinkItem } from "../../types/admin.types";
 import { AppBadge, AppButton, SocialIcons } from "@/shared/ui";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
 import { Pin, Archive, Power, ExternalLink, ChevronRight, ChevronLeft, RefreshCw } from "lucide-react";

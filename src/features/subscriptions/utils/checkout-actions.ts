@@ -1,0 +1,53 @@
+import { getCheckoutCopy } from "./checkout-copy";
+import type { AppliedCoupon } from "./pricing-calculator";
+import {
+  submitSubscriptionCheckoutRequest,
+  validateSubscriptionCouponRequest,
+} from "../services/subscriptions.client";
+
+/** Call backend coupon validator and return parsed coupon payload or localized error message. */
+export async function validateSubscriptionCouponAction(params: {
+  cleanCode: string;
+  planSlug: string;
+  subtotal: number;
+  currencySymbol: string;
+  locale: string;
+}): Promise<{ coupon: AppliedCoupon | null; statusMsg: string }> {
+  const { cleanCode, planSlug, subtotal, currencySymbol, locale } = params;
+  const copy = getCheckoutCopy(locale);
+  const { ok, data: json } = await validateSubscriptionCouponRequest(cleanCode, planSlug, subtotal);
+  if (!ok || !json.valid || !json.coupon) {
+    return { coupon: null, statusMsg: json.error || copy.invalidCoupon };
+  }
+  const coupon: AppliedCoupon = {
+    code: String(json.coupon.code || cleanCode),
+    discountType: String(json.coupon.discountType || "PERCENTAGE"),
+    discountValue: Number(json.coupon.discountValue || 0),
+  };
+  const label = coupon.discountType === "PERCENTAGE" ? `${coupon.discountValue}%` : `${coupon.discountValue} ${currencySymbol}`;
+  return { coupon, statusMsg: copy.couponApplied(label) };
+}
+
+/** Submit subscription checkout session request and resolve redirect/activation status. */
+export async function submitSubscriptionCheckoutAction(params: {
+  planSlug: string;
+  isYearly: boolean;
+  gatewayCode: string;
+  currency: string;
+  couponCode?: string;
+  locale: string;
+}): Promise<{ redirectUrl?: string; activated: boolean }> {
+  const { planSlug, isYearly, gatewayCode, currency, couponCode, locale } = params;
+  const copy = getCheckoutCopy(locale);
+  const { ok, data } = await submitSubscriptionCheckoutRequest({
+    planSlug,
+    billingCycle: isYearly ? "YEARLY" : "MONTHLY",
+    gatewayCode,
+    currency,
+    couponCode,
+  });
+  if (!ok) throw new Error(data.error || copy.checkoutFailed);
+  const nextUrl = data.redirectUrl || data.checkoutUrl;
+  if (!data.activated && nextUrl) return { redirectUrl: nextUrl, activated: false };
+  return { activated: Boolean(data.activated || data.success) };
+}

@@ -1,8 +1,7 @@
 import type { Locale } from "../types/i18n.types";
 
-export function getSettingsApiCopy(locale: Locale) {
-  return {
-    ar: {
+const SETTINGS_API_COPY = {
+  ar: {
       unauthorized: "غير مصرح",
       unauthorizedAccess: "غير مصرح لك بالوصول",
       userNotFound: "المستخدم غير موجود",
@@ -205,6 +204,9 @@ export function getSettingsApiCopy(locale: Locale) {
       webhookUrlDisallowed: "URL non autorisée",
       webhookSavedOk: "Webhook enregistré et activé avec succès",
       webhookSaveErr: "Échec d'enregistrement du webhook",
-    },
-  }[locale];
+  },
+} as const;
+
+export function getSettingsApiCopy(locale: Locale) {
+  return SETTINGS_API_COPY[locale];
 }

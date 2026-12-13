@@ -2,11 +2,7 @@ import crypto from "crypto";
 import type { Account, Profile, User } from "next-auth";
 import type { JWT } from "next-auth/jwt";
 import { prisma } from "@/shared/db";
-import {
-  AUTH_LONG_SESSION_SECONDS,
-  AUTH_SHORT_SESSION_SECONDS,
-  SESSION_VERIFIED_IN_JWT,
-} from "./auth-constants";
+import { AUTH_LONG_SESSION_SECONDS, AUTH_SHORT_SESSION_SECONDS } from "./auth-constants";
 import { recordSession } from "./session.service";
 import {
   provisionOAuthUser,
@@ -15,29 +11,21 @@ import {
 } from "./oauth-provision.service";
 import { markUserAuthStateInEdge, logSecurityEvent } from "@/shared/server";
 
+export { syncActiveUserAndSession } from "./session-sync.helper";
+
 export const OAUTH_PROVIDER_KEYS = new Set(["google", "facebook", "apple"]);
 
 /**
  * Resolves OAuth email-verification status cleanly across providers.
- * - Explicitly unverified claims (`email_verified === false | "false"`) are rejected.
- * - Auto-linking to an existing local account requires BOTH a verified provider claim
- *   (`email_verified === true | "true"`) and a verified local `User.emailVerified`.
- * - Facebook Graph API `/me` omits `email_verified`; unbound conflicts route to
- *   `/login?error=OAuthAccountNotLinked` so existing users sign in via their original
- *   method instead of silently overwriting unverified accounts or getting locked out.
  */
 export function resolveOAuthEmailVerification(
   provider: string | undefined,
   profile?: Profile
 ): { emailVerified: boolean; explicitlyRejected: boolean } {
   const raw = (profile as { email_verified?: boolean | string } | undefined)?.email_verified;
-  if (raw === false || raw === "false") {
-    return { emailVerified: false, explicitlyRejected: true };
-  }
+  if (raw === false || raw === "false") return { emailVerified: false, explicitlyRejected: true };
   const emailVerified = raw === true || raw === "true";
-  if (provider === "facebook" && !emailVerified) {
-    return { emailVerified: false, explicitlyRejected: false };
-  }
+  if (provider === "facebook" && !emailVerified) return { emailVerified: false, explicitlyRejected: false };
   return { emailVerified, explicitlyRejected: false };
 }
 
@@ -49,10 +37,7 @@ export async function handleOAuthSignIn(params: {
 }): Promise<boolean | string> {
   const { user, account, profile } = params;
   if (account?.provider && OAUTH_PROVIDER_KEYS.has(account.provider)) {
-    const { emailVerified, explicitlyRejected } = resolveOAuthEmailVerification(
-      account.provider,
-      profile
-    );
+    const { emailVerified, explicitlyRejected } = resolveOAuthEmailVerification(account.provider, profile);
     if (explicitlyRejected) return false;
     const result = await provisionOAuthUserWithReason(user.email, user.name, user.image, undefined, {
       emailVerified,
@@ -60,9 +45,7 @@ export async function handleOAuthSignIn(params: {
       providerAccountId: account.providerAccountId,
     });
     if (!result.ok) {
-      return result.reason === "ACCOUNT_NOT_LINKED"
-        ? "/login?error=OAuthAccountNotLinked"
-        : false;
+      return result.reason === "ACCOUNT_NOT_LINKED" ? "/login?error=OAuthAccountNotLinked" : false;
     }
     (user as unknown as { provisioned?: ProvisionedOAuthUser }).provisioned = result.user;
   }
@@ -113,29 +96,18 @@ export async function applyOAuthJwtSignIn(params: {
   }
 
   let oauthSessionSaved = true;
-  await recordSession(
-    provisioned.id,
-    token.sessionToken as string,
-    ip,
-    userAgent,
-    AUTH_LONG_SESSION_SECONDS
-  ).catch((err) => {
+  await recordSession(provisioned.id, token.sessionToken as string, ip, userAgent, AUTH_LONG_SESSION_SECONDS).catch((err) => {
     oauthSessionSaved = false;
     console.error("OAuth session recording error:", err);
   });
   if (!oauthSessionSaved) return { revoked: true };
 
-  await markUserAuthStateInEdge(provisioned.id, {
-    isSuspended: false,
-    role: provisioned.role,
-  }).catch(() => {});
-
+  await markUserAuthStateInEdge(provisioned.id, { isSuspended: false, role: provisioned.role }).catch(() => {});
   if (!token.requires2fa) {
     void logSecurityEvent(provisioned.id, "LOGIN", ip ?? undefined, userAgent ?? undefined, {
       method: account.provider.toUpperCase(),
     }).catch(() => {});
   }
-
   return token;
 }
 
@@ -170,76 +142,6 @@ export async function applyCredentialsJwtSignIn(params: {
   });
   if (!credSessionSaved) return { revoked: true };
 
-  await markUserAuthStateInEdge(user.id, {
-    isSuspended: false,
-    role: token.role as string,
-  }).catch(() => {});
-
-  return token;
-}
-
-/** Syncs latest user role/suspension/profile and verifies active UserSession in DB (fail-closed). */
-export async function syncActiveUserAndSession(token: JWT, isInitialSignIn: boolean): Promise<JWT> {
-  if (typeof token.rememberExpiresAt === "number" && Math.floor(Date.now() / 1000) > token.rememberExpiresAt) {
-    return { revoked: true };
-  }
-
-  if (token.id) {
-    try {
-      const dbUser = await prisma.user.findUnique({
-        where: { id: token.id as string },
-        select: {
-          role: true,
-          username: true,
-          email: true,
-          emailVerified: true,
-          isSuspended: true,
-          isDeleted: true,
-          profile: { select: { avatarUrl: true, displayName: true } },
-        },
-      });
-      if (!dbUser || dbUser.isSuspended || dbUser.isDeleted) {
-        if (dbUser?.isSuspended || dbUser?.isDeleted) {
-          await markUserAuthStateInEdge(token.id as string, {
-            isSuspended: Boolean(dbUser.isSuspended),
-            isDeleted: Boolean(dbUser.isDeleted),
-          }).catch(() => {});
-        }
-        return { revoked: true };
-      }
-      token.role = dbUser.role;
-      if (dbUser.email) token.email = dbUser.email;
-      if (dbUser.emailVerified !== undefined) {
-        token.emailVerified = dbUser.emailVerified ? dbUser.emailVerified.toISOString() : null;
-      }
-      if (dbUser.username) token.username = dbUser.username;
-      if (dbUser.profile) {
-        token.picture = dbUser.profile.avatarUrl || null;
-        if (dbUser.profile.displayName) token.name = dbUser.profile.displayName;
-      }
-    } catch {
-      return { revoked: true };
-    }
-  }
-
-  if (!token.sessionToken) return { revoked: true };
-
-  try {
-    const dbSession = await prisma.userSession.findUnique({
-      where: { sessionToken: token.sessionToken as string },
-      select: { isActive: true, expiresAt: true },
-    });
-    const isExpired = dbSession?.expiresAt ? dbSession.expiresAt < new Date() : false;
-    if (!isInitialSignIn && (!dbSession || !dbSession.isActive || isExpired)) {
-      return { revoked: true };
-    }
-    if (dbSession && (!dbSession.isActive || isExpired)) {
-      return { revoked: true };
-    }
-  } catch {
-    return { revoked: true };
-  }
-
-  (token as Record<symbol, unknown>)[SESSION_VERIFIED_IN_JWT] = true;
+  await markUserAuthStateInEdge(user.id, { isSuspended: false, role: token.role as string }).catch(() => {});
   return token;
 }

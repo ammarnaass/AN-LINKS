@@ -1,7 +1,7 @@
 import { prisma } from "@/shared/db";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { createUnsubscribeSignature } from "@/shared/lib/html-escape";
-import { buildBroadcastHtml } from "@/features/newsletter/server/broadcast-html";
+import { buildBroadcastHtml } from "./broadcast-html";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 import { getMailerStrings, resolveMailLocale } from "@/shared/i18n/utils/mailer-i18n";
 

@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import type { BatchReorderInput, CreateLinkInput } from "@/features/links/types/links.types";
+import type { BatchReorderInput, CreateLinkInput } from "../types/links.types";
 import { getActiveSubscription } from "@/shared/server";
 import { sanitizeUrl } from "@/shared/utils/url-sanitizer";
 import type { Locale } from "@/shared/i18n/types/i18n.types";

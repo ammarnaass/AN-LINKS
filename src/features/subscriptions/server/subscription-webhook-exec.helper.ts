@@ -1,11 +1,10 @@
 import { prisma } from "@/shared/db";
+import { computeSubscriptionPeriodEnd, normalizeBillingCycle } from "./subscription-checkout.helper";
 import {
-  computeSubscriptionPeriodEnd,
-  normalizeBillingCycle,
   processPaymentFailure,
   processPaymentSuccess,
   processSubscriptionCancellation,
-} from "@/features/subscriptions/server";
+} from "./webhook-lifecycle.service";
 import {
   classifyWebhookEventKind,
   extractWebhookAmountCurrency,

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { AdminLinkItem } from "@/features/admin/types/admin.types";
+import { AdminLinkItem } from "../../types/admin.types";
 import { PlatformDTO, fetchSocialPlatforms } from "@/features/links";
 import { AppCard, AppButton, AppInput } from "@/shared/ui";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";

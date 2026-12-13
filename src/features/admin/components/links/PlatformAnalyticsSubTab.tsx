@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { AdminPlatformAnalyticsResponse } from "@/features/admin/types/admin.types";
+import { AdminPlatformAnalyticsResponse } from "../../types/admin.types";
 import { AppCard, AppButton } from "@/shared/ui";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
 import { Link2, MousePointerClick, Layers, RefreshCw } from "lucide-react";

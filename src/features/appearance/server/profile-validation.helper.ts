@@ -1,4 +1,4 @@
-import { sanitizeCustomBackground } from "@/features/appearance/utils/sanitizer";
+import { sanitizeCustomBackground } from "../utils/sanitizer";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 import { getProfileValidationCopy } from "./profile-validation-i18n";
 

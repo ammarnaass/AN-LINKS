@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useId } from "react";
 import { PlatformDTO } from "@/features/links";
-import { PlatformUpsertInput } from "@/features/admin/types/admin.types";
+import { PlatformUpsertInput } from "../../types/admin.types";
 import { AppButton, AppInput, useEscapeKey } from "@/shared/ui";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { X, Check } from "lucide-react";
