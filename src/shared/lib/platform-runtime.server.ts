@@ -1,16 +1,8 @@
 import { prisma } from "@/shared/db";
 import type { AdminPlatformSettings } from "../types/platform.types";
+import { DEFAULT_PLATFORM_SETTINGS } from "../constants/platform-defaults";
 
-export const DEFAULT_PLATFORM_SETTINGS: AdminPlatformSettings = {
-  siteName: "AN LINKS",
-  supportEmail: "support@anlinks.dev",
-  canonicalDomain: "anlinks.dev",
-  maintenanceMode: false,
-  maintenanceMessage: "المنصة تخضع لصيانة دورية مجدولة وسنعود للعمل خلال دقائق.",
-  allowRegistration: true,
-  rateLimitMaxAttempts: 5,
-  linkSentinelActive: true,
-};
+export { DEFAULT_PLATFORM_SETTINGS };
 
 export let statefulSettings: AdminPlatformSettings = {
   ...DEFAULT_PLATFORM_SETTINGS,

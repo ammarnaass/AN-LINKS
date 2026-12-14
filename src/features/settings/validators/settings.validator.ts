@@ -3,8 +3,8 @@ import { sanitizeThumbnailUrl } from "@/shared/utils/url-sanitizer";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 import { resolveLocaleArg } from "@/shared/i18n/utils/api-messages";
 import { getSettingsValidationCopy } from "@/shared/i18n/utils/settings-validation-i18n";
-import { detectBankFromIban, SaudiBank } from "../constants/saudi-banks";
-import { validateGccBankIban } from "../constants/gcc-banks";
+import { detectBankFromIban, type SaudiBank } from "../utils/saudi-banks.utils";
+import { validateGccBankIban } from "./gcc-iban.validator";
 
 export { validateGccBankIban as validateGccIban };
 

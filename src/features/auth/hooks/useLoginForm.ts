@@ -10,7 +10,7 @@ import { clearAuthCache } from "./useCurrentUser";
 import { resolveVerifiedPostLoginDestination, translateAuthErrorCode } from "../utils/auth-ui.utils";
 
 /** Manages credentials sign-in, step-up TOTP, and pending OAuth 2FA session verification. */
-export function useLoginFormState() {
+export function useLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { t } = useTranslation();

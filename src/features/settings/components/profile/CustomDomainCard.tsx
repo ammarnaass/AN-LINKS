@@ -4,7 +4,7 @@ import React from "react";
 import { useTranslation } from "@/shared/i18n";
 import { ConfirmActionModal } from "@/shared/ui";
 import { DnsInstructionsBox } from "./DnsInstructionsBox";
-import { CustomDomainSyncWarning } from "./CustomDomainDnsStatus";
+import { CustomDomainSyncWarning } from "./CustomDomainSyncWarning";
 import { useCustomDomainState } from "../../hooks/useCustomDomainState";
 
 export function CustomDomainCard() {

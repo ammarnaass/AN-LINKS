@@ -17,7 +17,7 @@ const { mockPrisma } = vi.hoisted(() => ({
 
 vi.mock("@/shared/db", () => ({ prisma: mockPrisma }));
 
-import { isPrivateOrLocalIp } from "@/features/webhooks/validators/webhooks.validator";
+import { isPrivateOrLocalIp } from "@/features/webhooks/server/webhooks-url.validator";
 import { buildMembershipRenewalEmail } from "@/features/courses/server/membership-renewal.service";
 import { getFinancialOverview } from "@/features/admin/server/financials/overview.service";
 import { getAdminPlatformAnalytics } from "@/features/admin/server/admin-links.service";

@@ -6,8 +6,6 @@ import { useTranslation } from "@/shared/i18n";
 import { formatTierPrice } from "../utils/pricing-banner-helper";
 import { PricingTierButton } from "./PricingTierButton";
 
-export { BillingToggle } from "./BillingToggle";
-
 export function PricingTierCard({
   tier,
   isYearly,

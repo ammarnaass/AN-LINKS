@@ -29,6 +29,7 @@ const CLIENT_SERVER_PATTERNS = [
       "@/features/*/server/*",
       "@/shared/server",
       "@/shared/server/*",
+      "@/shared/lib/*.server",
       "@/shared/db",
       "@/shared/db/*",
       "../server",
@@ -133,7 +134,8 @@ const FEATURE_SELF_ALIAS_BLOCKS = FEATURE_NAMES.flatMap((feat) => [
   },
   {
     files: [
-      `src/features/${feat}/services/**/*.client.ts`,
+      `src/features/${feat}/services/**/*.ts`,
+      `src/features/${feat}/services/**/*.tsx`,
       `src/features/${feat}/utils/**/*.ts`,
       `src/features/${feat}/utils/**/*.tsx`,
       `src/features/${feat}/validators/**/*.ts`,
@@ -160,7 +162,6 @@ const FEATURE_SELF_ALIAS_BLOCKS = FEATURE_NAMES.flatMap((feat) => [
       `src/features/${feat}/server/**/*.tsx`,
       `src/features/${feat}/types/**/*.ts`,
       `src/features/${feat}/types/**/*.tsx`,
-      `src/features/${feat}/services/**/*.defaults.ts`,
     ],
     rules: {
       "no-restricted-imports": [

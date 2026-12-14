@@ -6,7 +6,7 @@ import { fetchActiveNotifications, trackNotificationClick } from "../services/no
 import {
   isNotificationDismissed,
   markNotificationDismissed,
-} from "../services/notification-storage.utils";
+} from "../utils/notification-storage.utils";
 
 export function useActiveNotifications() {
   const [notifications, setNotifications] = useState<ActiveNotificationDto[]>([]);

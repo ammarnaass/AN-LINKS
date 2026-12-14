@@ -4,7 +4,7 @@ import React from "react";
 import { LogIn, KeyRound, LogOut } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { buildPreservedAuthHref, resolvePostAuthDestination } from "../utils/auth-ui.utils";
-import { useLoginFormState } from "../hooks/useLoginForm";
+import { useLoginForm } from "../hooks/useLoginForm";
 import { AppButton, AppInput } from "@/shared/ui";
 import { GoogleAuthButton, type OAuthStatusItem } from "./GoogleAuthButton";
 import { LoginCredentialsFields } from "./LoginCredentialsFields";
@@ -33,7 +33,7 @@ export function LoginForm({ initialOAuthStatuses }: { initialOAuthStatuses?: OAu
     isLoading,
     handleCancelOAuth2fa,
     handleSubmit,
-  } = useLoginFormState();
+  } = useLoginForm();
 
   return (
     <div dir={direction} className="w-full max-w-md p-8 rounded-3xl bg-surface-container-high/60 border border-outline-variant/25 shadow-2xl space-y-6 text-on-surface">

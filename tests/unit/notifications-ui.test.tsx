@@ -10,7 +10,7 @@ import {
   markNotificationDismissed,
   isNotificationDismissed,
   clearDismissedNotifications,
-} from "@/features/notifications/services/notification-storage.utils";
+} from "@/features/notifications/utils/notification-storage.utils";
 import { NotificationToast } from "@/features/notifications/components/NotificationToast";
 import { NotificationPreviewCard } from "@/features/admin/components/notifications/NotificationPreviewCard";
 import { ActiveNotificationDto, NotificationPayload } from "@/features/notifications/types/notification.types";

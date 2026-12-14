@@ -21,7 +21,7 @@ import { AdminNotificationsTab } from "@/features/admin/components/notifications
 import { AdminNewsletterTab } from "@/features/admin/components/newsletter/AdminNewsletterTab";
 import { AdminFinancialsContainer } from "@/features/admin/components/payments/AdminFinancialsContainer";
 import { AdminSubscriptionsContainer } from "@/features/admin/components/subscriptions/AdminSubscriptionsContainer";
-import { DEFAULT_PLATFORM_SETTINGS } from "@/features/admin/services/admin.defaults";
+import { DEFAULT_PLATFORM_SETTINGS } from "@/shared/constants/platform-defaults";
 
 vi.mock("next-auth/react", () => ({
   useSession: vi.fn(() => ({

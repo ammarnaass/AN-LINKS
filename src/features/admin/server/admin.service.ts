@@ -1,6 +1,6 @@
 import { prisma } from "@/shared/db";
 import type { AdminReportItem, AdminPlatformSettings } from "../types/admin.types";
-import { getStatefulSettings, updateStatefulSettings } from "../services/admin.defaults";
+import { getStatefulSettings, updateStatefulSettings } from "./admin.defaults";
 export {
   getPlatformSettingsAsync,
   updatePlatformSettingsAsync,

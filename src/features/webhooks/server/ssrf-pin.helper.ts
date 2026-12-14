@@ -1,7 +1,7 @@
 import dns from "node:dns/promises";
 import http from "node:http";
 import net from "node:net";
-import { isPrivateOrLocalIp, validateWebhookUrl } from "../validators/webhooks.validator";
+import { isPrivateOrLocalIp, validateWebhookUrl } from "./webhooks-url.validator";
 
 export interface PinnedFetchResult {
   ok: boolean;

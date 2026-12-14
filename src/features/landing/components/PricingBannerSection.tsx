@@ -9,7 +9,8 @@ import {
   mergeLiveBannerTiers,
 } from "../utils/pricing-banner-helper";
 import { fetchPublicSubscriptionPlans } from "../services/landing.client";
-import { BillingToggle, PricingTierCard } from "./PricingBannerCards";
+import { BillingToggle } from "./BillingToggle";
+import { PricingTierCard } from "./PricingTierCard";
 
 export function PricingBannerSection(_props: PricingBannerSectionProps) {
   void _props;

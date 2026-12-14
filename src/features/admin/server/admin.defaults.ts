@@ -1,5 +1,5 @@
+export { DEFAULT_PLATFORM_SETTINGS } from "@/shared/constants/platform-defaults";
 export {
-  DEFAULT_PLATFORM_SETTINGS,
   statefulSettings,
   getStatefulSettings,
   updateStatefulSettings,

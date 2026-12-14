@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   validateWebhookUrl,
-} from "@/features/webhooks/validators/webhooks.validator";
+} from "@/features/webhooks/server/webhooks-url.validator";
 import {
   createWebhookSignature,
   verifyWebhookSignature,

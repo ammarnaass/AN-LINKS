@@ -5,4 +5,4 @@ export * from "./components/NotificationToast";
 export * from "./components/NotificationToastContainer";
 export * from "./components/WebPushOptInBanner";
 export * from "./services/notifications.client";
-export * from "./services/notification-storage.utils";
+export * from "./utils/notification-storage.utils";

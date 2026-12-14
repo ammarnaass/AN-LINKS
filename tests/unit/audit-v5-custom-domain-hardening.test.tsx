@@ -41,7 +41,7 @@ import { checkDnsRecords } from "@/features/domains/server/dns-record-check.help
 import { POST as customDomainPost } from "@/app/api/profile/custom-domain/route";
 import CustomDomainSubpathPage from "@/app/(public)/domain/[domain]/[...slug]/page";
 import { middleware } from "@/middleware";
-import { CustomDomainSyncWarning } from "@/features/settings/components/profile/CustomDomainDnsStatus";
+import { CustomDomainSyncWarning } from "@/features/settings/components/profile/CustomDomainSyncWarning";
 import { I18nProvider } from "@/shared/i18n";
 
 describe("Plan 7 Task 1: Custom Domain Security, Quota & Subpath Hardening", () => {

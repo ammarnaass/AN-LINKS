@@ -1,7 +1,7 @@
 export * from "./types/admin.types";
 export * from "./constants/admin-tabs";
 export * from "./constants/admin-financial-slices";
-export * from "./services/admin.defaults";
+export { DEFAULT_PLATFORM_SETTINGS } from "@/shared/constants/platform-defaults";
 export * from "./services/admin-financials.client";
 export * from "./services/admin-ops.client";
 export * from "./services/admin-console.client";

@@ -1,33 +1,7 @@
-import { PricingPlan, PricingComparisonRow, FaqItem } from "../types/pricing.types";
+import type { PricingComparisonRow, FaqItem } from "../types/pricing.types";
 import { PRICING_PLANS } from "@/shared/constants/pricing-plans";
-import {
-  DEFAULT_CHECKOUT_CURRENCIES,
-  PlanPriceEntry,
-  resolvePlanPriceAmount,
-} from "@/shared/lib/pricing-calculator";
 
 export { PRICING_PLANS };
-
-export function calculatePrice(
-  plan: PricingPlan,
-  isYearly: boolean,
-  currencyCode = "USD",
-  livePrices?: PlanPriceEntry[]
-): number {
-  const normalizedCurrency = currencyCode.trim().toUpperCase();
-  const prices = livePrices?.length ? livePrices : plan.prices;
-  if (normalizedCurrency === "USD" && !livePrices?.length) {
-    return isYearly ? plan.priceYearly : plan.priceMonthly;
-  }
-  const amount = resolvePlanPriceAmount({
-    planSlug: plan.id,
-    prices,
-    cycle: isYearly ? "YEARLY" : "MONTHLY",
-    targetCurrency: normalizedCurrency,
-    currencies: DEFAULT_CHECKOUT_CURRENCIES,
-  });
-  return isYearly ? Math.round(amount / 12) : amount;
-}
 
 export const COMPARISON_FEATURES: PricingComparisonRow[] = [
   { category: "الروابط والمحتوى", feature: "عدد الروابط", free: "حتى 5 روابط", creator: "حتى 25 رابطاً", pro: "حتى 100 رابط", agency: "غير محدود" },

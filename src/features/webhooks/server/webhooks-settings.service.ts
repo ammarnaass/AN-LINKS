@@ -3,7 +3,7 @@ import { prisma } from "@/shared/db";
 import { encryptSecret, maskSecret } from "@/shared/lib/crypto";
 import { getActiveSubscription } from "@/shared/server";
 import type { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";
-import { assertSafeWebhookUrl, validateWebhookEndpointInput } from "../validators/webhooks.validator";
+import { assertSafeWebhookUrl, validateWebhookEndpointInput } from "./webhooks-url.validator";
 import { createWebhookSignature, resolveWebhookSigningSecret } from "./webhook-signer.service";
 import { safePinnedWebhookPost } from "./ssrf-fetch.service";
 

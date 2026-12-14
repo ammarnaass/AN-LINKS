@@ -16,10 +16,12 @@ import {
 import {
   PROVIDER_META,
   SUPPORTED_PROVIDERS,
+} from "../constants/oauth-provider-meta";
+import {
   maskSecret,
   getCallbackUrl,
   parseExtraConfig,
-} from "../constants/oauth-provider-meta";
+} from "../utils/oauth-provider.utils";
 
 export {
   isValidOAuthProvider,

@@ -3,7 +3,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
 import crypto from "crypto";
-import { validateGccBankIban } from "@/features/settings/constants/gcc-banks";
+import { validateGccBankIban } from "@/features/settings/validators/gcc-iban.validator";
 import { computeVatBreakdown, generateZatcaPhase1TlvBase64 } from "@/features/payments/server/zatca-tlv.service";
 import { verifyGatewayWebhookSignature } from "@/features/payments/server/psp-adapters.service";
 import { signOAuth2faProof, verifyOAuth2faProof } from "@/features/auth/server/oauth-2fa.service";

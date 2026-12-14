@@ -53,8 +53,8 @@ vi.mock("@/shared/db", () => ({
   },
 }));
 
-vi.mock("@/features/admin/services/admin.defaults", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/admin/services/admin.defaults")>();
+vi.mock("@/features/admin/server/admin.defaults", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/admin/server/admin.defaults")>();
   return actual;
 });
 

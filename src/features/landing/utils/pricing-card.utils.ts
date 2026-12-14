@@ -1,11 +1,31 @@
 import { PricingPlan } from "../types/pricing.types";
-import { calculatePrice } from "../constants/pricing-plans";
 import { getDictionary, type Locale } from "@/shared/i18n";
 import {
   DEFAULT_CHECKOUT_CURRENCIES,
   PlanPriceEntry,
   resolvePlanPriceAmount,
 } from "@/shared/lib/pricing-calculator";
+
+export function calculatePrice(
+  plan: PricingPlan,
+  isYearly: boolean,
+  currencyCode = "USD",
+  livePrices?: PlanPriceEntry[]
+): number {
+  const normalizedCurrency = currencyCode.trim().toUpperCase();
+  const prices = livePrices?.length ? livePrices : plan.prices;
+  if (normalizedCurrency === "USD" && !livePrices?.length) {
+    return isYearly ? plan.priceYearly : plan.priceMonthly;
+  }
+  const amount = resolvePlanPriceAmount({
+    planSlug: plan.id,
+    prices,
+    cycle: isYearly ? "YEARLY" : "MONTHLY",
+    targetCurrency: normalizedCurrency,
+    currencies: DEFAULT_CHECKOUT_CURRENCIES,
+  });
+  return isYearly ? Math.round(amount / 12) : amount;
+}
 
 /** Resolves localized plan copy, price, formatted yearly total, and currency labels for PricingCard. */
 export function resolvePricingCardDisplay(params: {

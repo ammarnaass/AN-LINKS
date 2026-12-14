@@ -7,7 +7,7 @@ import { LanguageSwitcher, ThemeToggle } from "@/shared/ui";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { UserNavDropdown } from "@/features/auth";
 import { ADMIN_FINANCIAL_SLICE_CONFIG } from "../constants/admin-financial-slices";
-import { DEFAULT_PLATFORM_SETTINGS } from "../services/admin.defaults";
+import { DEFAULT_PLATFORM_SETTINGS } from "@/shared/constants/platform-defaults";
 import { useAdminConsole } from "../hooks/useAdminConsole";
 import { useAdminSidebar } from "../hooks/useAdminSidebar";
 import { AdminSidebar } from "./AdminSidebar";

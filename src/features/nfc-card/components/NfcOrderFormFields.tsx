@@ -8,7 +8,7 @@ import {
   DEFAULT_COUNTRIES,
   NfcCarrierAndSummaryBox,
   type CountryOption,
-} from "./NfcShippingCarrierBox";
+} from "./NfcCarrierAndSummaryBox";
 
 export { DEFAULT_CARRIERS, DEFAULT_COUNTRIES, type CountryOption };
 
