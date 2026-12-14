@@ -10,7 +10,8 @@ import {
   deleteAutoDmRule,
   fetchAutoDmRules,
 } from "../services/social-commerce.client";
-import { AutoDmRuleForm, AutoDmRulesList } from "./AutoDmRuleSections";
+import { AutoDmRuleForm } from "./AutoDmRuleForm";
+import { AutoDmRulesList } from "./AutoDmRulesList";
 
 export function SocialAutoDmCard() {
   const { t, direction } = useTranslation();

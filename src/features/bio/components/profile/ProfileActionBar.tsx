@@ -2,39 +2,8 @@
 
 import React, { useState } from "react";
 import { Check, QrCode, Share2 } from "lucide-react";
-import { toIntlLocale, useTranslation } from "@/shared/i18n";
-
-export interface ShareNavigatorLike {
-  share?: (data: { title?: string; url?: string }) => Promise<void>;
-  clipboard?: { writeText?: (text: string) => Promise<void> };
-}
-
-export async function shareBioProfile(params: {
-  url: string;
-  title: string;
-  navigatorObj?: ShareNavigatorLike;
-}): Promise<"shared" | "copied" | "cancelled" | "fallback"> {
-  const nav = params.navigatorObj ?? (typeof navigator !== "undefined" ? navigator : undefined);
-  if (typeof nav?.share === "function") {
-    try {
-      await nav.share({ title: params.title, url: params.url });
-      return "shared";
-    } catch (err) {
-      if (err instanceof Error && err.name === "AbortError") {
-        return "cancelled";
-      }
-    }
-  }
-  if (typeof nav?.clipboard?.writeText === "function") {
-    try {
-      await nav.clipboard.writeText(params.url);
-      return "copied";
-    } catch {
-      return "fallback";
-    }
-  }
-  return "fallback";
-}
+import { useTranslation } from "@/shared/i18n";
+import { shareBioProfile } from "../../utils/share-bio.utils";
 
 export interface ProfileActionBarProps {
   username?: string;
@@ -112,35 +81,6 @@ export function ProfileActionBar({
           <Share2 className="w-4 h-4 group-hover:-translate-y-0.5 transition-transform" />
         )}
       </button>
-    </div>
-  );
-}
-
-export interface ProfileStatsBarProps {
-  linksCount?: number;
-  socialsCount: number;
-}
-
-export function ProfileStatsBar({ linksCount, socialsCount }: ProfileStatsBarProps) {
-  const { t, locale } = useTranslation();
-  if (linksCount === undefined && socialsCount === 0) return null;
-
-  const numLocale = toIntlLocale(locale);
-
-  return (
-    <div className="flex items-center justify-center gap-6 w-full bg-surface-container/60 rounded-xl p-2.5 mb-6 border border-outline-variant/25 text-center shadow-xs">
-      {linksCount !== undefined && (
-        <div className="flex flex-col items-center">
-          <span className="text-sm font-bold text-primary">{linksCount.toLocaleString(numLocale)}</span>
-          <span className="text-[10px] text-on-surface-variant">{t("bio.activeLinksCount")}</span>
-        </div>
-      )}
-      {socialsCount > 0 && (
-        <div className="flex flex-col items-center">
-          <span className="text-sm font-bold text-tertiary">{socialsCount.toLocaleString(numLocale)}</span>
-          <span className="text-[10px] text-on-surface-variant">{t("bio.socialPlatformsCount")}</span>
-        </div>
-      )}
     </div>
   );
 }

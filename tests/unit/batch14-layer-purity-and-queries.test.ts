@@ -24,10 +24,11 @@ describe("Batch 14: Layer Purity, Unified Currency Reader & Bounded Queries", ()
     vi.clearAllMocks();
   });
 
-  it("enforces zero reverse imports from non-UI layers into ../components", () => {
+  it("enforces zero reverse imports from non-UI layers into ../components or ../hooks", () => {
     const featuresDir = path.join(ROOT, "src/features");
     const nonUiDirs = ["hooks", "services", "utils", "validators", "types", "server"];
-    const violations: string[] = [];
+    const componentViolations: string[] = [];
+    const hookViolations: string[] = [];
 
     for (const feat of fs.readdirSync(featuresDir)) {
       for (const layer of nonUiDirs) {
@@ -41,7 +42,10 @@ describe("Batch 14: Layer Purity, Unified Currency Reader & Bounded Queries", ()
             else if (/\.(ts|tsx)$/.test(entry.name)) {
               const content = fs.readFileSync(full, "utf8");
               if (/from\s+["'](?:\.\.\/)+components(?:\/|["'])/.test(content)) {
-                violations.push(path.relative(ROOT, full));
+                componentViolations.push(path.relative(ROOT, full));
+              }
+              if (layer !== "hooks" && /from\s+["'](?:\.\.\/)+hooks(?:\/|["'])/.test(content)) {
+                hookViolations.push(path.relative(ROOT, full));
               }
             }
           }
@@ -50,7 +54,8 @@ describe("Batch 14: Layer Purity, Unified Currency Reader & Bounded Queries", ()
       }
     }
 
-    expect(violations).toEqual([]);
+    expect(componentViolations).toEqual([]);
+    expect(hookViolations).toEqual([]);
   });
 
   it("fetches active or all currency rate rows via fetchCurrencyRatesRows with safe fallback", async () => {

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AffiliateReferralCard } from "@/features/settings/components/payouts/AffiliateReferralCard";
-import { AffiliateSummaryDTO } from "@/features/settings/hooks/useSettingsPayouts";
+import type { AffiliateSummaryDTO } from "@/features/settings";
 
 describe("Affiliate Referral Card UI Suite", () => {
   const dummyAffiliate: AffiliateSummaryDTO = {

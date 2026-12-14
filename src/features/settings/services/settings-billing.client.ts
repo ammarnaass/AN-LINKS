@@ -1,11 +1,12 @@
 import { fetchJson, postJson } from "@/shared/lib/api-client";
 import type {
   AffiliateSummaryDTO,
+  InvoiceDTO,
   PayoutBalanceDTO,
   PayoutProfileDTO,
   PayoutRequestDTO,
-} from "../hooks/useSettingsPayouts";
-import type { InvoiceDTO, SubscriptionDTO } from "../hooks/useSettingsSubscription";
+  SubscriptionDTO,
+} from "../types/settings-billing.types";
 
 export function fetchSettingsPayouts() {
   return fetchJson<{

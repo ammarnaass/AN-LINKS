@@ -5,7 +5,8 @@ import { QrShareModal } from "@/features/bio/components/QrShareModal";
 import { ReportModal } from "@/features/bio/components/ReportModal";
 import { FaqSection } from "@/features/landing/components/FaqSection";
 import { PricingFaq } from "@/features/landing/components/PricingFaq";
-import { ProfileActionBar } from "@/features/bio/components/profile/ProfileBars";
+import { ProfileActionBar } from "@/features/bio/components/profile/ProfileActionBar";
+import { shareBioProfile } from "@/features/bio/utils/share-bio.utils";
 import NotFound from "@/app/not-found";
 import { I18nProvider } from "@/shared/i18n";
 
@@ -85,11 +86,10 @@ describe("Task 4: Modals, FAQ Accordions, ProfileActionBar, and 404 Accessibilit
     expect(html).toContain('aria-label="عرض رمز QR"');
     expect(html).toContain('aria-label="مشاركة الصفحة"');
 
-    const mod = (await import("@/features/bio/components/profile/ProfileBars")) as any;
-    expect(typeof mod.shareBioProfile).toBe("function");
+    expect(typeof shareBioProfile).toBe("function");
 
     const nativeShare = vi.fn().mockResolvedValue(undefined);
-    const resNative = await mod.shareBioProfile({
+    const resNative = await shareBioProfile({
       url: "https://anlinks.dev/ammar",
       title: "عمار",
       navigatorObj: { share: nativeShare },
@@ -102,7 +102,7 @@ describe("Task 4: Modals, FAQ Accordions, ProfileActionBar, and 404 Accessibilit
     expect(onOpenQr).not.toHaveBeenCalled();
 
     const writeText = vi.fn().mockResolvedValue(undefined);
-    const resCopy = await mod.shareBioProfile({
+    const resCopy = await shareBioProfile({
       url: "https://anlinks.dev/ammar",
       title: "عمار",
       navigatorObj: { clipboard: { writeText } },

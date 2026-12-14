@@ -10,10 +10,8 @@ import {
   disconnectGoogleCalendar,
   fetchGoogleCalendarStatus,
 } from "../services/appointments.client";
-import {
-  GoogleCalendarConnectedPanel,
-  GoogleCalendarUnlinkedPanel,
-} from "./GoogleCalendarPanels";
+import { GoogleCalendarConnectedPanel } from "./GoogleCalendarConnectedPanel";
+import { GoogleCalendarUnlinkedPanel } from "./GoogleCalendarUnlinkedPanel";
 
 export function GoogleCalendarConnectCard() {
   const { t } = useTranslation();

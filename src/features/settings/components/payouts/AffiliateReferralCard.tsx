@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Users, Copy, Check, ShieldCheck, Clock, Percent } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { AffiliateSummaryDTO } from "../../hooks/useSettingsPayouts";
+import { AffiliateSummaryDTO } from "../../types/settings-billing.types";
 
 interface AffiliateReferralCardProps {
   affiliate: AffiliateSummaryDTO | null;

@@ -2,21 +2,11 @@ import crypto from "crypto";
 import { prisma } from "@/shared/db";
 import { createLivePspCheckoutSession } from "@/features/payments/server";
 import { persistBioCheckoutOrderTx } from "./bio-checkout-persist.helper";
+import type { ParsedBioCheckoutInput } from "../types/bio-checkout.types";
 export { persistBioCheckoutOrderTx };
+export type { ParsedBioCheckoutInput };
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-export interface ParsedBioCheckoutInput {
-  productId: string;
-  buyerEmail: string;
-  buyerPhone: string | null;
-  utmSource: string | null;
-  utmMedium: string | null;
-  utmCampaign: string | null;
-  gatewayCodeInput: string;
-  couponCode: string;
-  includeOrderBump: boolean;
-}
 
 /** Parses and validates raw JSON body fields for bio store digital product checkout. */
 export function parseBioCheckoutInput(body: Record<string, unknown>): ParsedBioCheckoutInput | null {

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
-import { PayoutBalanceDTO } from "../../hooks/useSettingsPayouts";
+import { PayoutBalanceDTO } from "../../types/settings-billing.types";
 
 interface PayoutBalanceCardProps {
   balance: PayoutBalanceDTO | null;

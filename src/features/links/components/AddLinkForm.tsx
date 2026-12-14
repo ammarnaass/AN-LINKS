@@ -8,7 +8,8 @@ import type { LinkData, LinkType } from "../types/links.types";
 import { detectPlatform } from "../services/platform-detector";
 import { detectAutoLinkType } from "../utils/media-embed";
 import { getSocialIcon } from "@/shared/ui";
-import { LinkTypeSelectorTabs, LinkUrlTitleFields } from "./AddLinkFormSections";
+import { LinkTypeSelectorTabs } from "./LinkTypeSelectorTabs";
+import { LinkUrlTitleFields } from "./LinkUrlTitleFields";
 
 interface AddLinkFormProps {
   onAdd: (newLink: LinkData) => Promise<void> | void;

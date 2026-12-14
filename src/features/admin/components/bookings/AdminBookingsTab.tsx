@@ -5,12 +5,9 @@ import { Calendar, Search, Loader2, RefreshCw } from "lucide-react";
 import { ConfirmActionModal } from "@/shared/ui";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
 import { cancelAdminBooking, fetchAdminBookings } from "../../services/admin-ops.client";
-import {
-  AdminBookingRowCard,
-  AdminBookingsStatsGrid,
-  type AdminBookingItem,
-  type AdminBookingsStats,
-} from "./AdminBookingCards";
+import { AdminBookingRowCard } from "./AdminBookingRowCard";
+import { AdminBookingsStatsGrid } from "./AdminBookingsStatsGrid";
+import type { AdminBookingItem, AdminBookingsStats } from "../../types/admin-ops.types";
 
 export function AdminBookingsTab() {
   const { t, locale, direction } = useTranslation();

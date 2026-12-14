@@ -12,10 +12,8 @@ import { CouponsSubTab } from "../payments/tabs/CouponsSubTab";
 import { PlanEditorModal } from "../payments/modals/PlanEditorModal";
 import { CouponEditorModal } from "../payments/modals/CouponEditorModal";
 import { SubscriptionsSubTabNav, SubscriptionSubTab } from "./SubscriptionsSubTabNav";
-import {
-  SubscriptionsFeedbackBanner,
-  SubscriptionsStatsGrid,
-} from "./SubscriptionsOverviewParts";
+import { SubscriptionsFeedbackBanner } from "./SubscriptionsFeedbackBanner";
+import { SubscriptionsStatsGrid } from "./SubscriptionsStatsGrid";
 
 export interface AdminSubscriptionsContainerProps {
   initialSubTab?: SubscriptionSubTab;

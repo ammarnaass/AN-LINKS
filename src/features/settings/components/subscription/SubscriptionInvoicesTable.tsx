@@ -3,7 +3,7 @@
 import React from "react";
 import { FileText } from "lucide-react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
-import { InvoiceDTO } from "../../hooks/useSettingsSubscription";
+import { InvoiceDTO } from "../../types/settings-billing.types";
 
 interface SubscriptionInvoicesTableProps {
   invoices: InvoiceDTO[];

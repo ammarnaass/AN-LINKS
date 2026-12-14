@@ -6,7 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import { localizePlanBadge } from "@/shared/i18n/utils/accent-contrast";
 import { ConfirmActionModal } from "@/shared/ui";
-import { SubscriptionDTO } from "../../hooks/useSettingsSubscription";
+import { SubscriptionDTO } from "../../types/settings-billing.types";
 
 interface SubscriptionActivePlanCardProps {
   sub: SubscriptionDTO | null;

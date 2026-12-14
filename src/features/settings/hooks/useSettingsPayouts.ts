@@ -7,43 +7,12 @@ import {
   requestPayoutWithdrawal,
   savePayoutIbanRequest,
 } from "../services/settings-billing.client";
-
-export interface PayoutProfileDTO {
-  id?: string;
-  bankName: string;
-  bankCode: string;
-  iban: string;
-  beneficiaryName: string;
-  isVerified: boolean;
-}
-
-export interface PayoutBalanceDTO {
-  totalEarnings: number;
-  totalWithdrawn: number;
-  pendingWithdrawal: number;
-  availableBalance: number;
-  currency: string;
-  minWithdrawal: number;
-}
-
-export interface PayoutRequestDTO {
-  id: string;
-  amount: number;
-  currency: string;
-  status: string;
-  requestedAt: string;
-  processedAt?: string | null;
-}
-
-export interface AffiliateSummaryDTO {
-  referralCode: string;
-  referralLink: string;
-  totalReferrals: number;
-  escrowBalance: number;
-  clearedBalance: number;
-  paidBalance: number;
-  commissionRate: number;
-}
+import type {
+  AffiliateSummaryDTO,
+  PayoutBalanceDTO,
+  PayoutProfileDTO,
+  PayoutRequestDTO,
+} from "../types/settings-billing.types";
 
 export function useSettingsPayouts() {
   const { t } = useTranslation();

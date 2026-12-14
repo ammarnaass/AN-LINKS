@@ -9,11 +9,9 @@ import {
   deleteCreatorCoupon,
   fetchCreatorCoupons,
 } from "../../services/settings-commerce.client";
-import {
-  CreatorCouponForm,
-  CreatorCouponRow,
-  type CreatorCouponItem,
-} from "./CreatorCouponParts";
+import { CreatorCouponForm } from "./CreatorCouponForm";
+import { CreatorCouponRow } from "./CreatorCouponRow";
+import type { CreatorCouponItem } from "../../types/settings.types";
 
 export function CreatorCouponsCard() {
   const { t, direction } = useTranslation();

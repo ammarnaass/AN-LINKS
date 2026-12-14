@@ -6,7 +6,8 @@ import * as path from "node:path";
 import { I18nProvider } from "@/shared/i18n";
 import { AppInput } from "@/shared/ui";
 import { BioFooter } from "@/features/bio/components/BioFooter";
-import { ProfileActionBar, ProfileStatsBar } from "@/features/bio/components/profile/ProfileBars";
+import { ProfileActionBar } from "@/features/bio/components/profile/ProfileActionBar";
+import { ProfileStatsBar } from "@/features/bio/components/profile/ProfileStatsBar";
 import { DashboardHeader } from "@/features/links/components/DashboardHeader";
 import { UserNavDropdown, UserNavMenu, LoginForm, RegisterForm } from "@/features/auth";
 import AuthLayout from "@/app/(auth)/layout";
@@ -219,7 +220,8 @@ describe("Task 6: Complete i18n & Logical RTL/LTR Components Suite", () => {
       "src/features/dashboard/components/DashboardPlanBadge.tsx",
       "src/features/dashboard/components/DashboardPlanPopover.tsx",
       "src/features/bio/components/BioFooter.tsx",
-      "src/features/bio/components/profile/ProfileBars.tsx",
+      "src/features/bio/components/profile/ProfileActionBar.tsx",
+      "src/features/bio/components/profile/ProfileStatsBar.tsx",
       "src/features/links/components/DashboardHeader.tsx",
       "src/app/(auth)/layout.tsx",
       "src/features/auth/components/LoginForm.tsx",

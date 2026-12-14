@@ -5,7 +5,8 @@ import { Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import type { SocialItem } from "../types/links.types";
 import { ConfirmActionModal } from "@/shared/ui";
-import { SocialNetworkGrid, SocialReorderingList } from "./SocialNetworkPickerSection";
+import { SocialNetworkGrid } from "./SocialNetworkGrid";
+import { SocialReorderingList } from "./SocialReorderingList";
 import { useSocialLinksEditor } from "../hooks/useSocialLinksEditor";
 
 interface SocialLinksEditorProps {

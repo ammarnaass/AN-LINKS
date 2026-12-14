@@ -29,3 +29,26 @@ export interface AdminBroadcastItem {
   status: string;
   createdAt: string;
 }
+
+export interface AdminBookingItem {
+  id: string;
+  clientName: string;
+  clientEmail: string;
+  startTime: string;
+  status: string;
+  amountPaid: number;
+  platformCommission: number;
+  creatorNetAmount: number;
+  gatewayCode?: string | null;
+  service?: { title: string; price: number; currency: string; durationMinutes: number } | null;
+  creator?: { username: string; profile?: { displayName: string } | null } | null;
+}
+
+export interface AdminBookingsStats {
+  totalBookings: number;
+  confirmedOrCompleted: number;
+  completedCount: number;
+  totalServices: number;
+  totalGmvSar: number;
+  totalCommissionSar: number;
+}

@@ -6,50 +6,7 @@ import {
   cancelSettingsSubscription,
   fetchSettingsSubscription,
 } from "../services/settings-billing.client";
-
-export interface PlanDTO {
-  id: string;
-  slug: string;
-  nameAr: string;
-  nameEn: string;
-  badgeAr?: string | null;
-}
-
-export interface QuotasDTO {
-  links: { used: number; max: number };
-  socials: { used: number; max: number };
-  customDomain: boolean;
-  advancedThemes: boolean;
-  removeBranding: boolean;
-  detailedAnalytics: boolean;
-}
-
-export interface SubscriptionDTO {
-  isSubscribed: boolean;
-  plan: PlanDTO;
-  status: string;
-  billingCycle: string;
-  currency: string;
-  amountPaid: number;
-  currentPeriodEnd: string | null;
-  cancelAtPeriodEnd: boolean;
-  quotas: QuotasDTO;
-}
-
-export interface InvoiceDTO {
-  id: string;
-  invoiceNumber: string;
-  amountTotal: number;
-  amountSubtotal: number;
-  vatRate?: number;
-  taxAmount: number;
-  discountAmount: number;
-  zatcaQr?: string | null;
-  currency: string;
-  status: string;
-  createdAt: string;
-  gatewayCode: string;
-}
+import type { InvoiceDTO, SubscriptionDTO } from "../types/settings-billing.types";
 
 export function useSettingsSubscription() {
   const { t } = useTranslation();

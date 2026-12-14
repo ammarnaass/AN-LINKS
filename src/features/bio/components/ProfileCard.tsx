@@ -5,8 +5,10 @@ import { useTranslation } from "@/shared/i18n";
 import { THEMES } from "@/features/appearance";
 import type { SocialItem } from "../types/bio.types";
 import { SocialIconsRow } from "./SocialIconsRow";
-import { ProfileActionBar, ProfileStatsBar } from "./profile/ProfileBars";
-import { ProfileAvatar, ProfileDetails } from "./profile/ProfileIdentityParts";
+import { ProfileActionBar } from "./profile/ProfileActionBar";
+import { ProfileStatsBar } from "./profile/ProfileStatsBar";
+import { ProfileAvatar } from "./profile/ProfileAvatar";
+import { ProfileDetails } from "./profile/ProfileDetails";
 
 export type { SocialItem };
 

@@ -1,4 +1,5 @@
 export * from "./types/settings.types";
+export * from "./types/settings-billing.types";
 export * from "./validators/settings.validator";
 export * from "./validators/ai-settings.validator";
 export * from "./services/settings.client";

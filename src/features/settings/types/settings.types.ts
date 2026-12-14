@@ -65,3 +65,13 @@ export interface DigitalProductListEntry {
   isActive?: boolean;
 }
 
+export interface CreatorCouponItem {
+  id: string;
+  code: string;
+  discountType: string;
+  discountValue: number;
+  maxUses: number | null;
+  usedCount: number;
+  isActive: boolean;
+}
+

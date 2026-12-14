@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useTranslation } from "@/shared/i18n";
-import { QuotasDTO } from "../../hooks/useSettingsSubscription";
+import { QuotasDTO } from "../../types/settings-billing.types";
 
 interface SubscriptionQuotasGridProps {
   quotas?: QuotasDTO;

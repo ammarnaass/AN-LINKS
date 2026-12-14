@@ -58,6 +58,21 @@ const NON_UI_COMPONENT_PATTERNS = [
   },
 ];
 
+const NON_HOOK_LAYER_PATTERNS = [
+  {
+    group: [
+      "../hooks",
+      "../hooks/*",
+      "../../hooks",
+      "../../hooks/*",
+      "../../../hooks",
+      "../../../hooks/*",
+    ],
+    message:
+      "Services, utils, validators, types, and server modules must never import from hooks; move shared DTOs to types/.",
+  },
+];
+
 const FEATURE_NAMES = fs
   .readdirSync(path.join(__dirname, "src", "features"))
   .filter((name) => fs.statSync(path.join(__dirname, "src", "features", name)).isDirectory());
@@ -101,6 +116,23 @@ const FEATURE_SELF_ALIAS_BLOCKS = FEATURE_NAMES.flatMap((feat) => [
     files: [
       `src/features/${feat}/hooks/**/*.ts`,
       `src/features/${feat}/hooks/**/*.tsx`,
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            ...BASE_RESTRICTED_PATTERNS,
+            ...CLIENT_SERVER_PATTERNS,
+            ...NON_UI_COMPONENT_PATTERNS,
+            selfBarrelRule(feat),
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: [
       `src/features/${feat}/services/**/*.client.ts`,
       `src/features/${feat}/utils/**/*.ts`,
       `src/features/${feat}/utils/**/*.tsx`,
@@ -115,6 +147,7 @@ const FEATURE_SELF_ALIAS_BLOCKS = FEATURE_NAMES.flatMap((feat) => [
             ...BASE_RESTRICTED_PATTERNS,
             ...CLIENT_SERVER_PATTERNS,
             ...NON_UI_COMPONENT_PATTERNS,
+            ...NON_HOOK_LAYER_PATTERNS,
             selfBarrelRule(feat),
           ],
         },
@@ -136,6 +169,7 @@ const FEATURE_SELF_ALIAS_BLOCKS = FEATURE_NAMES.flatMap((feat) => [
           patterns: [
             ...BASE_RESTRICTED_PATTERNS,
             ...NON_UI_COMPONENT_PATTERNS,
+            ...NON_HOOK_LAYER_PATTERNS,
             selfBarrelRule(feat),
           ],
         },

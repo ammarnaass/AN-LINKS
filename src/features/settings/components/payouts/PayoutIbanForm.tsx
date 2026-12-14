@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { Check, Building2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { PayoutProfileDTO } from "../../hooks/useSettingsPayouts";
+import { PayoutProfileDTO } from "../../types/settings-billing.types";
 import { validateGccBankIban } from "../../constants/gcc-banks";
 import { SaudiBank } from "../../constants/saudi-banks";
 

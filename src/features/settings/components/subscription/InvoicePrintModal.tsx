@@ -6,7 +6,7 @@ import { X, Printer } from "lucide-react";
 import QRCode from "qrcode";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
-import { InvoiceDTO } from "../../hooks/useSettingsSubscription";
+import { InvoiceDTO } from "../../types/settings-billing.types";
 
 interface InvoicePrintModalProps {
   invoice: InvoiceDTO | null;

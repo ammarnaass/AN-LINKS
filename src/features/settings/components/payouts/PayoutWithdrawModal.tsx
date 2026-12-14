@@ -4,7 +4,7 @@ import React, { useId, useState } from "react";
 import { X } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
-import { PayoutProfileDTO, PayoutBalanceDTO } from "../../hooks/useSettingsPayouts";
+import { PayoutProfileDTO, PayoutBalanceDTO } from "../../types/settings-billing.types";
 
 interface PayoutWithdrawModalProps {
   isOpen: boolean;

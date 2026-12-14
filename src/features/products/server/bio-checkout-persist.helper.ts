@@ -4,7 +4,7 @@ import { applyImmediateOrderPaidEffectsTx } from "./checkout-fulfillment.service
 import { createChildBumpOrderTx } from "./order-bump.service";
 import { fulfillDigitalOrderItem } from "./order-fulfillment.helper";
 import { resolveDigitalDeliveryUrl } from "./digital-vault.service";
-import type { ParsedBioCheckoutInput } from "./bio-checkout.helper";
+import type { ParsedBioCheckoutInput } from "../types/bio-checkout.types";
 
 export interface PersistBioCheckoutOrderParams {
   product: DigitalProduct;

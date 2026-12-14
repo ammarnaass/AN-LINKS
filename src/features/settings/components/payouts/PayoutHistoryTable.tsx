@@ -2,7 +2,7 @@
 
 import React from "react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
-import { PayoutRequestDTO } from "../../hooks/useSettingsPayouts";
+import { PayoutRequestDTO } from "../../types/settings-billing.types";
 
 interface PayoutHistoryTableProps {
   history: PayoutRequestDTO[];
