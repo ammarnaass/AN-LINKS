@@ -3,11 +3,9 @@
 import React from "react";
 import { X, Send, Sparkles, ExternalLink, Calendar, ShoppingBag, Loader2 } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
-import type { BioAgentMessage, BioAgentActionCard } from "@/features/ai";
+import type { BioAgentChatEntry } from "../types/bio.types";
 
-export interface BioAgentChatEntry extends BioAgentMessage {
-  actions?: BioAgentActionCard[];
-}
+export type { BioAgentChatEntry };
 
 interface BioAiAgentChatWindowProps {
   displayName: string;

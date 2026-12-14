@@ -1,68 +1,33 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { Suspense } from "react";
 import Link from "next/link";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { AppButton, AppInput } from "@/shared/ui";
 import { useTranslation, getFontClass } from "@/shared/i18n";
 import { Lock, CheckCircle2, AlertCircle, ShieldCheck, Eye, EyeOff } from "lucide-react";
 import { buildPreservedAuthHref } from "../utils/auth-ui.utils";
-import { submitPasswordReset } from "../services/auth-flows.client";
+import { useResetPassword } from "../hooks/useResetPassword";
 
 function ResetPasswordForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { t, direction, locale } = useTranslation();
   const fontClass = getFontClass(locale);
   const token = searchParams.get("token") || "";
   const loginHref = buildPreservedAuthHref("/login", searchParams);
 
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isSuccess, setIsSuccess] = useState(false);
-
-  useEffect(() => {
-    if (!isSuccess) return;
-    const timer = setTimeout(() => {
-      router.push(loginHref);
-    }, 2500);
-    return () => clearTimeout(timer);
-  }, [isSuccess, router, loginHref]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErrorMessage(null);
-
-    if (password !== confirmPassword) {
-      setErrorMessage(t("authSecondary.resetPassword.mismatchError"));
-      return;
-    }
-    if (password.length < 8) {
-      setErrorMessage(t("authSecondary.resetPassword.minLengthError"));
-      return;
-    }
-    if (password.length > 128) {
-      setErrorMessage(t("authSecondary.resetPassword.maxLengthError"));
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const { ok, data } = await submitPasswordReset(token, password);
-      if (!ok) {
-        setErrorMessage(data.error || t("authSecondary.resetPassword.resetFailedError"));
-      } else {
-        setIsSuccess(true);
-      }
-    } catch {
-      setErrorMessage(t("authSecondary.resetPassword.networkError"));
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const {
+    password,
+    setPassword,
+    confirmPassword,
+    setConfirmPassword,
+    showPassword,
+    setShowPassword,
+    isLoading,
+    errorMessage,
+    isSuccess,
+    handleSubmit,
+  } = useResetPassword(token, loginHref);
 
   if (!token) {
     return (

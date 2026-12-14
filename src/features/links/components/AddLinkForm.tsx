@@ -5,7 +5,7 @@ import { AlertCircle } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { validateLinkInput } from "../validators/link.validator";
 import type { LinkData, LinkType } from "../types/links.types";
-import { detectPlatform } from "../services/platform-detector";
+import { detectPlatform } from "../utils/platform-detector.utils";
 import { detectAutoLinkType } from "../utils/media-embed";
 import { getSocialIcon } from "@/shared/ui";
 import { LinkTypeSelectorTabs } from "./LinkTypeSelectorTabs";

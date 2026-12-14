@@ -104,7 +104,7 @@ describe("Audit v6 Task 4: Link Contrast, Checkout Switcher, Accent Contrast & A
     expect(widgetHtml).toContain("text-slate-950");
 
     const widgetSrc = fs.readFileSync(
-      path.join(process.cwd(), "src/features/bio/components/BioAiAgentWidget.tsx"),
+      path.join(process.cwd(), "src/features/bio/hooks/useBioAiAgent.ts"),
       "utf8"
     );
     expect(widgetSrc).toMatch(/useEffect\([\s\S]*bio\.aiWelcome/);

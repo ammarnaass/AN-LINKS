@@ -8,7 +8,7 @@ import type {
   NewsletterStats,
   NewsletterBroadcastItem,
 } from "../types/newsletter.types";
-import * as service from "../services/newsletter.service";
+import * as service from "../services/newsletter.client";
 import { useNewsletterMutations } from "./useNewsletterMutations";
 
 export function useNewsletterManagement() {

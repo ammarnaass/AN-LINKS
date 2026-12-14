@@ -10,7 +10,7 @@ import { getMailerStrings, resolveMailLocale, wrapMailCard } from "@/shared/i18n
 import {
   generateGoogleCalendarUrl,
   generateOutlookCalendarUrl,
-} from "../services/calendar-export.service";
+} from "../utils/calendar-export.utils";
 
 export function escapeHtml(str?: string | null): string {
   if (!str) return "";

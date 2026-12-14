@@ -1,20 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Star, X, Loader2, ShieldCheck } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "../utils/modal-a11y";
-import { fetchBioProductReviews, submitBioProductReview } from "../services/bio-engagement.client";
+import { useBioProductReviews } from "../hooks/useBioProductReviews";
 import { ProductReviewForm } from "./ProductReviewForm";
-
-interface ReviewEntry {
-  id: string;
-  buyerName: string;
-  rating: number;
-  comment: string;
-  isVerified: boolean;
-  createdAt: string;
-}
 
 interface ProductReviewsModalProps {
   username: string;
@@ -30,59 +21,28 @@ export function ProductReviewsModal({
   onClose,
 }: ProductReviewsModalProps) {
   const { locale, direction, t } = useTranslation();
-  const [reviews, setReviews] = useState<ReviewEntry[]>([]);
-  const [averageRating, setAverageRating] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [buyerEmail, setBuyerEmail] = useState("");
-  const [orderId, setOrderId] = useState("");
-  const [buyerName, setBuyerName] = useState("");
-  const [rating, setRating] = useState(5);
-  const [comment, setComment] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const {
+    reviews,
+    averageRating,
+    loading,
+    buyerEmail,
+    setBuyerEmail,
+    orderId,
+    setOrderId,
+    buyerName,
+    setBuyerName,
+    rating,
+    setRating,
+    comment,
+    setComment,
+    submitting,
+    feedback,
+    handleSubmit,
+  } = useBioProductReviews(username, productId);
 
   useEscapeKey(Boolean(productId), onClose);
 
-  useEffect(() => {
-    if (!productId) return;
-    setLoading(true);
-    setFeedback(null);
-    fetchBioProductReviews(username, productId)
-      .then(({ data: d }) => {
-        if (d?.success) {
-          setReviews(d.reviews || []);
-          setAverageRating(d.averageRating || 0);
-        }
-      })
-      .finally(() => setLoading(false));
-  }, [username, productId]);
-
   if (!productId) return null;
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setSubmitting(true);
-    setFeedback(null);
-    try {
-      const { ok, data: d } = await submitBioProductReview(username, {
-        productId,
-        buyerEmail,
-        orderId: orderId.trim() || undefined,
-        buyerName,
-        rating,
-        comment,
-      });
-      if (!ok || !d.success || !d.review) {
-        setFeedback(d.error || t("bio.reviewsSaveError"));
-        return;
-      }
-      setReviews((prev) => [d.review!, ...prev.filter((r) => r.id !== d.review!.id)]);
-      setComment("");
-      setFeedback(t("bio.reviewsSavedSuccess"));
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   return (
     <div

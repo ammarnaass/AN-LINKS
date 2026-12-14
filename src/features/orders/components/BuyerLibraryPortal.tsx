@@ -1,63 +1,16 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Mail, Download, Receipt, PackageCheck, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
-import {
-  fetchBuyerLibraryOrders,
-  requestBuyerLibraryMagicLink,
-} from "../services/orders.client";
-import type { BuyerLibraryOrderItem } from "../types/orders.types";
+import { useBuyerLibrary } from "../hooks/useBuyerLibrary";
 
 /** Public buyer library portal allowing email magic-link request or viewing paid digital downloads. */
 export function BuyerLibraryPortal() {
   const { locale, direction, t } = useTranslation();
-  const [email, setEmail] = useState("");
-  const [tokenEmail, setTokenEmail] = useState<string | null>(null);
-  const [orders, setOrders] = useState<BuyerLibraryOrderItem[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const token = new URLSearchParams(window.location.search).get("token")?.trim();
-    if (!token) return;
-
-    setLoading(true);
-    fetchBuyerLibraryOrders(token)
-      .then(({ ok, data: d }) => {
-        if (!ok || !d.success) {
-          setError(d.error || t("portals.library.expiredToken"));
-          return;
-        }
-        setTokenEmail(d.email || null);
-        setOrders(d.orders || []);
-      })
-      .catch(() => setError(t("portals.library.connectError")))
-      .finally(() => setLoading(false));
-  }, [t]);
-
-  const handleRequestLink = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
-    setStatusMessage(null);
-    try {
-      const { ok, data: json } = await requestBuyerLibraryMagicLink(email);
-      if (!ok || !json.success) {
-        setError(json.error || t("portals.library.sendError"));
-        return;
-      }
-      setStatusMessage(json.message || null);
-      setEmail("");
-    } catch {
-      setError(t("portals.library.requestError"));
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { email, setEmail, tokenEmail, orders, loading, statusMessage, error, handleRequestLink } =
+    useBuyerLibrary();
 
   return (
     <main className={`min-h-screen bg-surface text-on-surface py-12 px-4 sm:px-6 ${getFontClass(locale)}`} dir={direction}>

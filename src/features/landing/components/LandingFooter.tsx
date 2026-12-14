@@ -1,45 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { BrandLogo, LanguageSwitcher } from "@/shared/ui";
 import { useTranslation } from "@/shared/i18n";
 import { getLandingContent } from "../constants/i18n";
 import { Check, Loader2 } from "lucide-react";
-import { subscribePublicNewsletter } from "../services/landing.client";
+import { useLandingNewsletter } from "../hooks/useLandingNewsletter";
 
 export function LandingFooter() {
   const { locale, t } = useTranslation();
   const footer = getLandingContent(locale).footer;
-  const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
-  const [feedback, setFeedback] = useState("");
-
-  const handleSubscribe = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email || !email.includes("@")) {
-      setStatus("error");
-      setFeedback(t("footerNewsletter.invalidEmail"));
-      return;
-    }
-
-    setStatus("loading");
-    setFeedback("");
-    try {
-      const { ok, data } = await subscribePublicNewsletter(email);
-
-      if (!ok || !data.success) {
-        throw new Error(data.error || t("footerNewsletter.subscribeError"));
-      }
-
-      setStatus("success");
-      setFeedback(data.message || t("footerNewsletter.subscribeSuccess"));
-      setEmail("");
-    } catch (err) {
-      setStatus("error");
-      setFeedback(err instanceof Error ? err.message : t("footerNewsletter.genericError"));
-    }
-  };
+  const { email, setEmail, status, feedback, handleSubscribe } = useLandingNewsletter();
 
   return (
     <footer className="w-full bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-16 pb-12 border-t border-outline-variant/15 text-on-surface">

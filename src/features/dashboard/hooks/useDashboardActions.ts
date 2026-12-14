@@ -12,7 +12,7 @@ import {
 import { resolveLocaleArg } from "@/shared/i18n/utils/api-messages";
 import { getClientFallbackCopy } from "@/shared/i18n/utils/settings-validation-i18n";
 import { patchDashboardPublishStatus } from "../services/dashboard.client";
-import { buildLinkUpdatePatch, restoreLinkOrder } from "./dashboard-actions.helper";
+import { buildLinkUpdatePatch, queueSerializedBatchSave, restoreLinkOrder } from "./dashboard-actions.helper";
 
 /** Encapsulates queued link/social mutations and rollback handling for DashboardPage. */
 export function useDashboardActions() {
@@ -26,19 +26,7 @@ export function useDashboardActions() {
     task: () => Promise<void>,
     fallbackMsg: string,
     onRollback?: (err: unknown) => void
-  ) => {
-    batchQueueRef.current = batchQueueRef.current
-      .catch(() => {})
-      .then(async () => {
-        try {
-          await task();
-          setActionError(null);
-        } catch (err) {
-          onRollback?.(err);
-          setActionError(err instanceof Error && err.message ? err.message : fallbackMsg);
-        }
-      });
-  };
+  ) => queueSerializedBatchSave(batchQueueRef, task, fallbackMsg, setActionError, onRollback);
 
   const handleAddLink = async (input: { title: string; url: string; type?: string; platformId?: string | null }) => {
     setActionError(null);

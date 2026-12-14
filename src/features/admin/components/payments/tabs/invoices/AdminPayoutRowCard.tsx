@@ -4,24 +4,9 @@ import React from "react";
 import { CheckCircle2, XCircle, Zap } from "lucide-react";
 import { AppBadge } from "@/shared/ui/AppBadge";
 import { useTranslation } from "@/shared/i18n";
+import type { AdminPayoutRow, PendingPayoutAction } from "../../../../types/admin-ops.types";
 
-export interface AdminPayoutRow {
-  id: string;
-  amount: number;
-  currency: string;
-  status: string;
-  payoutRail?: string | null;
-  sarieTxRef?: string | null;
-  requestedAt: string;
-  transferReference?: string | null;
-  user?: {
-    username: string;
-    email: string;
-    payoutProfile?: { bankName: string; iban: string; beneficiaryName: string } | null;
-  } | null;
-}
-
-export type PendingPayoutAction = "TRANSFERRED" | "REJECT" | "SARIE_DISPATCH";
+export type { AdminPayoutRow, PendingPayoutAction };
 
 /** Build localized modal title, description, input prompt, and variant for a pending payout action. */
 export function buildPayoutActionModalProps(

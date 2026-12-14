@@ -1,49 +1,28 @@
 "use client";
 
-import React, { useState, Suspense } from "react";
+import React, { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AppButton, AppInput } from "@/shared/ui";
 import { useTranslation, getFontClass } from "@/shared/i18n";
 import { Mail, ArrowLeft, CheckCircle2, AlertCircle, KeyRound } from "lucide-react";
 import { buildPreservedAuthHref } from "../utils/auth-ui.utils";
-import { requestPasswordReset } from "../services/auth-flows.client";
+import { useForgotPassword } from "../hooks/useForgotPassword";
 
 function ForgotPasswordForm() {
   const searchParams = useSearchParams();
   const { t, direction, locale } = useTranslation();
   const fontClass = getFontClass(locale);
   const loginHref = buildPreservedAuthHref("/login", searchParams);
-  const [email, setEmail] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [previewToken, setPreviewToken] = useState<string | null>(null);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    setPreviewToken(null);
-
-    try {
-      const { ok, data } = await requestPasswordReset(email);
-
-      if (!ok) {
-        setErrorMessage(data.error || t("authSecondary.forgotPassword.sendError"));
-      } else {
-        setSuccessMessage(data.message || null);
-        if (data.previewResetToken) {
-          setPreviewToken(data.previewResetToken);
-        }
-      }
-    } catch {
-      setErrorMessage(t("authSecondary.forgotPassword.networkError"));
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const {
+    email,
+    setEmail,
+    isLoading,
+    successMessage,
+    errorMessage,
+    previewToken,
+    handleSubmit,
+  } = useForgotPassword();
 
   return (
     <div

@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { Mail, CheckCircle2, Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { getAccentContrastTextClass } from "@/shared/i18n/utils/accent-contrast";
-import { subscribeBioCreatorNewsletter } from "../services/bio-engagement.client";
+import { useBioNewsletter } from "../hooks/useBioNewsletter";
 
 interface BioNewsletterCardProps {
   username: string;
@@ -34,36 +34,8 @@ export function BioNewsletterCard({
   const effectiveSubtitle = subtitle?.trim() || t("bio.newsletterDefaultSubtitle");
   const effectiveButtonText = buttonText?.trim() || t("bio.newsletterDefaultButton");
 
-  const [email, setEmail] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim() || isPreview) {
-      if (isPreview) setIsSuccess(true);
-      return;
-    }
-
-    setIsLoading(true);
-    setErrorMessage("");
-
-    try {
-      const { ok, data } = await subscribeBioCreatorNewsletter(username, email);
-
-      if (ok && data.success) {
-        setIsSuccess(true);
-        setEmail("");
-      } else {
-        setErrorMessage(data.error || t("bio.newsletterError"));
-      }
-    } catch {
-      setErrorMessage(t("bio.newsletterNetworkError"));
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const { email, setEmail, isLoading, isSuccess, errorMessage, handleSubmit } =
+    useBioNewsletter(username, isPreview);
 
   if (isSuccess) {
     return (

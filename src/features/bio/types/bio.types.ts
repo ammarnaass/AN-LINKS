@@ -1,3 +1,4 @@
+import type { BioAgentMessage, BioAgentActionCard } from "@/features/ai";
 import type {
   ProfileData,
   ButtonStyle,
@@ -129,5 +130,9 @@ export interface StoreReceiptBannerItem {
   deliveryUrl?: string | null;
   bumpItems?: { orderId: string; productTitle: string; deliveryUrl?: string | null }[];
   bundleDeliverables?: { productId: string; productTitle: string; productType: string; accessUrl: string | null }[];
+}
+
+export interface BioAgentChatEntry extends BioAgentMessage {
+  actions?: BioAgentActionCard[];
 }
 

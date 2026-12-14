@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { ReportModal } from "./ReportModal";
 import { QrShareModal } from "./QrShareModal";
 import { TrackingPixels } from "./TrackingPixels";
@@ -9,7 +9,7 @@ import { BioMainFrame } from "./BioMainFrame";
 import { useTranslation } from "@/shared/i18n";
 import { resolveThemeStyles } from "@/features/appearance";
 import { ProfileData, SocialItem, LinkItem, DigitalProductItem, StoreGatewayOption } from "../types/bio.types";
-import { trackBioProfileView } from "../services/bio.client";
+import { usePageBeacon } from "../hooks/usePageBeacon";
 import { ConsultationServiceItem } from "@/features/appointments";
 import { BioAiAgentWidget } from "./BioAiAgentWidget";
 
@@ -36,18 +36,6 @@ function BioAmbientGlows() {
       <div className="absolute bottom-16 end-10 w-96 h-96 rounded-full bg-secondary/15 blur-[120px] pointer-events-none" />
     </>
   );
-}
-
-function usePageBeacon(isPreview: boolean, username: string) {
-  useEffect(() => {
-    if (!isPreview && typeof window !== "undefined" && username) {
-      if (navigator.sendBeacon) {
-        navigator.sendBeacon(`/api/views/${encodeURIComponent(username)}`);
-      } else {
-        void trackBioProfileView(username);
-      }
-    }
-  }, [isPreview, username]);
 }
 
 export function BioPageContent({

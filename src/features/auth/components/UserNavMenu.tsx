@@ -2,11 +2,9 @@
 
 import React from "react";
 import Image from "next/image";
-import { signOut } from "next-auth/react";
-import { cancelOAuth2faSession } from "../services/auth-flows.client";
 import { Shield, LogOut, Sparkles } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { clearAuthCache } from "../hooks/useCurrentUser";
+import { useLogoutAction } from "../hooks/useLogoutAction";
 import { UserNavMenuLinks } from "./UserNavMenuLinks";
 
 export interface UserNavMenuProps {
@@ -23,6 +21,7 @@ export interface UserNavMenuProps {
 export function UserNavMenu({ user, isAdmin, onClose }: UserNavMenuProps) {
   const { t, direction } = useTranslation();
   const [imgError, setImgError] = React.useState(false);
+  const { performLogout } = useLogoutAction();
   const displayName = user.name || user.username || t("auth.defaultUser");
   const userInitial = displayName.charAt(0).toUpperCase();
 
@@ -84,12 +83,7 @@ export function UserNavMenu({ user, isAdmin, onClose }: UserNavMenuProps) {
 
       <button
         type="button"
-        onClick={async () => {
-          onClose();
-          clearAuthCache();
-          await cancelOAuth2faSession();
-          await signOut({ callbackUrl: "/login" });
-        }}
+        onClick={() => performLogout(onClose)}
         className="w-full flex items-center gap-2.5 p-2 rounded-xl text-error hover:bg-error-container/20 text-xs font-bold transition-all cursor-pointer"
       >
         <LogOut className="w-4 h-4 shrink-0" />

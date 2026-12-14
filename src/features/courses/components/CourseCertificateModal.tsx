@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { Award, Printer, X, ExternalLink, Loader2 } from "lucide-react";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
-import { issueCourseCertificate } from "../services/course-curriculum.client";
+import { useCourseCertificateIssue } from "../hooks/useCourseCertificateIssue";
 
 interface CourseCertificateModalProps {
   isOpen: boolean;
@@ -22,32 +22,19 @@ export function CourseCertificateModal({
   courseTitle,
 }: CourseCertificateModalProps) {
   const { locale, direction, t } = useTranslation();
-  const [studentName, setStudentName] = useState("");
-  const [certificateCode, setCertificateCode] = useState<string | null>(null);
-  const [verifyUrl, setVerifyUrl] = useState<string | null>(null);
-  const [issuing, setIssuing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    studentName,
+    setStudentName,
+    certificateCode,
+    verifyUrl,
+    issuing,
+    error,
+    handleIssue,
+  } = useCourseCertificateIssue(productId, token);
 
   useEscapeKey(isOpen, onClose);
 
   if (!isOpen) return null;
-
-  async function handleIssue(e: React.FormEvent) {
-    e.preventDefault();
-    setIssuing(true);
-    setError(null);
-    try {
-      const { ok, data } = await issueCourseCertificate(productId, token, studentName);
-      if (!ok || !data.success) {
-        setError(data.error || t("portals.courses.certIssueError"));
-        return;
-      }
-      setCertificateCode(data.certificate?.certificateCode || null);
-      setVerifyUrl(data.verifyUrl || null);
-    } finally {
-      setIssuing(false);
-    }
-  }
 
   const issuedDate = new Date().toLocaleDateString(toIntlLocale(locale), {
     year: "numeric",

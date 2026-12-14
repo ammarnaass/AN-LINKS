@@ -58,6 +58,44 @@ describe("Batch 14: Layer Purity, Unified Currency Reader & Bounded Queries", ()
     expect(hookViolations).toEqual([]);
   });
 
+  it("enforces zero direct components/context -> services imports and *.client.ts naming inside services/", () => {
+    const featuresDir = path.join(ROOT, "src/features");
+    const uiServiceViolations: string[] = [];
+    const nonClientServiceFiles: string[] = [];
+
+    for (const feat of fs.readdirSync(featuresDir)) {
+      for (const layer of ["components", "context"]) {
+        const layerPath = path.join(featuresDir, feat, layer);
+        if (!fs.existsSync(layerPath) || !fs.statSync(layerPath).isDirectory()) continue;
+        const walkUi = (dir: string) => {
+          for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) walkUi(full);
+            else if (/\.(ts|tsx)$/.test(entry.name)) {
+              const content = fs.readFileSync(full, "utf8");
+              if (/from\s+["'](?:\.\.\/)+services(?:\/|["'])/.test(content)) {
+                uiServiceViolations.push(path.relative(ROOT, full));
+              }
+            }
+          }
+        };
+        walkUi(layerPath);
+      }
+
+      const servicesPath = path.join(featuresDir, feat, "services");
+      if (fs.existsSync(servicesPath) && fs.statSync(servicesPath).isDirectory()) {
+        for (const entry of fs.readdirSync(servicesPath, { withFileTypes: true })) {
+          if (entry.isFile() && !entry.name.endsWith(".client.ts")) {
+            nonClientServiceFiles.push(path.relative(ROOT, path.join(servicesPath, entry.name)));
+          }
+        }
+      }
+    }
+
+    expect(uiServiceViolations).toEqual([]);
+    expect(nonClientServiceFiles).toEqual([]);
+  });
+
   it("fetches active or all currency rate rows via fetchCurrencyRatesRows with safe fallback", async () => {
     mockPrisma.currencyConfig.findMany.mockResolvedValueOnce([
       { code: "SAR", exchangeRateToUSD: 3.75 },

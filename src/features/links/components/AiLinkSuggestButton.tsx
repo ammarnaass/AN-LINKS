@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { Sparkles, Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { suggestAiLinkTitle } from "../services/links.client";
+import { useAiLinkSuggest } from "../hooks/useAiLinkSuggest";
 
 interface AiLinkSuggestButtonProps {
   url: string;
@@ -12,27 +12,7 @@ interface AiLinkSuggestButtonProps {
 
 export function AiLinkSuggestButton({ url, onSuggest }: AiLinkSuggestButtonProps) {
   const { t } = useTranslation();
-  const [loading, setLoading] = useState(false);
-  const [errorText, setErrorText] = useState<string | null>(null);
-
-  const handleSuggest = async () => {
-    if (!url || !url.trim()) return;
-    setLoading(true);
-    setErrorText(null);
-    try {
-      const { ok, data } = await suggestAiLinkTitle(url);
-      const suggestedTitle = data.data?.title || data.title;
-      if (ok && data.success && suggestedTitle) {
-        onSuggest(suggestedTitle);
-      } else {
-        setErrorText(data.error || t("links.aiSuggestPaidOnly"));
-      }
-    } catch {
-      setErrorText(t("links.aiSuggestNetworkError"));
-    } finally {
-      setLoading(false);
-    }
-  };
+  const { loading, errorText, handleSuggest } = useAiLinkSuggest(url, onSuggest);
 
   if (!url || url.trim().length < 4) {
     return null;

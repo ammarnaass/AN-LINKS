@@ -52,3 +52,21 @@ export interface AdminBookingsStats {
   totalGmvSar: number;
   totalCommissionSar: number;
 }
+
+export interface AdminPayoutRow {
+  id: string;
+  amount: number;
+  currency: string;
+  status: string;
+  payoutRail?: string | null;
+  sarieTxRef?: string | null;
+  requestedAt: string;
+  transferReference?: string | null;
+  user?: {
+    username: string;
+    email: string;
+    payoutProfile?: { bankName: string; iban: string; beneficiaryName: string } | null;
+  } | null;
+}
+
+export type PendingPayoutAction = "TRANSFERRED" | "REJECT" | "SARIE_DISPATCH";

@@ -6,7 +6,7 @@ import {
   generateGoogleCalendarUrl,
   generateOutlookCalendarUrl,
   CalendarEventInput,
-} from "@/features/appointments/services/calendar-export.service";
+} from "@/features/appointments/utils/calendar-export.utils";
 
 describe("Calendar Sync & RFC 5545 ICS Export Suite", () => {
   const dummyEvent: CalendarEventInput = {

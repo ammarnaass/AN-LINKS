@@ -16,7 +16,7 @@ vi.mock("next-auth", () => ({ default: vi.fn(() => mockNextAuthHandler) }));
 vi.mock("next-auth/jwt", () => ({ getToken: mockGetToken }));
 vi.mock("next-auth/react", () => ({ signOut: mockSignOut, useSession: mockUseSession, getProviders: vi.fn().mockResolvedValue({}) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: mockRouterPush, refresh: mockRouterRefresh }), useSearchParams: () => ({ get: mockSearchParamsGet, toString: () => "" }) }));
-vi.mock("@/features/auth/services/auth.service", () => ({ loginWithCredentials: mockLoginWithCredentials }));
+vi.mock("@/features/auth/services/auth-credentials.client", () => ({ loginWithCredentials: mockLoginWithCredentials }));
 vi.mock("@/features/auth/server/auth.options", () => ({ buildDynamicAuthOptions: vi.fn().mockResolvedValue({}) }));
 vi.mock("@/features/auth/server/session-guard", () => ({ getServerAuthStatus: mockGetServerAuthStatus }));
 vi.mock("@/shared/db", () => ({ prisma: { user: { findUnique: mockUserFindUnique }, userTwoFactorAuth: { findUnique: mockTwoFactorFindUnique }, securityAuditLog: { create: vi.fn().mockResolvedValue({}) } } }));

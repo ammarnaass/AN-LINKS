@@ -4,7 +4,7 @@ import {
   extractHostname,
   DEFAULT_PLATFORM_PATTERNS,
   PlatformPattern,
-} from "@/features/links/services/platform-detector";
+} from "@/features/links/utils/platform-detector.utils";
 
 describe("Platform Detector Utility", () => {
   it("should have 20 default platform patterns defined", () => {

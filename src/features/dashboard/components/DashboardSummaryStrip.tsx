@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { Calendar, Mail, ShoppingBag, Sparkles, Webhook, CheckCircle2 } from "lucide-react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
-import type { DashboardSummaryData } from "../types/dashboard.types";
-import { fetchDashboardSummary } from "../services/dashboard.client";
+import { useDashboardSummary } from "../hooks/useDashboardSummary";
 
 interface DashboardSummaryStripProps {
   onServicesCount?: (count: number) => void;
@@ -14,29 +13,7 @@ interface DashboardSummaryStripProps {
 
 export function DashboardSummaryStrip({ onServicesCount, refreshTrigger = 0 }: DashboardSummaryStripProps) {
   const { t, locale, direction } = useTranslation();
-  const [summary, setSummary] = useState<DashboardSummaryData | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    setLoadFailed(false);
-    fetchDashboardSummary()
-      .then(({ ok, data }) => {
-        if (!active) return;
-        if (!ok || !data.success || !data.summary) {
-          setLoadFailed(true);
-          return;
-        }
-        setSummary(data.summary);
-        onServicesCount?.(data.summary.activeServicesCount ?? 0);
-      })
-      .catch(() => {
-        if (active) setLoadFailed(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [onServicesCount, refreshTrigger]);
+  const { summary, loadFailed } = useDashboardSummary(onServicesCount, refreshTrigger);
 
   const intlLocale = toIntlLocale(locale);
 

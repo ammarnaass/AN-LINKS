@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { Lock, ShieldAlert, X, Loader2, ArrowLeft } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "../utils/modal-a11y";
-import { verifyBioLinkGate } from "../services/bio.client";
+import { useBioLinkGate } from "../hooks/useBioLinkGate";
 
 interface LinkGateModalProps {
   isOpen: boolean;
@@ -27,45 +27,15 @@ export function LinkGateModal({
   isSensitive,
 }: LinkGateModalProps) {
   const { locale, direction, t } = useTranslation();
-  const [pin, setPin] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [isVerifying, setIsVerifying] = useState(false);
+  const { pin, setPin, error, isVerifying, handleConfirm } = useBioLinkGate(
+    linkId,
+    hasPin,
+    onClose
+  );
 
   useEscapeKey(isOpen, onClose);
 
   if (!isOpen) return null;
-
-  const handleConfirm = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-
-    if (!hasPin) {
-      window.open(`/go/${linkId}`, "_blank", "noopener,noreferrer");
-      onClose();
-      return;
-    }
-
-    if (!pin.trim()) {
-      setError(t("bio.gatePinRequired"));
-      return;
-    }
-
-    try {
-      setIsVerifying(true);
-      const { ok, data } = await verifyBioLinkGate(linkId, pin);
-      if (!ok || !data.success || !data.redirectUrl) {
-        setError(data.error || t("bio.gatePinInvalid"));
-        return;
-      }
-      window.open(data.redirectUrl, "_blank", "noopener,noreferrer");
-      setPin("");
-      onClose();
-    } catch {
-      setError(t("bio.gatePinError"));
-    } finally {
-      setIsVerifying(false);
-    }
-  };
 
   return (
     <div

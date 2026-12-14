@@ -1,11 +1,27 @@
 import { PrismaClient } from "@prisma/client";
 
-// Resolve database URL across various provider conventions (Prisma Cloud, Supabase, Neon, Vercel Postgres)
-const resolvedDbUrl =
+const rawDbUrl =
   process.env.DATABASE_URL ||
   process.env.DATABASE_URL_POOLED ||
   process.env.POSTGRES_URL ||
   process.env.PRISMA_DATABASE_URL;
+
+function buildResilientDbUrl(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  try {
+    const parsed = new URL(url);
+    const isLocal = ["localhost", "127.0.0.1", "::1", "0.0.0.0"].includes(parsed.hostname.toLowerCase());
+    if (!isLocal) {
+      if (!parsed.searchParams.has("connect_timeout")) parsed.searchParams.set("connect_timeout", "15");
+      if (!parsed.searchParams.has("pool_timeout")) parsed.searchParams.set("pool_timeout", "20");
+    }
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
+const resolvedDbUrl = buildResilientDbUrl(rawDbUrl);
 
 if (resolvedDbUrl && !process.env.DATABASE_URL) {
   process.env.DATABASE_URL = resolvedDbUrl;

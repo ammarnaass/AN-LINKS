@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { Sparkles, Loader2, Check } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { runAiCopilotPrompt } from "../../services/settings-ai.client";
+import { useAiBioSuggest } from "../../hooks/useAiBioSuggest";
 
 interface AiBioSuggestButtonProps {
   displayName?: string;
@@ -17,39 +17,8 @@ export function AiBioSuggestButton({
   onSuggest,
 }: AiBioSuggestButtonProps) {
   const { t } = useTranslation();
-  const [loading, setLoading] = useState(false);
-  const [variants, setVariants] = useState<string[]>([]);
-  const [isOpen, setIsOpen] = useState(false);
-
-  const handleGenerate = async () => {
-    setLoading(true);
-    setVariants([]);
-    try {
-      const { data } = await runAiCopilotPrompt({
-        mode: "bio_suggest",
-        niche: displayName || t("settings.aiDefaultNiche"),
-        currentBio,
-      });
-      if (data.success) {
-        const options = data.data?.options || data.suggestions;
-        const primaryBio = data.data?.bio || (Array.isArray(options) ? options[0] : undefined);
-        if (primaryBio) onSuggest(primaryBio);
-        if (Array.isArray(options) && options.length > 0) {
-          setVariants(options);
-          setIsOpen(true);
-        }
-      }
-    } catch {
-      // Graceful error fallback
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handlePickVariant = (text: string) => {
-    onSuggest(text);
-    setIsOpen(false);
-  };
+  const { loading, variants, isOpen, setIsOpen, handleGenerate, handlePickVariant } =
+    useAiBioSuggest(displayName, currentBio, onSuggest);
 
   return (
     <div className="relative inline-block">

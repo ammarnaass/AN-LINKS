@@ -1,13 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { CalendarOff, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { AvailabilityExceptionItem } from "../types/appointments.types";
-import {
-  addAvailabilityException,
-  deleteAvailabilityException,
-} from "../services/appointments.client";
+import { useAvailabilityExceptions } from "../hooks/useAvailabilityExceptions";
 
 interface AvailabilityExceptionsCardProps {
   exceptions: AvailabilityExceptionItem[];
@@ -19,45 +16,8 @@ export function AvailabilityExceptionsCard({
   onRefresh,
 }: AvailabilityExceptionsCardProps) {
   const { t } = useTranslation();
-  const [date, setDate] = useState("");
-  const [reason, setReason] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleAdd = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!date) return;
-    setError(null);
-    try {
-      setSaving(true);
-      const { ok, data } = await addAvailabilityException(date, reason);
-      if (ok) {
-        setDate("");
-        setReason("");
-        await onRefresh();
-      } else {
-        setError(data.error || t("appointments.excAddError"));
-      }
-    } catch {
-      setError(t("appointments.excAddNetError"));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleDelete = async (id: string) => {
-    setError(null);
-    try {
-      const { ok, data } = await deleteAvailabilityException(id);
-      if (ok) {
-        await onRefresh();
-      } else {
-        setError(data.error || t("appointments.excDelError"));
-      }
-    } catch {
-      setError(t("appointments.excDelNetError"));
-    }
-  };
+  const { date, setDate, reason, setReason, saving, error, handleAdd, handleDelete } =
+    useAvailabilityExceptions(onRefresh);
 
   return (
     <div className="p-4 sm:p-5 rounded-2xl border border-outline-variant/25 bg-surface-container/35 space-y-4">

@@ -1,27 +1,11 @@
 "use client";
 
-import React, { useEffect, useId, useState } from "react";
+import React, { useId } from "react";
 import Image from "next/image";
 import { Receipt, X, Loader2, Printer } from "lucide-react";
-import QRCode from "qrcode";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
-import { fetchOrderReceiptDetails } from "../services/orders.client";
-
-interface OrderReceiptData {
-  orderId: string;
-  sellerName: string;
-  vatNumber: string | null;
-  productTitle: string;
-  buyerEmail: string;
-  currency: string;
-  subtotal: number;
-  vatRate: number;
-  taxAmount: number;
-  totalWithVat: number;
-  issuedAt: string;
-  zatcaQr: string | null;
-}
+import { useOrderReceipt } from "../hooks/useOrderReceipt";
 
 export function OrderReceiptModal({
   orderId,
@@ -32,49 +16,9 @@ export function OrderReceiptModal({
 }) {
   const { t, locale, direction } = useTranslation();
   const titleId = useId();
-  const [receipt, setReceipt] = useState<OrderReceiptData | null>(null);
-  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { receipt, qrDataUrl, loading, error } = useOrderReceipt(orderId);
 
   useEscapeKey(Boolean(orderId), onClose);
-
-  useEffect(() => {
-    if (!orderId) {
-      setReceipt(null);
-      setQrDataUrl(null);
-      setError(null);
-      return;
-    }
-    let active = true;
-    setLoading(true);
-    setReceipt(null);
-    setQrDataUrl(null);
-    setError(null);
-    fetchOrderReceiptDetails(orderId)
-      .then(async ({ ok, data }) => {
-        const d = data as { success?: boolean; receipt?: OrderReceiptData; error?: string };
-        if (!active) return;
-        if (!ok || !d?.success || !d.receipt) {
-          setError(d?.error || t("store.receiptLoadError"));
-          return;
-        }
-        setReceipt(d.receipt);
-        if (d.receipt.zatcaQr) {
-          const qrUrl = await QRCode.toDataURL(d.receipt.zatcaQr, { width: 112, margin: 1 }).catch(() => null);
-          if (active) setQrDataUrl(qrUrl);
-        }
-      })
-      .catch(() => {
-        if (active) setError(t("store.receiptNetworkError"));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [orderId, t]);
 
   if (!orderId) return null;
 

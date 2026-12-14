@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { useTranslation } from "@/shared/i18n";
-import { loginWithCredentials } from "../services/auth.service";
+import { loginWithCredentials } from "../services/auth-credentials.client";
 import { cancelOAuth2faSession, verifyOAuth2faSession } from "../services/auth-flows.client";
 import { clearAuthCache } from "./useCurrentUser";
 import { resolveVerifiedPostLoginDestination, translateAuthErrorCode } from "../utils/auth-ui.utils";

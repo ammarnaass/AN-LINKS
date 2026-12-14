@@ -6,7 +6,7 @@ import { sanitizeUrl } from "@/shared/utils";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 import type { PlatformDTO, SocialItem } from "../types/links.types";
 import { DEFAULT_NETWORKS, type NetworkConfig } from "../constants/default-networks";
-import { DEFAULT_PLATFORM_PATTERNS } from "../services/platform-detector";
+import { DEFAULT_PLATFORM_PATTERNS } from "../utils/platform-detector.utils";
 import { fetchSocialPlatforms } from "../services/links.client";
 
 /** Manage dynamic social platforms list, URL validation, add/update, delete & reordering state. */

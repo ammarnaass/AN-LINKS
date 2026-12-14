@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { NewsletterSettings, SubscriberItem, BroadcastPayload } from "../types/newsletter.types";
-import * as service from "../services/newsletter.service";
+import * as service from "../services/newsletter.client";
 
 interface NewsletterMutationsParams {
   settings: NewsletterSettings;

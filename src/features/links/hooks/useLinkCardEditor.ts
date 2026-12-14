@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { LinkData } from "../types/links.types";
 import { validateLinkInput } from "../validators/link.validator";
-import { detectPlatform, DEFAULT_PLATFORM_PATTERNS } from "../services/platform-detector";
+import { detectPlatform, DEFAULT_PLATFORM_PATTERNS } from "../utils/platform-detector.utils";
 import { getSocialIcon } from "@/shared/ui";
 import type { Locale } from "@/shared/i18n";
 

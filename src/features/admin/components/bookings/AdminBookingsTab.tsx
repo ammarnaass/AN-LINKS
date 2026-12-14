@@ -1,25 +1,31 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React from "react";
 import { Calendar, Search, Loader2, RefreshCw } from "lucide-react";
 import { ConfirmActionModal } from "@/shared/ui";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
-import { cancelAdminBooking, fetchAdminBookings } from "../../services/admin-ops.client";
+import { useAdminBookings } from "../../hooks/useAdminBookings";
 import { AdminBookingRowCard } from "./AdminBookingRowCard";
 import { AdminBookingsStatsGrid } from "./AdminBookingsStatsGrid";
-import type { AdminBookingItem, AdminBookingsStats } from "../../types/admin-ops.types";
 
 export function AdminBookingsTab() {
   const { t, locale, direction } = useTranslation();
   const intlLocale = toIntlLocale(locale);
-  const [bookings, setBookings] = useState<AdminBookingItem[]>([]);
-  const [stats, setStats] = useState<AdminBookingsStats | null>(null);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("ALL");
-  const [loading, setLoading] = useState(true);
-  const [cancellingId, setCancellingId] = useState<string | null>(null);
-  const [pendingCancelId, setPendingCancelId] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const {
+    bookings,
+    stats,
+    search,
+    setSearch,
+    statusFilter,
+    setStatusFilter,
+    loading,
+    cancellingId,
+    pendingCancelId,
+    setPendingCancelId,
+    actionError,
+    loadData,
+    confirmAdminCancel,
+  } = useAdminBookings();
 
   const statusFilters = [
     { id: "ALL", label: t("admin.bookings.filterAll") },
@@ -27,46 +33,6 @@ export function AdminBookingsTab() {
     { id: "COMPLETED", label: t("admin.bookings.filterCompleted") },
     { id: "CANCELLED", label: t("admin.bookings.filterCancelled") },
   ];
-
-  const loadData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const { ok, data: json } = await fetchAdminBookings(statusFilter, search);
-      if (ok && json.success) {
-        setBookings((json.bookings || []) as AdminBookingItem[]);
-        setStats(json.stats || null);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [statusFilter, search]);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  const confirmAdminCancel = async (reason?: string) => {
-    if (!pendingCancelId) return;
-    const bookingId = pendingCancelId;
-    setActionError(null);
-    try {
-      setCancellingId(bookingId);
-      const { ok, data: json } = await cancelAdminBooking(
-        bookingId,
-        reason?.trim() || t("admin.bookings.cancelDefaultReason")
-      );
-      if (!ok || !json.success) {
-        setActionError(json.error || t("admin.bookings.cancelError"));
-        return;
-      }
-      setPendingCancelId(null);
-      await loadData();
-    } catch {
-      setActionError(t("admin.bookings.networkError"));
-    } finally {
-      setCancellingId(null);
-    }
-  };
 
   return (
     <div className={`space-y-6 ${getFontClass(locale)}`} dir={direction}>

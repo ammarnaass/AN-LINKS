@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { Loader2, Play } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { runAiCopilotPrompt } from "../../services/settings-ai.client";
+import { useAiCopilotPlayground } from "../../hooks/useAiCopilotPlayground";
 
 interface AiCopilotPlaygroundProps {
   onGenerated: () => void;
@@ -12,44 +12,8 @@ interface AiCopilotPlaygroundProps {
 /** Interactive prompt tester for trying AI link title and bio generation. */
 export function AiCopilotPlayground({ onGenerated }: AiCopilotPlaygroundProps) {
   const { t } = useTranslation();
-  const [testInput, setTestInput] = useState("");
-  const [playgroundLoading, setPlaygroundLoading] = useState(false);
-  const [testFeedback, setTestFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
-
-  const handlePlaygroundTest = async () => {
-    if (!testInput.trim()) return;
-    setPlaygroundLoading(true);
-    setTestFeedback(null);
-    try {
-      const isUrl = testInput.startsWith("http://") || testInput.startsWith("https://");
-      const { ok, data } = await runAiCopilotPrompt(
-        isUrl
-          ? { mode: "link_suggest", url: testInput.trim() }
-          : { mode: "bio_suggest", niche: testInput.trim() }
-      );
-      if (ok && data.success) {
-        setTestFeedback({
-          type: "success",
-          text:
-            data.data?.title ||
-            data.data?.bio ||
-            data.title ||
-            data.suggestions?.[0] ||
-            t("settings.aiPlaygroundSuccess"),
-        });
-        onGenerated();
-      } else {
-        setTestFeedback({
-          type: "error",
-          text: data.error || t("settings.aiPlaygroundUnavailable"),
-        });
-      }
-    } catch {
-      setTestFeedback({ type: "error", text: t("settings.aiPlaygroundNetErr") });
-    } finally {
-      setPlaygroundLoading(false);
-    }
-  };
+  const { testInput, setTestInput, playgroundLoading, testFeedback, handlePlaygroundTest } =
+    useAiCopilotPlayground(onGenerated);
 
   return (
     <div className="p-3 bg-surface-container rounded-xl border border-outline-variant/30 space-y-2">

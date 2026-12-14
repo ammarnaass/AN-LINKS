@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { Lock, Unlock, Play, ExternalLink, ShieldCheck } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { unlockBioGatedMedia } from "../services/bio.client";
+import { useBioGatedMedia } from "../hooks/useBioGatedMedia";
 
 export interface BioGatedMediaCardProps {
   product: {
@@ -23,40 +23,7 @@ export function BioGatedMediaCard({
   onOpenCheckout,
 }: BioGatedMediaCardProps) {
   const { t } = useTranslation();
-  const [isUnlocked, setIsUnlocked] = useState(false);
-  const [mediaUrl, setMediaUrl] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const verifyStoredToken = () => {
-      const token = typeof window !== "undefined"
-        ? localStorage.getItem(`anlinks_media_token_${product.id}`)
-        : null;
-
-      if (!token) {
-        setIsLoading(false);
-        return;
-      }
-
-      unlockBioGatedMedia(product.id, token)
-        .then(({ data }) => {
-          if (data.success && data.unlocked && data.mediaUrl) {
-            setIsUnlocked(true);
-            setMediaUrl(data.mediaUrl);
-          }
-        })
-        .catch(() => {})
-        .finally(() => setIsLoading(false));
-    };
-
-    verifyStoredToken();
-    const onUnlocked = (e: Event) => {
-      const custom = e as CustomEvent<{ productId?: string }>;
-      if (custom.detail?.productId === product.id) verifyStoredToken();
-    };
-    window.addEventListener("anlinks-media-unlocked", onUnlocked);
-    return () => window.removeEventListener("anlinks-media-unlocked", onUnlocked);
-  }, [product.id]);
+  const { isUnlocked, mediaUrl, isLoading } = useBioGatedMedia(product.id);
 
   if (isLoading) {
     return (

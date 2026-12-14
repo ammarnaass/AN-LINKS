@@ -1,25 +1,14 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { getProviders, signIn } from "next-auth/react";
+import React from "react";
 import { useTranslation } from "@/shared/i18n";
-import { sanitizeCallbackUrl } from "../utils/auth-ui.utils";
-import { fetchOAuthProviderStatuses } from "../services/auth-flows.client";
+import {
+  useOAuthButtons,
+  type OAuthStatusItem,
+  type SupportedOAuthId,
+} from "../hooks/useOAuthButtons";
 
-type SupportedOAuthId = "google" | "facebook" | "apple";
-
-export interface OAuthStatusItem {
-  provider: SupportedOAuthId;
-  label: string;
-  isEnabled: boolean;
-  showWhenDisabled: boolean;
-}
-
-const DEFAULT_STATUSES: OAuthStatusItem[] = [
-  { provider: "google", label: "Google", isEnabled: false, showWhenDisabled: false },
-  { provider: "facebook", label: "Facebook", isEnabled: false, showWhenDisabled: false },
-  { provider: "apple", label: "Apple", isEnabled: false, showWhenDisabled: false },
-];
+export type { OAuthStatusItem };
 
 const PROVIDER_CLASSES: Record<SupportedOAuthId, string> = {
   google:
@@ -68,63 +57,18 @@ export function GoogleAuthButton({
   initialStatuses?: OAuthStatusItem[];
 }) {
   const { t } = useTranslation();
-  const [statuses, setStatuses] = useState<OAuthStatusItem[]>(
-    () => (initialStatuses && initialStatuses.length > 0 ? initialStatuses : DEFAULT_STATUSES)
-  );
-  const [loaded, setLoaded] = useState(
-    () => Boolean(initialStatuses && initialStatuses.length > 0)
-  );
-  const [activeRedirect, setActiveRedirect] = useState<SupportedOAuthId | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const {
+    itemsToRender,
+    hasAnyEnabled,
+    isSetupPending,
+    activeRedirect,
+    notice,
+    handleClick,
+  } = useOAuthButtons(initialStatuses, callbackUrl);
 
-  useEffect(() => {
-    if (initialStatuses && initialStatuses.length > 0) return;
-
-    Promise.allSettled([
-      getProviders(),
-      fetchOAuthProviderStatuses().then((r) => (r.ok ? (r.data as { providers?: OAuthStatusItem[] }) : null)),
-    ])
-      .then(([nextAuthRes, statusRes]) => {
-        const providerMap: Record<string, unknown> =
-          nextAuthRes.status === "fulfilled" && nextAuthRes.value
-            ? (nextAuthRes.value as unknown as Record<string, unknown>)
-            : {};
-        const apiList: OAuthStatusItem[] =
-          statusRes.status === "fulfilled" && Array.isArray(statusRes.value?.providers)
-            ? statusRes.value.providers
-            : DEFAULT_STATUSES;
-
-        const merged = DEFAULT_STATUSES.map((base) => {
-          const fromApi = apiList.find((x) => x.provider === base.provider);
-          const isEnabled = Boolean(providerMap[base.provider] || fromApi?.isEnabled);
-          const showWhenDisabled =
-            fromApi && typeof fromApi.showWhenDisabled === "boolean"
-              ? fromApi.showWhenDisabled
-              : false;
-          return { ...base, isEnabled, showWhenDisabled };
-        });
-        setStatuses(merged);
-      })
-      .finally(() => setLoaded(true));
-  }, [initialStatuses]);
-
-  const itemsToRender = statuses.filter((s) => s.isEnabled || s.showWhenDisabled);
   if (itemsToRender.length === 0) return null;
 
-  const hasAnyEnabled = itemsToRender.some((s) => s.isEnabled);
-  const isSetupPending = loaded && !hasAnyEnabled;
   const prefix = mode === "register" ? t("auth.registerVia") : t("auth.continueVia");
-  const targetCallbackUrl = sanitizeCallbackUrl(callbackUrl, "/dashboard");
-
-  const handleClick = async (item: OAuthStatusItem) => {
-    if (!item.isEnabled) {
-      setNotice(t("auth.oauthUnavailable", { provider: item.label }));
-      return;
-    }
-    setNotice(null);
-    setActiveRedirect(item.provider);
-    await signIn(item.provider, { callbackUrl: targetCallbackUrl });
-  };
 
   if (!hasAnyEnabled) {
     if (!isSetupPending) return null;

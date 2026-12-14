@@ -1,27 +1,13 @@
 "use client";
 
-import React, { useState, useEffect, useId } from "react";
+import React, { useId } from "react";
 import { PlatformDTO } from "@/features/links";
-import { PlatformUpsertInput } from "../../types/admin.types";
 import { AppButton, AppInput, useEscapeKey } from "@/shared/ui";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { X, Check } from "lucide-react";
-import { saveAdminPlatform } from "../../services/admin-content.client";
+import { usePlatformModal } from "../../hooks/usePlatformModal";
 
 const CATEGORY_KEYS = ["SOCIAL", "VIDEO", "MESSAGING", "COMMERCE", "DEV", "MUSIC", "PROFESSIONAL", "CUSTOM"] as const;
-
-const DEFAULT_FORM: PlatformUpsertInput = {
-  slug: "",
-  nameAr: "",
-  nameEn: "",
-  category: "SOCIAL",
-  defaultIcon: "globe",
-  brandColor: "#4EDEA3",
-  domainPattern: "",
-  urlPlaceholder: "https://",
-  isEnabled: true,
-  sortOrder: 0,
-};
 
 export interface PlatformModalProps {
   isOpen: boolean;
@@ -33,54 +19,16 @@ export interface PlatformModalProps {
 export function PlatformModal({ isOpen, platform, onClose, onSaved }: PlatformModalProps) {
   const { t, locale, direction } = useTranslation();
   const titleId = useId();
-  const [formData, setFormData] = useState<PlatformUpsertInput>(DEFAULT_FORM);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (platform) {
-      setFormData({
-        slug: platform.slug,
-        nameAr: platform.nameAr,
-        nameEn: platform.nameEn,
-        category: platform.category,
-        defaultIcon: platform.defaultIcon,
-        brandColor: platform.brandColor,
-        domainPattern: platform.domainPattern,
-        urlPlaceholder: platform.urlPlaceholder,
-        isEnabled: platform.isEnabled,
-        sortOrder: platform.sortOrder,
-      });
-    } else {
-      setFormData(DEFAULT_FORM);
-    }
-    setError(null);
-  }, [platform, isOpen]);
+  const { formData, setFormData, isSubmitting, error, handleSubmit } = usePlatformModal(
+    isOpen,
+    platform,
+    onSaved,
+    onClose
+  );
 
   useEscapeKey(isOpen && !isSubmitting, onClose);
 
   if (!isOpen) return null;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setIsSubmitting(true);
-    try {
-      const { ok, data } = await saveAdminPlatform(
-        platform?.id,
-        formData as unknown as Record<string, unknown>
-      );
-      if (!ok || !data.success || !data.platform) {
-        throw new Error(data.error || t("admin.links.modalSaveError"));
-      }
-      onSaved(data.platform);
-      onClose();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t("common.error"));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   return (
     <div

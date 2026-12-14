@@ -1,62 +1,20 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React from "react";
 import { PricingBannerSectionProps } from "../types/landing.types";
 import { useTranslation } from "@/shared/i18n";
 import { getLandingContent } from "../constants/i18n";
-import {
-  LivePlanCatalogItem,
-  mergeLiveBannerTiers,
-} from "../utils/pricing-banner-helper";
-import { fetchPublicSubscriptionPlans } from "../services/landing.client";
+import { usePricingBanner } from "../hooks/usePricingBanner";
 import { BillingToggle } from "./BillingToggle";
 import { PricingTierCard } from "./PricingTierCard";
 
 export function PricingBannerSection(_props: PricingBannerSectionProps) {
   void _props;
-  const [isYearly, setIsYearly] = useState(false);
-  const [livePlans, setLivePlans] = useState<LivePlanCatalogItem[]>([]);
-  const [liveCurrency, setLiveCurrency] = useState<{ code: string; symbol: string } | null>(null);
   const { locale } = useTranslation();
   const content = getLandingContent(locale).pricing;
-
-  useEffect(() => {
-    if (typeof fetch !== "function") return;
-    let active = true;
-    fetchPublicSubscriptionPlans()
-      .then(({ ok, data }) => {
-        if (!active || !ok || !data?.success) return;
-        const json = data as {
-          success?: boolean;
-          plans?: LivePlanCatalogItem[];
-          currency?: { code?: string; symbol?: string };
-        };
-        if (Array.isArray(json.plans)) setLivePlans(json.plans);
-        if (json.currency?.code) {
-          setLiveCurrency({
-            code: String(json.currency.code).toUpperCase(),
-            symbol: json.currency.symbol || String(json.currency.code),
-          });
-        }
-      })
-      .catch(() => { });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const effectiveCurrency = liveCurrency || (locale === "ar" ? { code: "SAR", symbol: "ر.س" } : { code: "USD", symbol: "$" });
-
-  const resolvedTiers = useMemo(
-    () =>
-      mergeLiveBannerTiers({
-        livePlans,
-        staticTiers: content.tiers,
-        currencyCode: effectiveCurrency.code,
-        currencySymbol: effectiveCurrency.symbol,
-        locale,
-      }),
-    [livePlans, content.tiers, effectiveCurrency.code, effectiveCurrency.symbol, locale]
+  const { isYearly, toggleYearly, effectiveCurrency, resolvedTiers } = usePricingBanner(
+    locale,
+    content.tiers
   );
 
   return (
@@ -68,7 +26,7 @@ export function PricingBannerSection(_props: PricingBannerSectionProps) {
           <p className="text-sm text-on-surface-variant max-w-lg">{content.subtitle}</p>
         </div>
 
-        <BillingToggle isYearly={isYearly} onToggle={() => setIsYearly(!isYearly)} />
+        <BillingToggle isYearly={isYearly} onToggle={toggleYearly} />
 
         <div className="w-full grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 items-stretch">
           {resolvedTiers.map(({ tier, yearlyTotal }) => (

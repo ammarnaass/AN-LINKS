@@ -1,15 +1,13 @@
 "use client";
 
-import React, { useState, useEffect, useRef, Suspense } from "react";
+import React, { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Mail, CheckCircle2, AlertCircle, Loader2, ArrowLeft, MailCheck } from "lucide-react";
 import { AppButton, AppInput } from "@/shared/ui";
 import { useTranslation, getFontClass } from "@/shared/i18n";
 import { buildPreservedAuthHref } from "../utils/auth-ui.utils";
-import { resendVerificationEmailRequest, verifyEmailTokenRequest } from "../services/auth-flows.client";
-
-type VerifyStatus = "idle" | "verifying" | "success" | "error";
+import { useVerifyEmail } from "../hooks/useVerifyEmail";
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
@@ -17,53 +15,17 @@ function VerifyEmailContent() {
   const fontClass = getFontClass(locale);
   const token = searchParams.get("token")?.trim() || "";
   const loginHref = buildPreservedAuthHref("/login", searchParams);
-  const submittedTokenRef = useRef<string | null>(null);
 
-  const [status, setStatus] = useState<VerifyStatus>(token ? "verifying" : "idle");
-  const [message, setMessage] = useState<string | null>(null);
-  const [resendEmail, setResendEmail] = useState("");
-  const [isResending, setIsResending] = useState(false);
-  const [resendSuccess, setResendSuccess] = useState<string | null>(null);
-  const [resendError, setResendError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!token || submittedTokenRef.current === token) return;
-    submittedTokenRef.current = token;
-    setStatus("verifying");
-    setMessage(null);
-
-    verifyEmailTokenRequest(token)
-      .then(({ ok, data }) => {
-        if (!ok) {
-          setStatus("error");
-          setMessage(data.error || t("authSecondary.verifyEmail.invalidTokenError"));
-          return;
-        }
-        setStatus("success");
-        setMessage(data.message || t("authSecondary.verifyEmail.defaultSuccessMessage"));
-      })
-      .catch(() => {
-        setStatus("error");
-        setMessage(t("authSecondary.verifyEmail.networkError"));
-      });
-  }, [token, t]);
-
-  const handleResend = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsResending(true);
-    setResendError(null);
-    setResendSuccess(null);
-
-    try {
-      const { ok, data } = await resendVerificationEmailRequest(resendEmail);
-      if (!ok) setResendError(data.error || t("authSecondary.verifyEmail.resendError"));
-      else setResendSuccess(data.message || null);
-    } catch {
-      setResendError(t("authSecondary.verifyEmail.networkError"));
-    } finally {
-      setIsResending(false);
-    }
-  };
+  const {
+    status,
+    message,
+    resendEmail,
+    setResendEmail,
+    isResending,
+    resendSuccess,
+    resendError,
+    handleResend,
+  } = useVerifyEmail(token);
 
   return (
     <div dir={direction} className={`w-full max-w-md p-8 rounded-3xl bg-surface-container-high/60 border border-white/5 shadow-2xl space-y-6 text-on-surface ${fontClass}`}>

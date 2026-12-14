@@ -1,49 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Receipt, CheckCircle2, Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { fetchTaxSettings, saveTaxVatNumber } from "../../services/settings-commerce.client";
+import { useTaxSettings } from "../../hooks/useTaxSettings";
 
 export function TaxSettingsCard() {
   const { t, direction } = useTranslation();
-  const [vatNumber, setVatNumber] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetchTaxSettings()
-      .then(({ ok, data }) => {
-        if (ok && data.success) {
-          setVatNumber(data.vatNumber || "");
-        } else {
-          setErr(data.error || t("settings.taxLoadErr"));
-        }
-      })
-      .catch(() => setErr(t("settings.taxLoadNetErr")))
-      .finally(() => setLoading(false));
-  }, [t]);
-
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    setMsg(null);
-    setErr(null);
-    try {
-      const { ok, data } = await saveTaxVatNumber(vatNumber);
-      if (!ok || !data.success) {
-        setErr(data.error || t("settings.taxSaveErr"));
-        return;
-      }
-      setMsg(t("settings.taxSavedSuccess"));
-    } catch {
-      setErr(t("settings.taxSaveNetErr"));
-    } finally {
-      setSaving(false);
-    }
-  }
+  const { vatNumber, setVatNumber, loading, saving, msg, err, handleSave } = useTaxSettings();
 
   return (
     <div className="rounded-3xl bg-surface-container-low border border-white/10 p-6 space-y-4 text-start" dir={direction}>

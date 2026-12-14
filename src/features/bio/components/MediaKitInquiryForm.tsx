@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { Briefcase, Send, CheckCircle2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { getAccentContrastTextClass } from "@/shared/i18n/utils/accent-contrast";
-import { submitSponsorMediaKitInquiry } from "../services/bio-engagement.client";
+import { useMediaKitInquiry } from "../hooks/useMediaKitInquiry";
 
 interface MediaKitInquiryFormProps {
   username: string;
@@ -13,41 +13,20 @@ interface MediaKitInquiryFormProps {
 
 export function MediaKitInquiryForm({ username, accentColor }: MediaKitInquiryFormProps) {
   const { t } = useTranslation();
-  const [brandName, setBrandName] = useState("");
-  const [email, setEmail] = useState("");
-  const [budget, setBudget] = useState("");
-  const [message, setMessage] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [doneMessage, setDoneMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    setError(null);
-    setDoneMessage(null);
-    try {
-      const { ok, data: json } = await submitSponsorMediaKitInquiry(username, {
-        brandName,
-        email,
-        budget,
-        message,
-      });
-      if (!ok || !json.success) {
-        setError(json.error || t("portals.mediaKit.submitError"));
-        return;
-      }
-      setDoneMessage(json.message || "");
-      setBrandName("");
-      setEmail("");
-      setBudget("");
-      setMessage("");
-    } catch {
-      setError(t("portals.mediaKit.connectError"));
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const {
+    brandName,
+    setBrandName,
+    email,
+    setEmail,
+    budget,
+    setBudget,
+    message,
+    setMessage,
+    submitting,
+    doneMessage,
+    error,
+    handleSubmit,
+  } = useMediaKitInquiry(username);
 
   return (
     <form

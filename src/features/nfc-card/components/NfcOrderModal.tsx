@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { X, Loader2 } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
-import { NfcCarrier, NfcCarrierOption, NfcOrderDTO } from "../types/nfc-orders.types";
-import { createNfcCardOrderRequest } from "../services/nfc-card.client";
+import { NfcCarrierOption, NfcOrderDTO } from "../types/nfc-orders.types";
+import { useNfcOrderModal } from "../hooks/useNfcOrderModal";
 import { NfcOrderSuccessView } from "./NfcOrderSuccessView";
 import { NfcOrderFormHeader } from "./NfcOrderFormHeader";
 import {
@@ -39,26 +39,28 @@ export function NfcOrderModal({
   onOrderSuccess,
 }: NfcOrderModalProps) {
   const { locale, direction, t } = useTranslation();
-  const [recipientName, setRecipientName] = useState("");
-  const [phoneNumber, setPhoneNumber] = useState("");
-  const [country, setCountry] = useState("SA");
-  const [city, setCity] = useState(() => t("portals.nfcModal.defaultCity"));
-  const [district, setDistrict] = useState("");
-  const [streetAddress, setStreetAddress] = useState("");
-  const [postalCode, setPostalCode] = useState("");
-  const [carrier, setCarrier] = useState<NfcCarrier>("SMSA");
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [successOrder, setSuccessOrder] = useState<NfcOrderDTO | null>(null);
+  const {
+    recipientName, setRecipientName,
+    phoneNumber, setPhoneNumber,
+    country, setCountry,
+    city, setCity,
+    district, setDistrict,
+    streetAddress, setStreetAddress,
+    postalCode, setPostalCode,
+    carrier, setCarrier,
+    isLoading,
+    error,
+    successOrder,
+    handleSubmit,
+  } = useNfcOrderModal({
+    isOpen,
+    cardId,
+    isDirty,
+    onSaveBeforeOrder,
+    onOrderSuccess,
+  });
 
   useEscapeKey(isOpen, onClose);
-
-  useEffect(() => {
-    if (!isOpen) {
-      setSuccessOrder(null);
-      setError(null);
-    }
-  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -67,40 +69,6 @@ export function NfcOrderModal({
   const selectedCarrier = carriers.find((c) => c.code === carrier) || carriers[0];
   const cardPrice = typeof baseCardPrice === "number" && Number.isFinite(baseCardPrice) ? baseCardPrice : 99;
   const total = cardPrice + selectedCarrier.cost;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      if (isDirty && onSaveBeforeOrder) {
-        const savedOk = await onSaveBeforeOrder();
-        if (!savedOk) {
-          setError(t("portals.nfcModal.saveFirstError"));
-          return;
-        }
-      }
-
-      const { ok, data } = await createNfcCardOrderRequest({
-        cardId, recipientName, phoneNumber, country, city, district, streetAddress, postalCode, carrier,
-      });
-      if (!ok || !data.success) {
-        setError(data.error || t("portals.nfcModal.orderFailed"));
-        return;
-      }
-      if (data.pending && data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
-        return;
-      }
-      setSuccessOrder(data.order as NfcOrderDTO);
-      onOrderSuccess?.(data.order as NfcOrderDTO);
-    } catch {
-      setError(t("portals.nfcModal.serverError"));
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   return (
     <div

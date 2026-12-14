@@ -1,17 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { Upload, Lock, Loader2, CheckCircle2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import {
-  presignVaultUpload,
-  putVaultFileToPresignedUrl,
-  uploadVaultFileDirect,
-} from "../../services/settings-commerce.client";
+import { useVaultFileUpload } from "../../hooks/useVaultFileUpload";
 import type { VaultUploadMeta } from "../../types/settings.types";
 
-const MAX_CLIENT_VAULT_BYTES = 25 * 1024 * 1024;
-const SERVERLESS_DIRECT_LIMIT_BYTES = 4 * 1024 * 1024;
 const VAULT_ACCEPT_ATTR = ".pdf,.zip,.mp3,.m4a,.mp4,.webm,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.txt";
 
 interface VaultFileUploaderProps {
@@ -22,65 +16,7 @@ interface VaultFileUploaderProps {
 
 export function VaultFileUploader({ value, onUploaded, onError }: VaultFileUploaderProps) {
   const { t } = useTranslation();
-  const [uploading, setUploading] = useState(false);
-
-  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size <= 0 || file.size > MAX_CLIENT_VAULT_BYTES) {
-      onError(t("settings.vaultUploadFail"));
-      e.target.value = "";
-      return;
-    }
-
-    setUploading(true);
-    try {
-      const { ok: presignOk, data: pData } = await presignVaultUpload(
-        file.name,
-        file.type || "application/octet-stream",
-        file.size
-      );
-      if (presignOk) {
-        if (pData.mode === "presign" && pData.uploadUrl) {
-          const uploadedOk = await putVaultFileToPresignedUrl(
-            pData.uploadUrl,
-            pData.vaultContentType || "application/octet-stream",
-            file
-          );
-          if (!uploadedOk) {
-            onError(t("settings.vaultUploadFail"));
-            return;
-          }
-          onUploaded({
-            vaultAssetKey: pData.vaultAssetKey || "",
-            vaultFileName: pData.vaultFileName || file.name,
-            vaultContentType: pData.vaultContentType || "application/octet-stream",
-          });
-          return;
-        }
-      }
-      if (file.size > SERVERLESS_DIRECT_LIMIT_BYTES) {
-        onError(t("settings.vaultUploadFail"));
-        return;
-      }
-
-      const { ok, data: d } = await uploadVaultFileDirect(file);
-      if (!ok || !d.success) {
-        onError(d.error || t("settings.vaultUploadFail"));
-        return;
-      }
-      onUploaded({
-        vaultAssetKey: d.vaultAssetKey || "",
-        vaultFileName: d.vaultFileName || file.name,
-        vaultContentType: d.vaultContentType || "application/octet-stream",
-      });
-    } catch {
-      onError(t("settings.vaultUploadNetErr"));
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-    }
-  }
+  const { uploading, handleFile } = useVaultFileUpload(onUploaded, onError);
 
   return (
     <div className="flex items-center gap-2">

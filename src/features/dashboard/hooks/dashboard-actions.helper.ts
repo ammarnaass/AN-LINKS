@@ -34,3 +34,26 @@ export function restoreLinkOrder(prev: LinkData[], prevOrder: string[]): LinkDat
     .sort((a, b) => (rankMap.get(a.id) ?? 9999) - (rankMap.get(b.id) ?? 9999))
     .map((l, idx) => ({ ...l, position: idx }));
 }
+
+/** Runs an optimistic save sequentially through a shared promise queue with rollback error reporting. */
+export function queueSerializedBatchSave(
+  queueRef: { current: Promise<void> },
+  task: () => Promise<void>,
+  fallbackMsg: string,
+  setActionError: (msg: string | null) => void,
+  onRollback?: (err: unknown) => void
+) {
+  queueRef.current = queueRef.current
+    .catch(() => {})
+    .then(async () => {
+      try {
+        await task();
+        setActionError(null);
+      } catch (err) {
+        onRollback?.(err);
+        if (fallbackMsg) {
+          setActionError(err instanceof Error && err.message ? err.message : fallbackMsg);
+        }
+      }
+    });
+}

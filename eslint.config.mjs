@@ -74,6 +74,23 @@ const NON_HOOK_LAYER_PATTERNS = [
   },
 ];
 
+const COMPONENT_SERVICE_PATTERNS = [
+  {
+    group: [
+      "../services",
+      "../services/*",
+      "../../services",
+      "../../services/*",
+      "../../../services",
+      "../../../services/*",
+      "../../../../services",
+      "../../../../services/*",
+    ],
+    message:
+      "Feature components and contexts must not import client services directly; extract state/network logic into a feature hook in ../hooks/.",
+  },
+];
+
 const FEATURE_NAMES = fs
   .readdirSync(path.join(__dirname, "src", "features"))
   .filter((name) => fs.statSync(path.join(__dirname, "src", "features", name)).isDirectory());
@@ -107,6 +124,7 @@ const FEATURE_SELF_ALIAS_BLOCKS = FEATURE_NAMES.flatMap((feat) => [
           patterns: [
             ...BASE_RESTRICTED_PATTERNS,
             ...CLIENT_SERVER_PATTERNS,
+            ...COMPONENT_SERVICE_PATTERNS,
             selfBarrelRule(feat),
           ],
         },
