@@ -1,22 +1,13 @@
-import crypto from "node:crypto";
 import { prisma } from "@/shared/db";
-import { createEntitlementToken, resolveMediaEntitlementSecret } from "@/features/bio/server";
-import { calculateCommerceSettlement, resolveCreatorPlanCommissionRate } from "@/features/payments/server";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
-import {
-  buildCheckoutResponseMessage,
-  runPaidOrderSideEffects,
-} from "./checkout-fulfillment.service";
+import { buildCheckoutResponseMessage, runPaidOrderSideEffects } from "./checkout-fulfillment.service";
 import { resolveCheckoutUnitPricing } from "./checkout-pricing.helper";
 import { resolvePrimaryCoursePortalUrl } from "./order-access-email.helper";
 import { resolveOrderBumpForCheckout } from "./order-bump.service";
 import { assertProductStockAvailableWithPending } from "./atomic-commerce-guards.helper";
-import {
-  parseBioCheckoutInput,
-  persistBioCheckoutOrderTx,
-  resolveBioGatewayAndSession,
-} from "./bio-checkout.helper";
+import { parseBioCheckoutInput, persistBioCheckoutOrderTx, resolveBioGatewayAndSession } from "./bio-checkout.helper";
+import { computeBioCheckoutSettlement } from "./bio-checkout-settlement.helper";
 
 /** Executes validation, stock check, pricing, gateway session, and order persistence for bio checkout. */
 export async function executeBioStoreCheckout(params: {
@@ -94,31 +85,25 @@ export async function executeBioStoreCheckout(params: {
     clientReferenceId,
     gatewayTxId,
   } = gatewayRes;
+  const isPendingLive = Boolean(liveCheckoutUrl);
 
-  const platformCommissionRate = await resolveCreatorPlanCommissionRate(prisma, creator.id);
-  const totalSettlement = calculateCommerceSettlement({
-    amount: totalPayableAmount,
-    commissionRate: platformCommissionRate,
+  const settlement = await computeBioCheckoutSettlement({
+    creatorId: creator.id,
+    productId: product.id,
+    productType: product.productType,
+    buyerEmail: input.buyerEmail,
+    finalUnitAmount,
+    totalPayableAmount,
+    hasBump: bumpRes.hasBump,
+    bumpPrice: bumpRes.bumpPrice,
     gatewayFeePercentage,
     gatewayFeeFixed,
-    isSandbox: isSandboxOrder,
+    isSandboxOrder,
+    isPendingLive,
+    clientReferenceId,
   });
-  const pct = Math.max(0, Number(gatewayFeePercentage) || 0);
-  const bumpGatewayFee =
-    bumpRes.hasBump && !isSandboxOrder ? Math.round(bumpRes.bumpPrice * (pct / 100) * 100) / 100 : 0;
-  const gatewayFeeAmount =
-    finalUnitAmount > 0 ? Math.max(0, Math.round((totalSettlement.gatewayFeeAmount - bumpGatewayFee) * 100) / 100) : 0;
-  const parentCommission = isSandboxOrder ? 0 : Math.round(finalUnitAmount * (platformCommissionRate / 100) * 100) / 100;
-  const creatorNetAmount = isSandboxOrder
-    ? 0
-    : Math.max(0, Math.round((finalUnitAmount - parentCommission - gatewayFeeAmount) * 100) / 100);
 
-  const isPendingLive = Boolean(liveCheckoutUrl);
   const eligibleRefCode = !isSandboxOrder && totalPayableAmount > 0 ? rawRefCode : null;
-  const isGatedMedia = product.productType === "LOCKED_MEDIA";
-  const entitlementToken =
-    !isPendingLive && isGatedMedia ? createEntitlementToken(product.id, input.buyerEmail, resolveMediaEntitlementSecret()) : null;
-
   const order = await persistBioCheckoutOrderTx({
     product,
     pricedProduct,
@@ -132,11 +117,11 @@ export async function executeBioStoreCheckout(params: {
     gatewayTxId,
     clientReferenceId,
     isSandboxOrder,
-    platformCommissionRate,
+    platformCommissionRate: settlement.platformCommissionRate,
     gatewayFeePercentage,
     gatewayFeeFixed: finalUnitAmount <= 0 ? gatewayFeeFixed : 0,
-    gatewayFeeAmount,
-    creatorNetAmount,
+    gatewayFeeAmount: settlement.gatewayFeeAmount,
+    creatorNetAmount: settlement.creatorNetAmount,
     affiliateCode: eligibleRefCode,
     preferredLocale: reqLocale,
     bumpRes,
@@ -164,20 +149,17 @@ export async function executeBioStoreCheckout(params: {
   }
 
   const message = buildCheckoutResponseMessage({
-    isPendingLive, productType: product.productType, isGatedMedia, coursePortalUrl, locale: reqLocale,
+    isPendingLive, productType: product.productType, isGatedMedia: settlement.isGatedMedia, coursePortalUrl, locale: reqLocale,
   });
-  const claimSig = isPendingLive
-    ? crypto.createHmac("sha256", resolveMediaEntitlementSecret()).update(`claim:${clientReferenceId}`).digest("hex")
-    : null;
 
   return {
     ok: true as const,
-    claimSig,
+    claimSig: settlement.claimSig,
     payload: {
       success: true, pending: isPendingLive, checkoutUrl: liveCheckoutUrl, claimRef: clientReferenceId,
-      orderId: order.id, isSandbox: isSandboxOrder, gatewayCode: resolvedGatewayCode, entitlementToken,
+      orderId: order.id, isSandbox: isSandboxOrder, gatewayCode: resolvedGatewayCode, entitlementToken: settlement.entitlementToken,
       hasOrderBump: bumpRes.hasBump, totalPaid: totalPayableAmount, bundleDeliverables,
-      deliveryUrl: isPendingLive || isGatedMedia ? null : (primaryDeliveryUrl || order.deliveryUrl), message,
+      deliveryUrl: isPendingLive || settlement.isGatedMedia ? null : (primaryDeliveryUrl || order.deliveryUrl), message,
     },
   };
 }

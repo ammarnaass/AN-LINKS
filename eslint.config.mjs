@@ -117,6 +117,24 @@ const eslintConfig = [
     },
   },
   {
+    files: ["src/app/**/*.ts", "src/app/**/*.tsx"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            ...BASE_RESTRICTED_PATTERNS,
+            {
+              group: ["@/shared/db", "@/shared/db/*"],
+              message:
+                "App Router routes and pages must access data via feature server barrels, never @/shared/db directly.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["src/shared/**/*.ts", "src/shared/**/*.tsx"],
     rules: {
       "no-restricted-imports": [

@@ -1,10 +1,11 @@
 import { MetadataRoute } from "next";
-import { prisma } from "@/shared/db";
+import { listPublishedSitemapProfiles } from "@/features/bio/server";
+
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXTAUTH_URL || "https://anlinks.dev";
 
-  // Core static pages
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: baseUrl,
@@ -45,22 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   try {
-    const publishedUsers = await prisma.user.findMany({
-      where: {
-        isSuspended: false,
-        isDeleted: false,
-        profile: {
-          isPublished: true,
-          seoIndexing: true,
-        },
-      },
-      select: {
-        username: true,
-        updatedAt: true,
-      },
-      take: 5000,
-    });
-
+    const publishedUsers = await listPublishedSitemapProfiles();
     const userProfileRoutes: MetadataRoute.Sitemap = publishedUsers.map((u) => ({
       url: `${baseUrl}/${u.username}`,
       lastModified: u.updatedAt,

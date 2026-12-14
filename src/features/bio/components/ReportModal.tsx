@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React from "react";
 import { Flag, X, AlertTriangle, CheckCircle } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
-import { useEscapeKey } from "../utils/modal-a11y";
-import { submitProfileReport } from "../services/bio-engagement.client";
+import { useReportModal } from "../hooks/useReportModal";
 
 interface ReportModalProps {
   username: string;
@@ -14,55 +13,26 @@ interface ReportModalProps {
 
 export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: ReportModalProps) {
   const { locale, direction, t } = useTranslation();
-  const [internalIsOpen, setInternalIsOpen] = useState(false);
-  const [reason, setReason] = useState("phishing");
-  const [details, setDetails] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
-
-  const isControlled = controlledIsOpen !== undefined;
-  const isOpen = isControlled ? controlledIsOpen : internalIsOpen;
-
-  const handleClose = useCallback(() => {
-    if (isControlled && onClose) {
-      onClose();
-    } else {
-      setInternalIsOpen(false);
-    }
-  }, [isControlled, onClose]);
-
-  useEscapeKey(isOpen, handleClose);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setStatusMessage(null);
-
-    try {
-      const { ok, data } = await submitProfileReport({ username, reason, details });
-      if (ok) {
-        setStatusMessage({ type: "success", text: data.message || "" });
-        setTimeout(() => {
-          handleClose();
-          setStatusMessage(null);
-          setDetails("");
-        }, 2000);
-      } else {
-        setStatusMessage({ type: "error", text: data.error || t("bio.reportFailed") });
-      }
-    } catch {
-      setStatusMessage({ type: "error", text: t("bio.reportNetworkError") });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  const {
+    isControlled,
+    isOpen,
+    openModal,
+    reason,
+    setReason,
+    details,
+    setDetails,
+    isSubmitting,
+    statusMessage,
+    handleClose,
+    handleSubmit,
+  } = useReportModal({ username, controlledIsOpen, onClose, t });
 
   return (
     <>
       {!isControlled && (
         <button
           type="button"
-          onClick={() => setInternalIsOpen(true)}
+          onClick={openModal}
           className="inline-flex items-center gap-1.5 text-xs opacity-60 hover:opacity-100 transition text-on-surface-variant hover:text-error"
           title={t("bio.reportTriggerTitle")}
         >
@@ -75,9 +45,7 @@ export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: Rep
         <div
           className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm ${getFontClass(locale)}`}
           dir={direction}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) handleClose();
-          }}
+          onClick={(e) => { if (e.target === e.currentTarget) handleClose(); }}
         >
           <div
             role="dialog"
@@ -92,12 +60,7 @@ export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: Rep
                   {t("bio.reportModalTitle")}
                 </h3>
               </div>
-              <button
-                type="button"
-                onClick={handleClose}
-                aria-label={t("common.close")}
-                className="text-on-surface-variant hover:text-on-surface p-1 rounded-lg"
-              >
+              <button type="button" onClick={handleClose} aria-label={t("common.close")} className="text-on-surface-variant hover:text-on-surface p-1 rounded-lg">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -153,11 +116,7 @@ export function ReportModal({ username, isOpen: controlledIsOpen, onClose }: Rep
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  className="px-4 py-2 rounded-xl text-sm font-medium text-on-surface-variant hover:bg-surface-container transition"
-                >
+                <button type="button" onClick={handleClose} className="px-4 py-2 rounded-xl text-sm font-medium text-on-surface-variant hover:bg-surface-container transition">
                   {t("common.cancel")}
                 </button>
                 <button
