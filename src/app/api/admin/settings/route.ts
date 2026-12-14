@@ -2,15 +2,22 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdminSession } from "@/features/admin/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { getPlatformSettingsAsync, updatePlatformSettingsAsync } from "@/features/admin/server";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
 export async function GET(request: NextRequest) {
   const guard = await requireAdminSession(request);
   if (!guard.authorized) return guard.response;
+  const locale = resolveApiLocale(request);
+  const t = getAdminApiCopy(locale);
 
-  const settings = await getPlatformSettingsAsync();
-  return NextResponse.json({ success: true, settings }, { status: 200 });
+  try {
+    const settings = await getPlatformSettingsAsync();
+    return NextResponse.json({ success: true, settings }, { status: 200 });
+  } catch (error) {
+    return safeApiErrorResponse(error, t.adminOpErr, 500, "Admin settings GET error", locale);
+  }
 }
 
 export async function PATCH(request: NextRequest) {

@@ -8,17 +8,23 @@ import {
 } from "@/features/affiliate/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
+import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { resolveServiceErrorResponse } from "@/shared/lib/service-error";
 
 export async function GET(req: NextRequest) {
-  const t = getStudioApiCopy(resolveApiLocale(req));
+  const locale = resolveApiLocale(req);
+  const t = getStudioApiCopy(locale);
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
 
-  const links = await getAffiliateLinksForUser(session.user.id);
-  return NextResponse.json({ success: true, links });
+  try {
+    const links = await getAffiliateLinksForUser(session.user.id);
+    return NextResponse.json({ success: true, links });
+  } catch (error) {
+    return safeApiErrorResponse(error, t.affCreateErr, 500, "Affiliate links GET error", locale);
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -58,6 +64,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, link }, { status: 201 });
   } catch (err: unknown) {
     const resolved = resolveServiceErrorResponse(err, locale, t.affCreateErr, 400);
-    return NextResponse.json({ success: false, error: resolved.message }, { status: resolved.status });
+    return safeApiErrorResponse(err, resolved.message, resolved.status, "Affiliate links POST error", locale);
   }
 }

@@ -13,8 +13,15 @@ import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 export async function GET(req: NextRequest) {
   const guard = await requireAdminSession(req);
   if (!guard.authorized) return guard.response;
-  const { requests, sarieEnabled } = await listAdminPayoutRequests();
-  return NextResponse.json({ success: true, requests, sarieEnabled });
+  const locale = resolveApiLocale(req);
+  const t = getAdminApiCopy(locale);
+
+  try {
+    const { requests, sarieEnabled } = await listAdminPayoutRequests();
+    return NextResponse.json({ success: true, requests, sarieEnabled });
+  } catch (error) {
+    return safeApiErrorResponse(error, t.adminOpErr, 500, "Admin payouts GET error", locale);
+  }
 }
 
 export async function PATCH(req: NextRequest) {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import crypto from "crypto";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { BOOKING_EMAIL_REGEX, buildBookingCreatedPayload } from "@/features/appointments";
@@ -120,10 +121,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ use
     }
     return res;
   } catch (error) {
-    const t = getPublicApiCopy(resolveApiLocale(req));
-    const msg = error instanceof Error ? error.message : t.bookFailed;
-    if (msg === "SLOT_BUSY_CALENDAR") return NextResponse.json({ success: false, code: "SLOT_BUSY_CALENDAR", error: t.slotBusyCalendar }, { status: 409 });
-    if (msg === "SLOT_ALREADY_RESERVED") return NextResponse.json({ success: false, error: t.slotReserved }, { status: 409 });
-    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+    const locale = resolveApiLocale(req);
+    const t = getPublicApiCopy(locale);
+    if (error instanceof Error && error.message === "SLOT_BUSY_CALENDAR") {
+      return NextResponse.json({ success: false, code: "SLOT_BUSY_CALENDAR", error: t.slotBusyCalendar }, { status: 409 });
+    }
+    if (error instanceof Error && error.message === "SLOT_ALREADY_RESERVED") {
+      return NextResponse.json({ success: false, error: t.slotReserved }, { status: 409 });
+    }
+    return safeCaughtErrorResponse(error, t.bookFailed, 400, "Public booking POST error", locale);
   }
 }

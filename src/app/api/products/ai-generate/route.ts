@@ -10,6 +10,7 @@ import {
   recordAiUsage,
 } from "@/features/ai/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getCommerceExtraApiCopy } from "@/shared/i18n/utils/commerce-extra-api-i18n";
 
 export async function POST(req: NextRequest) {
@@ -68,7 +69,6 @@ export async function POST(req: NextRequest) {
     await recordAiUsage(session.user.id, 650);
     return NextResponse.json({ success: true, blueprint });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : t.aiGenErr;
-    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+    return safeCaughtErrorResponse(err, t.aiGenErr, 400, "Products AI generate error", reqLocale);
   }
 }

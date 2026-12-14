@@ -8,27 +8,33 @@ import {
   removePushSubscription,
 } from "@/features/notifications/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeApiErrorResponse, safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
 export async function GET(req: NextRequest) {
-  const t = getStudioApiCopy(resolveApiLocale(req));
+  const locale = resolveApiLocale(req);
+  const t = getStudioApiCopy(locale);
   const auth = await getServerAuthStatus();
   if (!auth.isAuthenticated || !auth.user?.id) {
     return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
 
-  const count = await getUserPushSubscriptionCount(auth.user.id);
-  const vapidPublicKey =
-    process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() ||
-    process.env.VAPID_PUBLIC_KEY?.trim() ||
-    null;
+  try {
+    const count = await getUserPushSubscriptionCount(auth.user.id);
+    const vapidPublicKey =
+      process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() ||
+      process.env.VAPID_PUBLIC_KEY?.trim() ||
+      null;
 
-  return NextResponse.json({
-    success: true,
-    vapidPublicKey,
-    hasSubscription: count > 0,
-    devicesCount: count,
-  });
+    return NextResponse.json({
+      success: true,
+      vapidPublicKey,
+      hasSubscription: count > 0,
+      devicesCount: count,
+    });
+  } catch (error) {
+    return safeApiErrorResponse(error, t.invalidRequest, 500, "Push subscribe GET error", locale);
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -77,11 +83,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, subscriptionId: sub.id });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : t.invalidRequest;
-    return NextResponse.json(
-      { success: false, error: message },
-      { status: 400 }
-    );
+    return safeCaughtErrorResponse(err, t.invalidRequest, 400, "Push subscribe error", resolveApiLocale(req));
   }
 }
 
@@ -108,10 +110,6 @@ export async function DELETE(req: NextRequest) {
     await removePushSubscription(endpoint, auth.user.id);
     return NextResponse.json({ success: true });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : t.invalidRequest;
-    return NextResponse.json(
-      { success: false, error: message },
-      { status: 400 }
-    );
+    return safeCaughtErrorResponse(err, t.invalidRequest, 400, "Push subscribe error", resolveApiLocale(req));
   }
 }

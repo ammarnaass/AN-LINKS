@@ -8,6 +8,7 @@ import {
 import { renderBuyerOrderReceiptHtml } from "@/features/orders/server";
 import { verifyBuyerLibraryToken } from "@/features/orders/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getCommercialApiCopy } from "@/shared/i18n/utils/commerce-api-i18n";
 
 export async function GET(
@@ -43,8 +44,7 @@ export async function GET(
       }
       return NextResponse.json({ success: true, receipt });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : copy.receiptFetchErr;
-      return NextResponse.json({ success: false, error: msg }, { status: 404 });
+      return safeCaughtErrorResponse(err, copy.receiptFetchErr, 404, "Buyer receipt GET error", reqLocale);
     }
   }
 
@@ -57,7 +57,6 @@ export async function GET(
     const receipt = await buildCreatorOrderReceipt(id, session.user.id, reqLocale);
     return NextResponse.json({ success: true, receipt });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : copy.receiptFetchErr;
-    return NextResponse.json({ success: false, error: msg }, { status: 404 });
+    return safeCaughtErrorResponse(err, copy.receiptFetchErr, 404, "Creator receipt GET error", reqLocale);
   }
 }

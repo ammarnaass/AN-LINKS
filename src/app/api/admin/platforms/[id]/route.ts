@@ -7,6 +7,7 @@ import {
 } from "@/features/admin/server";
 import { PlatformUpsertInput } from "@/features/admin";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
 interface RouteParams {
@@ -28,9 +29,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     const platform = await updatePlatform(id, body);
     return NextResponse.json({ success: true, platform });
   } catch (error) {
-    console.error("Admin platform PATCH error:", error);
-    const message = error instanceof Error ? error.message : t.adminOpErr;
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return safeCaughtErrorResponse(error, t.adminOpErr, 400, "Admin platform PATCH error", resolveApiLocale(request));
   }
 }
 
@@ -47,9 +46,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     await deletePlatform(id);
     return NextResponse.json({ success: true, message: t.platformDeleted, id });
   } catch (error) {
-    console.error("Admin platform DELETE error:", error);
-    const message = error instanceof Error ? error.message : t.adminOpErr;
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return safeCaughtErrorResponse(error, t.adminOpErr, 400, "Admin platform DELETE error", resolveApiLocale(request));
   }
 }
 

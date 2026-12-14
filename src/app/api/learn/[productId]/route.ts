@@ -4,6 +4,7 @@ import {
   verifyAndLoadCoursePortal,
   toggleLessonCompletion,
 } from "@/features/courses/server";
+import { safeApiErrorResponse, safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
@@ -17,13 +18,20 @@ export async function GET(
   });
   if (limited) return limited;
 
-  const { productId } = await params;
-  const token = req.nextUrl.searchParams.get("token");
-  const data = await verifyAndLoadCoursePortal(productId, token);
-  if (!data) {
-    return NextResponse.json({ success: false, error: getPublicApiCopy(resolveApiLocale(req)).courseUnavailable }, { status: 404 });
+  const locale = resolveApiLocale(req);
+  const t = getPublicApiCopy(locale);
+
+  try {
+    const { productId } = await params;
+    const token = req.nextUrl.searchParams.get("token");
+    const data = await verifyAndLoadCoursePortal(productId, token);
+    if (!data) {
+      return NextResponse.json({ success: false, error: t.courseUnavailable }, { status: 404 });
+    }
+    return NextResponse.json({ success: true, portal: data });
+  } catch (error) {
+    return safeApiErrorResponse(error, t.courseUnavailable, 500, "Course portal GET error", locale);
   }
-  return NextResponse.json({ success: true, portal: data });
 }
 
 export async function POST(
@@ -36,6 +44,9 @@ export async function POST(
   });
   if (limited) return limited;
 
+  const locale = resolveApiLocale(req);
+  const t = getPublicApiCopy(locale);
+
   try {
     const { productId } = await params;
     const body = await req.json().catch(() => ({}));
@@ -47,7 +58,6 @@ export async function POST(
     );
     return NextResponse.json({ success: true, completedLessonIds: updated.completedLessonIds });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : getPublicApiCopy(resolveApiLocale(req)).progressUpdateErr;
-    return NextResponse.json({ success: false, error: msg }, { status: 403 });
+    return safeCaughtErrorResponse(err, t.progressUpdateErr, 403, "Course progress POST error", locale);
   }
 }

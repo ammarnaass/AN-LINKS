@@ -3,6 +3,7 @@ import { requireAdminSession } from "@/features/admin/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { updateAdminLink } from "@/features/admin/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
 interface RouteParams {
@@ -25,9 +26,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     const link = await updateAdminLink(id, body);
     return NextResponse.json({ success: true, link });
   } catch (error) {
-    console.error("Admin link PATCH error:", error);
-    const message = error instanceof Error ? error.message : t.adminOpErr;
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return safeCaughtErrorResponse(error, t.adminOpErr, 400, "Admin link PATCH error", resolveApiLocale(request));
   }
 }
 

@@ -12,6 +12,7 @@ import {
   deleteCourseLesson,
 } from "@/features/courses/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
 export async function GET(
@@ -28,8 +29,7 @@ export async function GET(
     const modules = await getCourseCurriculumForCreator(session.user.id, productId);
     return NextResponse.json({ success: true, modules });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : t.invalidRequest;
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return safeCaughtErrorResponse(err, t.invalidRequest, 400, "Courses curriculum error", resolveApiLocale(req));
   }
 }
 
@@ -60,8 +60,7 @@ export async function POST(
     const mod = await createCourseModule(session.user.id, productId, String(body.title || ""));
     return NextResponse.json({ success: true, module: mod }, { status: 201 });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : t.invalidRequest;
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return safeCaughtErrorResponse(err, t.invalidRequest, 400, "Courses curriculum error", resolveApiLocale(req));
   }
 }
 
@@ -94,8 +93,7 @@ export async function PATCH(
     });
     return NextResponse.json({ success: true, module: mod });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : t.invalidRequest;
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return safeCaughtErrorResponse(err, t.invalidRequest, 400, "Courses curriculum error", resolveApiLocale(req));
   }
 }
 
@@ -122,7 +120,6 @@ export async function DELETE(
     await deleteCourseModule(session.user.id, moduleId, productId);
     return NextResponse.json({ success: true });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : t.invalidRequest;
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return safeCaughtErrorResponse(err, t.invalidRequest, 400, "Courses curriculum error", resolveApiLocale(req));
   }
 }

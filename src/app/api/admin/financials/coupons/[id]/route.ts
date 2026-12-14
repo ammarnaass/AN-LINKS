@@ -6,6 +6,7 @@ import {
   deleteAdminCoupon,
 } from "@/features/admin/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
 interface RouteParams {
@@ -33,9 +34,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     const updated = await toggleAdminCoupon(id, body.isActive, guard.user.id);
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : t.adminOpErr;
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return safeCaughtErrorResponse(error, t.adminOpErr, 400, "Admin coupon PATCH error", resolveApiLocale(request));
   }
 }
 
@@ -52,8 +51,6 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const result = await deleteAdminCoupon(id, guard.user.id);
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : t.adminOpErr;
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return safeCaughtErrorResponse(error, t.adminOpErr, 400, "Admin coupon DELETE error", resolveApiLocale(request));
   }
 }

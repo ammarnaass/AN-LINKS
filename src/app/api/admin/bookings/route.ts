@@ -5,6 +5,7 @@ import {
   requireAdminSession,
 } from "@/features/admin/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
+import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
@@ -46,7 +47,6 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json({ success: true, booking: updated });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : t.bookingUpdateErr;
-    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+    return safeCaughtErrorResponse(error, t.bookingUpdateErr, 400, "Admin bookings PATCH error", resolveApiLocale(req));
   }
 }

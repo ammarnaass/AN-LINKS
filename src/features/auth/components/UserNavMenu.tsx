@@ -2,24 +2,12 @@
 
 import React from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { signOut } from "next-auth/react";
 import { cancelOAuth2faSession } from "../services/auth-flows.client";
-import {
-  User,
-  Shield,
-  LayoutDashboard,
-  Palette,
-  BarChart3,
-  Settings,
-  ExternalLink,
-  LogOut,
-  Sparkles,
-  Globe,
-  Nfc,
-} from "lucide-react";
+import { Shield, LogOut, Sparkles } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { clearAuthCache } from "../hooks/useCurrentUser";
+import { UserNavMenuLinks } from "./UserNavMenuLinks";
 
 export interface UserNavMenuProps {
   user: {
@@ -43,7 +31,6 @@ export function UserNavMenu({ user, isAdmin, onClose }: UserNavMenuProps) {
       dir={direction}
       className="absolute end-0 mt-2 w-72 rounded-2xl bg-surface-container-lowest/95 backdrop-blur-2xl border border-outline-variant/40 shadow-2xl p-2.5 z-50 animate-in fade-in zoom-in-95 duration-150 text-start"
     >
-      {/* User Profile Header */}
       <div className="p-3 rounded-xl bg-surface-container-low border border-white/5 space-y-2">
         <div className="flex items-center gap-3">
           <div className="relative shrink-0">
@@ -91,98 +78,10 @@ export function UserNavMenu({ user, isAdmin, onClose }: UserNavMenuProps) {
         </div>
       </div>
 
-      {/* Navigation Links */}
-      <div className="py-2 space-y-1">
-        {isAdmin && (
-          <Link
-            href="/admin"
-            onClick={onClose}
-            className="flex items-center justify-between p-2.5 rounded-xl bg-error-container/15 hover:bg-error-container/30 text-error font-bold text-xs border border-error/20 transition-all group"
-          >
-            <div className="flex items-center gap-2.5">
-              <Shield className="w-4 h-4 shrink-0" />
-              <span>{t("nav.adminPanelFull")}</span>
-            </div>
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-error/20 text-error font-mono">
-              ADMIN
-            </span>
-          </Link>
-        )}
+      <UserNavMenuLinks isAdmin={isAdmin} username={user.username} onClose={onClose} t={t} />
 
-        <Link
-          href="/dashboard"
-          onClick={onClose}
-          className="flex items-center gap-2.5 p-2 rounded-xl text-on-surface hover:bg-surface-container hover:text-primary text-xs font-semibold transition-all"
-        >
-          <LayoutDashboard className="w-4 h-4 text-on-surface-variant group-hover:text-primary shrink-0" />
-          <span>{t("auth.menuDashboard")}</span>
-        </Link>
-
-        <Link
-          href="/dashboard/appearance"
-          onClick={onClose}
-          className="flex items-center gap-2.5 p-2 rounded-xl text-on-surface hover:bg-surface-container hover:text-primary text-xs font-semibold transition-all"
-        >
-          <Palette className="w-4 h-4 text-on-surface-variant group-hover:text-primary shrink-0" />
-          <span>{t("auth.menuAppearance")}</span>
-        </Link>
-
-        <Link
-          href="/dashboard/nfc-card"
-          onClick={onClose}
-          className="flex items-center gap-2.5 p-2 rounded-xl text-on-surface hover:bg-surface-container hover:text-primary text-xs font-semibold transition-all"
-        >
-          <Nfc className="w-4 h-4 text-on-surface-variant group-hover:text-primary shrink-0" />
-          <span>{t("auth.menuNfcCard")}</span>
-        </Link>
-
-        <Link
-          href="/dashboard/analytics"
-          onClick={onClose}
-          className="flex items-center gap-2.5 p-2 rounded-xl text-on-surface hover:bg-surface-container hover:text-primary text-xs font-semibold transition-all"
-        >
-          <BarChart3 className="w-4 h-4 text-on-surface-variant group-hover:text-primary shrink-0" />
-          <span>{t("auth.menuAnalytics")}</span>
-        </Link>
-
-        <Link
-          href="/dashboard/settings"
-          onClick={onClose}
-          className="flex items-center gap-2.5 p-2 rounded-xl text-on-surface hover:bg-surface-container hover:text-primary text-xs font-semibold transition-all"
-        >
-          <Settings className="w-4 h-4 text-on-surface-variant group-hover:text-primary shrink-0" />
-          <span>{t("dashboard.settings")}</span>
-        </Link>
-
-        <Link
-          href="/"
-          onClick={onClose}
-          className="flex items-center gap-2.5 p-2 rounded-xl text-on-surface hover:bg-surface-container hover:text-primary text-xs font-semibold transition-all"
-        >
-          <Globe className="w-4 h-4 text-on-surface-variant group-hover:text-primary shrink-0" />
-          <span>{t("auth.menuHome")}</span>
-        </Link>
-
-        {user.username && (
-          <Link
-            href={`/${user.username}`}
-            target="_blank"
-            onClick={onClose}
-            className="flex items-center justify-between p-2 rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface text-xs font-medium transition-all"
-          >
-            <div className="flex items-center gap-2.5">
-              <User className="w-4 h-4 shrink-0" />
-              <span>{t("auth.menuPreviewProfile")}</span>
-            </div>
-            <ExternalLink className="w-3.5 h-3.5 opacity-60" />
-          </Link>
-        )}
-      </div>
-
-      {/* Divider */}
       <div className="border-t border-outline-variant/30 my-1" />
 
-      {/* Sign Out Button */}
       <button
         type="button"
         onClick={async () => {

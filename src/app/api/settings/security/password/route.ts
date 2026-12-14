@@ -4,6 +4,7 @@ import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { changePassword } from "@/features/settings/server";
 import { enforceRateLimitAsync, getClientIp } from "@/shared/lib/rate-limiter";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";
 
 export async function POST(req: NextRequest) {
@@ -48,7 +49,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(result);
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : t.passwordErr;
-    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+    return safeCaughtErrorResponse(err, t.passwordErr, 400, "Settings security password POST error", resolveApiLocale(req));
   }
 }

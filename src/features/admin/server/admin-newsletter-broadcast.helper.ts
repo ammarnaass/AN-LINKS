@@ -4,9 +4,12 @@ import { escapeHtml } from "@/shared/lib/html-escape";
 import {
   BROADCAST_BATCH_SIZE,
   buildAdminBroadcastEmailContent,
-  countBroadcastAudienceRecipients,
   fetchBroadcastRecipientPage,
 } from "./admin-newsletter-recipients.helper";
+import {
+  persistBroadcastDispatchResult,
+  resolvePriorPartialBroadcast,
+} from "./admin-newsletter-broadcast-state.helper";
 
 const BROADCAST_DEADLINE_MS = 7500;
 
@@ -22,24 +25,9 @@ export async function dispatchAdminNewsletterBroadcast(params: AdminBroadcastPar
   const cleanSubject = params.subject.trim();
   const cleanContent = params.content.trim();
   const requestedAudience = params.targetAudience === "ALL_USERS" ? "ALL_USERS" : "ALL_SUBSCRIBERS";
-  const resumeId = typeof params.resumeBroadcastId === "string" ? params.resumeBroadcastId.trim() : "";
 
-  let resumeAfter: string | null = null;
-  let existingSent = 0;
-  let isResuming = false;
-  let effectiveAudience = requestedAudience;
-
-  if (resumeId && typeof prisma.newsletterBroadcast?.findUnique === "function") {
-    const prior = await prisma.newsletterBroadcast.findUnique({ where: { id: resumeId } });
-    if (prior && prior.status === "PARTIAL") {
-      resumeAfter = prior.lastCursor || null;
-      existingSent = prior.sentCount || 0;
-      isResuming = true;
-      if (prior.targetAudience === "ALL_USERS" || prior.targetAudience === "ALL_SUBSCRIBERS") {
-        effectiveAudience = prior.targetAudience;
-      }
-    }
-  }
+  const { resumeId, resumeAfter, existingSent, isResuming, effectiveAudience } =
+    await resolvePriorPartialBroadcast({ resumeBroadcastId: params.resumeBroadcastId, requestedAudience });
 
   const bodyHtml = cleanContent
     .split("\n")
@@ -94,8 +82,7 @@ export async function dispatchAdminNewsletterBroadcast(params: AdminBroadcastPar
     processedPages += 1;
     for (const row of rawBatch) {
       const to = (row.email || "").trim().toLowerCase();
-      if (!to || seenEmails.has(to)) continue;
-      if (resumeAfter && to <= resumeAfter) continue;
+      if (!to || seenEmails.has(to) || (resumeAfter && to <= resumeAfter)) continue;
       seenEmails.add(to);
 
       if (Date.now() - startedAt >= BROADCAST_DEADLINE_MS) {
@@ -137,51 +124,18 @@ export async function dispatchAdminNewsletterBroadcast(params: AdminBroadcastPar
     if (rawBatch.length < BROADCAST_BATCH_SIZE) break;
   }
 
-  const totalDelivered = existingSent + deliveredCount;
-  const counted = await countBroadcastAudienceRecipients(effectiveAudience);
-  const totalRecipients = counted !== null ? Math.max(counted, totalDelivered) : totalDelivered;
-  const isPartial = timedOutPartial || (incompleteDueToError && totalDelivered > 0);
-  const finalStatus = isPartial ? "PARTIAL" : totalDelivered > 0 && !incompleteDueToError ? "SENT" : "FAILED";
-
-  const broadcast =
-    isResuming && resumeId
-      ? await prisma.newsletterBroadcast.update({
-          where: { id: resumeId },
-          data: {
-            sentCount: totalDelivered,
-            totalRecipients,
-            targetAudience: effectiveAudience,
-            lastCursor: isPartial ? lastProcessedEmail : null,
-            status: finalStatus,
-          },
-        })
-      : await prisma.newsletterBroadcast.create({
-          data: {
-            creatorId: params.adminUserId,
-            subject: cleanSubject,
-            content: cleanContent,
-            sentCount: totalDelivered,
-            totalRecipients,
-            targetAudience: effectiveAudience,
-            lastCursor: isPartial ? lastProcessedEmail : null,
-            status: finalStatus,
-          },
-        });
-
-  return {
-    status: 200,
-    body: {
-      success: deliveredCount > 0 || existingSent > 0,
-      partial: isPartial,
-      completed: finalStatus === "SENT",
-      failedCount,
-      message:
-        totalDelivered > 0
-          ? isPartial
-            ? `تم إرسال دفعة (${deliveredCount}) وبقيت قائمة للاستئناف عبر ${broadcast.id}`
-            : `تم إرسال الحملة البريدية بنجاح إلى ${totalDelivered} مستلم`
-          : "تعذر إرسال الحملة البريدية عبر مزود البريد",
-      broadcast,
-    },
-  };
+  return persistBroadcastDispatchResult({
+    adminUserId: params.adminUserId,
+    cleanSubject,
+    cleanContent,
+    effectiveAudience,
+    isResuming,
+    resumeId,
+    existingSent,
+    deliveredCount,
+    failedCount,
+    timedOutPartial,
+    incompleteDueToError,
+    lastProcessedEmail,
+  });
 }

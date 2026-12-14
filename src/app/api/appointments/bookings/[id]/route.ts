@@ -9,6 +9,7 @@ import {
   findCreatorNotificationProfile,
 } from "@/features/appointments/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
 export async function PATCH(
@@ -69,7 +70,6 @@ export async function PATCH(
 
     return NextResponse.json({ success: true, booking: updated });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : t.bookingStatusUpdateErr;
-    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+    return safeCaughtErrorResponse(error, t.bookingStatusUpdateErr, 400, "Appointment booking PATCH error", locale);
   }
 }

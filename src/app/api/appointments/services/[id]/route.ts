@@ -7,6 +7,7 @@ import {
   deleteOrArchiveCreatorService,
 } from "@/features/appointments/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
 export async function PATCH(
@@ -29,14 +30,13 @@ export async function PATCH(
     const updated = await updateCreatorService(session.user.id, id, body);
     return NextResponse.json({ success: true, service: updated });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : t.serviceUpdateErr;
-    if (msg.startsWith("QUOTA_")) {
+    if (error instanceof Error && error.message.startsWith("QUOTA_")) {
       return NextResponse.json(
-        { success: false, error: msg.replace(/^QUOTA_[A-Z_]+:\s*/, "") },
+        { success: false, error: error.message.replace(/^QUOTA_[A-Z_]+:\s*/, "") },
         { status: 403 }
       );
     }
-    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+    return safeCaughtErrorResponse(error, t.serviceUpdateErr, 400, "Appointments service PATCH error", resolveApiLocale(req));
   }
 }
 
@@ -71,7 +71,6 @@ export async function DELETE(
       message: result.archived ? archivedMsg : deletedMsg,
     });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : t.serviceDeleteErr;
-    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+    return safeCaughtErrorResponse(error, t.serviceDeleteErr, 400, "Appointments service DELETE error", locale);
   }
 }

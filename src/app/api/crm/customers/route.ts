@@ -4,21 +4,27 @@ import { authOptions } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { getCreatorCustomers, updateCustomerTags } from "@/features/crm/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeApiErrorResponse, safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
 export async function GET(req: NextRequest) {
-  const t = getStudioApiCopy(resolveApiLocale(req));
+  const locale = resolveApiLocale(req);
+  const t = getStudioApiCopy(locale);
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
 
-  const { searchParams } = new URL(req.url);
-  const query = searchParams.get("q") ?? undefined;
-  const tag = searchParams.get("tag") ?? undefined;
+  try {
+    const { searchParams } = new URL(req.url);
+    const query = searchParams.get("q") ?? undefined;
+    const tag = searchParams.get("tag") ?? undefined;
 
-  const data = await getCreatorCustomers(session.user.id, { query, tag });
-  return NextResponse.json({ success: true, ...data });
+    const data = await getCreatorCustomers(session.user.id, { query, tag });
+    return NextResponse.json({ success: true, ...data });
+  } catch (error) {
+    return safeApiErrorResponse(error, t.invalidRequest, 500, "CRM customers GET error", locale);
+  }
 }
 
 export async function PATCH(req: NextRequest) {
@@ -43,7 +49,6 @@ export async function PATCH(req: NextRequest) {
     const customer = await updateCustomerTags(session.user.id, customerId, tags);
     return NextResponse.json({ success: true, customer });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : t.invalidRequest;
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return safeCaughtErrorResponse(err, t.invalidRequest, 400, "CRM customers PATCH error", resolveApiLocale(req));
   }
 }

@@ -39,11 +39,24 @@ export function safeApiErrorResponse(
   logContext?: string,
   locale: Locale = "ar"
 ) {
-  if (status >= 500) {
+  const isInternalMsg = error instanceof Error && INTERNAL_ERROR_PATTERN.test(error.message);
+  if (status >= 500 || isInternalMsg) {
     console.error(logContext || "[API_500]", error);
   }
   return NextResponse.json(
     { success: false, error: getSafeApiErrorMessage(error, fallback, status, locale) },
     { status }
   );
+}
+
+/** Resolves ServiceError HTTP statuses while sanitizing any internal DB/SDK error text. */
+export function safeCaughtErrorResponse(
+  error: unknown,
+  fallback: string,
+  defaultStatus = 400,
+  logContext?: string,
+  locale: Locale = "ar"
+) {
+  const status = error instanceof ServiceError ? error.httpStatus : defaultStatus;
+  return safeApiErrorResponse(error, fallback, status, logContext, locale);
 }

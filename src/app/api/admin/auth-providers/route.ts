@@ -7,15 +7,22 @@ import {
   isValidOAuthProvider,
   recordAdminOAuthUpdateAuditLog,
 } from "@/features/admin/server";
+import { safeApiErrorResponse, safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
 export async function GET(request: NextRequest) {
   const guard = await requireAdminSession(request);
   if (!guard.authorized) return guard.response;
+  const locale = resolveApiLocale(request);
+  const t = getAdminApiCopy(locale);
 
-  const providers = await getAdminOAuthProviders();
-  return NextResponse.json({ success: true, providers }, { status: 200 });
+  try {
+    const providers = await getAdminOAuthProviders();
+    return NextResponse.json({ success: true, providers }, { status: 200 });
+  } catch (error) {
+    return safeApiErrorResponse(error, t.adminOpErr, 500, "Admin auth-providers GET error", locale);
+  }
 }
 
 /**
@@ -63,7 +70,6 @@ export async function PUT(request: NextRequest) {
       providers,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : t.adminOpErr;
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return safeCaughtErrorResponse(err, t.adminOpErr, 400, "Admin auth-providers PUT error", resolveApiLocale(request));
   }
 }

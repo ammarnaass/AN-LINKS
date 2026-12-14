@@ -7,6 +7,7 @@ import {
 } from "@/features/admin/server";
 import { PlatformUpsertInput } from "@/features/admin";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
 export async function GET(request: NextRequest) {
@@ -47,9 +48,7 @@ export async function POST(request: NextRequest) {
     const platform = await createPlatform(body);
     return NextResponse.json({ success: true, platform }, { status: 201 });
   } catch (error) {
-    console.error("Admin platform POST error:", error);
-    const message = error instanceof Error ? error.message : t.adminOpErr;
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return safeCaughtErrorResponse(error, t.adminOpErr, 400, "Admin platform POST error", resolveApiLocale(request));
   }
 }
 

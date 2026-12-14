@@ -9,6 +9,7 @@ import {
   validateDigitalAssetFile,
 } from "@/features/products/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getCommerceExtraApiCopy } from "@/shared/i18n/utils/commerce-extra-api-i18n";
 
 export async function POST(req: NextRequest) {
@@ -75,7 +76,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, mode: "direct", ...uploaded });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : t.vaultUploadErr;
-    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+    return safeCaughtErrorResponse(err, t.vaultUploadErr, 400, "Products vault upload error", resolveApiLocale(req));
   }
 }

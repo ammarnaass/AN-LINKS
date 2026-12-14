@@ -10,23 +10,29 @@ import {
   listStorefrontProductReviews,
 } from "@/features/products/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeApiErrorResponse, safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ username: string }> }
 ) {
-  const { username } = await params;
-  const productId = req.nextUrl.searchParams.get("productId") || undefined;
-  const t = getPublicApiCopy(resolveApiLocale(req));
+  const locale = resolveApiLocale(req);
+  const t = getPublicApiCopy(locale);
+  try {
+    const { username } = await params;
+    const productId = req.nextUrl.searchParams.get("productId") || undefined;
 
-  const creatorId = await findActiveCreatorIdByUsername(username);
-  if (!creatorId) {
-    return NextResponse.json({ success: false, error: t.accountUnavailable }, { status: 404 });
+    const creatorId = await findActiveCreatorIdByUsername(username);
+    if (!creatorId) {
+      return NextResponse.json({ success: false, error: t.accountUnavailable }, { status: 404 });
+    }
+
+    const summary = await listStorefrontProductReviews(creatorId, productId);
+    return NextResponse.json({ success: true, ...summary });
+  } catch (error) {
+    return safeApiErrorResponse(error, t.reviewSaveErr, 500, "Bio reviews GET error", locale);
   }
-
-  const summary = await listStorefrontProductReviews(creatorId, productId);
-  return NextResponse.json({ success: true, ...summary });
 }
 
 export async function POST(
@@ -86,7 +92,6 @@ export async function POST(
     });
     return NextResponse.json({ success: true, review });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : t.reviewSaveErr;
-    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+    return safeCaughtErrorResponse(err, t.reviewSaveErr, 400, "Bio reviews POST error", resolveApiLocale(req));
   }
 }

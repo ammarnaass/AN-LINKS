@@ -9,6 +9,7 @@ import {
   deleteCreatorAvailabilityException,
 } from "@/features/appointments/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
 export async function GET(req: NextRequest) {
@@ -66,8 +67,7 @@ export async function POST(req: NextRequest) {
     );
     return NextResponse.json({ success: true, availability: rules });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : t.availSaveErr;
-    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+    return safeCaughtErrorResponse(error, t.availSaveErr, 400, "Appointments availability POST error", resolveApiLocale(req));
   }
 }
 

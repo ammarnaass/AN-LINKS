@@ -7,6 +7,7 @@ import {
 } from "@/features/admin/server";
 import { UpsertPlanInput } from "@/features/admin";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
 interface RouteParams {
@@ -29,9 +30,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     const plan = await upsertAdminPlan(body, guard.user.id);
     return NextResponse.json({ success: true, data: plan });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : t.adminOpErr;
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return safeCaughtErrorResponse(error, t.adminOpErr, 400, "Admin plan PUT error", resolveApiLocale(request));
   }
 }
 
@@ -48,8 +47,6 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     const result = await deleteAdminPlan(id, guard.user.id);
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : t.adminOpErr;
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return safeCaughtErrorResponse(error, t.adminOpErr, 400, "Admin plan DELETE error", resolveApiLocale(request));
   }
 }

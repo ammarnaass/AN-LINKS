@@ -7,6 +7,7 @@ import {
   createCreatorService,
 } from "@/features/appointments/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
 export async function GET(req: NextRequest) {
@@ -54,13 +55,12 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, service }, { status: 201 });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : t.serviceCreateErr;
-    if (msg.startsWith("QUOTA_")) {
+    if (error instanceof Error && error.message.startsWith("QUOTA_")) {
       return NextResponse.json(
-        { success: false, error: msg.replace(/^QUOTA_[A-Z_]+:\s*/, "") },
+        { success: false, error: error.message.replace(/^QUOTA_[A-Z_]+:\s*/, "") },
         { status: 403 }
       );
     }
-    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+    return safeCaughtErrorResponse(error, t.serviceCreateErr, 400, "Appointments services POST error", resolveApiLocale(req));
   }
 }

@@ -8,16 +8,22 @@ import {
   listCreatorDripSteps,
 } from "@/features/newsletter/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeApiErrorResponse, safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";
 
 export async function GET(req: NextRequest) {
-  const t = getSettingsApiCopy(resolveApiLocale(req));
+  const locale = resolveApiLocale(req);
+  const t = getSettingsApiCopy(locale);
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
-  const steps = await listCreatorDripSteps(session.user.id);
-  return NextResponse.json({ success: true, steps });
+  try {
+    const steps = await listCreatorDripSteps(session.user.id);
+    return NextResponse.json({ success: true, steps });
+  } catch (error) {
+    return safeApiErrorResponse(error, t.newsletterFetchErr, 500, "Settings newsletter drip GET error", locale);
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -39,8 +45,7 @@ export async function POST(req: NextRequest) {
     });
     return NextResponse.json({ success: true, step });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : t.dripSaveErr;
-    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+    return safeCaughtErrorResponse(err, t.dripSaveErr, 400, "Settings newsletter drip POST error", resolveApiLocale(req));
   }
 }
 
@@ -61,7 +66,6 @@ export async function DELETE(req: NextRequest) {
     await deleteDripStep(session.user.id, id);
     return NextResponse.json({ success: true });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : t.dripDeleteErr;
-    return NextResponse.json({ success: false, error: msg }, { status: 400 });
+    return safeCaughtErrorResponse(err, t.dripDeleteErr, 400, "Settings newsletter drip DELETE error", resolveApiLocale(req));
   }
 }

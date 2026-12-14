@@ -8,16 +8,22 @@ import {
   listCreatorCoupons,
 } from "@/features/products/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeApiErrorResponse, safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getCommerceExtraApiCopy } from "@/shared/i18n/utils/commerce-extra-api-i18n";
 
 export async function GET(req: NextRequest) {
-  const t = getCommerceExtraApiCopy(resolveApiLocale(req));
+  const locale = resolveApiLocale(req);
+  const t = getCommerceExtraApiCopy(locale);
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
-  const coupons = await listCreatorCoupons(session.user.id);
-  return NextResponse.json({ success: true, coupons });
+  try {
+    const coupons = await listCreatorCoupons(session.user.id);
+    return NextResponse.json({ success: true, coupons });
+  } catch (error) {
+    return safeApiErrorResponse(error, t.productsFetchErr, 500, "Products coupons GET error", locale);
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -44,13 +50,7 @@ export async function POST(req: NextRequest) {
     });
     return NextResponse.json({ success: true, coupon });
   } catch (err: unknown) {
-    const { message, status } = (await import("@/shared/lib/service-error")).resolveServiceErrorResponse(
-      err,
-      locale,
-      t.couponCreateErr,
-      400
-    );
-    return NextResponse.json({ success: false, error: message }, { status });
+    return safeCaughtErrorResponse(err, t.couponCreateErr, 400, "Products coupon POST error", locale);
   }
 }
 
@@ -72,12 +72,6 @@ export async function DELETE(req: NextRequest) {
     await deleteCreatorCoupon(session.user.id, id);
     return NextResponse.json({ success: true });
   } catch (err: unknown) {
-    const { message, status } = (await import("@/shared/lib/service-error")).resolveServiceErrorResponse(
-      err,
-      locale,
-      t.couponDeleteErr,
-      400
-    );
-    return NextResponse.json({ success: false, error: message }, { status });
+    return safeCaughtErrorResponse(err, t.couponDeleteErr, 400, "Products coupon DELETE error", locale);
   }
 }

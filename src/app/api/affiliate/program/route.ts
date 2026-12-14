@@ -7,17 +7,23 @@ import {
   updateCreatorAffiliateProgram,
 } from "@/features/affiliate/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeApiErrorResponse, safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
 export async function GET(req: NextRequest) {
-  const t = getStudioApiCopy(resolveApiLocale(req));
+  const locale = resolveApiLocale(req);
+  const t = getStudioApiCopy(locale);
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   }
 
-  const program = await getOrCreateAffiliateProgram(session.user.id);
-  return NextResponse.json({ success: true, program });
+  try {
+    const program = await getOrCreateAffiliateProgram(session.user.id);
+    return NextResponse.json({ success: true, program });
+  } catch (error) {
+    return safeApiErrorResponse(error, t.affUpdateErr, 500, "Affiliate program GET error", locale);
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -39,10 +45,6 @@ export async function POST(req: NextRequest) {
       program: updated,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : t.affUpdateErr;
-    return NextResponse.json(
-      { success: false, error: message },
-      { status: 400 }
-    );
+    return safeCaughtErrorResponse(err, t.affUpdateErr, 400, "Affiliate program POST error", resolveApiLocale(req));
   }
 }

@@ -4,6 +4,7 @@ import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { updateAdminPlanQuotas } from "@/features/admin/server";
 import { UpsertQuotaInput } from "@/features/admin";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
+import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
 export async function PUT(request: NextRequest) {
@@ -26,8 +27,6 @@ export async function PUT(request: NextRequest) {
     const updated = await updateAdminPlanQuotas(body.planId, body, guard.user.id);
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : t.adminOpErr;
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    return safeCaughtErrorResponse(error, t.adminOpErr, 400, "Admin quotas PUT error", resolveApiLocale(request));
   }
 }
