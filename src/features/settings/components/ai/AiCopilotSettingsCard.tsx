@@ -1,89 +1,25 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React from "react";
 import { Sparkles, Check } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { ALLOWED_AI_TONES, type AiTone } from "../../validators/ai-settings.validator";
 import { AiCopilotPlayground } from "./AiCopilotPlayground";
-import { AiCopilotQuotaSummary, type AiQuotaSummaryInfo } from "./AiCopilotQuotaSummary";
-import { fetchAiSettings, saveAiSettings } from "../../services/settings-ai.client";
+import { AiCopilotQuotaSummary } from "./AiCopilotQuotaSummary";
+import { useAiCopilotSettings } from "../../hooks/useAiCopilotSettings";
 
 export function AiCopilotSettingsCard() {
   const { t } = useTranslation();
-  const defaultNiche = t("settings.aiDefaultNiche");
-  const defaultPlan = t("settings.aiDefaultPlan");
+  const {
+    tone, setTone, niche, setNiche, autoSuggestTitle, setAutoSuggestTitle,
+    totalGenerations, quotaInfo, saving, message, handleSave, recordGenerationIncrement,
+  } = useAiCopilotSettings(t);
 
   const toneLabels: Record<AiTone, string> = {
     professional: t("settings.aiToneProfessional"),
     creative: t("settings.aiToneCreative"),
     direct: t("settings.aiToneDirect"),
     technical: t("settings.aiToneTechnical"),
-  };
-
-  const [tone, setTone] = useState<AiTone>("professional");
-  const [niche, setNiche] = useState(defaultNiche);
-  const nicheLoadedRef = useRef(false);
-  const [autoSuggestTitle, setAutoSuggestTitle] = useState(true);
-  const [totalGenerations, setTotalGenerations] = useState(0);
-  const [quotaInfo, setQuotaInfo] = useState<AiQuotaSummaryInfo>({
-    model: "Gemini 2.5 Flash",
-    allowed: false,
-    planName: defaultPlan,
-    dailyUsed: 0,
-    dailyLimit: 0,
-  });
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
-
-  useEffect(() => {
-    if (!nicheLoadedRef.current) setNiche(defaultNiche);
-  }, [defaultNiche]);
-
-  useEffect(() => {
-    fetchAiSettings()
-      .then(({ ok, data: json }) => {
-        if (!ok || !json.success) {
-          setMessage({ type: "error", text: json.error || t("settings.aiLoadErr") });
-          return;
-        }
-        if (json.data) {
-          nicheLoadedRef.current = true;
-          setTone((json.data.tone as AiTone) || "professional");
-          setNiche(json.data.niche || defaultNiche);
-          setAutoSuggestTitle(json.data.autoSuggestTitle !== false);
-          setTotalGenerations(json.data.totalGenerations ?? 0);
-        }
-        if (json.quota) {
-          setQuotaInfo({
-            model: json.quota.model || "Gemini 2.5 Flash",
-            allowed: Boolean(json.quota.allowed),
-            planName: json.quota.planName || defaultPlan,
-            dailyUsed: Number(json.quota.dailyUsed ?? 0),
-            dailyLimit: Number(json.quota.dailyLimit ?? 0),
-          });
-        }
-      })
-      .catch(() => {
-        setMessage({ type: "error", text: t("settings.aiLoadNetworkErr") });
-      });
-  }, [t, defaultNiche, defaultPlan]);
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
-    setMessage(null);
-    try {
-      const { ok, data: json } = await saveAiSettings({ tone, niche, autoSuggestTitle });
-      if (ok && json.success) {
-        setMessage({ type: "success", text: json.message || t("settings.aiSaveSuccess") });
-      } else {
-        setMessage({ type: "error", text: json.error || t("settings.aiSaveFailed") });
-      }
-    } catch {
-      setMessage({ type: "error", text: t("settings.aiSaveNetworkErr") });
-    } finally {
-      setSaving(false);
-    }
   };
 
   return (
@@ -135,10 +71,7 @@ export function AiCopilotSettingsCard() {
           <input
             type="text"
             value={niche}
-            onChange={(e) => {
-              nicheLoadedRef.current = true;
-              setNiche(e.target.value);
-            }}
+            onChange={(e) => setNiche(e.target.value)}
             className="w-full bg-surface-container px-3.5 py-2.5 rounded-xl border border-outline-variant/30 text-on-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
             required
           />
@@ -154,12 +87,7 @@ export function AiCopilotSettingsCard() {
           <span className="text-on-surface font-medium">{t("settings.aiAutoSuggestLabel")}</span>
         </label>
 
-        <AiCopilotPlayground
-          onGenerated={() => {
-            setTotalGenerations((prev) => prev + 1);
-            setQuotaInfo((prev) => ({ ...prev, dailyUsed: prev.dailyUsed + 1 }));
-          }}
-        />
+        <AiCopilotPlayground onGenerated={recordGenerationIncrement} />
 
         <div className="pt-2 border-t border-outline-variant/20 flex justify-end">
           <button

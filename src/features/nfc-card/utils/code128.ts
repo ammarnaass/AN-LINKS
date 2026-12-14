@@ -51,12 +51,26 @@ export interface Code128SvgOptions {
   showText?: boolean;
 }
 
+function sanitizeHexColor(value: string | undefined, fallback: string): string {
+  const clean = value?.trim() || "";
+  return /^#[0-9a-fA-F]{3,8}$/.test(clean) ? clean : fallback;
+}
+
+function escapeXmlAttr(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 /**
  * Builds a clean, crisp SVG string containing a Code128B barcode and caption.
  */
 export function generateCode128Svg(rawText: string, options: Code128SvgOptions = {}): string {
-  const fgColor = options.fgColor || "#0f172a";
-  const bgColor = options.bgColor || "#ffffff";
+  const fgColor = sanitizeHexColor(options.fgColor, "#0f172a");
+  const bgColor = sanitizeHexColor(options.bgColor, "#ffffff");
   const barHeight = options.height ?? 44;
   const showText = options.showText !== false;
 
@@ -77,7 +91,7 @@ export function generateCode128Svg(rawText: string, options: Code128SvgOptions =
     x += width;
   }
 
-  const safeText = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const safeText = escapeXmlAttr(text);
   const textEl = showText
     ? `<text x="${totalUnits / 2}" y="${barHeight + 17}" text-anchor="middle" font-family="monospace" font-size="11" font-weight="700" fill="${fgColor}" letter-spacing="1.5">${safeText}</text>`
     : "";

@@ -3,12 +3,12 @@
 import React, { useState } from "react";
 import { AdminUserItem, AdminUsersPagination } from "../types/admin.types";
 import type { AdminUserStatusFilter } from "../hooks/useAdminConsole";
-import { AppInput, ConfirmActionModal } from "@/shared/ui";
+import { ConfirmActionModal } from "@/shared/ui";
 import { getFontClass, useTranslation } from "@/shared/i18n";
-import { Search } from "lucide-react";
 import { AdminEditLocationModal } from "./AdminEditLocationModal";
 import { AdminUserRow } from "./AdminUserRow";
 import { AdminUsersPaginationBar } from "./AdminUsersPaginationBar";
+import { AdminUsersFilterBar } from "./AdminUsersFilterBar";
 
 export interface AdminUsersTabProps {
   users: AdminUserItem[];
@@ -51,16 +51,8 @@ export function AdminUsersTab({
 
   const search = searchQuery ?? localSearch;
   const filter = statusFilter ?? localFilter;
-
-  const handleSearch = (val: string) => {
-    if (onSearchChange) onSearchChange(val);
-    else setLocalSearch(val);
-  };
-
-  const handleFilter = (next: AdminUserStatusFilter) => {
-    if (onStatusFilterChange) onStatusFilterChange(next);
-    else setLocalFilter(next);
-  };
+  const handleSearch = (val: string) => (onSearchChange ? onSearchChange(val) : setLocalSearch(val));
+  const handleFilter = (next: AdminUserStatusFilter) => (onStatusFilterChange ? onStatusFilterChange(next) : setLocalFilter(next));
 
   const runAction = async (userId: string, fn: () => Promise<void> | void) => {
     setActionError(null);
@@ -74,16 +66,6 @@ export function AdminUsersTab({
     }
   };
 
-  const filterPills: ReadonlyArray<{ key: AdminUserStatusFilter; label: string }> = [
-    { key: "all", label: t("admin.users.filterAll") },
-    { key: "active", label: t("admin.users.filterActive") },
-    { key: "suspended", label: t("admin.users.filterSuspended") },
-    { key: "admin", label: t("admin.users.filterAdmin") },
-    { key: "pro", label: t("admin.users.filterPro") },
-    { key: "deletion_requested", label: t("admin.users.filterDeletion") },
-    { key: "deleted", label: t("admin.users.filterDeleted") },
-  ];
-
   return (
     <div className={`space-y-4 ${getFontClass(locale)}`} dir={direction}>
       {actionError && (
@@ -92,33 +74,7 @@ export function AdminUsersTab({
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30">
-        <div className="flex-1 max-w-md">
-          <AppInput
-            placeholder={t("admin.users.searchPlaceholder")}
-            value={search}
-            onChange={(e) => handleSearch(e.target.value)}
-            startAdornment={<Search className="w-4 h-4" />}
-          />
-        </div>
-
-        <div className="flex items-center flex-wrap gap-1.5 p-1 rounded-xl bg-surface-container border border-outline-variant/20 text-xs">
-          {filterPills.map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => handleFilter(f.key)}
-              className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
-                filter === f.key
-                  ? "bg-primary text-on-primary shadow-xs"
-                  : "text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <AdminUsersFilterBar search={search} onSearch={handleSearch} filter={filter} onFilter={handleFilter} t={t} />
 
       <div className="overflow-x-auto rounded-2xl border border-outline-variant/30 bg-surface-container-low">
         <table className="w-full text-start text-xs">
@@ -157,9 +113,7 @@ export function AdminUsersTab({
         </table>
       </div>
 
-      {pagination && (
-        <AdminUsersPaginationBar pagination={pagination} isLoading={isLoadingPage} onPageChange={onPageChange} />
-      )}
+      {pagination && <AdminUsersPaginationBar pagination={pagination} isLoading={isLoadingPage} onPageChange={onPageChange} />}
 
       {onUpdateLocation && (
         <AdminEditLocationModal
