@@ -6,8 +6,7 @@ import { getAvatarFrameStyles } from "../../utils/avatar-frame.utils";
 import { BORDER_RADIUS_MAP } from "../../constants/theme-tokens";
 import { isLinkWithinSchedule } from "../../utils/link-schedule";
 import { PhoneProfileHeader } from "./PhoneProfileHeader";
-import { PhoneBentoLinkCard } from "./PhoneBentoLinkCard";
-import { PhoneInteractiveLink } from "./PhoneInteractiveLink";
+import { PhoneLinksSection } from "./PhoneLinksSection";
 import { PhoneBookingsBadge } from "./PhoneBookingsBadge";
 import type { PhoneScreenContentProps } from "./phone-screen.types";
 
@@ -115,44 +114,18 @@ export function PhoneScreenContent({
         {socialPosition !== "bottom" && socialIconsBar}
 
         {/* Dynamic Links List or Bento Grid */}
-        {activeLinks.length > 0 ? (
-          layoutMode === "BENTO_2D" ? (
-            <div className="w-full grid grid-cols-2 auto-rows-[88px] grid-flow-dense gap-2 my-2">
-              {activeLinks.map((link) => (
-                <PhoneBentoLinkCard
-                  key={link.id}
-                  link={{
-                    ...link,
-                    isActive: link.isActive !== false,
-                    position: link.position ?? 0,
-                  }}
-                  themeKey={themeKey || undefined}
-                  buttonStyle={buttonStyle}
-                  borderRadius={borderRadius}
-                  accentColor={accentColor}
-                  buttonShadow={buttonShadow}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="w-full flex flex-col gap-2.5 my-2">
-              {activeLinks.map((link) => (
-                <PhoneInteractiveLink
-                  key={link.id}
-                  link={{ ...link, type: link.type || undefined }}
-                  buttonClass={`${resolvedRadius} ${styles.buttonClass}`}
-                  baseStyleProps={styles.buttonStyleProps}
-                />
-              ))}
-            </div>
-          )
-        ) : (
-          <div className="w-full text-center py-6 px-4 rounded-xl bg-surface-container-low/60 border border-dashed border-outline-variant/40 my-2">
-            <p className="text-xs text-on-surface-variant font-medium">
-              لا توجد روابط منشورة حالياً
-            </p>
-          </div>
-        )}
+        <PhoneLinksSection
+          activeLinks={activeLinks}
+          layoutMode={layoutMode}
+          themeKey={themeKey}
+          buttonStyle={buttonStyle}
+          borderRadius={borderRadius}
+          accentColor={accentColor}
+          buttonShadow={buttonShadow}
+          resolvedRadius={resolvedRadius}
+          buttonClass={styles.buttonClass}
+          buttonStyleProps={styles.buttonStyleProps}
+        />
 
         <PhoneBookingsBadge servicesCount={servicesCount} />
 

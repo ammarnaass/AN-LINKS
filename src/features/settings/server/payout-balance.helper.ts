@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { PAID_ORDER_STATUSES } from "@/shared/lib/revenue-aggregation";
+import { fetchCurrencyRatesRows, type CurrencyConfigClientLike } from "@/shared/server";
 import {
   aggregateBookingsSar,
   aggregateDigitalOrdersSar,
@@ -64,9 +65,7 @@ export async function computeBalanceWithDb(
             select: { type: true, sourceType: true, sourceId: true, amount: true, currency: true, idempotencyKey: true },
           })
         : Promise.resolve([]),
-      typeof db.currencyConfig?.findMany === "function"
-        ? Promise.resolve(db.currencyConfig.findMany({ select: { code: true, exchangeRateToUSD: true } })).catch(() => [])
-        : Promise.resolve([]),
+      fetchCurrencyRatesRows({ db: db as unknown as CurrencyConfigClientLike }),
     ]);
 
   const toSar = createBalanceSarConverter(currencies);

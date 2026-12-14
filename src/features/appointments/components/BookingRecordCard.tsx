@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import { AppBadge } from "@/shared/ui/AppBadge";
-import type { BookingRecord } from "./BookingsListTab";
+import type { BookingRecord } from "../types/booking-records.types";
 
 interface BookingRecordCardProps {
   booking: BookingRecord;

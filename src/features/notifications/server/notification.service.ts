@@ -76,9 +76,11 @@ export async function incrementNotificationClick(id: string): Promise<void> {
   }
 }
 
-export async function getAllAdminNotifications(): Promise<SystemNotificationItem[]> {
+export async function getAllAdminNotifications(limit = 200): Promise<SystemNotificationItem[]> {
+  const safeTake = Math.min(Math.max(1, Math.trunc(limit)), 500);
   const items = await prisma.systemNotification.findMany({
     orderBy: [{ priority: "desc" }, { createdAt: "desc" }],
+    take: safeTake,
   });
   return items as unknown as SystemNotificationItem[];
 }

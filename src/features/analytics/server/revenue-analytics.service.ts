@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { fetchCurrencyRatesRows } from "@/shared/server";
 import {
   PAID_ORDER_STATUSES,
   PAID_ORDER_STATUS_SET,
@@ -80,14 +81,7 @@ export async function getCreatorRevenueFunnel(params: GetRevenueFunnelParams): P
   }
 
   const [currencyRows, bookingRecords] = await Promise.all([
-    typeof prisma.currencyConfig?.findMany === "function"
-      ? Promise.resolve(
-          prisma.currencyConfig.findMany({
-            where: { isActive: true },
-            select: { code: true, exchangeRateToUSD: true },
-          })
-        ).catch(() => [])
-      : Promise.resolve([]),
+    fetchCurrencyRatesRows({ activeOnly: true }),
     typeof prisma.appointmentBooking?.findMany === "function"
       ? Promise.resolve(
           prisma.appointmentBooking.findMany({

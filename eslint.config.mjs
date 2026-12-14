@@ -43,6 +43,21 @@ const CLIENT_SERVER_PATTERNS = [
   },
 ];
 
+const NON_UI_COMPONENT_PATTERNS = [
+  {
+    group: [
+      "../components",
+      "../components/*",
+      "../../components",
+      "../../components/*",
+      "../../../components",
+      "../../../components/*",
+    ],
+    message:
+      "Non-UI layers (hooks, services, utils, validators, types, server) must never import from components; move shared types or mappers to types/ or utils/.",
+  },
+];
+
 const FEATURE_NAMES = fs
   .readdirSync(path.join(__dirname, "src", "features"))
   .filter((name) => fs.statSync(path.join(__dirname, "src", "features", name)).isDirectory());
@@ -66,10 +81,26 @@ const FEATURE_SELF_ALIAS_BLOCKS = FEATURE_NAMES.flatMap((feat) => [
     files: [
       `src/features/${feat}/components/**/*.ts`,
       `src/features/${feat}/components/**/*.tsx`,
-      `src/features/${feat}/hooks/**/*.ts`,
-      `src/features/${feat}/hooks/**/*.tsx`,
       `src/features/${feat}/context/**/*.ts`,
       `src/features/${feat}/context/**/*.tsx`,
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            ...BASE_RESTRICTED_PATTERNS,
+            ...CLIENT_SERVER_PATTERNS,
+            selfBarrelRule(feat),
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: [
+      `src/features/${feat}/hooks/**/*.ts`,
+      `src/features/${feat}/hooks/**/*.tsx`,
       `src/features/${feat}/services/**/*.client.ts`,
       `src/features/${feat}/utils/**/*.ts`,
       `src/features/${feat}/utils/**/*.tsx`,
@@ -83,6 +114,28 @@ const FEATURE_SELF_ALIAS_BLOCKS = FEATURE_NAMES.flatMap((feat) => [
           patterns: [
             ...BASE_RESTRICTED_PATTERNS,
             ...CLIENT_SERVER_PATTERNS,
+            ...NON_UI_COMPONENT_PATTERNS,
+            selfBarrelRule(feat),
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: [
+      `src/features/${feat}/server/**/*.ts`,
+      `src/features/${feat}/server/**/*.tsx`,
+      `src/features/${feat}/types/**/*.ts`,
+      `src/features/${feat}/types/**/*.tsx`,
+      `src/features/${feat}/services/**/*.defaults.ts`,
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            ...BASE_RESTRICTED_PATTERNS,
+            ...NON_UI_COMPONENT_PATTERNS,
             selfBarrelRule(feat),
           ],
         },

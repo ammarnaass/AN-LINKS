@@ -1,13 +1,12 @@
-import { prisma } from "@/shared/db";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
-import { buildCheckoutResponseMessage, runPaidOrderSideEffects } from "./checkout-fulfillment.service";
+import { buildCheckoutResponseMessage } from "./checkout-fulfillment.service";
 import { resolveCheckoutUnitPricing } from "./checkout-pricing.helper";
-import { resolvePrimaryCoursePortalUrl } from "./order-access-email.helper";
 import { resolveOrderBumpForCheckout } from "./order-bump.service";
 import { assertProductStockAvailableWithPending } from "./atomic-commerce-guards.helper";
 import { parseBioCheckoutInput, persistBioCheckoutOrderTx, resolveBioGatewayAndSession } from "./bio-checkout.helper";
 import { computeBioCheckoutSettlement } from "./bio-checkout-settlement.helper";
+import { fulfillImmediateBioOrder, loadBioCheckoutTarget } from "./bio-checkout-fulfillment.helper";
 
 /** Executes validation, stock check, pricing, gateway session, and order persistence for bio checkout. */
 export async function executeBioStoreCheckout(params: {
@@ -23,24 +22,9 @@ export async function executeBioStoreCheckout(params: {
   const input = parseBioCheckoutInput(body);
   if (!input) return { ok: false as const, status: 400, error: t.checkoutBadEmail };
 
-  const creator = await prisma.user.findUnique({
-    where: { username: username.toLowerCase().trim() },
-    select: { id: true, isSuspended: true, profile: { select: { whatsappAlertsEnabled: true } } },
-  });
-  if (!creator || creator.isSuspended) {
-    return { ok: false as const, status: 404, error: t.accountUnavailable };
-  }
-
-  const product = await prisma.digitalProduct.findFirst({
-    where: { id: input.productId, creatorId: creator.id, isActive: true },
-  });
-  if (!product) return { ok: false as const, status: 404, error: t.productUnavailable };
-
-  try {
-    await assertProductStockAvailableWithPending(product);
-  } catch {
-    return { ok: false as const, status: 409, error: t.stockExhausted };
-  }
+  const target = await loadBioCheckoutTarget(username, input.productId, t);
+  if (!target.ok) return { ok: false as const, status: target.status, error: target.error };
+  const { creator, product } = target;
 
   const pricing = await resolveCheckoutUnitPricing({
     creatorId: creator.id,
@@ -131,7 +115,7 @@ export async function executeBioStoreCheckout(params: {
   let primaryDeliveryUrl: string | null = null;
   let bundleDeliverables: { productId: string; productTitle: string; productType: string; accessUrl: string | null }[] = [];
   if (!isPendingLive) {
-    const sideEffects = await runPaidOrderSideEffects({
+    const fulfilled = await fulfillImmediateBioOrder({
       orderId: order.id, createdAt: order.createdAt, creatorId: creator.id,
       whatsappEnabled: Boolean(creator.profile?.whatsappAlertsEnabled),
       productId: product.id, productTitle: product.title, productType: product.productType,
@@ -140,12 +124,9 @@ export async function executeBioStoreCheckout(params: {
       isSandbox: isSandboxOrder, hasOrderBump: bumpRes.hasBump, affiliateCode: eligibleRefCode,
       deliveryUrl: order.deliveryUrl, locale: reqLocale,
     });
-    coursePortalUrl = sideEffects.coursePortalUrl;
-    bundleDeliverables = sideEffects.bundleDeliverables;
-    primaryDeliveryUrl = resolvePrimaryCoursePortalUrl(coursePortalUrl, bundleDeliverables);
-    if (primaryDeliveryUrl && typeof prisma.digitalOrder?.update === "function") {
-      await prisma.digitalOrder.update({ where: { id: order.id }, data: { deliveryUrl: primaryDeliveryUrl } }).catch(() => {});
-    }
+    coursePortalUrl = fulfilled.coursePortalUrl;
+    bundleDeliverables = fulfilled.bundleDeliverables;
+    primaryDeliveryUrl = fulfilled.primaryDeliveryUrl;
   }
 
   const message = buildCheckoutResponseMessage({

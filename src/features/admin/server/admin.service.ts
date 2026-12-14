@@ -26,11 +26,13 @@ export function updatePlatformSettings(
   return { ok: true, settings: updated };
 }
 
-export async function getAdminReports(statusFilter?: string): Promise<AdminReportItem[]> {
+export async function getAdminReports(statusFilter?: string, limit = 200): Promise<AdminReportItem[]> {
+  const safeTake = Math.min(Math.max(1, Math.trunc(limit)), 500);
   const where = statusFilter ? { status: statusFilter } : {};
   const reports = await prisma.report.findMany({
     where,
     orderBy: { createdAt: "desc" },
+    take: safeTake,
   });
 
   return reports.map((r) => ({

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { AiTone } from "../validators/ai-settings.validator";
-import type { AiQuotaSummaryInfo } from "../components/ai/AiCopilotQuotaSummary";
+import type { AiQuotaSummaryInfo } from "../types/settings.types";
 import { fetchAiSettings, saveAiSettings } from "../services/settings-ai.client";
 
 /** Manage AI Copilot preference fetching, quota tracking, and save persistence. */

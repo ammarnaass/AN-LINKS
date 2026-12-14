@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { fetchCurrencyRatesRows } from "@/shared/server";
 import { FALLBACK_RATES_TO_USD } from "@/shared/lib/revenue-aggregation";
 import { BookingOverviewStats } from "../types/appointments.types";
 import {
@@ -60,9 +61,7 @@ export async function getCreatorBookingsOverview(creatorId: string) {
       where: { creatorId },
       select: { currency: true },
     }),
-    typeof prisma.currencyConfig?.findMany === "function"
-      ? Promise.resolve(prisma.currencyConfig.findMany({ select: { code: true, exchangeRateToUSD: true } })).catch(() => [])
-      : Promise.resolve([]),
+    fetchCurrencyRatesRows(),
   ]);
 
   const defaultCurrency = (services[0]?.currency || "SAR").toUpperCase();

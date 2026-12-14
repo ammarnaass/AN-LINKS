@@ -2,9 +2,11 @@
 
 import type React from "react";
 import { useEffect, useState } from "react";
-import type { MarketingFormState } from "../components/profile/ProductMarketingOptions";
-import type { VaultUploadMeta } from "../components/profile/VaultFileUploader";
-import type { ProductTypeOption } from "../components/profile/DigitalProductCreateForm";
+import type {
+  MarketingFormState,
+  ProductTypeOption,
+  VaultUploadMeta,
+} from "../types/settings.types";
 import {
   createCreatorDigitalProduct,
   deleteCreatorDigitalProduct,

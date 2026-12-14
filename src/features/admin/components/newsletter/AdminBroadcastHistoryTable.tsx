@@ -4,15 +4,7 @@ import React from "react";
 import { Send, CheckCircle2, Play } from "lucide-react";
 import { AppCard, AppBadge } from "@/shared/ui";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
-
-export interface AdminBroadcastItem {
-  id: string;
-  subject: string;
-  content?: string;
-  sentCount: number;
-  status: string;
-  createdAt: string;
-}
+import type { AdminBroadcastItem } from "../../types/admin-ops.types";
 
 export function AdminBroadcastHistoryTable({
   broadcasts,

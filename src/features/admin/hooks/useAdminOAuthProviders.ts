@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AdminOAuthProviderDTO, OAuthProviderKey } from "../types/oauth.types";
-import { ProviderFormState } from "../components/oauth/OAuthProviderCard";
+import { AdminOAuthProviderDTO, OAuthProviderKey, ProviderFormState } from "../types/oauth.types";
 import { fetchAdminOAuthProviders, saveAdminOAuthProvider } from "../services/admin-ops.client";
 
 /** Manage OAuth provider configs, form hydration, single/bulk visibility toggles & copy states. */

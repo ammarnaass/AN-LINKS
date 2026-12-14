@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { X, CreditCard, Loader2, AlertCircle } from "lucide-react";
+import { X, Loader2 } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
 import { NfcCarrier, NfcCarrierOption, NfcOrderDTO } from "../types/nfc-orders.types";
 import { createNfcCardOrderRequest } from "../services/nfc-card.client";
 import { NfcOrderSuccessView } from "./NfcOrderSuccessView";
+import { NfcOrderFormHeader } from "./NfcOrderFormHeader";
 import {
   CountryOption,
   DEFAULT_CARRIERS,
@@ -128,24 +129,13 @@ export function NfcOrderModal({
           <NfcOrderSuccessView order={successOrder} selectedCarrier={selectedCarrier} onClose={onClose} />
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <h3 id="nfc-order-modal-title" className="text-base font-bold flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-primary" />
-                <span>{t("portals.nfcModal.title")}</span>
-              </h3>
-              <p className="text-xs text-on-surface-variant mt-0.5">
-                {t("portals.nfcModal.subtitle")}
-              </p>
-            </div>
-
-            {isDirty && (
-              <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-[11px] font-semibold flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{t("portals.nfcModal.dirtyNotice")}</span>
-              </div>
-            )}
-
-            {error && <div className="p-2.5 rounded-xl bg-error/10 text-error text-xs font-semibold">{error}</div>}
+            <NfcOrderFormHeader
+              title={t("portals.nfcModal.title")}
+              subtitle={t("portals.nfcModal.subtitle")}
+              isDirty={isDirty}
+              dirtyNotice={t("portals.nfcModal.dirtyNotice")}
+              error={error}
+            />
 
             <NfcOrderFormFields
               recipientName={recipientName}

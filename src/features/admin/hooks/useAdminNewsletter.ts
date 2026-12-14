@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { AdminNewsletterStats } from "../components/newsletter/AdminNewsletterStatsCards";
-import type { AdminSubscriberItem } from "../components/newsletter/AdminSubscribersDirectory";
-import type { AdminBroadcastItem } from "../components/newsletter/AdminBroadcastHistoryTable";
+import type {
+  AdminBroadcastItem,
+  AdminNewsletterStats,
+  AdminSubscriberItem,
+} from "../types/admin-ops.types";
 import { fetchAdminNewsletterData, postAdminNewsletterAction } from "../services/admin-content.client";
 
 /** Manage admin newsletter stats, subscriber pagination, broadcast delivery & status actions. */

@@ -3,14 +3,7 @@
 import React from "react";
 import { Bot } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-
-export interface AiQuotaSummaryInfo {
-  model: string;
-  allowed: boolean;
-  planName: string;
-  dailyUsed: number;
-  dailyLimit: number;
-}
+import type { AiQuotaSummaryInfo } from "../../types/settings.types";
 
 /** Displays lifetime generation count, active AI model, and daily plan quota bar. */
 export function AiCopilotQuotaSummary({

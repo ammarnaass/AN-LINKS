@@ -3,29 +3,7 @@
 import React from "react";
 import { Calendar, Clock, Video, Phone, MapPin, ExternalLink, Globe } from "lucide-react";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
-import { ConsultationServiceItem } from "../types/appointments.types";
-
-export interface PortalBookingData {
-  id: string;
-  clientName: string;
-  clientEmail: string;
-  clientNotes?: string | null;
-  startTime: string;
-  endTime: string;
-  status: string;
-  amountPaid: number;
-  currency: string;
-  meetingUrl?: string | null;
-  rescheduleCount: number;
-  cancelReason?: string | null;
-  service: ConsultationServiceItem;
-  creator: {
-    username: string;
-    displayName: string;
-    avatarUrl?: string | null;
-    timezone: string;
-  };
-}
+import type { PortalBookingData } from "../types/booking-records.types";
 
 interface ClientBookingSummaryCardProps {
   booking: PortalBookingData;

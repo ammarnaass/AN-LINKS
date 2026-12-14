@@ -5,29 +5,7 @@ import { Search, Calendar as CalendarIcon } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { CancelBookingModal } from "./CancelBookingModal";
 import { BookingRecordCard } from "./BookingRecordCard";
-
-export interface BookingRecord {
-  id: string;
-  clientName: string;
-  clientEmail: string;
-  clientPhone?: string | null;
-  clientNotes?: string | null;
-  startTime: string | Date;
-  endTime: string | Date;
-  status: string;
-  amountPaid?: number;
-  creatorNetAmount?: number;
-  gatewayCode?: string | null;
-  meetingUrl?: string | null;
-  service?: {
-    title: string;
-    price: number;
-    currency: string;
-    durationMinutes: number;
-    meetingType?: string;
-    meetingLocation?: string | null;
-  } | null;
-}
+import type { BookingRecord } from "../types/booking-records.types";
 
 interface BookingsListTabProps {
   bookings: BookingRecord[];

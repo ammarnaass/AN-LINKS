@@ -4,17 +4,8 @@ import React from "react";
 import { Copy, Check, Save, ShieldCheck, AlertTriangle, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { AppCard, AppButton, AppInput, AppBadge } from "@/shared/ui";
 import { useTranslation } from "@/shared/i18n";
-import { AdminOAuthProviderDTO, OAuthProviderKey } from "../../types/oauth.types";
+import { AdminOAuthProviderDTO, OAuthProviderKey, ProviderFormState } from "../../types/oauth.types";
 import { ProviderBrandIcon } from "./ProviderBrandIcon";
-
-export interface ProviderFormState {
-  isEnabled: boolean;
-  showWhenDisabled: boolean;
-  clientId: string;
-  clientSecret: string;
-  teamId: string;
-  keyId: string;
-}
 
 interface OAuthProviderCardProps {
   item: AdminOAuthProviderDTO;

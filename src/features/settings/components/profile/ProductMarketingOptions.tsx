@@ -3,18 +3,7 @@
 import React from "react";
 import { Sparkles, Flame } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-
-export interface MarketingFormState {
-  isScarcityActive: boolean;
-  flashSalePrice: string;
-  flashSaleHours: string;
-  stockLimit: string;
-  isOrderBumpActive: boolean;
-  orderBumpProductId: string;
-  bumpPrice: string;
-  bumpHeadline: string;
-  pppEnabled: boolean;
-}
+import type { MarketingFormState } from "../../types/settings.types";
 
 interface ProductMarketingOptionsProps {
   state: MarketingFormState;

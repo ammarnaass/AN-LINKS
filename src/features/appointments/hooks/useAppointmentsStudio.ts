@@ -7,7 +7,7 @@ import type {
   BookingOverviewStats,
   ConsultationServiceItem,
 } from "../types/appointments.types";
-import type { BookingRecord } from "../components/BookingsListTab";
+import type { BookingRecord } from "../types/booking-records.types";
 import {
   fetchAppointmentsOverview,
   saveAppointmentsAvailability,

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { exportNfcCardToHighResPng, exportNfcCardToSvg } from "@/features/nfc-card";
-import { AdminNfcOrderRow, snapshotToCardDto } from "../components/nfc/AdminNfcOrderExpandedRow";
+import type { AdminNfcOrderRow } from "../types/admin-ops.types";
+import { snapshotToCardDto } from "../utils/nfc-snapshot.mapper";
 import {
   fetchAdminNfcOrders,
   refundAdminNfcOrder,

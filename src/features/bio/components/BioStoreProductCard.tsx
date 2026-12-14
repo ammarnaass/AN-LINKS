@@ -4,10 +4,10 @@ import React from "react";
 import { ShoppingBag, Heart, Star } from "lucide-react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import { getAccentContrastTextClass } from "@/shared/i18n/utils/accent-contrast";
-import { DigitalProductItem, StoreGatewayOption } from "../types/bio.types";
+import { DigitalProductItem, StoreGatewayOption, StoreReceiptBannerItem } from "../types/bio.types";
 import { BioGatedMediaCard } from "./BioGatedMediaCard";
 import { BioProductCheckoutForm } from "./BioProductCheckoutForm";
-import { BioStoreReceiptBanner, type StoreReceiptBannerItem } from "./BioStoreReceiptBanner";
+import { BioStoreReceiptBanner } from "./BioStoreReceiptBanner";
 import { FlashSaleCountdown } from "@/features/scarcity";
 import { ScarcityBadge } from "@/features/scarcity";
 import {

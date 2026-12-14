@@ -3,14 +3,7 @@
 import React from "react";
 import { CheckCircle2, Download } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-
-export interface StoreReceiptBannerItem {
-  productId: string;
-  message: string;
-  deliveryUrl?: string | null;
-  bumpItems?: { orderId: string; productTitle: string; deliveryUrl?: string | null }[];
-  bundleDeliverables?: { productId: string; productTitle: string; productType: string; accessUrl: string | null }[];
-}
+import type { StoreReceiptBannerItem } from "../types/bio.types";
 
 export function BioStoreReceiptBanner({ receipt }: { receipt: StoreReceiptBannerItem }) {
   const { t } = useTranslation();

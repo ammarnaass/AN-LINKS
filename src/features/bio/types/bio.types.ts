@@ -123,3 +123,11 @@ export interface CreatorMediaKitData {
   topDevices: { device: string; clicks: number }[];
 }
 
+export interface StoreReceiptBannerItem {
+  productId: string;
+  message: string;
+  deliveryUrl?: string | null;
+  bumpItems?: { orderId: string; productTitle: string; deliveryUrl?: string | null }[];
+  bundleDeliverables?: { productId: string; productTitle: string; productType: string; accessUrl: string | null }[];
+}
+

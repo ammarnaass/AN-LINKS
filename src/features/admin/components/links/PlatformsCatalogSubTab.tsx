@@ -2,11 +2,11 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { PlatformDTO } from "@/features/links";
-import { AppCard, AppButton, ConfirmActionModal } from "@/shared/ui";
+import { AppCard, ConfirmActionModal } from "@/shared/ui";
 import { getFontClass, useTranslation } from "@/shared/i18n";
-import { Plus, RefreshCw } from "lucide-react";
 import { PlatformModal } from "./PlatformModal";
 import { PlatformsTable } from "./PlatformsTable";
+import { PlatformsCatalogToolbar } from "./PlatformsCatalogToolbar";
 import {
   deleteAdminPlatform,
   fetchAdminPlatformsCatalog,
@@ -96,36 +96,18 @@ export function PlatformsCatalogSubTab() {
 
   return (
     <div className={`space-y-4 ${getFontClass(locale)}`} dir={direction}>
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-surface-container-low p-4 rounded-2xl border border-outline-variant/30">
-        <div>
-          <h2 className="text-sm sm:text-base font-bold text-on-surface">
-            {t("admin.links.catalogTitle").replace("{count}", String(platforms.length))}
-          </h2>
-          <p className="text-xs text-on-surface-variant">{t("admin.links.catalogSubtitle")}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <AppButton
-            variant="ghost"
-            size="sm"
-            onClick={fetchPlatforms}
-            disabled={isLoading}
-            leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />}
-          >
-            {t("admin.shell.refresh")}
-          </AppButton>
-          <AppButton
-            variant="primary"
-            size="sm"
-            onClick={() => {
-              setEditingPlatform(null);
-              setModalOpen(true);
-            }}
-            leftIcon={<Plus className="w-3.5 h-3.5" />}
-          >
-            {t("admin.links.addPlatformBtn")}
-          </AppButton>
-        </div>
-      </div>
+      <PlatformsCatalogToolbar
+        title={t("admin.links.catalogTitle").replace("{count}", String(platforms.length))}
+        subtitle={t("admin.links.catalogSubtitle")}
+        refreshLabel={t("admin.shell.refresh")}
+        addLabel={t("admin.links.addPlatformBtn")}
+        isLoading={isLoading}
+        onRefresh={fetchPlatforms}
+        onAdd={() => {
+          setEditingPlatform(null);
+          setModalOpen(true);
+        }}
+      />
 
       {error && (
         <div className="p-4 rounded-xl bg-error/10 text-error border border-error/20 text-xs">

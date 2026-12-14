@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
+import { fetchCurrencyRatesRows } from "@/shared/server";
 import { dispatchBookingSideEffects, updateCreatorBookingStatus } from "@/features/appointments/server";
 
 /** List admin bookings with multi-currency SAR GMV/commission summary. */
@@ -47,7 +48,7 @@ export async function listAdminBookingsOverview(search: string, statusFilter: st
         service: { select: { price: true, currency: true } },
       },
     }),
-    prisma.currencyConfig.findMany({ select: { code: true, exchangeRateToUSD: true } }),
+    fetchCurrencyRatesRows(),
   ]);
 
   const sarRate = currencies.find((c) => c.code === "SAR")?.exchangeRateToUSD || 3.7508;

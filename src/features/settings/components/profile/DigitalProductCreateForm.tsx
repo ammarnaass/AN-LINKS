@@ -4,18 +4,14 @@ import React from "react";
 import { Plus } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { AppButton } from "@/shared/ui";
-import { ProductMarketingOptions, MarketingFormState } from "./ProductMarketingOptions";
-import { VaultFileUploader, type VaultUploadMeta } from "./VaultFileUploader";
+import { ProductMarketingOptions } from "./ProductMarketingOptions";
+import { VaultFileUploader } from "./VaultFileUploader";
 import { BundleProductsSelector } from "./BundleProductsSelector";
-
-export type ProductTypeOption =
-  | "DIGITAL"
-  | "TIP"
-  | "LOCKED_MEDIA"
-  | "COURSE"
-  | "MEMBERSHIP"
-  | "LEAD_MAGNET"
-  | "BUNDLE";
+import type {
+  MarketingFormState,
+  ProductTypeOption,
+  VaultUploadMeta,
+} from "../../types/settings.types";
 
 interface ExistingProductSummary {
   id: string;

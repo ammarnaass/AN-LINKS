@@ -4,15 +4,7 @@ import React, { useState } from "react";
 import { Download, Search, Trash2, ToggleLeft, ToggleRight } from "lucide-react";
 import { AppCard, AppButton, AppBadge } from "@/shared/ui";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
-
-export interface AdminSubscriberItem {
-  id: string;
-  email: string;
-  name: string | null;
-  creatorId: string;
-  status: string;
-  createdAt: string;
-}
+import type { AdminSubscriberItem } from "../../types/admin-ops.types";
 
 export function AdminSubscribersDirectory({
   subscribers,

@@ -6,7 +6,7 @@ import type {
   ConsultationServiceItem,
 } from "../types/appointments.types";
 import type { CalendarIntegrationDTO } from "../types/calendar-sync.types";
-import type { BookingRecord } from "../components/BookingsListTab";
+import type { BookingRecord } from "../types/booking-records.types";
 
 export function fetchAppointmentsOverview() {
   return fetchJson<{

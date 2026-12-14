@@ -40,3 +40,12 @@ export interface PublicOAuthProviderStatus {
   isEnabled: boolean;
   showWhenDisabled: boolean;
 }
+
+export interface ProviderFormState {
+  isEnabled: boolean;
+  showWhenDisabled: boolean;
+  clientId: string;
+  clientSecret: string;
+  teamId: string;
+  keyId: string;
+}

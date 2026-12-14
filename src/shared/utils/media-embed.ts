@@ -28,6 +28,20 @@ export function detectAutoLinkType(url: string): LinkType {
   return "LINK";
 }
 
+/** Returns true when a phone preview link should render as a special header or media embed card. */
+export function isPhoneEmbedLink(link: {
+  url: string;
+  type?: string;
+  hasPin?: boolean;
+  isSensitive?: boolean;
+}): boolean {
+  if (link.type === "HEADER") return true;
+  if (link.hasPin || link.isSensitive) return false;
+  if (link.type === "YOUTUBE") return Boolean(extractYouTubeEmbedUrl(link.url));
+  if (link.type === "SPOTIFY") return Boolean(extractSpotifyEmbedUrl(link.url));
+  return false;
+}
+
 export function getLinkTypeLabel(type?: string): string {
   switch (type) {
     case "HEADER":

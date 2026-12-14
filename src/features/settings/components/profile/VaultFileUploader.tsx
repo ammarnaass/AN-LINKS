@@ -8,16 +8,11 @@ import {
   putVaultFileToPresignedUrl,
   uploadVaultFileDirect,
 } from "../../services/settings-commerce.client";
+import type { VaultUploadMeta } from "../../types/settings.types";
 
 const MAX_CLIENT_VAULT_BYTES = 25 * 1024 * 1024;
 const SERVERLESS_DIRECT_LIMIT_BYTES = 4 * 1024 * 1024;
 const VAULT_ACCEPT_ATTR = ".pdf,.zip,.mp3,.m4a,.mp4,.webm,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.txt";
-
-export interface VaultUploadMeta {
-  vaultAssetKey: string;
-  vaultFileName: string;
-  vaultContentType: string;
-}
 
 interface VaultFileUploaderProps {
   value: VaultUploadMeta | null;

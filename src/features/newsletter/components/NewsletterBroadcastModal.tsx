@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useId, useState } from "react";
-import { Send, X, AlertCircle, Loader2, MailCheck } from "lucide-react";
+import { Send, AlertCircle, Loader2, MailCheck } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { BroadcastPayload } from "../types/newsletter.types";
 import { AppButton } from "@/shared/ui";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
+import { NewsletterBroadcastHeader } from "./NewsletterBroadcastHeader";
 
 interface NewsletterBroadcastModalProps {
   isOpen: boolean;
@@ -61,30 +62,13 @@ export function NewsletterBroadcastModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn"
     >
       <div className="w-full max-w-lg rounded-3xl bg-surface-container-low border border-outline-variant/30 shadow-2xl overflow-hidden flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-outline-variant/20">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-              <Send className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 id={titleId} className="text-sm font-bold text-on-surface">
-                {t("newsletter.broadcastTitle")}
-              </h3>
-              <p className="text-[11px] text-on-surface-variant">
-                {t("newsletter.broadcastSubtitle", { count: activeSubscribersCount })}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("common.close")}
-            className="p-1.5 rounded-xl hover:bg-surface-container text-on-surface-variant hover:text-on-surface transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        <NewsletterBroadcastHeader
+          titleId={titleId}
+          title={t("newsletter.broadcastTitle")}
+          subtitle={t("newsletter.broadcastSubtitle", { count: activeSubscribersCount })}
+          closeLabel={t("common.close")}
+          onClose={onClose}
+        />
 
         {/* Form Body */}
         <div className="p-5 space-y-4">

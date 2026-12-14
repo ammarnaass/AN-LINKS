@@ -3,8 +3,7 @@
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { buildGeoRatesFromConfigs } from "@/features/scarcity";
-import type { DigitalProductItem, StoreGatewayOption } from "../types/bio.types";
-import type { StoreReceiptBannerItem } from "../components/BioStoreReceiptBanner";
+import type { DigitalProductItem, StoreGatewayOption, StoreReceiptBannerItem } from "../types/bio.types";
 import { filterStorefrontProducts, type StoreCategoryFilter } from "../utils/store-filter";
 import { claimPendingStoreOrder, postStoreCheckoutRequest, validateStoreCouponRequest } from "../services/store-checkout.client";
 import { fetchPublicCurrencies } from "../services/bio.client";

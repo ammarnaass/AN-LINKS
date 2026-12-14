@@ -1,7 +1,8 @@
 import { prisma } from "@/shared/db";
 import { normalizeLocale, toIntlLocale } from "@/shared/i18n/utils/direction";
 import { FALLBACK_RATES_TO_USD } from "@/shared/lib/revenue-aggregation";
-import type { AdminAnalyticsData, AdminCreatorLeaderboardItem } from "../types/admin.types";
+import { fetchCurrencyRatesRows } from "@/shared/server";
+import type { AdminAnalyticsData } from "../types/admin.types";
 import {
   addDays,
   fetchActiveSubscriptionMrrRows,
@@ -9,13 +10,13 @@ import {
   fetchDailyUserRows,
   mapInvoiceToTransaction,
   MrrRow,
-  round2,
   safeCall,
-  sumByDay,
   sumRecurringMrrRows,
-  toIsoDay,
-  toSar,
 } from "./admin-analytics-metrics.helper";
+import {
+  buildAnalyticsChartData,
+  buildTopCreatorsLeaderboard,
+} from "./admin-analytics-builders.helper";
 
 export async function getPlatformAnalyticsData(
   options: { locale?: string } = {}
@@ -50,7 +51,7 @@ export async function getPlatformAnalyticsData(
         plan: { slug: { not: "free" } },
       },
     }) : undefined, 0),
-    safeCall(prisma.currencyConfig?.findMany ? () => prisma.currencyConfig.findMany({ where: { isActive: true }, select: { code: true, exchangeRateToUSD: true } }) : undefined, []),
+    fetchCurrencyRatesRows({ activeOnly: true }),
     hasSubMrrSource
       ? safeCall(() => fetchActiveSubscriptionMrrRows(now), [] as MrrRow[])
       : safeCall(prisma.financialInvoice?.groupBy ? () => prisma.financialInvoice.groupBy({ by: ["currency", "billingCycle"], where: { status: "PAID", createdAt: { gte: thirtyDaysAgo }, ...recurringCycleFilter }, _sum: { amountTotal: true } }) : undefined, []),
@@ -82,77 +83,22 @@ export async function getPlatformAnalyticsData(
     if (c?.code && Number(c.exchangeRateToUSD) > 0) rateMap[c.code.toUpperCase()] = Number(c.exchangeRateToUSD);
   }
 
-  const clicksMap = sumByDay(recentClicks ?? [], (c) => c.date, (c) => Number(c.clicks ?? 0));
-  const revenueMap = sumByDay(
-    revenueRows ?? [],
-    (r) => ("day" in r ? r.day : r.createdAt),
-    (r) => toSar("day" in r ? Number(r.total ?? 0) : Number(r._sum?.amountTotal ?? 0), r.currency, rateMap)
-  );
-  const usersMap = sumByDay(
-    userRows ?? [],
-    (u) => ("day" in u ? u.day : u.createdAt),
-    (u) => ("day" in u ? Number(u.count ?? 0) : Number(u._count?._all ?? 0))
-  );
-
-  const chartData = Array.from({ length: rangeDays }).map((_, i) => {
-    const d = addDays(now, -(rangeDays - 1 - i));
-    const iso = toIsoDay(d);
-    return {
-      date: d.toLocaleDateString(intlLocale, { month: "short", day: "numeric", timeZone: "UTC" }),
-      revenue: revenueMap.get(iso) ?? 0,
-      users: usersMap.get(iso) ?? 0,
-      clicks: clicksMap.get(iso) ?? 0,
-    };
+  const chartData = buildAnalyticsChartData({
+    now,
+    rangeDays,
+    intlLocale,
+    recentClicks: recentClicks ?? [],
+    revenueRows: revenueRows ?? [],
+    userRows: userRows ?? [],
+    rateMap,
   });
 
-  const creatorViewsMap = new Map((topViewRows ?? []).map((r) => [r.username, Number(r._sum?.views ?? 0)]));
-  const creatorRevMap = new Map<string, number>();
-  for (const r of allOrderRows ?? []) {
-    const rev = toSar(Number(r._sum?.amount ?? 0), (r as { currency?: string }).currency, rateMap);
-    creatorRevMap.set(r.creatorId, round2((creatorRevMap.get(r.creatorId) ?? 0) + rev));
-  }
-  for (const b of bookingOrderRows ?? []) {
-    const rev = toSar(Number(b.amountPaid ?? 0), b.service?.currency, rateMap);
-    creatorRevMap.set(b.creatorId, round2((creatorRevMap.get(b.creatorId) ?? 0) + rev));
-  }
-
-  const topRevIds = [...creatorRevMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([id]) => id);
-  const topViewUsernames = (topViewRows ?? []).map((r) => r.username).filter(Boolean);
-  const candidateOr = [
-    ...(topRevIds.length > 0 ? [{ id: { in: topRevIds } }] : []),
-    ...(topViewUsernames.length > 0 ? [{ username: { in: topViewUsernames } }] : []),
-  ];
-
-  const creators = await safeCall(
-    prisma.user?.findMany
-      ? candidateOr.length > 0
-        ? () => prisma.user.findMany({ where: { isDeleted: false, OR: candidateOr }, include: { profile: true, _count: { select: { links: true } } } })
-        : () => prisma.user.findMany({ where: { isDeleted: false }, take: 5, orderBy: { createdAt: "desc" }, include: { profile: true, _count: { select: { links: true } } } })
-      : undefined,
-    []
-  );
-
-  const missingUsernames = (creators ?? []).map((c) => c.username).filter((u) => u && !creatorViewsMap.has(u));
-  if (missingUsernames.length > 0) {
-    const extraViews = await safeCall(
-      prisma.dailyProfileStat?.groupBy ? () => prisma.dailyProfileStat.groupBy({ by: ["username"], where: { username: { in: missingUsernames } }, _sum: { views: true } }) : undefined,
-      []
-    );
-    for (const r of extraViews ?? []) creatorViewsMap.set(r.username, Number(r._sum?.views ?? 0));
-  }
-
-  const topCreators: AdminCreatorLeaderboardItem[] = (creators ?? [])
-    .map((c) => ({
-      id: c.id,
-      username: c.username,
-      displayName: c.profile?.displayName ?? c.username,
-      avatarUrl: c.profile?.avatarUrl ?? undefined,
-      linksCount: c._count?.links ?? 0,
-      viewsCount: creatorViewsMap.get(c.username) ?? 0,
-      revenue: creatorRevMap.get(c.id) ?? 0,
-    }))
-    .sort((a, b) => b.revenue - a.revenue || b.viewsCount - a.viewsCount)
-    .slice(0, 5);
+  const topCreators = await buildTopCreatorsLeaderboard({
+    topViewRows: topViewRows ?? [],
+    allOrderRows: allOrderRows ?? [],
+    bookingOrderRows: bookingOrderRows ?? [],
+    rateMap,
+  });
 
   const mrr = sumRecurringMrrRows((currentMrrRows ?? []) as MrrRow[], rateMap);
   const prevMrr = sumRecurringMrrRows((prevMrrRows ?? []) as MrrRow[], rateMap);

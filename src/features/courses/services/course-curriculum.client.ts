@@ -45,3 +45,41 @@ export function toggleCourseLessonCompletion(
     { token, lessonId, completed }
   );
 }
+
+export function saveCurriculumModuleRequest(productId: string, title: string) {
+  return curriculumRequest<{ success?: boolean; error?: string }>(productId, {
+    method: "POST",
+    body: JSON.stringify({ title }),
+  });
+}
+
+export function saveCurriculumLessonRequest(
+  productId: string,
+  payload: { moduleId: string; title: string; videoUrl: string; isFreePreview: boolean; quizJson: ReturnType<typeof buildQuizPayload> }
+) {
+  return curriculumRequest<{ success?: boolean; error?: string }>(productId, {
+    method: "POST",
+    body: JSON.stringify({ kind: "lesson", ...payload }),
+  });
+}
+
+export function deleteCurriculumModuleRequest(productId: string, moduleId: string) {
+  return curriculumRequest<{ success?: boolean; error?: string }>(productId, {
+    method: "DELETE",
+    query: `moduleId=${encodeURIComponent(moduleId)}`,
+  });
+}
+
+export function patchCurriculumLessonRequest(productId: string, lessonId: string, title: string) {
+  return curriculumRequest<{ success?: boolean; error?: string }>(productId, {
+    method: "PATCH",
+    body: JSON.stringify({ kind: "lesson", lessonId, title }),
+  });
+}
+
+export function deleteCurriculumLessonRequest(productId: string, lessonId: string) {
+  return curriculumRequest<{ success?: boolean; error?: string }>(productId, {
+    method: "DELETE",
+    query: `lessonId=${encodeURIComponent(lessonId)}`,
+  });
+}

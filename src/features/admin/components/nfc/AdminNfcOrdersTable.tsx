@@ -3,7 +3,8 @@
 import React from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { AdminNfcOrderExpandedRow, AdminNfcOrderRow } from "./AdminNfcOrderExpandedRow";
+import { AdminNfcOrderExpandedRow } from "./AdminNfcOrderExpandedRow";
+import type { AdminNfcOrderRow } from "../../types/admin-ops.types";
 
 export const ORDER_STATUSES = [
   "PENDING_PAYMENT",

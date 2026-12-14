@@ -4,14 +4,10 @@ import React from "react";
 import { useRouter } from "next/navigation";
 import { Check, ArrowLeft, ArrowRight, Star } from "lucide-react";
 import { PricingPlan } from "../types/pricing.types";
-import { calculatePrice } from "../constants/pricing-plans";
 import { useCurrentUser } from "@/features/auth";
-import { getDictionary, useTranslation } from "@/shared/i18n";
-import {
-  DEFAULT_CHECKOUT_CURRENCIES,
-  PlanPriceEntry,
-  resolvePlanPriceAmount,
-} from "@/shared/lib/pricing-calculator";
+import { useTranslation } from "@/shared/i18n";
+import type { PlanPriceEntry } from "@/shared/lib/pricing-calculator";
+import { resolvePricingCardDisplay } from "../utils/pricing-card.utils";
 
 export interface PricingCardProps {
   plan: PricingPlan;
@@ -32,34 +28,26 @@ export function PricingCard({
 }: PricingCardProps) {
   const { isAuthenticated } = useCurrentUser();
   const { locale, isRtl, t } = useTranslation();
-  const dictPlans = getDictionary(locale).pricingPage.plans as Record<
-    string,
-    { name: string; tag: string; description: string; ctaText: string; features: string[] }
-  >;
-  const localizedPlan = locale === "ar" ? null : dictPlans[plan.id];
-  const displayName = localizedPlan?.name || plan.name;
-  const displayTag = localizedPlan?.tag || plan.tag;
-  const displayDesc = localizedPlan?.description || plan.description;
-  const displayFeatures = localizedPlan?.features || plan.features;
-  const displayCtaGuest = localizedPlan?.ctaText || plan.ctaText;
-
   const router = useRouter();
-  const effectiveCurrency = currencyCode || (locale === "ar" ? "SAR" : "USD");
-  const effectiveSymbol =
-    currencySymbol || (effectiveCurrency === "SAR" ? (locale === "ar" ? "ر.س" : "SAR") : "$");
-  const price = calculatePrice(plan, isYearly, effectiveCurrency, livePrices);
-  const yearlyTotal = isYearly
-    ? resolvePlanPriceAmount({
-        planSlug: plan.id,
-        prices: livePrices?.length ? livePrices : plan.prices,
-        cycle: "YEARLY",
-        targetCurrency: effectiveCurrency,
-        currencies: DEFAULT_CHECKOUT_CURRENCIES,
-      })
-    : 0;
+  const {
+    displayName,
+    displayTag,
+    displayDesc,
+    displayFeatures,
+    displayCtaGuest,
+    effectiveSymbol,
+    price,
+    formattedYearly,
+  } = resolvePricingCardDisplay({
+    plan,
+    isYearly,
+    locale,
+    currencyCode,
+    currencySymbol,
+    livePrices,
+  });
   const isFree = plan.priceMonthly === 0;
   const CtaArrow = isRtl ? ArrowLeft : ArrowRight;
-  const formattedYearly = effectiveSymbol === "$" ? `$${yearlyTotal}` : `${yearlyTotal} ${effectiveSymbol}`;
 
   const handleCtaClick = (e: React.MouseEvent) => {
     if (isFree) {

@@ -4,7 +4,15 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
 import type { CourseModuleDTO } from "../types/courses.types";
-import { buildQuizPayload, curriculumRequest } from "../services/course-curriculum.client";
+import {
+  buildQuizPayload,
+  curriculumRequest,
+  deleteCurriculumLessonRequest,
+  deleteCurriculumModuleRequest,
+  patchCurriculumLessonRequest,
+  saveCurriculumLessonRequest,
+  saveCurriculumModuleRequest,
+} from "../services/course-curriculum.client";
 
 /** Manages curriculum module/lesson CRUD state for CourseCurriculumEditor. */
 export function useCurriculumEditor(productId: string | null, onClose: () => void) {
@@ -60,10 +68,7 @@ export function useCurriculumEditor(productId: string | null, onClose: () => voi
     if (!productId || !moduleTitle.trim()) return;
     setError(null);
     try {
-      const { ok, data } = await curriculumRequest<{ success?: boolean; error?: string }>(productId, {
-        method: "POST",
-        body: JSON.stringify({ title: moduleTitle }),
-      });
+      const { ok, data } = await saveCurriculumModuleRequest(productId, moduleTitle);
       if (ok && data?.success) {
         setModuleTitle("");
         await loadCurriculum();
@@ -81,17 +86,12 @@ export function useCurriculumEditor(productId: string | null, onClose: () => voi
     setError(null);
     const quizJson = buildQuizPayload(quizQuestion, quizOptionsText, quizCorrectIndex);
     try {
-      const { ok, data } = await curriculumRequest<{ success?: boolean; error?: string }>(productId, {
-        method: "POST",
-        body: JSON.stringify({ kind: "lesson", moduleId: selectedModId, title: lessonTitle, videoUrl, isFreePreview, quizJson }),
+      const { ok, data } = await saveCurriculumLessonRequest(productId, {
+        moduleId: selectedModId, title: lessonTitle, videoUrl, isFreePreview, quizJson,
       });
       if (ok && data?.success) {
-        setLessonTitle("");
-        setVideoUrl("");
-        setQuizQuestion("");
-        setQuizOptionsText("");
-        setQuizCorrectIndex(0);
-        setIsFreePreview(false);
+        setLessonTitle(""); setVideoUrl(""); setQuizQuestion(""); setQuizOptionsText("");
+        setQuizCorrectIndex(0); setIsFreePreview(false);
         await loadCurriculum();
       } else {
         setError(data?.error || t("courses.addLessonFailed"));
@@ -106,10 +106,7 @@ export function useCurriculumEditor(productId: string | null, onClose: () => voi
     setIsDeleting(true);
     setError(null);
     try {
-      const { ok, data } = await curriculumRequest<{ success?: boolean; error?: string }>(productId, {
-        method: "DELETE",
-        query: `moduleId=${encodeURIComponent(deletingModId)}`,
-      });
+      const { ok, data } = await deleteCurriculumModuleRequest(productId, deletingModId);
       if (!ok || !data?.success) {
         setError(data?.error || t("courses.deleteModuleFailed"));
         return;
@@ -126,10 +123,7 @@ export function useCurriculumEditor(productId: string | null, onClose: () => voi
   const handleUpdateLesson = async (lessonId: string, nextTitle: string) => {
     if (!productId) return;
     setError(null);
-    const { ok, data } = await curriculumRequest<{ success?: boolean; error?: string }>(productId, {
-      method: "PATCH",
-      body: JSON.stringify({ kind: "lesson", lessonId, title: nextTitle }),
-    });
+    const { ok, data } = await patchCurriculumLessonRequest(productId, lessonId, nextTitle);
     if (!ok || !data?.success) {
       setError(data?.error || t("courses.updateLessonFailed"));
       return;
@@ -140,10 +134,7 @@ export function useCurriculumEditor(productId: string | null, onClose: () => voi
   const handleDeleteLesson = async (lessonId: string) => {
     if (!productId) return;
     setError(null);
-    const { ok, data } = await curriculumRequest<{ success?: boolean; error?: string }>(productId, {
-      method: "DELETE",
-      query: `lessonId=${encodeURIComponent(lessonId)}`,
-    });
+    const { ok, data } = await deleteCurriculumLessonRequest(productId, lessonId);
     if (!ok || !data?.success) {
       setError(data?.error || t("courses.deleteLessonFailed"));
       return;

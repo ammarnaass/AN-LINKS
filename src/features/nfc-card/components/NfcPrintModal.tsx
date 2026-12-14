@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useId, useMemo, useState } from "react";
-import { AlertCircle, Printer, X } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
 import { NfcCardConfigDTO, NFC_CARD_MATERIALS, NFC_CARD_SHAPES } from "../types/nfc.types";
@@ -12,6 +12,7 @@ import { exportNfcCardFaces } from "../utils/nfc-print-export.helper";
 import { NfcPrintSheet } from "./NfcPrintSheet";
 import { NfcPrintControlsBar } from "./NfcPrintControlsBar";
 import { NfcPrintModalFooter } from "./NfcPrintModalFooter";
+import { NfcPrintModalHeader } from "./NfcPrintModalHeader";
 
 interface NfcPrintModalProps {
   card: NfcCardConfigDTO;
@@ -106,29 +107,13 @@ export function NfcPrintModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md overflow-y-auto print:bg-white print:p-0 print:block"
     >
       <div className="relative w-full max-w-4xl bg-surface-container-lowest rounded-3xl border border-outline-variant/30 shadow-2xl p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto print:border-0 print:shadow-none print:max-h-none print:p-0">
-        <div className="flex items-center justify-between pb-4 border-b border-outline-variant/20 print:hidden">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
-              <Printer className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 id={titleId} className="text-base sm:text-lg font-black text-on-surface">
-                {t("nfcStudio.printModalTitle")}
-              </h3>
-              <p className="text-xs text-on-surface-variant">
-                {t("nfcStudio.printModalSubtitle", { dims: dimensionSummary, pixels: bleedPixelSummary })}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("nfcStudio.closePrintAria")}
-            className="p-2 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        <NfcPrintModalHeader
+          titleId={titleId}
+          title={t("nfcStudio.printModalTitle")}
+          subtitle={t("nfcStudio.printModalSubtitle", { dims: dimensionSummary, pixels: bleedPixelSummary })}
+          closeLabel={t("nfcStudio.closePrintAria")}
+          onClose={onClose}
+        />
 
         {isDirty && (
           <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold flex items-center gap-2 print:hidden">

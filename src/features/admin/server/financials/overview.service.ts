@@ -1,5 +1,6 @@
 import { prisma } from "@/shared/db";
 import { FALLBACK_RATES_TO_USD } from "@/shared/lib/revenue-aggregation";
+import { fetchCurrencyRatesRows } from "@/shared/server";
 import { round2, toSar } from "../admin-analytics-metrics.helper";
 import type { FinancialOverviewStats } from "../../types/admin.types";
 
@@ -8,7 +9,6 @@ import type { FinancialOverviewStats } from "../../types/admin.types";
  */
 export async function getFinancialOverview(): Promise<FinancialOverviewStats> {
   const hasGroupBy = typeof prisma.financialInvoice?.groupBy === "function";
-  const hasCurrencyFindMany = typeof prisma.currencyConfig?.findMany === "function";
 
   const [
     totalGateways,
@@ -26,12 +26,7 @@ export async function getFinancialOverview(): Promise<FinancialOverviewStats> {
     prisma.currencyConfig.count(),
     prisma.promotionCoupon.count(),
     prisma.financialInvoice.count(),
-    hasCurrencyFindMany
-      ? prisma.currencyConfig.findMany({
-          where: { isActive: true },
-          select: { code: true, exchangeRateToUSD: true },
-        })
-      : Promise.resolve([]),
+    fetchCurrencyRatesRows({ activeOnly: true }),
     hasGroupBy
       ? prisma.financialInvoice.groupBy({
           by: ["currency"],

@@ -4,13 +4,7 @@ import React from "react";
 import { Users, CheckCircle2, Send, TrendingUp } from "lucide-react";
 import { AppCard } from "@/shared/ui";
 import { useTranslation } from "@/shared/i18n";
-
-export interface AdminNewsletterStats {
-  totalSubscribers: number;
-  activeSubscribers: number;
-  totalBroadcasts: number;
-  deliveryRate: number;
-}
+import type { AdminNewsletterStats } from "../../types/admin-ops.types";
 
 export function AdminNewsletterStatsCards({ stats }: { stats: AdminNewsletterStats }) {
   const { t } = useTranslation();

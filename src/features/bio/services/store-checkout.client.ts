@@ -1,6 +1,6 @@
 import { getDictionary, LOCALE_COOKIE_NAME, normalizeLocale } from "@/shared/i18n";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
-import type { StoreReceiptBannerItem } from "../components/BioStoreReceiptBanner";
+import type { StoreReceiptBannerItem } from "../types/bio.types";
 
 export async function claimPendingStoreOrder(
   username: string,

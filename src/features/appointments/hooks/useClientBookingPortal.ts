@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { PortalBookingData } from "../components/ClientBookingSummaryCard";
+import type { PortalBookingData } from "../types/booking-records.types";
 import {
   fetchClientBookingPortal,
   updateClientBookingPortal,
