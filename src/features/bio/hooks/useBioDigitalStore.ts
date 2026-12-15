@@ -7,6 +7,7 @@ import type { DigitalProductItem, StoreGatewayOption, StoreReceiptBannerItem } f
 import { filterStorefrontProducts, type StoreCategoryFilter } from "../utils/store-filter";
 import { claimPendingStoreOrder, postStoreCheckoutRequest, validateStoreCouponRequest } from "../services/store-checkout.client";
 import { fetchPublicCurrencies } from "../services/bio.client";
+import { persistStoreCheckoutBrowserState, resolveProductGatewayCode } from "./bio-digital-store.helper";
 
 /** Manage bio storefront filters, live currencies, pending order recovery, coupon & checkout flow. */
 export function useBioDigitalStore(params: {
@@ -72,18 +73,8 @@ export function useBioDigitalStore(params: {
     setCouponCode("");
     setCouponDiscount(0);
     setCouponMessage(null);
-    if (productId && storeGateways && storeGateways.length > 0) {
-      const target = products.find((p) => p.id === productId);
-      if (target) {
-        const compatible = storeGateways.filter(
-          (gw) => !gw.supportedCurrencies?.length || gw.supportedCurrencies.includes(target.currency)
-        );
-        const usable = compatible.length > 0 ? compatible : storeGateways;
-        if (!usable.some((gw) => gw.code === gatewayCode) && usable[0]?.code) {
-          setGatewayCode(usable[0].code);
-        }
-      }
-    }
+    const nextGateway = resolveProductGatewayCode(productId, products, storeGateways, gatewayCode);
+    if (nextGateway) setGatewayCode(nextGateway);
     setActiveProductId(productId);
   };
 
@@ -124,15 +115,7 @@ export function useBioDigitalStore(params: {
         setError(data.error || t("bio.storeCheckoutError"));
         return;
       }
-      if (data.pending && data.checkoutUrl && typeof window !== "undefined") {
-        if (data.claimRef) window.sessionStorage.setItem(`anlinks_pending_order_${data.claimRef}`, buyerEmail);
-        window.location.href = data.checkoutUrl;
-        return;
-      }
-      if (data.entitlementToken && typeof window !== "undefined") {
-        window.localStorage.setItem(`anlinks_media_token_${product.id}`, data.entitlementToken);
-        window.dispatchEvent(new CustomEvent("anlinks-media-unlocked", { detail: { productId: product.id } }));
-      }
+      if (persistStoreCheckoutBrowserState({ ...data, buyerEmail, productId: product.id })) return;
       setReceipt({ productId: product.id, message: data.message, deliveryUrl: data.deliveryUrl, bundleDeliverables: data.bundleDeliverables });
       setActiveProductId(null);
       setBuyerEmail("");

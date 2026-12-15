@@ -3,14 +3,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import type { FinancialOverviewStats } from "../types/admin.types";
 import {
-  fetchFinancialOverview,
-  fetchAdminGateways,
-  fetchAdminPlans,
-  fetchAdminCurrencies,
-  fetchAdminCoupons,
-  fetchAdminTransactions,
-} from "../services/admin-financials.client";
-import {
   useFinancialsGateways,
   useFinancialsPlans,
   useFinancialsCurrencies,
@@ -18,6 +10,7 @@ import {
   useFinancialsTransactions,
 } from "./financials";
 import type { FinancialFeedback, FinancialActionCallbacks } from "./financials";
+import { runFinancialSliceRefresh } from "./financials/financials-refresh.helper";
 
 export type FinancialSubTab =
   | "gateways"
@@ -63,47 +56,20 @@ export function useAdminFinancials(
   const refreshData = useCallback(async (): Promise<void> => {
     setIsLoading(true);
     setError(null);
-
-    const loadOverview = !skipOverview;
-    const loadGateways = !sliceOnly || activeSubTab === "gateways";
-    const loadPlans =
-      !sliceOnly || activeSubTab === "plans" || activeSubTab === "quotas" || activeSubTab === "coupons";
-    const loadCurrencies = !sliceOnly || activeSubTab === "currencies";
-    const loadCoupons = !sliceOnly || activeSubTab === "coupons";
-    const loadTransactions = !sliceOnly || activeSubTab === "transactions";
-
     try {
-      const tasks: Array<{ key: string; promise: Promise<unknown> }> = [];
-      if (loadOverview) tasks.push({ key: "overview", promise: fetchFinancialOverview() });
-      if (loadGateways) tasks.push({ key: "gateways", promise: fetchAdminGateways() });
-      if (loadPlans) tasks.push({ key: "plans", promise: fetchAdminPlans() });
-      if (loadCurrencies) tasks.push({ key: "currencies", promise: fetchAdminCurrencies() });
-      if (loadCoupons) tasks.push({ key: "coupons", promise: fetchAdminCoupons() });
-      if (loadTransactions) tasks.push({ key: "transactions", promise: fetchAdminTransactions() });
-
-      const settled = await Promise.allSettled(tasks.map((t) => t.promise));
+      const { values, rejected } = await runFinancialSliceRefresh({ sliceOnly, skipOverview, activeSubTab });
       if (!isMountedRef.current) return;
 
-      const rejected: PromiseRejectedResult[] = [];
-      settled.forEach((res, idx) => {
-        if (res.status === "rejected") {
-          rejected.push(res);
-          return;
-        }
-        const key = tasks[idx].key;
-        if (key === "overview") setOverview(res.value as FinancialOverviewStats);
-        if (key === "gateways") setGateways(res.value as typeof gateways);
-        if (key === "plans") setPlans(res.value as typeof plans);
-        if (key === "currencies") setCurrencies(res.value as typeof currencies);
-        if (key === "coupons") setCoupons(res.value as typeof coupons);
-        if (key === "transactions") setTransactions(res.value as typeof transactions);
-      });
+      if (values.overview !== undefined) setOverview(values.overview);
+      if (values.gateways !== undefined) setGateways(values.gateways as typeof gateways);
+      if (values.plans !== undefined) setPlans(values.plans as typeof plans);
+      if (values.currencies !== undefined) setCurrencies(values.currencies as typeof currencies);
+      if (values.coupons !== undefined) setCoupons(values.coupons as typeof coupons);
+      if (values.transactions !== undefined) setTransactions(values.transactions as typeof transactions);
 
       if (rejected.length > 0) {
         const firstError = rejected[0].reason;
-        const msg =
-          firstError instanceof Error ? firstError.message : "حدث خطأ أثناء تحميل بعض البيانات المالية";
-        setError(msg);
+        setError(firstError instanceof Error ? firstError.message : "حدث خطأ أثناء تحميل بعض البيانات المالية");
       }
     } catch (err) {
       if (!isMountedRef.current) return;
@@ -113,16 +79,7 @@ export function useAdminFinancials(
     } finally {
       if (isMountedRef.current) setIsLoading(false);
     }
-  }, [
-    sliceOnly,
-    skipOverview,
-    activeSubTab,
-    setGateways,
-    setPlans,
-    setCurrencies,
-    setCoupons,
-    setTransactions,
-  ]);
+  }, [sliceOnly, skipOverview, activeSubTab, setGateways, setPlans, setCurrencies, setCoupons, setTransactions]);
 
   useEffect(() => {
     isMountedRef.current = true;

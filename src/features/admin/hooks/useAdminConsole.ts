@@ -8,26 +8,17 @@ import {
   AdminReportItem,
   AdminUserItem,
   AdminUsersPagination,
-  AdminUsersQuery,
 } from "../types/admin.types";
 import { AdminSessionDTO } from "@/features/auth";
+import { fetchAdminDashboardBundle, fetchAdminUsersPage } from "../services/admin-console.client";
 import {
-  fetchAdminDashboardBundle,
-  fetchAdminUsersPage,
-} from "../services/admin-console.client";
-import { createAdminConsoleActions } from "./admin-console-actions.helper";
+  buildAdminUsersUrl,
+  createAdminConsoleActions,
+  SEARCH_DEBOUNCE_MS,
+  type AdminUserStatusFilter,
+} from "./admin-console-actions.helper";
 
-export type AdminUserStatusFilter = NonNullable<AdminUsersQuery["status"]>;
-
-const ADMIN_USERS_PAGE_SIZE = 50;
-const SEARCH_DEBOUNCE_MS = 250;
-
-function buildUsersUrl(page: number, search: string, status: AdminUserStatusFilter) {
-  const safePage = Math.max(1, Math.floor(page));
-  return `/api/admin/users?page=${safePage}&pageSize=${ADMIN_USERS_PAGE_SIZE}&search=${encodeURIComponent(
-    search.trim()
-  )}&status=${encodeURIComponent(status)}`;
-}
+export type { AdminUserStatusFilter };
 
 export function useAdminConsole() {
   const [activeTab, setActiveTab] = useState<AdminTabKey>("analytics");
@@ -53,7 +44,7 @@ export function useAdminConsole() {
     setIsLoading(true);
     try {
       const currentUsersPage = usersPageRef.current;
-      const usersUrl = buildUsersUrl(currentUsersPage, userSearchRef.current, userStatusRef.current);
+      const usersUrl = buildAdminUsersUrl(currentUsersPage, userSearchRef.current, userStatusRef.current);
       const {
         analytics: nextAnalytics,
         usersData: uRes,
@@ -86,7 +77,7 @@ export function useAdminConsole() {
       const safePage = Math.max(1, Math.floor(page));
       setIsLoadingUsers(true);
       try {
-        const { ok, data } = await fetchAdminUsersPage(buildUsersUrl(safePage, search, status));
+        const { ok, data } = await fetchAdminUsersPage(buildAdminUsersUrl(safePage, search, status));
         if (!ok) return;
         if (data?.users) setUsers(data.users);
         if (data?.pagination) {
@@ -140,13 +131,7 @@ export function useAdminConsole() {
     };
   }, [loadAllData]);
 
-  const actions = createAdminConsoleActions({
-    setUsers,
-    setUsersPagination,
-    setSettings,
-    setSessions,
-    setReports,
-  });
+  const actions = createAdminConsoleActions({ setUsers, setUsersPagination, setSettings, setSessions, setReports });
 
   return {
     activeTab, setActiveTab, isLoading, isLoadingUsers, analytics, users, usersPagination,

@@ -13,6 +13,7 @@ import {
   saveCurriculumLessonRequest,
   saveCurriculumModuleRequest,
 } from "../services/course-curriculum.client";
+import { runCurriculumMutation } from "./curriculum-editor.helper";
 
 /** Manages curriculum module/lesson CRUD state for CourseCurriculumEditor. */
 export function useCurriculumEditor(productId: string | null, onClose: () => void) {
@@ -66,55 +67,43 @@ export function useCurriculumEditor(productId: string | null, onClose: () => voi
   const handleAddModule = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!productId || !moduleTitle.trim()) return;
-    setError(null);
-    try {
-      const { ok, data } = await saveCurriculumModuleRequest(productId, moduleTitle);
-      if (ok && data?.success) {
-        setModuleTitle("");
-        await loadCurriculum();
-      } else {
-        setError(data?.error || t("courses.addModuleFailed"));
-      }
-    } catch {
-      setError(t("courses.addModuleNetworkError"));
-    }
+    await runCurriculumMutation({
+      request: () => saveCurriculumModuleRequest(productId, moduleTitle),
+      fallbackError: t("courses.addModuleFailed"),
+      networkError: t("courses.addModuleNetworkError"),
+      setError,
+      onSuccess: async () => { setModuleTitle(""); await loadCurriculum(); },
+    });
   };
 
   const handleAddLesson = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!productId || !selectedModId || !lessonTitle.trim()) return;
-    setError(null);
     const quizJson = buildQuizPayload(quizQuestion, quizOptionsText, quizCorrectIndex);
-    try {
-      const { ok, data } = await saveCurriculumLessonRequest(productId, {
-        moduleId: selectedModId, title: lessonTitle, videoUrl, isFreePreview, quizJson,
-      });
-      if (ok && data?.success) {
+    await runCurriculumMutation({
+      request: () => saveCurriculumLessonRequest(productId, { moduleId: selectedModId, title: lessonTitle, videoUrl, isFreePreview, quizJson }),
+      fallbackError: t("courses.addLessonFailed"),
+      networkError: t("courses.addLessonNetworkError"),
+      setError,
+      onSuccess: async () => {
         setLessonTitle(""); setVideoUrl(""); setQuizQuestion(""); setQuizOptionsText("");
         setQuizCorrectIndex(0); setIsFreePreview(false);
         await loadCurriculum();
-      } else {
-        setError(data?.error || t("courses.addLessonFailed"));
-      }
-    } catch {
-      setError(t("courses.addLessonNetworkError"));
-    }
+      },
+    });
   };
 
   const handleConfirmDeleteModule = async () => {
     if (!productId || !deletingModId) return;
     setIsDeleting(true);
-    setError(null);
     try {
-      const { ok, data } = await deleteCurriculumModuleRequest(productId, deletingModId);
-      if (!ok || !data?.success) {
-        setError(data?.error || t("courses.deleteModuleFailed"));
-        return;
-      }
-      setDeletingModId(null);
-      await loadCurriculum();
-    } catch {
-      setError(t("courses.deleteModuleNetworkError"));
+      await runCurriculumMutation({
+        request: () => deleteCurriculumModuleRequest(productId, deletingModId),
+        fallbackError: t("courses.deleteModuleFailed"),
+        networkError: t("courses.deleteModuleNetworkError"),
+        setError,
+        onSuccess: async () => { setDeletingModId(null); await loadCurriculum(); },
+      });
     } finally {
       setIsDeleting(false);
     }

@@ -9,7 +9,7 @@ export function WebPushOptInBanner() {
   const { t } = useTranslation();
   const {
     visible,
-    setVisible,
+    dismiss,
     enabling,
     enabledDone,
     pushError,
@@ -41,10 +41,7 @@ export function WebPushOptInBanner() {
           </button>
           <button
             type="button"
-            onClick={() => {
-              localStorage.setItem("anlinks_push_dismissed", "1");
-              setVisible(false);
-            }}
+            onClick={dismiss}
             className="p-1 text-on-surface-variant hover:text-on-surface"
             aria-label={t("common.close")}
           >

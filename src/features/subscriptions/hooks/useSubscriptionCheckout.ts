@@ -1,21 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { PRICING_PLANS } from "@/shared/constants/pricing-plans";
 import { getCheckoutCopy } from "../utils/checkout-copy";
-import {
-  submitSubscriptionCheckoutAction,
-  validateSubscriptionCouponAction,
-} from "./checkout-actions.helper";
+import { submitSubscriptionCheckoutAction, validateSubscriptionCouponAction } from "./checkout-actions.helper";
+import { resolveSubscriptionPricing } from "./checkout-pricing.helper";
 import {
   AppliedCoupon,
   CurrencyOption,
   DEFAULT_CHECKOUT_CURRENCIES,
   LiveSubscriptionPlan,
   SUBSCRIPTION_VAT_RATE,
-  computeSubscriptionPricingBreakdown,
   fetchLiveCheckoutCatalog,
-  resolvePlanPriceAmount,
 } from "../utils/pricing-calculator";
 import type {
   UseSubscriptionCheckoutOptions,
@@ -64,29 +59,18 @@ export function useSubscriptionCheckout({
     return () => { active = false; };
   }, []);
 
-  const activeCurrency = useMemo(
-    () => liveCurrencies.find((c) => c.code === selectedCurrencyCode) || liveCurrencies[0],
-    [liveCurrencies, selectedCurrencyCode]
-  );
-
-  const effectivePrices = useMemo(() => {
-    const liveMatch = livePlans.find((p) => p.slug === planSlug);
-    return liveMatch?.prices?.length ? liveMatch.prices : PRICING_PLANS.find((p) => p.id === planSlug)?.prices;
-  }, [livePlans, planSlug]);
-
-  const monthlySubtotal = useMemo(
-    () => resolvePlanPriceAmount({ planSlug, prices: effectivePrices, cycle: "MONTHLY", targetCurrency: activeCurrency.code, currencies: liveCurrencies }),
-    [planSlug, effectivePrices, activeCurrency.code, liveCurrencies]
-  );
-  const yearlySubtotal = useMemo(
-    () => resolvePlanPriceAmount({ planSlug, prices: effectivePrices, cycle: "YEARLY", targetCurrency: activeCurrency.code, currencies: liveCurrencies }),
-    [planSlug, effectivePrices, activeCurrency.code, liveCurrencies]
-  );
-  const yearlyMonthlyEquiv = Math.round(yearlySubtotal / 12);
-
-  const breakdown = useMemo(
-    () => computeSubscriptionPricingBreakdown({ subtotal: isYearly ? yearlySubtotal : monthlySubtotal, coupon: appliedCoupon, vatRate: serverVatRate }),
-    [isYearly, yearlySubtotal, monthlySubtotal, appliedCoupon, serverVatRate]
+  const { activeCurrency, monthlySubtotal, yearlyMonthlyEquiv, breakdown } = useMemo(
+    () =>
+      resolveSubscriptionPricing({
+        planSlug,
+        isYearly,
+        livePlans,
+        liveCurrencies,
+        selectedCurrencyCode,
+        appliedCoupon,
+        vatRate: serverVatRate,
+      }),
+    [planSlug, isYearly, livePlans, liveCurrencies, selectedCurrencyCode, appliedCoupon, serverVatRate]
   );
 
   const setCouponCode = (code: string) => {

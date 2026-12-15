@@ -8,21 +8,13 @@ import type {
   SlotsLoadedMeta,
 } from "@/features/appointments";
 import { bookBioConsultation, claimPendingBioBooking } from "../services/bio.client";
+import {
+  readPendingBookingCache,
+  savePendingBookingCache,
+  type BioConfirmedBookingData,
+} from "./bio-booking.helper";
 
-export interface BioConfirmedBookingData {
-  booking: {
-    id: string;
-    clientName: string;
-    startTime: string | Date;
-    meetingType?: string | null;
-    meetingLocation?: string | null;
-    meetingUrl?: string | null;
-    amountPaid?: number;
-    currency?: string;
-  };
-  calendarUrls: { google?: string; outlook?: string; ics?: string };
-  manageUrl?: string;
-}
+export type { BioConfirmedBookingData };
 
 /** Manage multi-step booking state, pending payment claim recovery, and booking submission. */
 export function useBioBookingFlow(params: {
@@ -46,12 +38,7 @@ export function useBioBookingFlow(params: {
     const ref = (new URLSearchParams(window.location.search).get("booking_paid") || "").trim();
     if (!ref) return;
 
-    let cached: { email?: string; calendarUrls?: BioConfirmedBookingData["calendarUrls"]; manageUrl?: string } | null = null;
-    try {
-      cached = JSON.parse(window.sessionStorage.getItem(`anlinks_pending_booking_${ref}`) || "null");
-    } catch {
-      cached = null;
-    }
+    const cached = readPendingBookingCache(ref);
 
     claimPendingBioBooking(username, ref, cached?.email || "")
       .then(({ data }) => {
@@ -125,16 +112,11 @@ export function useBioBookingFlow(params: {
       }
       if (data.pending && data.checkoutUrl && typeof window !== "undefined") {
         if (data.claimRef) {
-          try {
-            window.sessionStorage.setItem(
-              `anlinks_pending_booking_${data.claimRef}`,
-              JSON.stringify({
-                email: clientData.clientEmail.trim().toLowerCase(),
-                calendarUrls: data.calendarUrls,
-                manageUrl: data.manageUrl,
-              })
-            );
-          } catch {}
+          savePendingBookingCache(data.claimRef, {
+            email: clientData.clientEmail.trim().toLowerCase(),
+            calendarUrls: data.calendarUrls,
+            manageUrl: data.manageUrl,
+          });
         }
         window.location.href = data.checkoutUrl;
         return;

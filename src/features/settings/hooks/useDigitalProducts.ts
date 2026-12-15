@@ -14,31 +14,13 @@ import {
   updateCreatorDigitalProduct,
 } from "../services/settings-commerce.client";
 
-export interface CreatorDigitalProductRow {
-  id: string;
-  title: string;
-  description?: string | null;
-  price: number;
-  currency: string;
-  productType: string;
-  fileUrl?: string | null;
-  isActive: boolean;
-  salesCount: number;
-  isScarcityActive?: boolean;
-  isOrderBumpActive?: boolean;
-}
+import {
+  buildDigitalProductPayload,
+  INITIAL_MARKETING_FORM,
+  type CreatorDigitalProductRow,
+} from "./digital-products.helper";
 
-const INITIAL_MARKETING: MarketingFormState = {
-  isScarcityActive: false,
-  flashSalePrice: "",
-  flashSaleHours: "24",
-  stockLimit: "",
-  isOrderBumpActive: false,
-  orderBumpProductId: "",
-  bumpPrice: "",
-  bumpHeadline: "",
-  pppEnabled: false,
-};
+export type { CreatorDigitalProductRow };
 
 /** Manage creator digital products list, form inputs, scarcity/bump options, and CRUD mutations. */
 export function useDigitalProducts(t: (key: string) => string) {
@@ -49,7 +31,7 @@ export function useDigitalProducts(t: (key: string) => string) {
   const [bundleProductIds, setBundleProductIds] = useState<string[]>([]);
   const [fileUrl, setFileUrl] = useState("");
   const [vaultMeta, setVaultMeta] = useState<VaultUploadMeta | null>(null);
-  const [marketing, setMarketing] = useState<MarketingFormState>(INITIAL_MARKETING);
+  const [marketing, setMarketing] = useState<MarketingFormState>(INITIAL_MARKETING_FORM);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<{ id: string; title: string } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -72,31 +54,17 @@ export function useDigitalProducts(t: (key: string) => string) {
     setError(null);
     setIsSaving(true);
     try {
-      const hoursNum = Number(marketing.flashSaleHours);
-      const flashSaleEndsAt =
-        marketing.isScarcityActive && Number.isFinite(hoursNum) && hoursNum > 0
-          ? new Date(Date.now() + hoursNum * 3600_000).toISOString()
-          : undefined;
-
-      const { ok, data } = await createCreatorDigitalProduct({
-        title,
-        price: productType === "LEAD_MAGNET" ? 0 : Number(price),
-        productType,
-        bundleProductIds: productType === "BUNDLE" ? bundleProductIds : undefined,
-        fileUrl: productType !== "TIP" && productType !== "BUNDLE" ? fileUrl : undefined,
-        vaultAssetKey: vaultMeta?.vaultAssetKey,
-        vaultFileName: vaultMeta?.vaultFileName,
-        vaultContentType: vaultMeta?.vaultContentType,
-        isScarcityActive: marketing.isScarcityActive,
-        flashSalePrice: marketing.flashSalePrice ? Number(marketing.flashSalePrice) : undefined,
-        flashSaleEndsAt,
-        stockLimit: marketing.stockLimit ? Number(marketing.stockLimit) : undefined,
-        isOrderBumpActive: marketing.isOrderBumpActive,
-        orderBumpProductId: marketing.orderBumpProductId || undefined,
-        bumpPrice: marketing.bumpPrice ? Number(marketing.bumpPrice) : undefined,
-        bumpHeadline: marketing.bumpHeadline || undefined,
-        pppEnabled: marketing.pppEnabled,
-      });
+      const { ok, data } = await createCreatorDigitalProduct(
+        buildDigitalProductPayload({
+          title,
+          price,
+          productType,
+          bundleProductIds,
+          fileUrl,
+          vaultMeta,
+          marketing,
+        })
+      );
       if (!ok || !data.success || !data.product) {
         setError(data.error || t("settings.productsCreateErr"));
         return;
@@ -106,7 +74,7 @@ export function useDigitalProducts(t: (key: string) => string) {
       setFileUrl("");
       setVaultMeta(null);
       setBundleProductIds([]);
-      setMarketing(INITIAL_MARKETING);
+      setMarketing(INITIAL_MARKETING_FORM);
     } catch {
       setError(t("settings.productsCreateNetErr"));
     } finally {

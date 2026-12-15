@@ -57,3 +57,15 @@ export function queueSerializedBatchSave(
       }
     });
 }
+
+/** Reinserts an optimistically deleted link back at its prior index upon rollback. */
+export function reinsertDeletedLinkSnapshot(
+  prev: LinkData[],
+  removedLink: LinkData | undefined,
+  removedIndex: number
+): LinkData[] {
+  if (!removedLink || prev.some((l) => l.id === removedLink.id)) return prev;
+  const copy = [...prev];
+  copy.splice(Math.min(Math.max(0, removedIndex), copy.length), 0, removedLink);
+  return copy.map((l, idx) => ({ ...l, position: idx }));
+}

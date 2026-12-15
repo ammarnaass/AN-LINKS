@@ -7,7 +7,20 @@ import type {
   AdminReportItem,
   AdminUserItem,
   AdminUsersPagination,
+  AdminUsersQuery,
 } from "../types/admin.types";
+
+export type AdminUserStatusFilter = NonNullable<AdminUsersQuery["status"]>;
+export const SEARCH_DEBOUNCE_MS = 250;
+const ADMIN_USERS_PAGE_SIZE = 50;
+
+/** Build paginated, filtered admin users query URL. */
+export function buildAdminUsersUrl(page: number, search: string, status: AdminUserStatusFilter) {
+  const safePage = Math.max(1, Math.floor(page));
+  return `/api/admin/users?page=${safePage}&pageSize=${ADMIN_USERS_PAGE_SIZE}&search=${encodeURIComponent(
+    search.trim()
+  )}&status=${encodeURIComponent(status)}`;
+}
 import {
   deleteAdminUserAccount,
   patchAdminPlatformSettings,

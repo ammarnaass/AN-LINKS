@@ -12,7 +12,7 @@ import {
 import { resolveLocaleArg } from "@/shared/i18n/utils/api-messages";
 import { getClientFallbackCopy } from "@/shared/i18n/utils/settings-validation-i18n";
 import { patchDashboardPublishStatus } from "../services/dashboard.client";
-import { buildLinkUpdatePatch, queueSerializedBatchSave, restoreLinkOrder } from "./dashboard-actions.helper";
+import { buildLinkUpdatePatch, queueSerializedBatchSave, reinsertDeletedLinkSnapshot, restoreLinkOrder } from "./dashboard-actions.helper";
 
 /** Encapsulates queued link/social mutations and rollback handling for DashboardPage. */
 export function useDashboardActions() {
@@ -78,16 +78,7 @@ export function useDashboardActions() {
         setSummaryRefreshTick((n) => n + 1);
       },
       c.deleteLinkRetry,
-      () => {
-        if (removedLink) {
-          updateLinks((prev) => {
-            if (prev.some((l) => l.id === removedLink.id)) return prev;
-            const copy = [...prev];
-            copy.splice(Math.min(Math.max(0, removedIndex), copy.length), 0, removedLink);
-            return copy.map((l, idx) => ({ ...l, position: idx }));
-          });
-        }
-      }
+      () => updateLinks((prev) => reinsertDeletedLinkSnapshot(prev, removedLink, removedIndex))
     );
   };
 

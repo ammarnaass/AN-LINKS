@@ -71,9 +71,18 @@ export function useWebPushOptIn() {
     }
   };
 
+  const dismiss = () => {
+    try {
+      localStorage.setItem("anlinks_push_dismissed", "1");
+    } catch {
+      // ignore storage errors
+    }
+    setVisible(false);
+  };
+
   return {
     visible,
-    setVisible,
+    dismiss,
     enabling,
     enabledDone,
     pushError,
