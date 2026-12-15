@@ -5,8 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Globe, Lock, ShieldAlert } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
-import { THEMES, BUTTON_STYLES, BUTTON_SHADOWS, BORDER_RADIUS_MAP } from "@/features/appearance";
 import { LinkItem } from "../types/bio.types";
+import { resolveBioLinkCardAppearance } from "../utils/bio-link-style.utils";
 import { BioSectionHeader, BioYouTubeEmbed, BioSpotifyEmbed } from "./BioMediaEmbeds";
 import { LinkGateModal } from "./LinkGateModal";
 
@@ -80,23 +80,6 @@ function LinkInner({
   );
 }
 
-function resolveLinkStyles(
-  buttonStyle?: string | null,
-  borderRadius?: string | null,
-  themeKey?: string,
-  buttonShadow?: string | null,
-  buttonClass?: string
-) {
-  const effectiveButtonStyle = buttonStyle || "filled";
-  const effectiveBorderRadius = borderRadius || "rounded-xl";
-  const resolvedRadius = BORDER_RADIUS_MAP[effectiveBorderRadius] || effectiveBorderRadius;
-  const theme = THEMES[themeKey || "layanDark"] || THEMES.layanDark;
-  const styleModifier = BUTTON_STYLES[effectiveButtonStyle] || BUTTON_STYLES.filled;
-  const shadowModifier = BUTTON_SHADOWS[buttonShadow || "none"] || BUTTON_SHADOWS.none;
-  const resolvedButtonClass = (buttonClass || `${theme.buttonClass} ${styleModifier} ${shadowModifier}`).trim();
-  return { effectiveButtonStyle, resolvedRadius, resolvedButtonClass };
-}
-
 export function LinkButton({
   link,
   themeKey = "layanDark",
@@ -122,24 +105,15 @@ export function LinkButton({
     }
   }
 
-  const { effectiveButtonStyle, resolvedRadius, resolvedButtonClass } =
-    resolveLinkStyles(buttonStyle, borderRadius, themeKey, buttonShadow, buttonClass);
-  const customStyle: React.CSSProperties = {
-    ...(accentColor && effectiveButtonStyle === "filled" ? { borderColor: accentColor } : {}),
-    ...(link.customBgColor ? { backgroundColor: link.customBgColor } : {}),
-    ...(link.customTextColor ? { color: link.customTextColor } : {}),
-    ...(link.customBorderColor ? { borderColor: link.customBorderColor, borderWidth: "2px" } : {}),
-  };
-
-  const shadowClass = link.customShadow === "glow"
-    ? "shadow-[0_0_20px_rgba(78,222,163,0.35)]"
-    : link.customShadow === "strong"
-    ? "shadow-xl"
-    : link.customShadow === "soft"
-    ? "shadow-md"
-    : link.customShadow === "none"
-    ? "shadow-none"
-    : "";
+  const { resolvedRadius, resolvedButtonClass, shadowClass, customStyle } = resolveBioLinkCardAppearance({
+    link,
+    themeKey,
+    buttonStyle,
+    borderRadius,
+    accentColor,
+    buttonShadow,
+    buttonClass,
+  });
 
   const content = (
     <div

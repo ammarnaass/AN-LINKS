@@ -668,9 +668,7 @@ describe("Public Subscription APIs & Webhook Processor", () => {
       vi.mocked(prisma.paymentGateway.findUnique).mockResolvedValue({
         code: "mada",
       } as any);
-      vi.mocked(prisma.financialInvoice.findFirst)
-        .mockResolvedValueOnce(null) // for idempotency check (status: "PAID")
-        .mockResolvedValueOnce(null); // for pending invoice search
+      vi.mocked(prisma.financialInvoice.findFirst).mockResolvedValueOnce(null);
 
       const req = new NextRequest("http://localhost:3000/api/subscriptions/webhooks/mada", {
         method: "POST",
@@ -692,22 +690,18 @@ describe("Public Subscription APIs & Webhook Processor", () => {
         webhookSecret: null,
       } as any);
 
-      // 1. Idempotency check returns null (not paid yet)
-      vi.mocked(prisma.financialInvoice.findFirst)
-        .mockResolvedValueOnce(null)
-        // 2. Pending invoice found
-        .mockResolvedValueOnce({
-          id: "inv_pending_99",
-          userId: "user_target_456",
-          planId: "plan_pro_id",
-          billingCycle: "MONTHLY",
-          currency: "SAR",
-          amountTotal: 49,
-          discountAmount: 10,
-          couponCode: "SAVE10",
-          gatewayTxId: "tx_mada_success_99",
-          status: "PENDING",
-        } as any);
+      vi.mocked(prisma.financialInvoice.findFirst).mockResolvedValueOnce({
+        id: "inv_pending_99",
+        userId: "user_target_456",
+        planId: "plan_pro_id",
+        billingCycle: "MONTHLY",
+        currency: "SAR",
+        amountTotal: 49,
+        discountAmount: 10,
+        couponCode: "SAVE10",
+        gatewayTxId: "tx_mada_success_99",
+        status: "PENDING",
+      } as any);
 
       vi.mocked(prisma.subscriptionPlan.findUnique).mockResolvedValue({
         id: "plan_pro_id",

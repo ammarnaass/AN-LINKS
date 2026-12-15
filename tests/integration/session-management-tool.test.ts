@@ -107,8 +107,18 @@ describe("Session Management Tool (Task 4)", () => {
   });
 
   it("4. should allow admin to view all sessions and revoke any session", async () => {
+    const adminToken = `admin_session_${Date.now()}`;
+    await recordSession(adminUser.id, adminToken, "127.0.0.1", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+
     vi.mocked(nextAuth.getServerSession).mockResolvedValue({
-      user: { id: adminUser.id, email: adminUser.email, name: "مدير", username: adminUser.username, role: "ADMIN" },
+      user: {
+        id: adminUser.id,
+        email: adminUser.email,
+        name: "مدير",
+        username: adminUser.username,
+        role: "ADMIN",
+        sessionToken: adminToken,
+      },
     });
 
     const token = `admin_audit_${Date.now()}`;

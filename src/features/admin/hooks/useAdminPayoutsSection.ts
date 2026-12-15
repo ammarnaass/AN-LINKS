@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/shared/i18n";
 import {
   fetchAdminPayoutRequests,
@@ -16,6 +16,8 @@ export type PendingPayoutModal = {
 /** Manages admin creator payout requests loading, SARIE dispatch, and transfer/rejection actions. */
 export function useAdminPayoutsSection() {
   const { t } = useTranslation();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [requests, setRequests] = useState<AdminPayoutRow[]>([]);
   const [sarieEnabled, setSarieEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -32,14 +34,13 @@ export function useAdminPayoutsSection() {
         setRequests((json.requests || []) as AdminPayoutRow[]);
         setSarieEnabled(Boolean(json.sarieEnabled));
       } else {
-        setActionError(json.error || t("admin.financials.invoices.payoutsLoadErr"));
+        setActionError(json.error || tRef.current("admin.financials.invoices.payoutsLoadErr"));
       }
     } catch {
-      setActionError(t("admin.nfc.networkError"));
+      setActionError(tRef.current("admin.nfc.networkError"));
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

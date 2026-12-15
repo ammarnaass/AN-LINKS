@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 import { authOptions, verifyPassword } from "@/features/auth/server/auth.options";
 import { requireAdminSession } from "@/features/admin/server/admin.guard";
 import { toggleUserSuspension } from "@/features/admin/server/admin.service";
+import { recordSession } from "@/features/auth/server/session.service";
 import { prisma } from "@/shared/db";
 import { getServerSession } from "next-auth";
 
@@ -22,6 +23,14 @@ interface NextAuthCredentialsProvider {
 
 describe("Authentication & RBAC Integration Workflows", () => {
   const provider = authOptions.providers[0] as unknown as NextAuthCredentialsProvider;
+  const createdSessionTokens: string[] = [];
+
+  afterAll(async () => {
+    if (createdSessionTokens.length > 0) {
+      await prisma.userSession.deleteMany({ where: { sessionToken: { in: createdSessionTokens } } }).catch(() => {});
+    }
+    await prisma.$disconnect();
+  });
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -99,12 +108,18 @@ describe("Authentication & RBAC Integration Workflows", () => {
   });
 
   it("should block regular client from admin endpoints with 403 Forbidden", async () => {
+    const client = await prisma.user.findUniqueOrThrow({ where: { username: "faisal_client" } });
+    const sessionToken = `rbac_client_${Date.now()}`;
+    createdSessionTokens.push(sessionToken);
+    await recordSession(client.id, sessionToken, "127.0.0.1", "Vitest-RBAC");
+
     vi.mocked(getServerSession).mockResolvedValueOnce({
       user: {
-        id: "client-id",
-        email: "client@anlinks.dev",
-        username: "faisal_client",
+        id: client.id,
+        email: client.email,
+        username: client.username,
         role: "USER",
+        sessionToken,
       },
       expires: "9999",
     });
@@ -114,17 +129,23 @@ describe("Authentication & RBAC Integration Workflows", () => {
     if (!guardResult.authorized) {
       expect(guardResult.response.status).toBe(403);
       const json = await guardResult.response.json();
-      expect(json.error).toContain("صلاحية الوصول");
+      expect(json.error).toContain("صلاحيات الإدارة");
     }
   });
 
   it("should allow admin access to operator endpoints", async () => {
+    const admin = await prisma.user.findUniqueOrThrow({ where: { username: "sysadmin" } });
+    const sessionToken = `rbac_admin_${Date.now()}`;
+    createdSessionTokens.push(sessionToken);
+    await recordSession(admin.id, sessionToken, "127.0.0.1", "Vitest-RBAC");
+
     vi.mocked(getServerSession).mockResolvedValueOnce({
       user: {
-        id: "admin-id",
-        email: "admin@anlinks.dev",
-        username: "sysadmin",
+        id: admin.id,
+        email: admin.email,
+        username: admin.username,
         role: "ADMIN",
+        sessionToken,
       },
       expires: "9999",
     });

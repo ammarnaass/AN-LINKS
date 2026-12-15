@@ -28,6 +28,10 @@ export function useNfcCardStudio({
   const [liveQrSvg, setLiveQrSvg] = useState<string>("");
   const [liveQrPng, setLiveQrPng] = useState<string>("");
   const serverQrKeyRef = useRef<string>("");
+  const tRef = useRef(t);
+  tRef.current = t;
+  const onCardLoadedRef = useRef(onCardLoaded);
+  onCardLoadedRef.current = onCardLoaded;
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
@@ -51,14 +55,13 @@ export function useNfcCardStudio({
           setLiveQrSvg(data.card.qrSvgMarkup);
           setLiveQrPng(data.card.qrPngDataUrl);
           serverQrKeyRef.current = `${data.card.qrScanUrl}|${data.card.qrForeground}|${data.card.qrBackground}`;
-          onCardLoaded?.(data.card);
+          onCardLoadedRef.current?.(data.card);
         } else {
-          setErrorMsg(t("nfcStudio.loadError"));
+          setErrorMsg(tRef.current("nfcStudio.loadError"));
         }
       })
-      .catch(() => setErrorMsg(t("nfcStudio.networkError")))
+      .catch(() => setErrorMsg(tRef.current("nfcStudio.networkError")))
       .finally(() => setIsLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const qrScanUrl = card?.qrScanUrl;

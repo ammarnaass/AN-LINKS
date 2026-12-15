@@ -146,7 +146,7 @@ describe("Advanced Link Controls & Digital Storefront Suite", () => {
     expect(json.redirectUrl).not.toContain("4321");
   });
 
-  it("processes digital product checkout, increments salesCount, and issues deliveryUrl", async () => {
+  it("processes digital product checkout, respects sandbox vs live salesCount rules, and issues deliveryUrl", async () => {
     const req = new NextRequest(
       `http://localhost:3000/api/bio/${username}/checkout`,
       {
@@ -166,6 +166,30 @@ describe("Advanced Link Controls & Digital Storefront Suite", () => {
     const updated = await prisma.digitalProduct.findUnique({
       where: { id: productId },
     });
-    expect(updated?.salesCount).toBe(1);
+    // Sandbox test-mode orders intentionally keep salesCount at 0
+    expect(updated?.salesCount).toBe(json.isSandbox ? 0 : 1);
+
+    // Non-sandbox free digital product checkout increments salesCount atomically
+    const freeProd = await prisma.digitalProduct.create({
+      data: {
+        creatorId,
+        title: "دليل مجاني PDF",
+        price: 0,
+        currency: "SAR",
+        productType: "DIGITAL",
+        fileUrl: "https://cdn.anlinks.dev/free-guide.pdf",
+        isActive: true,
+      },
+    });
+    const freeRes = await checkoutProduct(
+      new NextRequest(`http://localhost:3000/api/bio/${username}/checkout`, {
+        method: "POST",
+        body: JSON.stringify({ productId: freeProd.id, buyerEmail: "free_buyer@anlinks.dev" }),
+      }),
+      { params: Promise.resolve({ username }) }
+    );
+    expect(freeRes.status).toBe(200);
+    const updatedFree = await prisma.digitalProduct.findUnique({ where: { id: freeProd.id } });
+    expect(updatedFree?.salesCount).toBe(1);
   });
 });

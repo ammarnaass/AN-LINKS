@@ -129,8 +129,8 @@ describe("Phase 30: NFC Card & Barcode Studio Hardening", () => {
     ).rejects.toThrow();
   });
 
-  it("enforces order state machine transitions, invalid status filter rejection, and encoded tracking URLs", async () => {
-    const formatted = formatNfcOrderDTO({
+  it("enforces order state machine transitions, invalid status filter rejection, and explicit tracking URLs", async () => {
+    const bareFormatted = formatNfcOrderDTO({
       id: "ord_x",
       cardId: null,
       recipientName: "خالد",
@@ -145,7 +145,25 @@ describe("Phase 30: NFC Card & Barcode Studio Hardening", () => {
       currency: "SAR",
       createdAt: new Date(),
     });
-    expect(formatted.trackingUrl).toContain("TRK%20123%26x");
+    expect(bareFormatted.trackingUrl).toBeNull();
+
+    const explicitFormatted = formatNfcOrderDTO({
+      id: "ord_y",
+      cardId: null,
+      recipientName: "خالد",
+      phoneNumber: "0500",
+      country: "AE",
+      city: "دبي",
+      carrier: "ARAMEX",
+      trackingNumber: "TRK 123&x",
+      trackingUrl: "https://carrier.example/track/TRK%20123%26x",
+      status: "IN_TRANSIT",
+      amountTotal: 131,
+      shippingCost: 32,
+      currency: "SAR",
+      createdAt: new Date(),
+    });
+    expect(explicitFormatted.trackingUrl).toContain("TRK%20123%26x");
 
     await expect(listAdminNfcOrders("INVALID_STATUS")).rejects.toThrow(/غير صالحة/);
 

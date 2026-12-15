@@ -46,39 +46,36 @@ describe("NFC Card Physical Fulfillment & Shipping Service", () => {
       code: "SMSA",
       cost: 28,
       currency: "SAR",
+      trackingBaseUrl: "",
     });
-    expect(CARRIER_OPTIONS.SMSA.trackingBaseUrl).toContain("smsaexpress.com");
 
     expect(CARRIER_OPTIONS.ARAMEX).toMatchObject({
       code: "ARAMEX",
       cost: 32,
       currency: "SAR",
+      trackingBaseUrl: "",
     });
-    expect(CARRIER_OPTIONS.ARAMEX.trackingBaseUrl).toContain("aramex.com");
 
     expect(CARRIER_OPTIONS.SPL).toMatchObject({
       code: "SPL",
       cost: 18,
       currency: "SAR",
+      trackingBaseUrl: "",
     });
-    expect(CARRIER_OPTIONS.SPL.trackingBaseUrl).toContain("splonline.com.sa");
   });
 
-  it("resolves carrier info gracefully and generates tracking numbers", () => {
+  it("resolves carrier info gracefully and disables synthetic tracking number fabrication", () => {
     expect(resolveCarrierInfo("SMSA").code).toBe("SMSA");
     expect(resolveCarrierInfo("aramex").code).toBe("ARAMEX");
     expect(resolveCarrierInfo("spl").code).toBe("SPL");
     expect(resolveCarrierInfo("UNKNOWN_CARRIER").code).toBe("SMSA");
 
-    const trackingSmsa = generateTrackingNumber("SMSA");
-    expect(trackingSmsa).toMatch(/^SMSA-\d{8}$/);
-
-    const trackingAramex = generateTrackingNumber("ARAMEX");
-    expect(trackingAramex).toMatch(/^ARAMEX-\d{8}$/);
+    expect(generateTrackingNumber("SMSA")).toBe("");
+    expect(generateTrackingNumber("ARAMEX")).toBe("");
   });
 
-  it("formats order DTO with carrier tracking link when tracking number is present", () => {
-    const mockRow = {
+  it("formats order DTO without fabricating external tracking URLs unless explicitly supplied", () => {
+    const baseRow = {
       id: "ord_123",
       cardId: "card_456",
       recipientName: "فيصل العتيبي",
@@ -100,10 +97,16 @@ describe("NFC Card Physical Fulfillment & Shipping Service", () => {
       createdAt: new Date("2026-11-27T11:00:00Z"),
     };
 
-    const dto = formatNfcOrderDTO(mockRow);
-    expect(dto.id).toBe("ord_123");
-    expect(dto.trackingUrl).toBe("https://www.smsaexpress.com/track/SMSA-98765432");
-    expect(dto.carrierNameAr).toContain("سمسا");
+    const bareDto = formatNfcOrderDTO(baseRow);
+    expect(bareDto.id).toBe("ord_123");
+    expect(bareDto.trackingUrl).toBeNull();
+    expect(bareDto.carrierNameAr).toContain("سمسا");
+
+    const explicitDto = formatNfcOrderDTO({
+      ...baseRow,
+      trackingUrl: "https://www.smsaexpress.com/track/SMSA-98765432",
+    });
+    expect(explicitDto.trackingUrl).toBe("https://www.smsaexpress.com/track/SMSA-98765432");
   });
 
   it("executes full order lifecycle: create, list, and admin status updates", async () => {
@@ -135,13 +138,14 @@ describe("NFC Card Physical Fulfillment & Shipping Service", () => {
     });
     expect(printed.status).toBe("PRINTED");
 
-    // 4. Admin updates to IN_TRANSIT (auto-generates tracking number if not supplied)
+    // 4. Admin updates to IN_TRANSIT with explicit carrier tracking number (no synthetic URL fabrication)
     const inTransit = await updateNfcOrderStatusByAdmin(created.id, {
       status: "IN_TRANSIT",
+      trackingNumber: "ARAMEX-87654321",
     });
     expect(inTransit.status).toBe("IN_TRANSIT");
-    expect(inTransit.trackingNumber).toMatch(/^ARAMEX-\d{8}$/);
-    expect(inTransit.trackingUrl).toContain("aramex.com");
+    expect(inTransit.trackingNumber).toBe("ARAMEX-87654321");
+    expect(inTransit.trackingUrl).toBeNull();
     expect(inTransit.shippedAt).toBeTruthy();
 
     // 5. Admin updates to DELIVERED

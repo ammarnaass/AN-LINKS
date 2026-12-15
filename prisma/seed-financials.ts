@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
-import { CURRENCIES_SEED, PAYMENT_GATEWAYS_SEED } from "./data/financials-gateways-currencies";
-import { LAUNCH_COUPON_SEED, SUBSCRIPTION_PLANS_SEED } from "./data/financials-plans";
+import { CURRENCIES_SEED, PAYMENT_GATEWAYS_SEED } from "./data/financials-gateways-currencies.ts";
+import { LAUNCH_COUPON_SEED, SUBSCRIPTION_PLANS_SEED } from "./data/financials-plans.ts";
 
 export async function seedFinancials(prisma: PrismaClient): Promise<void> {
   console.log("💳 Seeding Financial Management Data (Gateways, Currencies, Plans, Quotas)...");

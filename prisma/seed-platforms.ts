@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
-import { PLATFORMS_PART_1, type PlatformSeedItem } from "./data/platforms-part1";
-import { PLATFORMS_PART_2 } from "./data/platforms-part2";
+import { PLATFORMS_PART_1, type PlatformSeedItem } from "./data/platforms-part1.ts";
+import { PLATFORMS_PART_2 } from "./data/platforms-part2.ts";
 
 export type { PlatformSeedItem };
 

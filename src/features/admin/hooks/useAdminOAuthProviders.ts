@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AdminOAuthProviderDTO, OAuthProviderKey, ProviderFormState } from "../types/oauth.types";
 import { fetchAdminOAuthProviders, saveAdminOAuthProvider } from "../services/admin-ops.client";
 
 /** Manage OAuth provider configs, form hydration, single/bulk visibility toggles & copy states. */
 export function useAdminOAuthProviders(t: (key: string) => string) {
+  const tRef = useRef(t);
+  tRef.current = t;
   const [providers, setProviders] = useState<AdminOAuthProviderDTO[]>([]);
   const [forms, setForms] = useState<Record<string, ProviderFormState>>({});
   const [isLoading, setIsLoading] = useState(true);
@@ -38,9 +40,8 @@ export function useAdminOAuthProviders(t: (key: string) => string) {
           hydrateForms(data.providers);
         }
       })
-      .catch(() => setGlobalError(t("admin.oauth.loadError")))
+      .catch(() => setGlobalError(tRef.current("admin.oauth.loadError")))
       .finally(() => setIsLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const persistProvider = async (

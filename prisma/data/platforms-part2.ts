@@ -1,5 +1,5 @@
 import { PlatformCategory } from "@prisma/client";
-import type { PlatformSeedItem } from "./platforms-part1";
+import type { PlatformSeedItem } from "./platforms-part1.ts";
 
 export const PLATFORMS_PART_2: PlatformSeedItem[] = [
   {

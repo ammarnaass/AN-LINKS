@@ -4,8 +4,8 @@ import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpLeft, Globe, Lock, ShieldAlert } from "lucide-react";
-import { BORDER_RADIUS_MAP, BUTTON_SHADOWS, BUTTON_STYLES, THEMES } from "@/features/appearance";
 import { LinkItem } from "../types/bio.types";
+import { resolveBioLinkCardAppearance } from "../utils/bio-link-style.utils";
 import { BioSectionHeader, BioSpotifyEmbed, BioYouTubeEmbed } from "./BioMediaEmbeds";
 import { LinkGateModal } from "./LinkGateModal";
 
@@ -74,29 +74,16 @@ export function BentoLinkCard({
   const spanKey = link.bentoSpan && spanMap[link.bentoSpan] ? link.bentoSpan : "1x1";
   const spanClass = spanMap[spanKey];
   const isTall = spanKey === "1x2" || spanKey === "2x2";
-  const resolvedRadius = BORDER_RADIUS_MAP[borderRadius || "rounded-xl"] || borderRadius || "rounded-xl";
-  const theme = THEMES[themeKey || "layanDark"] || THEMES.layanDark;
-  const resolvedClass = (
-    buttonClass ||
-    `${theme.buttonClass} ${BUTTON_STYLES[buttonStyle || "filled"] || BUTTON_STYLES.filled} ${BUTTON_SHADOWS[buttonShadow || "none"] || BUTTON_SHADOWS.none}`
-  ).trim();
-
-  const shadowClass = link.customShadow === "glow"
-    ? "shadow-[0_0_20px_rgba(78,222,163,0.35)]"
-    : link.customShadow === "strong"
-    ? "shadow-xl"
-    : link.customShadow === "soft"
-    ? "shadow-md"
-    : link.customShadow === "none"
-    ? "shadow-none"
-    : "";
-
-  const customStyle: React.CSSProperties = {
-    ...(accentColor && (buttonStyle || "filled") === "filled" ? { borderColor: accentColor } : {}),
-    ...(link.customBgColor ? { backgroundColor: link.customBgColor } : {}),
-    ...(link.customTextColor ? { color: link.customTextColor } : {}),
-    ...(link.customBorderColor ? { borderColor: link.customBorderColor, borderWidth: "2px" } : {}),
-  };
+  const { resolvedRadius, resolvedButtonClass: resolvedClass, shadowClass, customStyle } =
+    resolveBioLinkCardAppearance({
+      link,
+      themeKey,
+      buttonStyle,
+      borderRadius,
+      accentColor,
+      buttonShadow,
+      buttonClass,
+    });
 
   const inner = (
     <div

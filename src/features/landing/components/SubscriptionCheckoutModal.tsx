@@ -41,13 +41,13 @@ export function SubscriptionCheckoutModal({
 
   useEscapeKey(isOpen, onClose);
 
+  const { setIsSuccess, setErrorMessage } = checkout;
   useEffect(() => {
     if (isOpen) {
-      checkout.setIsSuccess(false);
-      checkout.setErrorMessage(null);
+      setIsSuccess(false);
+      setErrorMessage(null);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
+  }, [isOpen, setIsSuccess, setErrorMessage]);
 
   if (!isOpen || !plan) return null;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { exportNfcCardToHighResPng, exportNfcCardToSvg } from "@/features/nfc-card";
 import type { AdminNfcOrderRow } from "../types/admin-ops.types";
 import { snapshotToCardDto } from "../utils/nfc-snapshot.mapper";
@@ -12,6 +12,8 @@ import {
 
 /** Manage admin NFC print/fulfillment orders list, status filtering, tracking drafts & refunds. */
 export function useAdminNfcOrders(t: (key: string) => string) {
+  const tRef = useRef(t);
+  tRef.current = t;
   const [orders, setOrders] = useState<AdminNfcOrderRow[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [loading, setLoading] = useState(true);
@@ -22,13 +24,13 @@ export function useAdminNfcOrders(t: (key: string) => string) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [refundTarget, setRefundTarget] = useState<AdminNfcOrderRow | null>(null);
 
-  const loadOrders = (filter = statusFilter) => {
+  const loadOrders = useCallback((filter: string) => {
     setLoading(true);
     setError(null);
     fetchAdminNfcOrders(filter)
       .then(({ ok, data: d }) => {
         if (!ok || !d?.success) {
-          setError(d?.error || t("admin.nfc.loadError"));
+          setError(d?.error || tRef.current("admin.nfc.loadError"));
           return;
         }
         const rows = (d.orders || []) as AdminNfcOrderRow[];
@@ -41,14 +43,13 @@ export function useAdminNfcOrders(t: (key: string) => string) {
           return next;
         });
       })
-      .catch(() => setError(t("admin.nfc.networkError")))
+      .catch(() => setError(tRef.current("admin.nfc.networkError")))
       .finally(() => setLoading(false));
-  };
+  }, []);
 
   useEffect(() => {
     loadOrders(statusFilter);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statusFilter]);
+  }, [loadOrders, statusFilter]);
 
   const handlePatchOrder = async (id: string, payload: { status?: string; trackingNumber?: string }) => {
     setUpdatingId(id);

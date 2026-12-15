@@ -1,42 +1,25 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from "vitest";
 import { NextRequest } from "next/server";
 import { GET } from "@/app/api/settings/export/route";
+import { recordSession } from "@/features/auth/server/session.service";
 import { prisma } from "@/shared/db";
 import * as nextAuth from "next-auth";
 
 vi.mock("next-auth");
 
 describe("Data Export & Portability Suite (PDPL / GDPR)", () => {
+  const sessionToken = `export_sess_${Date.now()}`;
   const mockUser = {
     id: "export-test-user-id",
     email: "exporter@anlinks.dev",
     username: "exporter",
     name: "Export Tester",
+    role: "USER",
+    sessionToken,
   };
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it("returns 401 unauthorized when user has no session", async () => {
-    vi.mocked(nextAuth.getServerSession).mockResolvedValueOnce(null);
-
-    const req = new NextRequest("http://localhost:3000/api/settings/export");
-    const res = await GET(req);
-    const json = await res.json();
-
-    expect(res.status).toBe(401);
-    expect(json.success).toBe(false);
-  });
-
-  it("exports complete JSON format with profile, links, and socials", async () => {
-    vi.mocked(nextAuth.getServerSession).mockResolvedValueOnce({
-      user: mockUser,
-      expires: "2099-01-01",
-    });
-
-    // Ensure user exists in test db
-    await prisma.user.upsert({
+  beforeAll(async () => {
+    const user = await prisma.user.upsert({
       where: { email: mockUser.email },
       create: {
         id: mockUser.id,
@@ -59,6 +42,35 @@ describe("Data Export & Portability Suite (PDPL / GDPR)", () => {
         },
       },
       update: {},
+    });
+    mockUser.id = user.id;
+    await recordSession(user.id, sessionToken, "127.0.0.1", "Vitest-Export");
+  });
+
+  afterAll(async () => {
+    await prisma.userSession.deleteMany({ where: { sessionToken } }).catch(() => {});
+    await prisma.$disconnect();
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("returns 401 unauthorized when user has no session", async () => {
+    vi.mocked(nextAuth.getServerSession).mockResolvedValueOnce(null);
+
+    const req = new NextRequest("http://localhost:3000/api/settings/export");
+    const res = await GET(req);
+    const json = await res.json();
+
+    expect(res.status).toBe(401);
+    expect(json.success).toBe(false);
+  });
+
+  it("exports complete JSON format with profile, links, and socials", async () => {
+    vi.mocked(nextAuth.getServerSession).mockResolvedValueOnce({
+      user: mockUser,
+      expires: "2099-01-01",
     });
 
     const req = new NextRequest("http://localhost:3000/api/settings/export?format=json");

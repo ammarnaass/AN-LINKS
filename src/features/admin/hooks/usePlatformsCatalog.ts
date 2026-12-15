@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PlatformDTO } from "@/features/links";
 import { useTranslation } from "@/shared/i18n";
 import {
@@ -12,6 +12,8 @@ import {
 /** Manages the admin supported platforms catalog list, toggle, create/edit modal, and delete actions. */
 export function usePlatformsCatalog() {
   const { t } = useTranslation();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [platforms, setPlatforms] = useState<PlatformDTO[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -27,15 +29,14 @@ export function usePlatformsCatalog() {
     try {
       const { ok, data } = await fetchAdminPlatformsCatalog();
       if (!ok || !data.success) {
-        throw new Error(data.error || t("admin.links.catalogFetchError"));
+        throw new Error(data.error || tRef.current("admin.links.catalogFetchError"));
       }
       setPlatforms(data.platforms || []);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t("admin.links.catalogConnectError"));
+      setError(err instanceof Error ? err.message : tRef.current("admin.links.catalogConnectError"));
     } finally {
       setIsLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

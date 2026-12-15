@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   AdminBroadcastItem,
   AdminNewsletterStats,
@@ -10,6 +10,8 @@ import { fetchAdminNewsletterData, postAdminNewsletterAction } from "../services
 
 /** Manage admin newsletter stats, subscriber pagination, broadcast delivery & status actions. */
 export function useAdminNewsletter(t: (key: string) => string) {
+  const tRef = useRef(t);
+  tRef.current = t;
   const [stats, setStats] = useState<AdminNewsletterStats>({
     totalSubscribers: 0,
     activeSubscribers: 0,
@@ -29,7 +31,7 @@ export function useAdminNewsletter(t: (key: string) => string) {
   const [message, setMessage] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const fetchData = async (nextPage = 1, append = false) => {
+  const fetchData = useCallback(async (nextPage = 1, append = false) => {
     if (append) setIsLoadingMore(true);
     else setIsLoading(true);
     setErrorMsg(null);
@@ -45,20 +47,19 @@ export function useAdminNewsletter(t: (key: string) => string) {
         setPage(nextPage);
         setHasMoreSubscribers(Boolean(json.pagination?.hasMore));
       } else {
-        setErrorMsg(json.error || t("admin.newsletter.loadError"));
+        setErrorMsg(json.error || tRef.current("admin.newsletter.loadError"));
       }
     } catch {
-      setErrorMsg(t("admin.newsletter.connectError"));
+      setErrorMsg(tRef.current("admin.newsletter.connectError"));
     } finally {
       setIsLoading(false);
       setIsLoadingMore(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    void fetchData();
+  }, [fetchData]);
 
   const handleSendBroadcast = async (data: { subject: string; content: string; targetAudience: string }) => {
     setIsSending(true);

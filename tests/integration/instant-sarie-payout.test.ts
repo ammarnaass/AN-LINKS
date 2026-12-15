@@ -31,10 +31,37 @@ describe("Instant SARIE IPS Automated Payout Engine", () => {
       },
     });
     testUserId = user.id;
+
+    // Provide legitimate settled digital product revenue >= 850 SAR so live balance check passes
+    const product = await prisma.digitalProduct.create({
+      data: {
+        creatorId: testUserId,
+        title: "دورة تجارة إلكترونية متقدمة",
+        price: 1000,
+        currency: "SAR",
+        productType: "DIGITAL",
+        fileUrl: "https://cdn.anlinks.dev/course.pdf",
+        isActive: true,
+      },
+    });
+    await prisma.digitalOrder.create({
+      data: {
+        productId: product.id,
+        creatorId: testUserId,
+        buyerEmail: "sarie_buyer@anlinks.dev",
+        amount: 1000,
+        creatorNetAmount: 950,
+        currency: "SAR",
+        status: "PAID",
+        isSandbox: false,
+      },
+    });
   });
 
   afterAll(async () => {
     if (testUserId) {
+      await prisma.digitalOrder.deleteMany({ where: { creatorId: testUserId } }).catch(() => {});
+      await prisma.digitalProduct.deleteMany({ where: { creatorId: testUserId } }).catch(() => {});
       await prisma.payoutRequest.deleteMany({ where: { userId: testUserId } }).catch(() => {});
       await prisma.creatorPayoutProfile.deleteMany({ where: { userId: testUserId } }).catch(() => {});
       await prisma.user.delete({ where: { id: testUserId } }).catch(() => {});

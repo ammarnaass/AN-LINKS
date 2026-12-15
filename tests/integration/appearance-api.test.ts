@@ -25,15 +25,37 @@ describe("Appearance API & CSS Sanitizer (Task 1)", () => {
         role: "USER",
       },
     });
-  }, 20_000);
+    const proPlan = await prisma.subscriptionPlan.findUnique({ where: { slug: "pro" } });
+    if (proPlan) {
+      await prisma.userSubscription.upsert({
+        where: { userId: testUser.id },
+        create: {
+          userId: testUser.id,
+          planId: proPlan.id,
+          status: "ACTIVE",
+          billingCycle: "MONTHLY",
+          currency: "SAR",
+          amountPaid: 49,
+          gatewayCode: "mada",
+          currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        },
+        update: {
+          planId: proPlan.id,
+          status: "ACTIVE",
+          currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        },
+      });
+    }
+  }, 30_000);
 
   afterAll(async () => {
     if (testUser?.id) {
+      await prisma.userSubscription.deleteMany({ where: { userId: testUser.id } });
       await prisma.profile.deleteMany({ where: { userId: testUser.id } });
       await prisma.user.deleteMany({ where: { id: testUser.id } });
     }
     await prisma.$disconnect();
-  }, 20_000);
+  }, 30_000);
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -193,5 +215,30 @@ describe("Appearance API & CSS Sanitizer (Task 1)", () => {
       res = await patchProfile(req);
       expect(res.status).toBe(400);
     }, 15_000);
+
+    it("should reject advanced theme patches on free plan with HTTP 403", async () => {
+      const freeUsername = `test_appear_free_${Date.now()}`;
+      const freeUser = await prisma.user.create({
+        data: {
+          email: `${freeUsername}@anlinks.dev`,
+          username: freeUsername,
+          role: "USER",
+        },
+      });
+      try {
+        vi.mocked(nextAuth.getServerSession).mockResolvedValue({
+          user: { id: freeUser.id, email: freeUser.email, name: "مستخدم مجاني", username: freeUser.username, role: "USER" },
+        });
+        const req = new NextRequest("http://localhost:3000/api/profile", {
+          method: "PATCH",
+          body: JSON.stringify({ backgroundType: "GRADIENT" }),
+        });
+        const res = await patchProfile(req);
+        expect(res.status).toBe(403);
+      } finally {
+        await prisma.profile.deleteMany({ where: { userId: freeUser.id } }).catch(() => {});
+        await prisma.user.deleteMany({ where: { id: freeUser.id } }).catch(() => {});
+      }
+    }, 30_000);
   });
 });

@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
 
     const code = rawCode.trim().toUpperCase();
     const coupon = await findPromotionCouponByCode(code);
-    const session = await getServerSession(authOptions).catch(() => null);
+    const session = await Promise.resolve(getServerSession(authOptions)).catch(() => null);
     // Support both schema property (applicablePlanSlugs) and potential alias (allowedPlans)
     const couponWithAlias = coupon as (typeof coupon & { allowedPlans?: string[] }) | null;
     const applicablePlanSlugs = couponWithAlias?.applicablePlanSlugs || couponWithAlias?.allowedPlans;

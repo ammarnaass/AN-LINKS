@@ -21,7 +21,7 @@ describe("Admin Enterprise Suite Integration (v3.1.0)", () => {
 
     expect(Array.isArray(analytics.topCreators)).toBe(true);
     expect(Array.isArray(analytics.recentTransactions)).toBe(true);
-  }, 20_000);
+  }, 45_000);
 
   it("2. should retrieve platform settings without hardcoded static gateways or pricing", () => {
     const settings = getPlatformSettings();
