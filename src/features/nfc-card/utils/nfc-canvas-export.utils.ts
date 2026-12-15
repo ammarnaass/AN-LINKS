@@ -4,9 +4,14 @@ import {
   getPrintExportPixelDimensions,
   type NfcExportOptions,
 } from "./nfc-svg-builder.utils";
-import { fetchCorsImageBlob } from "../services/nfc-card.client";
 
 export { buildNfcCardVectorSvg, getPrintExportPixelDimensions, type NfcExportOptions };
+
+export type CorsImageBlobFetcher = (url: string, signal: AbortSignal) => Promise<Blob | null>;
+
+export interface NfcCanvasExportOptions extends NfcExportOptions {
+  fetchImageBlob?: CorsImageBlobFetcher;
+}
 
 export interface NfcExportResult {
   ok: boolean;
@@ -38,12 +43,15 @@ export function triggerCardPrint() {
   window.print();
 }
 
-async function loadImageForCanvas(url: string): Promise<{ dataUrl: string | null; img: HTMLImageElement | null }> {
-  if (!url) return { dataUrl: null, img: null };
+async function loadImageForCanvas(
+  url: string,
+  fetchImageBlob?: CorsImageBlobFetcher
+): Promise<{ dataUrl: string | null; img: HTMLImageElement | null }> {
+  if (!url || !fetchImageBlob) return { dataUrl: null, img: null };
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
-    const blob = await fetchCorsImageBlob(url, controller.signal);
+    const blob = await fetchImageBlob(url, controller.signal);
     clearTimeout(timer);
     if (!blob) return { dataUrl: null, img: null };
     const dataUrl = await new Promise<string | null>((resolve) => {
@@ -72,13 +80,13 @@ export async function exportNfcCardToHighResPng(
   card: NfcCardConfigDTO,
   side: "front" | "back",
   filename: string,
-  options: NfcExportOptions = {}
+  options: NfcCanvasExportOptions = {}
 ): Promise<NfcExportResult> {
   try {
     const dims = getPrintExportPixelDimensions(card.orientation, options);
     const avatarAsset =
       side === "front" && card.showAvatar && card.avatarUrl
-        ? await loadImageForCanvas(card.avatarUrl)
+        ? await loadImageForCanvas(card.avatarUrl, options.fetchImageBlob)
         : { dataUrl: null, img: null };
 
     const svgXml = await buildNfcCardVectorSvg(card, side, {
@@ -141,12 +149,12 @@ export async function exportNfcCardToSvg(
   card: NfcCardConfigDTO,
   side: "front" | "back",
   filename: string,
-  options: NfcExportOptions = {}
+  options: NfcCanvasExportOptions = {}
 ): Promise<NfcExportResult> {
   try {
     const avatarAsset =
       side === "front" && card.showAvatar && card.avatarUrl
-        ? await loadImageForCanvas(card.avatarUrl)
+        ? await loadImageForCanvas(card.avatarUrl, options.fetchImageBlob)
         : { dataUrl: null, img: null };
 
     const svgString = await buildNfcCardVectorSvg(card, side, {

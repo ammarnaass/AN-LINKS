@@ -47,8 +47,8 @@ export async function POST(request: NextRequest) {
     const coupon = await findPromotionCouponByCode(code);
     const session = await getServerSession(authOptions).catch(() => null);
     // Support both schema property (applicablePlanSlugs) and potential alias (allowedPlans)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const applicablePlanSlugs = coupon?.applicablePlanSlugs || (coupon as any)?.allowedPlans;
+    const couponWithAlias = coupon as (typeof coupon & { allowedPlans?: string[] }) | null;
+    const applicablePlanSlugs = couponWithAlias?.applicablePlanSlugs || couponWithAlias?.allowedPlans;
 
     const eligibility = await checkCouponEligibility({
       coupon: coupon ? { ...coupon, applicablePlanSlugs } : null,

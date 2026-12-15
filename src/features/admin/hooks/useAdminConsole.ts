@@ -15,7 +15,7 @@ import {
   fetchAdminDashboardBundle,
   fetchAdminUsersPage,
 } from "../services/admin-console.client";
-import { createAdminConsoleActions } from "../utils/admin-console-actions.utils";
+import { createAdminConsoleActions } from "./admin-console-actions.helper";
 
 export type AdminUserStatusFilter = NonNullable<AdminUsersQuery["status"]>;
 

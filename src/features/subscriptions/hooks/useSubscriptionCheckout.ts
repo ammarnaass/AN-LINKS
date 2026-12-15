@@ -6,7 +6,7 @@ import { getCheckoutCopy } from "../utils/checkout-copy";
 import {
   submitSubscriptionCheckoutAction,
   validateSubscriptionCouponAction,
-} from "../utils/checkout-actions";
+} from "./checkout-actions.helper";
 import {
   AppliedCoupon,
   CurrencyOption,

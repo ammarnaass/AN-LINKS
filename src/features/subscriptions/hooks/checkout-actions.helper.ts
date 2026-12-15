@@ -1,5 +1,5 @@
-import { getCheckoutCopy } from "./checkout-copy";
-import type { AppliedCoupon } from "./pricing-calculator";
+import { getCheckoutCopy } from "../utils/checkout-copy";
+import type { AppliedCoupon } from "../utils/pricing-calculator";
 import {
   submitSubscriptionCheckoutRequest,
   validateSubscriptionCouponRequest,

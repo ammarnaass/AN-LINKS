@@ -103,8 +103,32 @@ export function buildNfcDesignSnapshot(card: NfcCardConfigDTO): NfcDesignSnapsho
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function formatNfcOrderDTO(row: any): NfcOrderDTO {
+export interface FormatNfcOrderRowInput {
+  id: string;
+  cardId: string | null;
+  designSnapshot?: unknown;
+  isSandbox?: boolean;
+  recipientName: string;
+  phoneNumber: string;
+  country: string;
+  city: string;
+  district?: string | null;
+  streetAddress?: string | null;
+  postalCode?: string | null;
+  carrier: string;
+  trackingNumber?: string | null;
+  trackingUrl?: string | null;
+  status: string;
+  amountTotal: number;
+  shippingCost: number;
+  currency: string;
+  paidAt?: Date | null;
+  shippedAt?: Date | null;
+  deliveredAt?: Date | null;
+  createdAt: Date;
+}
+
+export function formatNfcOrderDTO(row: FormatNfcOrderRowInput): NfcOrderDTO {
   const carrierInfo = resolveCarrierInfo(row.carrier);
   const trackingNumber =
     typeof row.trackingNumber === "string" && row.trackingNumber.trim()
@@ -124,14 +148,14 @@ export function formatNfcOrderDTO(row: any): NfcOrderDTO {
     phoneNumber: row.phoneNumber,
     country: row.country,
     city: row.city,
-    district: row.district,
-    streetAddress: row.streetAddress,
-    postalCode: row.postalCode,
-    carrier: row.carrier,
+    district: row.district ?? null,
+    streetAddress: row.streetAddress ?? "",
+    postalCode: row.postalCode ?? null,
+    carrier: row.carrier as NfcCarrier,
     carrierNameAr: carrierInfo.nameAr,
     trackingNumber,
     trackingUrl,
-    status: row.status,
+    status: row.status as NfcOrderStatus,
     amountTotal: row.amountTotal,
     shippingCost: row.shippingCost,
     currency: row.currency,

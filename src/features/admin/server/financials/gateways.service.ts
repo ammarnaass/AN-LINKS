@@ -4,8 +4,9 @@ import { encryptSecret } from "@/shared/lib/crypto";
 import type { AdminGatewayDetails, UpdateGatewayInput } from "../../types/admin.types";
 import { logFinancialAudit } from "./audit.service";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function formatGateway(gw: any): AdminGatewayDetails {
+type PaymentGatewayRecord = Prisma.PaymentGatewayGetPayload<Record<string, never>>;
+
+function formatGateway(gw: PaymentGatewayRecord): AdminGatewayDetails {
   return {
     id: gw.id,
     code: gw.code,

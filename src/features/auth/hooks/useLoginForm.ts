@@ -7,7 +7,8 @@ import { useTranslation } from "@/shared/i18n";
 import { loginWithCredentials } from "../services/auth-credentials.client";
 import { cancelOAuth2faSession, verifyOAuth2faSession } from "../services/auth-flows.client";
 import { clearAuthCache } from "./useCurrentUser";
-import { resolveVerifiedPostLoginDestination, translateAuthErrorCode } from "../utils/auth-ui.utils";
+import { translateAuthErrorCode } from "../utils/auth-ui.utils";
+import { resolveVerifiedPostLoginDestination } from "./auth-post-login.helper";
 
 /** Manages credentials sign-in, step-up TOTP, and pending OAuth 2FA session verification. */
 export function useLoginForm() {

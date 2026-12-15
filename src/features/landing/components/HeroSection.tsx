@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useContext, useState } from "react";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { sanitizeClaimUsername } from "../validators/claim.validator";
 import { HeroSectionProps } from "../types/landing.types";
 import { HeroBadgeHeader } from "./hero/HeroBadgeHeader";
@@ -10,13 +10,7 @@ import { HeroProofRow } from "./hero/HeroProofRow";
 
 export function HeroSection({ onOpenAuth }: HeroSectionProps = {}) {
   const [handle, setHandle] = useState("");
-  let router: ReturnType<typeof useRouter> | null = null;
-  try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    router = useRouter();
-  } catch {
-    router = null;
-  }
+  const router = useContext(AppRouterContext);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

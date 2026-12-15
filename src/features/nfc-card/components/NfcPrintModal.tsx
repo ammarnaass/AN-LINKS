@@ -8,7 +8,7 @@ import { NfcCardConfigDTO, NFC_CARD_MATERIALS, NFC_CARD_SHAPES } from "../types/
 import { PrintPaperSize, PrintSide } from "../types/nfc-print.types";
 import { generateCode128Svg } from "../utils/code128";
 import { triggerCardPrint } from "../utils/nfc-canvas-export.utils";
-import { exportNfcCardFaces } from "../utils/nfc-print-export.helper";
+import { useNfcPrintExport } from "../hooks/useNfcPrintExport";
 import { NfcPrintSheet } from "./NfcPrintSheet";
 import { NfcPrintControlsBar } from "./NfcPrintControlsBar";
 import { NfcPrintModalFooter } from "./NfcPrintModalFooter";
@@ -35,9 +35,12 @@ export function NfcPrintModal({
   const [paperSize, setPaperSize] = useState<PrintPaperSize>("A4");
   const [includeCropMarks, setIncludeCropMarks] = useState(true);
   const [includeBleed, setIncludeBleed] = useState(true);
-  const [isExporting, setIsExporting] = useState(false);
-  const [exportSuccess, setExportSuccess] = useState(false);
-  const [exportError, setExportError] = useState<string | null>(null);
+  const { isExporting, exportSuccess, exportError, handleExport } = useNfcPrintExport(
+    card,
+    side,
+    includeBleed,
+    includeCropMarks
+  );
 
   useEscapeKey(isOpen, onClose);
 
@@ -72,28 +75,6 @@ export function NfcPrintModal({
     : isVertical
       ? "638 × 1011 px"
       : "1011 × 638 px";
-
-  const handleExport = async (format: "png" | "svg") => {
-    setIsExporting(true);
-    setExportError(null);
-    try {
-      const result = await exportNfcCardFaces({
-        card,
-        side,
-        format,
-        includeBleed,
-        includeCropMarks,
-      });
-      if (!result.ok) {
-        setExportError(result.error || t("nfcStudio.exportFailed"));
-        return;
-      }
-      setExportSuccess(true);
-      setTimeout(() => setExportSuccess(false), 3000);
-    } finally {
-      setIsExporting(false);
-    }
-  };
 
   return (
     <div

@@ -74,6 +74,21 @@ const NON_HOOK_LAYER_PATTERNS = [
   },
 ];
 
+const NON_UTILITY_SERVICE_PATTERNS = [
+  {
+    group: [
+      "../services",
+      "../services/*",
+      "../../services",
+      "../../services/*",
+      "../../../services",
+      "../../../services/*",
+    ],
+    message:
+      "Utils and validators must stay pure and never import client services; move async/network orchestration into ../hooks/.",
+  },
+];
+
 const COMPONENT_SERVICE_PATTERNS = [
   {
     group: [
@@ -154,6 +169,24 @@ const FEATURE_SELF_ALIAS_BLOCKS = FEATURE_NAMES.flatMap((feat) => [
     files: [
       `src/features/${feat}/services/**/*.ts`,
       `src/features/${feat}/services/**/*.tsx`,
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            ...BASE_RESTRICTED_PATTERNS,
+            ...CLIENT_SERVER_PATTERNS,
+            ...NON_UI_COMPONENT_PATTERNS,
+            ...NON_HOOK_LAYER_PATTERNS,
+            selfBarrelRule(feat),
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: [
       `src/features/${feat}/utils/**/*.ts`,
       `src/features/${feat}/utils/**/*.tsx`,
       `src/features/${feat}/validators/**/*.ts`,
@@ -168,6 +201,7 @@ const FEATURE_SELF_ALIAS_BLOCKS = FEATURE_NAMES.flatMap((feat) => [
             ...CLIENT_SERVER_PATTERNS,
             ...NON_UI_COMPONENT_PATTERNS,
             ...NON_HOOK_LAYER_PATTERNS,
+            ...NON_UTILITY_SERVICE_PATTERNS,
             selfBarrelRule(feat),
           ],
         },

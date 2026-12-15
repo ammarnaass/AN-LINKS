@@ -1,5 +1,3 @@
-import { fetchVerifiedAuthSession } from "../services/auth-flows.client";
-
 const NEXTAUTH_ERROR_MESSAGES: Record<string, string> = {
   CredentialsSignin: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
   AccessDenied: "تعذر إتمام تسجيل الدخول. يرجى التحقق من حالة الحساب أو الصلاحيات.",
@@ -118,23 +116,6 @@ export function resolvePostAuthDestination(
     planParam && planParam !== "free" && /^[a-z0-9_-]{2,32}$/.test(planParam)
       ? `/checkout?plan=${encodeURIComponent(planParam)}`
       : defaultDest;
-  return sanitizeCallbackUrl(rawCallbackUrl, planFallback);
-}
-
-/**
- * Fetches the verified session role after login and guards /admin redirects for non-admin users.
- */
-export async function resolveVerifiedPostLoginDestination(
-  searchParams?: { get: (key: string) => string | null } | null
-): Promise<string> {
-  let verifiedRole: "ADMIN" | "USER" = "USER";
-  try {
-    const { ok, data: sessJson } = await fetchVerifiedAuthSession();
-    if (ok && sessJson?.user?.role === "ADMIN") verifiedRole = "ADMIN";
-  } catch {
-    // Fall back cleanly to default USER navigation if session fetch fails
-  }
-  const defaultDest = verifiedRole === "ADMIN" ? "/admin" : "/dashboard";
-  const candidate = resolvePostAuthDestination(searchParams, defaultDest);
-  return verifiedRole !== "ADMIN" && candidate.startsWith("/admin") ? "/dashboard" : candidate;
+  const candidate = sanitizeCallbackUrl(rawCallbackUrl, planFallback);
+  return candidate;
 }

@@ -55,8 +55,7 @@ function buildQuotaCreate(planId: string, q?: Partial<AdminPlanQuotaConfig>): Pr
   return { planId, ...quotas };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function extractQuotas(q: any): AdminPlanQuotaConfig {
+function extractQuotas(q: Prisma.PlanQuotaGetPayload<Record<string, never>> | null): AdminPlanQuotaConfig {
   if (!q) return DEFAULT_QUOTAS;
   const {
     maxLinks,
@@ -86,8 +85,7 @@ function extractQuotas(q: any): AdminPlanQuotaConfig {
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function syncPlanPrices(tx: any, planId: string, prices: AdminPlanPriceItem[]) {
+async function syncPlanPrices(tx: Prisma.TransactionClient, planId: string, prices: AdminPlanPriceItem[]) {
   for (const { currency, billingCycle, amount, originalAmount = null, isActive = true } of prices) {
     await tx.planPrice.upsert({
       where: { planId_currency_billingCycle: { planId, currency, billingCycle } },

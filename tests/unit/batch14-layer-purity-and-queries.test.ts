@@ -96,6 +96,36 @@ describe("Batch 14: Layer Purity, Unified Currency Reader & Bounded Queries", ()
     expect(nonClientServiceFiles).toEqual([]);
   });
 
+  it("enforces pure utils/validators with zero ../services or react imports", () => {
+    const featuresDir = path.join(ROOT, "src/features");
+    const utilLeaks: string[] = [];
+
+    for (const feat of fs.readdirSync(featuresDir)) {
+      for (const layer of ["utils", "validators"]) {
+        const layerPath = path.join(featuresDir, feat, layer);
+        if (!fs.existsSync(layerPath) || !fs.statSync(layerPath).isDirectory()) continue;
+        const walkUtil = (dir: string) => {
+          for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) walkUtil(full);
+            else if (/\.(ts|tsx)$/.test(entry.name)) {
+              const content = fs.readFileSync(full, "utf8");
+              if (
+                /from\s+["'](?:\.\.\/)+services(?:\/|["'])/.test(content) ||
+                /from\s+["']react["']/.test(content)
+              ) {
+                utilLeaks.push(path.relative(ROOT, full));
+              }
+            }
+          }
+        };
+        walkUtil(layerPath);
+      }
+    }
+
+    expect(utilLeaks).toEqual([]);
+  });
+
   it("fetches active or all currency rate rows via fetchCurrencyRatesRows with safe fallback", async () => {
     mockPrisma.currencyConfig.findMany.mockResolvedValueOnce([
       { code: "SAR", exchangeRateToUSD: 3.75 },

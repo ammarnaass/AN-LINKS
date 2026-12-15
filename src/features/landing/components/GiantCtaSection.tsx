@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useContext, useState } from "react";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { GiantCtaSectionProps } from "../types/landing.types";
 import { useTranslation } from "@/shared/i18n";
 import { getLandingContent } from "../constants/i18n";
@@ -10,14 +10,7 @@ export function GiantCtaSection({ onOpenAuth }: GiantCtaSectionProps = {}) {
   const { locale } = useTranslation();
   const content = getLandingContent(locale).giantCta;
   const [handle, setHandle] = useState("");
-
-  let router: ReturnType<typeof useRouter> | null = null;
-  try {
-    // eslint-disable-next-line react-hooks/rules-of-hooks
-    router = useRouter();
-  } catch {
-    router = null;
-  }
+  const router = useContext(AppRouterContext);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
