@@ -1,90 +1,97 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
-import { CheckCircle2, ArrowLeft, Sparkles, ShoppingBag, Calendar } from "lucide-react";
+import { ShieldCheck, Link2, QrCode, Store, Wifi, Lock, Globe } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import { BrandLogo } from "@/shared/ui";
 
+/** Modern AN LINKS brand & capability showcase panel for authentication routes. */
 export function AuthSideBanner() {
   const { t } = useTranslation();
 
+  const capabilities = [
+    {
+      icon: Link2,
+      label: t("auth.sideBannerLink1"),
+      accentClass: "bg-primary/15 text-primary border-primary/25",
+    },
+    {
+      icon: QrCode,
+      label: t("auth.sideBannerLink2"),
+      accentClass: "bg-emerald-500/15 text-emerald-500 border-emerald-500/25",
+    },
+    {
+      icon: Store,
+      label: t("auth.sideBannerLink3"),
+      accentClass: "bg-secondary/15 text-secondary border-secondary/25",
+    },
+  ];
+
   return (
-    <div className="hidden lg:flex flex-col justify-between p-8 xl:p-12 bg-gradient-to-br from-surface-container-high/90 via-surface-container to-surface-container-low rounded-[36px] border border-white/5 relative overflow-hidden shadow-2xl">
-      {/* Background radial glow */}
-      <div className="absolute -top-20 -end-20 w-80 h-80 bg-primary/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-20 -start-20 w-80 h-80 bg-secondary/15 rounded-full blur-3xl pointer-events-none" />
+    <div className="hidden lg:flex flex-col justify-between p-8 xl:p-10 bg-gradient-to-br from-surface-container-high/95 via-surface-container to-surface-container-low rounded-[36px] border border-outline-variant/25 relative overflow-hidden shadow-2xl">
+      <div className="absolute -top-24 -end-24 w-80 h-80 bg-primary/15 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-24 -start-24 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Top Tag */}
-      <div className="relative z-10 flex items-center justify-between">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold border border-primary/20">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>{t("auth.sideBannerTag")}</span>
+      {/* Brand Identity Header */}
+      <div className="relative z-10 flex items-center justify-between gap-4">
+        <BrandLogo variant="full" size="lg" href={null} />
+        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-semibold border border-primary/20">
+          <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+          <span>{t("auth.sideBannerCreators")}</span>
         </div>
-        <span className="text-xs text-on-surface-variant font-mono">{t("auth.sideBannerCreators")}</span>
       </div>
 
-      {/* Creator Showcase Card */}
-      <div className="relative z-10 my-8 p-6 rounded-2xl bg-surface-container-lowest/80 border border-white/5 shadow-2xl backdrop-blur-md space-y-5">
-        <div className="flex items-center gap-4">
-          <div className="relative">
-            <Image
-              unoptimized
-              width={56}
-              height={56}
-              src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
-              alt={t("auth.sideBannerName")}
-              className="w-14 h-14 rounded-full object-cover ring-2 ring-primary/40 shadow-lg"
-            />
-            <span className="absolute bottom-0 end-0 w-4 h-4 bg-primary text-on-primary rounded-full flex items-center justify-center shadow">
-              <CheckCircle2 className="w-3.5 h-3.5" />
+      {/* Signature Smart Brand Card */}
+      <div className="relative z-10 my-7 p-6 rounded-3xl bg-surface-container-lowest/90 border border-outline-variant/25 shadow-2xl backdrop-blur-md space-y-5">
+        <div className="p-5 rounded-2xl bg-gradient-to-br from-[#0b131e] via-[#0f1c2b] to-[#081018] border border-emerald-400/20 text-white relative overflow-hidden shadow-lg">
+          <div className="absolute -top-12 -end-12 w-36 h-36 bg-emerald-400/15 rounded-full blur-2xl pointer-events-none" />
+          <div className="relative z-10 flex items-center justify-between gap-3">
+            <BrandLogo variant="icon" size="sm" href={null} />
+            <div className="flex items-center gap-2 text-emerald-300/80 text-[11px] font-mono" dir="ltr">
+              <Globe className="w-3.5 h-3.5" />
+              <span>anlinks.dev</span>
+              <Wifi className="w-4 h-4 rotate-90 text-emerald-400 ms-1" />
+            </div>
+          </div>
+
+          <div className="relative z-10 mt-5 space-y-1.5">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-400/15 text-emerald-300 border border-emerald-400/25">
+              {t("auth.sideBannerTag")}
             </span>
-          </div>
-
-          <div>
-            <div className="flex items-center gap-1.5">
-              <h3 className="font-bold text-base text-on-surface">{t("auth.sideBannerName")}</h3>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-bold">
-                {t("dashboard.verified")}
-              </span>
-            </div>
-            <p className="text-xs text-primary font-mono" dir="ltr">@sara.design</p>
+            <h3 className="text-lg font-black text-white leading-snug">
+              {t("auth.sideBannerName")}
+            </h3>
+            <p className="text-xs text-slate-300/90 leading-relaxed">
+              {t("auth.sideBannerBio")}
+            </p>
           </div>
         </div>
 
-        <p className="text-xs text-on-surface-variant leading-relaxed">
-          {t("auth.sideBannerBio")}
-        </p>
-
-        {/* 2 Simulated Bento Links */}
-        <div className="space-y-2 pt-1">
-          <div className="p-3 rounded-xl bg-surface-container-high/60 border border-white/5 flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-primary/15 text-primary flex items-center justify-center">
-                <Calendar className="w-3.5 h-3.5" />
+        {/* Real Platform Capabilities */}
+        <div className="space-y-2.5">
+          {capabilities.map(({ icon: Icon, label, accentClass }) => (
+            <div
+              key={label}
+              className="p-3 rounded-xl bg-surface-container-high/55 border border-outline-variant/20 flex items-center gap-3 text-xs"
+            >
+              <div className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${accentClass}`}>
+                <Icon className="w-4 h-4" />
               </div>
-              <span className="font-semibold text-on-surface">{t("auth.sideBannerLink1")}</span>
+              <span className="font-semibold text-on-surface">{label}</span>
             </div>
-            <ArrowLeft className="w-3.5 h-3.5 text-on-surface-variant ltr:rotate-180" />
-          </div>
-
-          <div className="p-3 rounded-xl bg-surface-container-high/60 border border-white/5 flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-secondary/15 text-secondary flex items-center justify-center">
-                <ShoppingBag className="w-3.5 h-3.5" />
-              </div>
-              <span className="font-semibold text-on-surface">{t("auth.sideBannerLink2")}</span>
-            </div>
-            <ArrowLeft className="w-3.5 h-3.5 text-on-surface-variant ltr:rotate-180" />
-          </div>
+          ))}
         </div>
       </div>
 
-      {/* Bottom Social Proof */}
-      <div className="relative z-10 pt-4 border-t border-white/5 text-xs text-on-surface-variant space-y-1">
-        <p className="font-semibold text-on-surface">
-          {t("auth.sideBannerQuote")}
-        </p>
-        <span className="text-[11px] text-outline">{t("auth.sideBannerRating")}</span>
+      {/* Security & Brand Footer */}
+      <div className="relative z-10 pt-4 border-t border-outline-variant/20 flex items-start justify-between gap-3 text-xs text-on-surface-variant">
+        <div className="flex items-center gap-2 font-medium text-on-surface/90">
+          <Lock className="w-3.5 h-3.5 text-primary shrink-0" />
+          <span>{t("auth.sideBannerQuote")}</span>
+        </div>
+        <span className="text-[11px] font-mono text-outline shrink-0 hidden xl:inline" dir="ltr">
+          {t("auth.sideBannerRating")}
+        </span>
       </div>
     </div>
   );

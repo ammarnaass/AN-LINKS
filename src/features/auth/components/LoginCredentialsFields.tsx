@@ -41,7 +41,7 @@ export function LoginCredentialsFields({
         autoComplete="email"
         value={email}
         onChange={(e) => onEmailChange(e.target.value)}
-        placeholder="sara@example.com"
+        placeholder="name@domain.com"
         dir="ltr"
         startAdornment={<Mail className="w-4 h-4" />}
       />

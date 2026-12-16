@@ -59,7 +59,7 @@ export function RegisterFormFields({
         value={formData.username}
         onChange={onChange}
         dir="ltr"
-        placeholder="sara"
+        placeholder="username"
         error={resolvedUsernameError}
         helperText={usernameHelperText}
         startAdornment={<AtSign className="w-4 h-4" />}
@@ -82,7 +82,7 @@ export function RegisterFormFields({
         value={formData.email}
         onChange={onChange}
         dir="ltr"
-        placeholder="sara@example.com"
+        placeholder="name@domain.com"
         startAdornment={<Mail className="w-4 h-4" />}
       />
 

@@ -94,7 +94,7 @@ function VerifyEmailContent() {
             autoComplete="email"
             value={resendEmail}
             onChange={(e) => setResendEmail(e.target.value)}
-            placeholder="sara@example.com"
+            placeholder="name@domain.com"
             dir="ltr"
             startAdornment={<Mail className="w-4 h-4" />}
           />

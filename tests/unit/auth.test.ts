@@ -1,11 +1,25 @@
 import { describe, it, expect } from "vitest";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { validateRegistrationInput } from "@/features/auth/validators/auth.validator";
 import { hashPassword, verifyPassword } from "@/shared/lib/password";
 import { AuthSideBanner } from "@/features/auth";
+import { I18nProvider } from "@/shared/i18n";
 
 describe("Authentication & Registration Logic", () => {
-  it("should export AuthSideBanner component matching Stitch _3 spec", () => {
+  it("should render AuthSideBanner with AN LINKS brand logo and zero fake mock persona/metrics", () => {
     expect(AuthSideBanner).toBeDefined();
+    const html = renderToStaticMarkup(
+      React.createElement(I18nProvider, { initialLocale: "ar" }, React.createElement(AuthSideBanner))
+    );
+    expect(html).toContain("AN");
+    expect(html).toContain("LINKS");
+    expect(html).toContain("<svg");
+    expect(html).not.toContain("سارة العتيبي");
+    expect(html).not.toContain("@sara.design");
+    expect(html).not.toContain("unsplash.com");
+    expect(html).not.toContain("50,000+");
+    expect(html).not.toContain("12,000");
   });
   it("should validate valid registration inputs successfully", () => {
     const res = validateRegistrationInput({

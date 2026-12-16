@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { AlertCircle, KeyRound } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import { BrandLogo } from "@/shared/ui";
 
 interface LoginFormHeaderProps {
   oauth2faMode: boolean;
@@ -41,13 +42,21 @@ export function LoginFormHeader({
         </div>
       )}
 
-      <div className="space-y-1">
-        <h2 className="text-2xl font-black text-on-surface">
-          {oauth2faMode ? t("auth.twoFactorTitle") : t("auth.welcomeBack")}
-        </h2>
-        <p className="text-xs text-on-surface-variant">
-          {oauth2faMode ? t("auth.twoFactorSubtitle") : t("auth.loginSubtitle")}
-        </p>
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <BrandLogo variant="icon" size="md" href="/" />
+          <span className="text-[11px] font-mono font-bold tracking-wider uppercase text-primary/80" dir="ltr">
+            AN LINKS
+          </span>
+        </div>
+        <div className="space-y-1">
+          <h2 className="text-2xl font-black text-on-surface">
+            {oauth2faMode ? t("auth.twoFactorTitle") : t("auth.welcomeBack")}
+          </h2>
+          <p className="text-xs text-on-surface-variant">
+            {oauth2faMode ? t("auth.twoFactorSubtitle") : t("auth.loginSubtitle")}
+          </p>
+        </div>
       </div>
 
       {twoFactorNotice && !error && (
