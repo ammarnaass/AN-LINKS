@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
+import { convertWithCatalog, getActiveCurrencyCatalog } from "@/shared/server/currency-catalog.server";
 import { createLivePspCheckoutSession } from "@/features/payments/server";
 import type { CreateNfcOrderInput } from "../types/nfc-orders.types";
 import { getOrCreateUserNfcCard } from "./nfc-card.service";
@@ -66,6 +67,9 @@ export async function submitNfcCardOrder(params: {
       data: { status: "CANCELLED" },
     }).catch(() => {});
 
+    const catalog = await getActiveCurrencyCatalog();
+    const baseAmountSnapshot = convertWithCatalog(totalAmount, "SAR", catalog.baseCurrency, catalog);
+    const fxRateApplied = catalog.numericRateMap.SAR || 3.7508;
     const clientTxId = `nfc_${crypto.randomUUID()}`;
     const order = await prisma.nfcCardOrder.create({
       data: {
@@ -74,7 +78,11 @@ export async function submitNfcCardOrder(params: {
         country, city: city.slice(0, 60), district: district ? district.slice(0, 60) : null,
         streetAddress: streetAddress.slice(0, 200), postalCode: postalCode ? postalCode.slice(0, 20) : null,
         carrier: carrierInfo.code, status: "PENDING_PAYMENT", paymentTxId: clientTxId,
-        amountTotal: totalAmount, shippingCost: carrierInfo.cost, currency: "SAR", gatewayCode: liveGateway.code,
+        amountTotal: totalAmount, shippingCost: carrierInfo.cost, currency: "SAR",
+        presentmentCurrency: "SAR", presentmentAmount: totalAmount,
+        settlementCurrency: "SAR", settlementAmount: totalAmount,
+        baseCurrency: catalog.baseCurrency, baseAmount: baseAmountSnapshot, fxRateApplied,
+        gatewayCode: liveGateway.code,
       },
     });
     const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || origin || "").replace(/\/$/, "");

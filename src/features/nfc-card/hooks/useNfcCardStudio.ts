@@ -5,6 +5,7 @@ import { useTranslation } from "@/shared/i18n";
 import { NfcCardConfigDTO, UpdateNfcCardInput } from "../types/nfc.types";
 import { fetchNfcStudioCard, saveNfcStudioCard } from "../services/nfc-card.client";
 import { buildNfcCardSavePayload, generateLiveQrAssets } from "../utils/nfc-qr-live.utils";
+import { ensurePublicNfcUrl } from "../utils/nfc-origin.utils";
 
 interface UseNfcCardStudioOptions {
   onCardLoaded?: (card: NfcCardConfigDTO) => void;
@@ -64,7 +65,7 @@ export function useNfcCardStudio({
       .finally(() => setIsLoading(false));
   }, []);
 
-  const qrScanUrl = card?.qrScanUrl;
+  const qrScanUrl = card?.qrScanUrl ? ensurePublicNfcUrl(card.qrScanUrl) : undefined;
   const qrForeground = card?.qrForeground;
   const qrBackground = card?.qrBackground;
 

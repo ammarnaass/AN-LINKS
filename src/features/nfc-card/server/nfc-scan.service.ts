@@ -1,14 +1,45 @@
 import { prisma } from "@/shared/db";
 import { sanitizeUrl } from "@/shared/utils/url-sanitizer";
 import { buildVCardPayload } from "../utils/vcard";
+import {
+  isLocalOrPrivateOrigin,
+  normalizeOrigin,
+  resolvePublicAppOrigin,
+} from "../utils/nfc-origin.utils";
 
-export function getNfcAppOrigin(requestOrigin?: string): string {
-  const configured =
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.NEXTAUTH_URL ||
-    requestOrigin ||
-    "http://localhost:3000";
-  return configured.replace(/\/$/, "");
+function toHttpsCandidate(domainOrUrl?: string | null): string | undefined {
+  const clean = domainOrUrl?.trim();
+  if (!clean) return undefined;
+  return /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
+}
+
+export function getNfcAppOrigin(requestOrigin?: string, canonicalDomain?: string): string {
+  const vercelProd = toHttpsCandidate(process.env.VERCEL_PROJECT_PRODUCTION_URL);
+  const vercelPreview = toHttpsCandidate(process.env.VERCEL_URL);
+  const dbDomain = toHttpsCandidate(canonicalDomain);
+  const configuredPublic = [
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.NEXTAUTH_URL,
+    vercelProd,
+    dbDomain,
+  ]
+    .filter((value): value is string => Boolean(value && value.trim()))
+    .map(normalizeOrigin)
+    .find((origin) => !isLocalOrPrivateOrigin(origin));
+
+  if (configuredPublic) {
+    return configuredPublic;
+  }
+  if (requestOrigin && requestOrigin.trim()) {
+    return normalizeOrigin(requestOrigin);
+  }
+  return resolvePublicAppOrigin([
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.NEXTAUTH_URL,
+    vercelProd,
+    vercelPreview,
+    dbDomain,
+  ]);
 }
 
 export function validateNfcRedirectUrl(rawUrl: string): string {

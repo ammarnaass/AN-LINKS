@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { prisma } from "@/shared/db";
+import { getPlatformSettingsAsync, getStatefulSettings } from "@/shared/lib/platform-runtime.server";
 import {
   NfcCardConfigDTO,
   NfcTargetMode,
@@ -52,15 +53,23 @@ async function resolveUniqueCardCode(username: string): Promise<string> {
 }
 
 export async function getOrCreateUserNfcCard(userId: string): Promise<NfcCardConfigDTO> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    include: { profile: true },
-  });
+  const [user, platformSettings] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: userId },
+      include: { profile: true },
+    }),
+    getPlatformSettingsAsync(),
+  ]);
   if (!user) throw new Error("المستخدم غير موجود");
 
   const existing = await prisma.nfcCard.findUnique({ where: { userId } });
   if (existing) {
-    return toNfcCardDto(existing, user.username, user.profile?.avatarUrl || null);
+    return toNfcCardDto(
+      existing,
+      user.username,
+      user.profile?.avatarUrl || null,
+      platformSettings.canonicalDomain
+    );
   }
 
   const cardCode = await resolveUniqueCardCode(user.username);
@@ -79,7 +88,12 @@ export async function getOrCreateUserNfcCard(userId: string): Promise<NfcCardCon
     },
   });
 
-  return toNfcCardDto(row, user.username, user.profile?.avatarUrl || null);
+  return toNfcCardDto(
+    row,
+    user.username,
+    user.profile?.avatarUrl || null,
+    platformSettings.canonicalDomain
+  );
 }
 
 export async function updateUserNfcCard(
@@ -175,5 +189,10 @@ export async function updateUserNfcCard(
     },
   });
 
-  return toNfcCardDto(updated, current.username, current.avatarUrl);
+  return toNfcCardDto(
+    updated,
+    current.username,
+    current.avatarUrl,
+    getStatefulSettings().canonicalDomain
+  );
 }

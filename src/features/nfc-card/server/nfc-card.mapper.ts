@@ -56,9 +56,10 @@ async function generateQrAssets(targetUrl: string, fg: string, bg: string) {
 export async function toNfcCardDto(
   row: Awaited<ReturnType<typeof prisma.nfcCard.upsert>>,
   username: string,
-  avatarUrl: string | null
+  avatarUrl: string | null,
+  canonicalDomain?: string
 ): Promise<NfcCardConfigDTO> {
-  const origin = getNfcAppOrigin();
+  const origin = getNfcAppOrigin(undefined, canonicalDomain);
   const nfcTapUrl = `${origin}/nfc/${row.cardCode}`;
   const qrScanUrl = `${origin}/nfc/${row.cardCode}?src=qr`;
   const { qrSvgMarkup, qrPngDataUrl } = await generateQrAssets(

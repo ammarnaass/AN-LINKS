@@ -6,6 +6,7 @@ import { Wifi, ShieldAlert } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { NfcCardConfigDTO, NfcMaterialOption } from "../types/nfc.types";
 import { CardPatternOverlay } from "./CardPatternOverlay";
+import { ensurePublicNfcUrl, resolvePublicAppOrigin } from "../utils/nfc-origin.utils";
 
 interface CardFrontFaceProps {
   card: NfcCardConfigDTO;
@@ -15,9 +16,9 @@ interface CardFrontFaceProps {
 
 function getCardDisplayHost(nfcTapUrl: string): string {
   try {
-    return new URL(nfcTapUrl).host;
+    return new URL(ensurePublicNfcUrl(nfcTapUrl)).host;
   } catch {
-    return (process.env.NEXT_PUBLIC_APP_URL || "https://anlinks.dev").replace(/^https?:\/\//, "").replace(/\/$/, "");
+    return new URL(resolvePublicAppOrigin([process.env.NEXT_PUBLIC_APP_URL])).host;
   }
 }
 

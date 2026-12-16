@@ -1,6 +1,7 @@
 import QRCode from "qrcode";
 import { NfcCardConfigDTO } from "../types/nfc.types";
 import { encodeCode128B } from "./code128";
+import { ensurePublicNfcUrl } from "./nfc-origin.utils";
 import {
   buildPatternSvg,
   escapeXml,
@@ -58,7 +59,7 @@ async function buildBackBodySvg(card: NfcCardConfigDTO, palette: MaterialRenderP
   const pad = 54;
   let qrVector = "";
   if (card.showQrOnBack) {
-    const qrRaw = await QRCode.toString(card.qrScanUrl, {
+    const qrRaw = await QRCode.toString(ensurePublicNfcUrl(card.qrScanUrl), {
       type: "svg", margin: 1, width: 240,
       color: { dark: card.qrForeground || "#0f172a", light: card.qrBackground || "#ffffff" },
       errorCorrectionLevel: "Q",

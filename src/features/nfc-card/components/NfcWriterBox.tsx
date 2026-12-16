@@ -7,6 +7,11 @@ import { useTranslation } from "@/shared/i18n";
 import { AppCard } from "@/shared/ui";
 import { NfcWriterHandoffSection } from "./NfcWriterHandoffSection";
 import { NfcWriterUrlBar } from "./NfcWriterUrlBar";
+import {
+  ensurePublicNfcUrl,
+  isLocalOrPrivateOrigin,
+  replaceUrlOrigin,
+} from "../utils/nfc-origin.utils";
 
 export function NfcWriterBox({ nfcTapUrl }: { nfcTapUrl: string }) {
   const { t } = useTranslation();
@@ -25,25 +30,15 @@ export function NfcWriterBox({ nfcTapUrl }: { nfcTapUrl: string }) {
     if (typeof window !== "undefined") setClientOrigin(window.location.origin);
   }, []);
 
-  const parsedServerTap = useMemo(() => {
-    try {
-      const u = new URL(nfcTapUrl);
-      return { origin: u.origin, path: `${u.pathname}${u.search}` };
-    } catch {
-      return { origin: "", path: nfcTapUrl };
-    }
-  }, [nfcTapUrl]);
-
   const effectiveTapUrl = useMemo(() => {
     if (urlMode === "prod") {
-      const base = (process.env.NEXT_PUBLIC_APP_URL || parsedServerTap.origin || clientOrigin || "https://anlinks.dev").replace(/\/$/, "");
-      return `${base}${parsedServerTap.path}`;
+      return ensurePublicNfcUrl(nfcTapUrl);
     }
-    return clientOrigin ? `${clientOrigin}${parsedServerTap.path}` : nfcTapUrl;
-  }, [urlMode, clientOrigin, parsedServerTap, nfcTapUrl]);
+    return clientOrigin ? replaceUrlOrigin(nfcTapUrl, clientOrigin) : nfcTapUrl;
+  }, [urlMode, clientOrigin, nfcTapUrl]);
 
   const isUnsafeLocalOrigin = useMemo(
-    () => /^http:\/\/|^https?:\/\/(localhost|127\.0\.0\.1|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(effectiveTapUrl),
+    () => isLocalOrPrivateOrigin(effectiveTapUrl),
     [effectiveTapUrl]
   );
 

@@ -1,5 +1,6 @@
 import { NfcCardConfigDTO, NfcCardMaterial } from "../types/nfc.types";
 import { PRINT_SPECIFICATIONS } from "../types/nfc-print.types";
+import { ensurePublicNfcUrl, resolvePublicAppOrigin } from "./nfc-origin.utils";
 
 export interface NfcExportOptions {
   includeBleed?: boolean;
@@ -116,10 +117,11 @@ export function getPrintExportPixelDimensions(
 
 export function resolveDisplayDomain(card: NfcCardConfigDTO): string {
   try {
-    const u = new URL(card.nfcTapUrl);
+    const u = new URL(ensurePublicNfcUrl(card.nfcTapUrl));
     return `${u.host}/${card.username}`;
   } catch {
-    return `anlinks.dev/${card.username}`;
+    const host = new URL(resolvePublicAppOrigin([process.env.NEXT_PUBLIC_APP_URL])).host;
+    return `${host}/${card.username}`;
   }
 }
 

@@ -12,6 +12,12 @@ import { NfcPrintSheet } from "@/features/nfc-card/components/NfcPrintSheet";
 import { NfcPrintModal } from "@/features/nfc-card/components/NfcPrintModal";
 import { CardFrontFace } from "@/features/nfc-card/components/CardFrontFace";
 import { CardBackFace } from "@/features/nfc-card/components/CardBackFace";
+import { BarcodeAndQrPanel } from "@/features/nfc-card/components/BarcodeAndQrPanel";
+import { NfcWriterBox } from "@/features/nfc-card/components/NfcWriterBox";
+import {
+  ensurePublicNfcUrl,
+  isLocalOrPrivateOrigin,
+} from "@/features/nfc-card/utils/nfc-origin.utils";
 import {
   NFC_CARD_MATERIALS,
   NFC_CARD_SHAPES,
@@ -165,5 +171,30 @@ describe("NFC Card 3D Viewer & High-Res Print Suite", () => {
     expect(markup).toContain("تصدير SVG متجهي");
     expect(markup).toContain("علامات القص");
     expect(markup).toContain("تسييل 3mm");
+  });
+
+  it("8. should upgrade localhost QR/NFC URLs to a real clickable public URL in BarcodeAndQrPanel and NfcWriterBox", () => {
+    expect(isLocalOrPrivateOrigin("http://localhost:3000")).toBe(true);
+    expect(isLocalOrPrivateOrigin("https://anlinks.dev")).toBe(false);
+    expect(ensurePublicNfcUrl("http://localhost:3000/nfc/an-ahmad_alshugairi?src=qr")).toBe(
+      "https://anlinks.dev/nfc/an-ahmad_alshugairi?src=qr"
+    );
+
+    const localCard: NfcCardConfigDTO = {
+      ...mockCard,
+      cardCode: "an-ahmad_alshugairi",
+      nfcTapUrl: "http://localhost:3000/nfc/an-ahmad_alshugairi",
+      qrScanUrl: "http://localhost:3000/nfc/an-ahmad_alshugairi?src=qr",
+    };
+
+    const qrMarkup = renderToStaticMarkup(
+      <BarcodeAndQrPanel card={localCard} onPatch={vi.fn()} />
+    );
+    expect(qrMarkup).toContain('href="https://anlinks.dev/nfc/an-ahmad_alshugairi?src=qr"');
+    expect(qrMarkup).not.toContain("http://localhost:3000/nfc/an-ahmad_alshugairi?src=qr");
+
+    const writerMarkup = renderToStaticMarkup(<NfcWriterBox nfcTapUrl={localCard.nfcTapUrl} />);
+    expect(writerMarkup).toContain("https://anlinks.dev/nfc/an-ahmad_alshugairi");
+    expect(writerMarkup).not.toContain("http://localhost:3000/nfc/an-ahmad_alshugairi");
   });
 });

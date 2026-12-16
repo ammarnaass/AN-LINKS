@@ -258,7 +258,25 @@ describe("Phase 30: NFC Card & Barcode Studio Hardening", () => {
   });
 
   it("orders getNfcAppOrigin priority cleanly", () => {
-    expect(getNfcAppOrigin("https://preview.anlinks.dev")).toBeTruthy();
+    const prevAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+    const prevNextAuthUrl = process.env.NEXTAUTH_URL;
+    const prevVercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    try {
+      delete process.env.NEXT_PUBLIC_APP_URL;
+      delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+      process.env.NEXTAUTH_URL = "http://localhost:3000";
+      expect(getNfcAppOrigin()).toBe("https://anlinks.dev");
+      expect(getNfcAppOrigin(undefined, "cards.mybrand.com")).toBe("https://cards.mybrand.com");
+      process.env.VERCEL_PROJECT_PRODUCTION_URL = "an-links.vercel.app";
+      expect(getNfcAppOrigin()).toBe("https://an-links.vercel.app");
+      delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+      expect(getNfcAppOrigin("https://preview.anlinks.dev")).toBe("https://preview.anlinks.dev");
+    } finally {
+      process.env.NEXT_PUBLIC_APP_URL = prevAppUrl;
+      process.env.NEXTAUTH_URL = prevNextAuthUrl;
+      process.env.VERCEL_PROJECT_PRODUCTION_URL = prevVercelProd;
+    }
+
     const vcf = buildVCardPayload({
       fullName: "فيصل السيف",
       profileUrl: "https://anlinks.dev/faisal",

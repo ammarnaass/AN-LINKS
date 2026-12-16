@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useMemo } from "react";
-import { QrCode, Download, AlertTriangle } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { QrCode, Download, AlertTriangle, ExternalLink, Copy, Check, Globe } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { AppCard, AppButton } from "@/shared/ui";
 import { NfcCardConfigDTO, UpdateNfcCardInput } from "../types/nfc.types";
 import { generateCode128Svg } from "../utils/code128";
 import { buildVCardPayload } from "../utils/vcard";
 import { downloadBlob } from "../utils/nfc-canvas-export.utils";
+import { ensurePublicNfcUrl, replaceUrlOrigin } from "../utils/nfc-origin.utils";
 import { BarcodeGeneratorCard, computeQrContrastRatio } from "./BarcodeGeneratorCard";
 
 interface BarcodeAndQrPanelProps {
@@ -24,6 +25,8 @@ export function BarcodeAndQrPanel({
   onPatch,
 }: BarcodeAndQrPanelProps) {
   const { t } = useTranslation();
+  const [copiedQrUrl, setCopiedQrUrl] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
   const barcodeSvg = useMemo(
     () =>
       generateCode128Svg(card.barcodeValue || `AN-${card.username.toUpperCase()}`, {
@@ -42,14 +45,34 @@ export function BarcodeAndQrPanel({
     [card.qrForeground, card.qrBackground]
   );
 
+  const publicQrUrl = useMemo(() => ensurePublicNfcUrl(card.qrScanUrl), [card.qrScanUrl]);
+  const publicHost = useMemo(() => {
+    try {
+      return new URL(publicQrUrl).host;
+    } catch {
+      return "anlinks.dev";
+    }
+  }, [publicQrUrl]);
+
   const publicProfileUrl = useMemo(() => {
     try {
-      const origin = new URL(card.nfcTapUrl).origin;
-      return `${origin}/${card.username}`;
+      const origin = new URL(publicQrUrl).origin;
+      return replaceUrlOrigin(`/${card.username}`, origin);
     } catch {
       return `https://anlinks.dev/${card.username}`;
     }
-  }, [card.nfcTapUrl, card.username]);
+  }, [publicQrUrl, card.username]);
+
+  const handleCopyQrUrl = async () => {
+    setCopyError(null);
+    try {
+      await navigator.clipboard.writeText(publicQrUrl);
+      setCopiedQrUrl(true);
+      setTimeout(() => setCopiedQrUrl(false), 2000);
+    } catch {
+      setCopyError(t("nfcStudio.writerCopyErr"));
+    }
+  };
 
   const handleDownloadVCard = () => {
     const vcf = buildVCardPayload({
@@ -66,14 +89,43 @@ export function BarcodeAndQrPanel({
   return (
     <div className="space-y-5">
       <AppCard className="p-5 sm:p-6 bg-surface-container-low border-outline-variant/25 space-y-5">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <QrCode className="w-4 h-4 text-primary" />
             <h3 className="text-sm font-bold text-on-surface">{t("nfcStudio.qrGeneratorTitle")}</h3>
           </div>
-          <span className="text-[11px] font-mono text-on-surface-variant" dir="ltr">
-            {card.qrScanUrl}
+          <span
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
+            title={t("nfcStudio.writerProdTitle")}
+          >
+            <Globe className="w-3 h-3 shrink-0" />
+            <span dir="ltr">{publicHost}</span>
           </span>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={publicQrUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              dir="ltr"
+              className="flex-1 min-w-0 inline-flex items-center justify-between gap-2 text-xs font-mono bg-surface-container px-3 py-2 rounded-xl text-primary hover:underline border border-outline-variant/25"
+            >
+              <span className="truncate">{publicQrUrl}</span>
+              <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-80" />
+            </a>
+            <AppButton
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void handleCopyQrUrl()}
+              leftIcon={copiedQrUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+            >
+              {copiedQrUrl ? t("common.copied") : t("nfcStudio.writerCopyLink")}
+            </AppButton>
+          </div>
+          {copyError && <p className="text-[11px] text-error font-semibold">{copyError}</p>}
         </div>
 
         {contrastRatio < 3.0 && (
