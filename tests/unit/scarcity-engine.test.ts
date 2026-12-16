@@ -76,20 +76,20 @@ describe("Dynamic Scarcity and Geo-Pricing Engine", () => {
 
     it("converts SAR to USD accurately with estimated flag", () => {
       const res = convertAndFormatPrice(100, "SAR", "USD");
-      // 100 * 0.267 = 26.7
-      expect(res.convertedPrice).toBe(26.7);
+      // 100 / 3.7508 * 1.0 = 26.66
+      expect(res.convertedPrice).toBe(26.66);
       expect(res.targetCurrency).toBe("USD");
       expect(res.isEstimated).toBe(true);
       expect(res.formattedText).toContain("$");
     });
 
-    it("converts SAR to AED and KWD accurately", () => {
+    it("converts SAR to AED and KWD accurately respecting ISO-4217 decimals", () => {
       const resAed = convertAndFormatPrice(100, "SAR", "AED");
-      expect(resAed.convertedPrice).toBe(98);
+      expect(resAed.convertedPrice).toBe(97.91);
       expect(resAed.targetCurrency).toBe("AED");
 
       const resKwd = convertAndFormatPrice(100, "SAR", "KWD");
-      expect(resKwd.convertedPrice).toBe(8.2);
+      expect(resKwd.convertedPrice).toBe(8.198);
       expect(resKwd.targetCurrency).toBe("KWD");
     });
   });

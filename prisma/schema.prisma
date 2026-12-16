@@ -296,6 +296,7 @@ model PaymentGateway {
   webhookSecret       String?
   feePercentage       Float    @default(0.0) // عمولة البوابة المقتطعة
   feeFixed            Float    @default(0.0) // رسوم ثابتة لكل عملية
+  feeFixedCurrency    String   @default("SAR") // عملة الرسوم الثابتة
   supportedCurrencies String[] // ["SAR", "AED", "USD", ...]
   sortOrder           Int      @default(0)
   createdAt           DateTime @default(now())
@@ -350,15 +351,20 @@ model PlanQuota {
 }
 
 model CurrencyConfig {
-  code                String   @id // SAR, AED, USD, KWD, EGP, EUR
+  code                String    @id // SAR, AED, USD, KWD, EGP, EUR
   nameAr              String
-  symbol              String   // ر.س, د.إ, $, ج.م
-  decimals            Int      @default(2) // أسّ ISO 4217: 0 لـ JPY، 2 لـ SAR، 3 لـ KWD/BHD/OMR
-  exchangeRateToUSD   Float    // سعر الصرف مقابل الدولار
-  isBaseCurrency      Boolean  @default(false)
-  isActive            Boolean  @default(true)
-  autoDetectCountries String[] // ["SA"], ["AE"], ["EG", "SD"]
-  updatedAt           DateTime @updatedAt
+  nameEn              String?
+  symbol              String    // ر.س, د.إ, $, ج.م
+  symbolEn            String?
+  decimals            Int       @default(2) // أسّ ISO 4217: 0 لـ JPY، 2 لـ SAR، 3 لـ KWD/BHD/OMR
+  exchangeRateToUSD   Float     // سعر الصرف مقابل الدولار
+  isBaseCurrency      Boolean   @default(false)
+  isActive            Boolean   @default(true)
+  isRateLocked        Boolean   @default(false)
+  fxRateSource        String    @default("AUTO") // AUTO | MANUAL | SEED
+  fxRateUpdatedAt     DateTime?
+  autoDetectCountries String[]  // ["SA"], ["AE"], ["EG", "SD"]
+  updatedAt           DateTime  @updatedAt
 }
 
 model PromotionCoupon {
@@ -367,6 +373,7 @@ model PromotionCoupon {
   descriptionAr       String?
   discountType        String    // PERCENTAGE | FIXED_AMOUNT
   discountValue       Float     // قيمة الخصم (مثلاً 20 لـ 20%، أو 50 ريال)
+  currency            String?   // عملة الخصم الثابت للكوبون
   maxUses             Int?      // أقصى عدد لاستخدام الكوبون إجمالاً
   usedCount           Int       @default(0)
   maxUsesPerUser      Int       @default(1)
@@ -411,10 +418,17 @@ model FinancialInvoice {
   discountAmount Float     @default(0.0)
   vatRate        Float     @default(0.15)
   taxAmount      Float     @default(0.0) // ضريبة القيمة المضافة 15% (KSA)
-  amountTotal    Float
-  zatcaQr        String?   @db.Text
-  currency       String
-  gatewayCode    String
+  amountTotal         Float
+  zatcaQr             String?   @db.Text
+  currency            String
+  presentmentCurrency String?
+  presentmentAmount   Float?
+  settlementCurrency  String?
+  settlementAmount    Float?
+  baseCurrency        String?
+  baseAmount          Float?
+  fxRateApplied       Float?
+  gatewayCode         String
   gatewayTxId    String?
   clientReferenceId String? @unique
   status         String    // PAID, FAILED, REFUNDED, PENDING
@@ -461,9 +475,16 @@ model PayoutRequest {
   id                 String    @id @default(cuid())
   userId             String
   user               User      @relation(fields: [userId], references: [id], onDelete: Restrict)
-  amount             Float
-  currency           String    @default("SAR")
-  status             String    @default("PENDING") // PENDING, APPROVED, TRANSFERRED, REJECTED
+  amount              Float
+  currency            String    @default("SAR")
+  presentmentCurrency String?
+  presentmentAmount   Float?
+  settlementCurrency  String?
+  settlementAmount    Float?
+  baseCurrency        String?
+  baseAmount          Float?
+  fxRateApplied       Float?
+  status              String    @default("PENDING") // PENDING, APPROVED, TRANSFERRED, REJECTED
   transferReference  String?
   rejectionReason    String?
   payoutRail         String    @default("MANUAL") // MANUAL | SARIE_INSTANT | OPEN_BANKING
@@ -608,6 +629,13 @@ model DigitalOrder {
   buyerPhone             String?
   amount                 Float
   currency               String         @default("SAR")
+  presentmentCurrency    String?
+  presentmentAmount      Float?
+  settlementCurrency     String?
+  settlementAmount       Float?
+  baseCurrency           String?
+  baseAmount             Float?
+  fxRateApplied          Float?
   status                 String         @default("PAID")
   gatewayCode            String?
   preferredLocale        String         @default("ar")
@@ -799,9 +827,17 @@ model AppointmentBooking {
   paymentId          String?             @unique
   clientReferenceId  String?             @unique
   gatewayCode        String?
-  isSandbox          Boolean             @default(false)
-  amountPaid         Float               @default(0)
-  platformCommission Float               @default(0)
+  isSandbox             Boolean             @default(false)
+  currency              String              @default("SAR")
+  amountPaid            Float               @default(0)
+  presentmentCurrency   String?
+  presentmentAmount     Float?
+  settlementCurrency    String?
+  settlementAmount      Float?
+  baseCurrency          String?
+  baseAmount            Float?
+  fxRateApplied         Float?
+  platformCommission    Float               @default(0)
   gatewayFeeAmount   Float               @default(0)
   creatorNetAmount   Float               @default(0)
   bufferMinutes      Int                 @default(0)
@@ -886,9 +922,16 @@ model CreatorLedgerEntry {
   type           String   // CREDIT | DEBIT
   sourceType     String   // DIGITAL_ORDER | APPOINTMENT | AFFILIATE | PAYOUT_REQUEST | REFUND | ADJUSTMENT
   sourceId       String
-  amount         Float
-  currency       String   @default("SAR")
-  description    String?
+  amount              Float
+  currency            String   @default("SAR")
+  presentmentCurrency String?
+  presentmentAmount   Float?
+  settlementCurrency  String?
+  settlementAmount    Float?
+  baseCurrency        String?
+  baseAmount          Float?
+  fxRateApplied       Float?
+  description         String?
   idempotencyKey String   @unique
   createdAt      DateTime @default(now())
 
@@ -926,9 +969,16 @@ model NfcCardOrder {
   trackingNumber  String?
   status          NfcOrderStatus @default(PENDING_PAYMENT)
   amountTotal     Float          @default(99.0)
-  shippingCost    Float          @default(25.0)
-  currency        String         @default("SAR")
-  gatewayCode     String?
+  shippingCost        Float          @default(25.0)
+  currency            String         @default("SAR")
+  presentmentCurrency String?
+  presentmentAmount   Float?
+  settlementCurrency  String?
+  settlementAmount    Float?
+  baseCurrency        String?
+  baseAmount          Float?
+  fxRateApplied       Float?
+  gatewayCode         String?
   paymentTxId     String?
   paidAt          DateTime?
   shippedAt       DateTime?
@@ -1040,9 +1090,16 @@ model AffiliateConversion {
   bookingId        String?
   grossAmount      Float
   commissionRate   Float
-  commissionAmount Float
-  currency         String        @default("SAR")
-  status           String        @default("APPROVED") // APPROVED | CLEARED | PAID_OUT | REJECTED
+  commissionAmount    Float
+  currency            String        @default("SAR")
+  presentmentCurrency String?
+  presentmentAmount   Float?
+  settlementCurrency  String?
+  settlementAmount    Float?
+  baseCurrency        String?
+  baseAmount          Float?
+  fxRateApplied       Float?
+  status              String        @default("APPROVED") // APPROVED | CLEARED | PAID_OUT | REJECTED
   sariePayoutRef   String?
   createdAt        DateTime      @default(now())
 
@@ -1149,6 +1206,7 @@ model CreatorCoupon {
   code          String
   discountType  String          @default("PERCENT") // PERCENT | FIXED
   discountValue Float
+  currency      String?
   maxUses       Int?
   usedCount     Int             @default(0)
   expiresAt     DateTime?

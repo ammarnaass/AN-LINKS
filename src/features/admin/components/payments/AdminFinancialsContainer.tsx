@@ -78,6 +78,7 @@ export function AdminFinancialsContainer({
   const totalCoupons = overview?.totalCoupons ?? coupons.length;
   const activeCoupons = overview?.totalCoupons ?? coupons.filter((c) => c.isActive).length;
   const totalRevenue = overview?.totalRevenue ?? 0;
+  const reportingCurrency = overview?.reportingCurrency || currencies.find((c) => c.isBaseCurrency)?.code || "SAR";
   const totalInvoices = transactions?.total ?? overview?.totalInvoices ?? 0;
 
   return (
@@ -119,7 +120,7 @@ export function AdminFinancialsContainer({
       )}
 
       {!hideOverviewStats && (
-        <FinancialsStatsOverview activeGateways={activeGateways} totalGateways={totalGateways} activePlans={activePlans} totalPlans={totalPlans} totalCurrencies={totalCurrencies} activeCoupons={activeCoupons} totalCoupons={totalCoupons} totalRevenue={totalRevenue} totalInvoices={totalInvoices} />
+        <FinancialsStatsOverview activeGateways={activeGateways} totalGateways={totalGateways} activePlans={activePlans} totalPlans={totalPlans} totalCurrencies={totalCurrencies} activeCoupons={activeCoupons} totalCoupons={totalCoupons} totalRevenue={totalRevenue} totalInvoices={totalInvoices} reportingCurrency={reportingCurrency} />
       )}
       {!hideSubNav && (
         <FinancialsSubTabNav activeSubTab={activeSubTab} setActiveSubTab={setActiveSubTab} activeGateways={activeGateways} totalGateways={totalGateways} totalPlans={totalPlans} totalCurrencies={totalCurrencies} activeCoupons={activeCoupons} totalInvoices={totalInvoices} />

@@ -9,6 +9,8 @@ import { TrendingUp, Users, DollarSign, MousePointerClick, Eye, Award } from "lu
 export function AdminAnalyticsTab({ data }: { data: AdminAnalyticsData }) {
   const { t, locale, direction } = useTranslation();
   const intlLocale = toIntlLocale(locale);
+  const reportingCurrency = data.reportingCurrency || "SAR";
+  const currencyDisplay = reportingCurrency === "SAR" ? t("admin.analytics.currencySar") : reportingCurrency;
   const chartHeight = 160;
   const chartWidth = 600;
   const maxRevenue = Math.max(...data.chartData.map((d) => d.revenue), 100);
@@ -35,7 +37,7 @@ export function AdminAnalyticsTab({ data }: { data: AdminAnalyticsData }) {
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-black text-on-surface">{data.mrr.toLocaleString(intlLocale)}</span>
-            <span className="text-xs text-on-surface-variant font-bold">{t("admin.analytics.currencySar")}</span>
+            <span className="text-xs text-on-surface-variant font-bold">{currencyDisplay}</span>
           </div>
           <div className="mt-2 flex items-center gap-1 text-[11px] text-primary font-bold">
             <TrendingUp className="w-3 h-3" />

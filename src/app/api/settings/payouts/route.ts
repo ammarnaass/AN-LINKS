@@ -5,6 +5,7 @@ import { PasswordStepUpError, requirePasswordStepUp } from "@/features/auth/serv
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
+import { getActiveCurrencyCatalog, toPublicCurrencyDTO } from "@/shared/server/currency-catalog.server";
 import {
   getPayoutBalance,
   getPayoutHistory,
@@ -23,15 +24,28 @@ export async function GET(req: NextRequest) {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
 
-    const [profile, balance, history, affiliate, hasPassword] = await Promise.all([
+    const reqCurrency = req.nextUrl.searchParams.get("currency")?.trim().toUpperCase() || "SAR";
+    const [profile, balance, history, affiliate, hasPassword, catalog] = await Promise.all([
       getPayoutProfile(session.user.id),
-      getPayoutBalance(session.user.id),
+      getPayoutBalance(session.user.id, reqCurrency),
       getPayoutHistory(session.user.id),
       getCreatorAffiliateSummary(session.user.id),
       userHasPasswordForPayouts(session.user.id),
+      getActiveCurrencyCatalog(),
     ]);
 
-    return NextResponse.json({ success: true, data: { profile, balance, history, affiliate, hasPassword } });
+    return NextResponse.json({
+      success: true,
+      data: {
+        profile,
+        balance,
+        history,
+        affiliate,
+        hasPassword,
+        baseCurrency: catalog.baseCurrency,
+        currencies: catalog.currencies.map(toPublicCurrencyDTO),
+      },
+    });
   } catch (err: unknown) {
     return safeApiErrorResponse(err, t.payoutsFetchErr, 500, "Settings payouts GET error");
   }
@@ -69,7 +83,10 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "withdraw") {
-      const payout = await requestPayout(session.user.id, Number(amount));
+      const payout = await requestPayout(session.user.id, Number(amount), {
+        currency: typeof body.currency === "string" ? body.currency : undefined,
+        payoutRail: body.payoutRail === "SARIE_INSTANT" ? "SARIE_INSTANT" : "MANUAL",
+      });
       return NextResponse.json({ success: true, data: payout, message: t.payoutRequestedOk });
     }
 

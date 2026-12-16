@@ -112,8 +112,20 @@ export function useAdminFinancials(
     savePlan,
     deletePlan,
     saveQuotas,
-    saveCurrency,
-    addCurrency,
+    saveCurrency: async (code: string, input: Parameters<typeof saveCurrency>[1]) => {
+      const ok = await saveCurrency(code, input);
+      if (ok && input.isBaseCurrency) {
+        void refreshData();
+      }
+      return ok;
+    },
+    addCurrency: async (input: Parameters<typeof addCurrency>[0]) => {
+      const ok = await addCurrency(input);
+      if (ok && input.isBaseCurrency) {
+        void refreshData();
+      }
+      return ok;
+    },
     syncRates,
     createCoupon,
     toggleCoupon,

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { AdminCurrencyItem, UpdateCurrencyInput, CreateCurrencyInput } from "../../../types/admin.types";
-import { AppBadge } from "@/shared/ui";
+import { AppBadge, CurrencyConverterWidget } from "@/shared/ui";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { CurrencyRateModal } from "../modals/CurrencyRateModal";
 import { NewCurrencyModal } from "../modals/NewCurrencyModal";
@@ -88,6 +88,13 @@ export function CurrenciesSubTab({
         onSaveCurrency={onSaveCurrency}
         onEditRate={handleEditRate}
       />
+
+      {currencies.length > 0 && (
+        <CurrencyConverterWidget
+          currencies={currencies}
+          officialCurrency={currencies.find((c) => c.isBaseCurrency)?.code || "SAR"}
+        />
+      )}
 
       {!onOpenEditRate && (
         <CurrencyRateModal

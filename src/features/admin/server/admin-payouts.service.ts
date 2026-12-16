@@ -1,4 +1,6 @@
 import { prisma } from "@/shared/db";
+import { toleranceForCurrency } from "@/shared/lib/money";
+import { convertWithCatalog, getActiveCurrencyCatalog } from "@/shared/server/currency-catalog.server";
 import {
   computeBalanceWithDb,
   dispatchInstantSariePayout,
@@ -83,14 +85,15 @@ export async function executeAdminPayoutAction(params: {
     return { status: 400, payload: { success: false, error: t.sarieDisabledProd } };
   }
 
+  const payoutCurr = (existing.currency || "SAR").toUpperCase();
   if (
     action !== "REJECT" &&
     typeof prisma.digitalOrder?.findMany === "function" &&
     typeof prisma.payoutRequest?.findMany === "function" &&
     typeof prisma.appointmentBooking?.findMany === "function"
   ) {
-    const liveBalance = await computeBalanceWithDb(prisma, existing.userId, existing.id);
-    if (liveBalance.availableBalance + 0.01 < existing.amount) {
+    const liveBalance = await computeBalanceWithDb(prisma, existing.userId, existing.id, payoutCurr);
+    if (liveBalance.availableBalance + toleranceForCurrency(payoutCurr) < existing.amount) {
       return { status: 409, payload: { success: false, error: t.payoutInsufficientBal } };
     }
   }
@@ -128,6 +131,11 @@ export async function executeAdminPayoutAction(params: {
     }
   }
 
+  const catalog = nextStatus === "TRANSFERRED" ? await getActiveCurrencyCatalog() : null;
+  const settledBaseAmount = catalog
+    ? convertWithCatalog(existing.amount, payoutCurr, catalog.baseCurrency, catalog)
+    : undefined;
+
   const updated = await prisma.$transaction(async (tx) => {
     const row = await tx.payoutRequest.update({
       where: { id: payoutId, status: claimedForAuto ? "PROCESSING" : { in: ["PENDING", "APPROVED"] } },
@@ -137,12 +145,22 @@ export async function executeAdminPayoutAction(params: {
         transferReference: transferReference?.trim() || existing.transferReference,
         externalPayoutRef: automatedRef || existing.externalPayoutRef,
         rejectionReason: nextStatus === "REJECTED" ? rejectionReason?.trim() || "مرفوض إدارياً" : null,
+        ...(nextStatus === "TRANSFERRED" && catalog
+          ? {
+              settlementCurrency: payoutCurr,
+              settlementAmount: existing.amount,
+              baseCurrency: catalog.baseCurrency,
+              baseAmount: settledBaseAmount,
+              fxRateApplied: catalog.numericRateMap[payoutCurr] || 1.0,
+            }
+          : {}),
       },
     });
     if (nextStatus === "TRANSFERRED") {
       await settleAffiliateRowsOnPayoutTx(tx, {
         userId: existing.userId,
         amount: existing.amount,
+        payoutCurrency: payoutCurr,
         payoutRef: row.transferReference || row.externalPayoutRef,
       });
     }

@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import { prisma } from "@/shared/db";
+import { roundMoney } from "@/shared/lib/money";
 import { computeVatBreakdown } from "@/shared/lib/zatca-tlv";
+import { convertWithCatalog, getActiveCurrencyCatalog } from "@/shared/server/currency-catalog.server";
 import { createLivePspCheckoutSession } from "@/features/payments/server";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 import { getCommercialApiCopy } from "@/shared/i18n/utils/commerce-api-i18n";
@@ -58,13 +60,19 @@ export async function executeSubscriptionCheckout(params: {
     return { status: 400, payload: { success: false, error: copy.checkoutUnsupportedCurr(gwLabel, currency) } };
   }
 
+  const catalog = await getActiveCurrencyCatalog();
   const currConfig = await prisma.currencyConfig.findUnique({ where: { code: currency } });
-  if (!currConfig?.exchangeRateToUSD && currency !== "USD" && currency !== "SAR") {
+  if (currConfig && currConfig.isActive === false) {
+    return { status: 400, payload: { success: false, error: copy.checkoutFxErr(currency) } };
+  }
+  if (!currConfig?.exchangeRateToUSD && !catalog.numericRateMap[currency] && currency !== "USD" && currency !== "SAR") {
     return { status: 400, payload: { success: false, error: copy.checkoutFxErr(currency) } };
   }
 
   const usdToTarget =
-    currConfig?.exchangeRateToUSD && currConfig.exchangeRateToUSD > 0 ? currConfig.exchangeRateToUSD : currency === "USD" ? 1.0 : 3.7508;
+    currConfig?.exchangeRateToUSD && currConfig.exchangeRateToUSD > 0
+      ? currConfig.exchangeRateToUSD
+      : catalog.numericRateMap[currency] || (currency === "USD" ? 1.0 : 3.7508);
 
   const now = new Date();
   const amountSubtotal = await resolveSubscriptionSubtotal({ planSlug: plan.slug, prices: plan.prices, cycle, currency, usdToTarget });
@@ -74,6 +82,8 @@ export async function executeSubscriptionCheckout(params: {
     userId,
     planSlug: plan.slug,
     amountSubtotal,
+    currency,
+    specs: catalog.rateMap,
     now,
   });
   if (hasExplicitCoupon && (!validCouponCode || couponError)) {
@@ -81,9 +91,12 @@ export async function executeSubscriptionCheckout(params: {
   }
 
   const localizedPlanName = reqLocale === "ar" ? plan.nameAr : (plan.nameEn || plan.nameAr);
-  const netSubtotal = Math.max(0, Math.round((amountSubtotal - discountAmount) * 100) / 100);
-  const vat = computeVatBreakdown({ netSubtotal, currency, timestamp: now });
+  const netSubtotal = Math.max(0, roundMoney(amountSubtotal - discountAmount, currency));
+  const sarRate = catalog.numericRateMap.SAR || 3.7508;
+  const fxRateToSar = currency === "SAR" ? 1.0 : sarRate / usdToTarget;
+  const vat = computeVatBreakdown({ netSubtotal, currency, fxRateToSar, timestamp: now });
   const amountTotal = vat.amountTotal;
+  const baseAmountSnapshot = convertWithCatalog(amountTotal, currency, catalog.baseCurrency, catalog);
   const invoiceNumber = `INV-${Date.now()}-${crypto.randomBytes(2).toString("hex").toUpperCase()}`;
   const clientReferenceId = buildSubscriptionClientReferenceId(gateway.code);
   let gatewayTxId = clientReferenceId;
@@ -126,8 +139,11 @@ export async function executeSubscriptionCheckout(params: {
     data: {
       userId, planId: plan.id, billingCycle: cycle, couponCode: validCouponCode || null,
       invoiceNumber, amountSubtotal, discountAmount, vatRate: vat.vatRate, taxAmount: vat.taxAmount,
-      amountTotal, zatcaQr: vat.zatcaQr, currency, status: "PENDING",
-      gatewayCode: gateway.code, gatewayTxId, clientReferenceId,
+      amountTotal, zatcaQr: vat.zatcaQr, currency,
+      presentmentCurrency: currency, presentmentAmount: amountTotal,
+      settlementCurrency: currency, settlementAmount: amountTotal,
+      baseCurrency: catalog.baseCurrency, baseAmount: baseAmountSnapshot, fxRateApplied: usdToTarget,
+      status: "PENDING", gatewayCode: gateway.code, gatewayTxId, clientReferenceId,
     },
   });
 

@@ -6,6 +6,7 @@ import {
   getAdminCurrencies,
   updateAdminCurrency,
   createAdminCurrency,
+  CurrencyMutationError,
 } from "@/features/admin/server";
 import {
   UpdateCurrencyInput,
@@ -47,9 +48,9 @@ export async function PUT(request: NextRequest) {
     const updated = await updateAdminCurrency(body.code, body, guard.user.id);
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : t.adminOpErr;
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    const status = error instanceof CurrencyMutationError ? error.status : 400;
+    const message = error instanceof Error ? error.message : t.adminOpErr;
+    return NextResponse.json({ success: false, error: message }, { status });
   }
 }
 
@@ -73,8 +74,8 @@ export async function POST(request: NextRequest) {
     const created = await createAdminCurrency(body, guard.user.id);
     return NextResponse.json({ success: true, data: created }, { status: 201 });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : t.adminOpErr;
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    const status = error instanceof CurrencyMutationError ? error.status : 400;
+    const message = error instanceof Error ? error.message : t.adminOpErr;
+    return NextResponse.json({ success: false, error: message }, { status });
   }
 }

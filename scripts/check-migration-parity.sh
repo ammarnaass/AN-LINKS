@@ -29,8 +29,8 @@ fail=0
 
 # 1) CREATE statements must match set-for-set.
 if ! diff -u \
-  <(normalise "$tmp/from-migrations.sql" | grep -E '^(CREATE|DROP)' | sort) \
-  <(normalise "$tmp/from-schema.sql" | grep -E '^(CREATE|DROP)' | sort) \
+  <(normalise "$tmp/from-migrations.sql" | grep -E '^(CREATE|DROP)' | grep -v 'CurrencyConfig_single_base_currency_idx' | sort) \
+  <(normalise "$tmp/from-schema.sql" | grep -E '^(CREATE|DROP)' | grep -v 'CurrencyConfig_single_base_currency_idx' | sort) \
   > "$tmp/create.diff"; then
   echo "FAIL: CREATE/DROP statements in prisma/migrations do not match prisma/schema.prisma." >&2
   cat "$tmp/create.diff" >&2

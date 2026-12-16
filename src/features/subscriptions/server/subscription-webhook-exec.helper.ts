@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { toleranceForCurrency } from "@/shared/lib/money";
 import { computeSubscriptionPeriodEnd, normalizeBillingCycle } from "./subscription-checkout.helper";
 import {
   processPaymentFailure,
@@ -100,7 +101,7 @@ export async function processSubscriptionWebhookEvent(params: {
     typeof paidAmount === "number" &&
     Number.isFinite(paidAmount) &&
     invoice.amountTotal > 0 &&
-    paidAmount + 0.05 < invoice.amountTotal
+    paidAmount + toleranceForCurrency(invoice.currency) < invoice.amountTotal
   ) {
     return { status: 400, body: { success: false, error: "WEBHOOK_AMOUNT_UNDERPAID" } };
   }

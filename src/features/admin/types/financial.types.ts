@@ -50,6 +50,7 @@ export interface AdminGatewayDetails {
   hasWebhookSecret: boolean;
   feePercentage: number;
   feeFixed: number;
+  feeFixedCurrency?: string;
   supportedCurrencies: string[];
   sortOrder: number;
   updatedAt: string;
@@ -58,10 +59,16 @@ export interface AdminGatewayDetails {
 export interface AdminCurrencyItem {
   code: string;
   nameAr: string;
+  nameEn?: string | null;
   symbol: string;
+  symbolEn?: string | null;
+  decimals: number;
   exchangeRateToUSD: number;
   isBaseCurrency: boolean;
   isActive: boolean;
+  isRateLocked: boolean;
+  fxRateSource: string;
+  fxRateUpdatedAt?: string | null;
   autoDetectCountries: string[];
   updatedAt: string;
 }
@@ -72,6 +79,7 @@ export interface AdminCouponItem {
   descriptionAr?: string | null;
   discountType: "PERCENTAGE" | "FIXED_AMOUNT";
   discountValue: number;
+  currency?: string | null;
   maxUses?: number | null;
   usedCount: number;
   maxUsesPerUser: number;
@@ -91,6 +99,7 @@ export interface UpdateGatewayInput {
   webhookSecret?: string;
   feePercentage?: number;
   feeFixed?: number;
+  feeFixedCurrency?: string;
   supportedCurrencies?: string[];
 }
 
@@ -112,9 +121,13 @@ export interface UpsertQuotaInput extends Partial<AdminPlanQuotaConfig> { planId
 export interface UpdateCurrencyInput {
   code: string;
   nameAr?: string;
+  nameEn?: string;
   symbol?: string;
+  symbolEn?: string;
+  decimals?: number;
   exchangeRateToUSD?: number;
   isActive?: boolean;
+  isRateLocked?: boolean;
   autoDetectCountries?: string[];
   isBaseCurrency?: boolean;
 }
@@ -122,19 +135,27 @@ export interface UpdateCurrencyInput {
 export interface CreateCurrencyInput {
   code: string;
   nameAr: string;
+  nameEn?: string;
   symbol: string;
+  symbolEn?: string;
+  decimals?: number;
   exchangeRateToUSD: number;
   isActive?: boolean;
   isBaseCurrency?: boolean;
+  isRateLocked?: boolean;
   autoDetectCountries?: string[];
 }
 
 export interface SyncRatesResult {
   success: boolean;
   provider: string;
-  lastUpdatedUtc: string;
+  fetchedAt?: string;
+  lastUpdatedUtc?: string;
   updatedCount: number;
-  updatedList: { code: string; oldRate: number; newRate: number }[];
+  updatedCodes?: string[];
+  skippedCount?: number;
+  skipped?: Array<{ code: string; reason: string; previousRate: number; nextRate?: number }>;
+  updatedList?: { code: string; oldRate: number; newRate: number }[];
 }
 
 export interface CreateCouponInput {
@@ -142,6 +163,7 @@ export interface CreateCouponInput {
   descriptionAr?: string;
   discountType: "PERCENTAGE" | "FIXED_AMOUNT";
   discountValue: number;
+  currency?: string;
   maxUses?: number;
   maxUsesPerUser?: number;
   validFrom?: string;
@@ -157,6 +179,7 @@ export interface FinancialOverviewStats {
   totalCoupons: number;
   totalInvoices: number;
   totalRevenue: number;
+  reportingCurrency?: string;
 }
 
 export interface AdminTransactionsQuery {

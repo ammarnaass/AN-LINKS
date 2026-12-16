@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
-import { fetchCurrencyRatesRows } from "@/shared/server";
+import { roundMoney } from "@/shared/lib/money";
+import { convertWithCatalog, getActiveCurrencyCatalog } from "@/shared/server/currency-catalog.server";
 import { dispatchBookingSideEffects, updateCreatorBookingStatus } from "@/features/appointments/server";
 
 /** List admin bookings with multi-currency SAR GMV/commission summary. */
@@ -17,7 +18,7 @@ export async function listAdminBookingsOverview(search: string, statusFilter: st
     ];
   }
 
-  const [bookings, totalServices, allPaidBookings, currencies] = await Promise.all([
+  const [bookings, totalServices, allPaidBookings, catalog] = await Promise.all([
     prisma.appointmentBooking.findMany({
       where: whereClause,
       select: {
@@ -27,6 +28,7 @@ export async function listAdminBookingsOverview(search: string, statusFilter: st
         startTime: true,
         endTime: true,
         status: true,
+        currency: true,
         amountPaid: true,
         platformCommission: true,
         creatorNetAmount: true,
@@ -42,32 +44,25 @@ export async function listAdminBookingsOverview(search: string, statusFilter: st
     prisma.appointmentBooking.findMany({
       where: { status: { in: ["CONFIRMED", "COMPLETED"] }, isSandbox: false },
       select: {
+        currency: true,
         amountPaid: true,
         platformCommission: true,
         status: true,
         service: { select: { price: true, currency: true } },
       },
     }),
-    fetchCurrencyRatesRows(),
+    getActiveCurrencyCatalog(),
   ]);
 
-  const sarRate = currencies.find((c) => c.code === "SAR")?.exchangeRateToUSD || 3.7508;
-  const toSar = (amount: number, currency: string) => {
-    const code = (currency || "SAR").toUpperCase();
-    if (code === "SAR") return amount;
-    const r = currencies.find((c) => c.code === code)?.exchangeRateToUSD;
-    if (!r || r <= 0) return code === "USD" ? amount * sarRate : amount;
-    return (amount / r) * sarRate;
-  };
-
-  let totalGmvSar = 0;
-  let totalCommissionSar = 0;
+  const reportingCurrency = catalog.baseCurrency;
+  let totalGmvBase = 0;
+  let totalCommissionBase = 0;
   let completedCount = 0;
   for (const b of allPaidBookings) {
-    const cur = b.service?.currency || "SAR";
+    const cur = b.currency || b.service?.currency || "SAR";
     const gross = Math.max(0, Number(b.amountPaid) || 0);
-    totalGmvSar += toSar(gross, cur);
-    totalCommissionSar += toSar(b.platformCommission || 0, cur);
+    totalGmvBase += convertWithCatalog(gross, cur, reportingCurrency, catalog);
+    totalCommissionBase += convertWithCatalog(b.platformCommission || 0, cur, reportingCurrency, catalog);
     if (b.status === "COMPLETED") completedCount++;
   }
 
@@ -77,8 +72,9 @@ export async function listAdminBookingsOverview(search: string, statusFilter: st
       confirmedOrCompleted: allPaidBookings.length,
       completedCount,
       totalServices,
-      totalGmvSar: Math.round(totalGmvSar * 100) / 100,
-      totalCommissionSar: Math.round(totalCommissionSar * 100) / 100,
+      reportingCurrency,
+      totalGmvSar: roundMoney(totalGmvBase, reportingCurrency),
+      totalCommissionSar: roundMoney(totalCommissionBase, reportingCurrency),
     },
     bookings,
   };

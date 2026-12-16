@@ -9,11 +9,16 @@ export function trackBioProfileView(username: string): Promise<void> {
 export function fetchPublicCurrencies() {
   return fetchJson<{
     success?: boolean;
+    baseCurrency?: string;
+    detectedCurrency?: string;
     currencies?: Array<{
       code: string;
       symbol: string;
       nameAr?: string;
-      exchangeRateToUSD: number;
+      decimals?: number;
+      rate?: number;
+      exchangeRateToUSD?: number;
+      isBase?: boolean;
     }>;
   }>("/api/currencies");
 }

@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { toleranceForCurrency } from "@/shared/lib/money";
 import { executeCourseRenewalTx } from "./recurring-renewal-tx.helper";
 
 export interface RecurringWebhookEvent {
@@ -82,7 +83,7 @@ export async function handleRecurringSubscriptionWebhook(
       typeof event.amount === "number" &&
       product &&
       product.price > 0 &&
-      grossAmount + 0.05 < product.price
+      grossAmount + toleranceForCurrency(currency) < product.price
     ) {
       return { success: false, error: "WEBHOOK_AMOUNT_UNDERPAID" };
     }

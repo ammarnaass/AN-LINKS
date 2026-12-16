@@ -1,12 +1,12 @@
 import { prisma } from "@/shared/db";
-import { FALLBACK_RATES_TO_USD } from "@/shared/lib/revenue-aggregation";
+import { BASELINE_RATES_TO_USD, convertMoney, roundMoney } from "@/shared/lib/money";
 import { getActiveSubscriptionWhere } from "@/features/subscriptions/server";
 import type { AdminTransaction, GatewayId } from "../types/admin.types";
 
 export const safeCall = <T>(fn: (() => Promise<T>) | undefined, fallback: T): Promise<T> =>
   typeof fn === "function" ? Promise.resolve().then(fn).catch(() => fallback) : Promise.resolve(fallback);
 
-export const round2 = (n: number) => Math.round(n * 100) / 100;
+export const round2 = (n: number, currency = "SAR") => roundMoney(n, currency);
 
 export const toIsoDay = (value: Date | string | null | undefined): string => {
   if (!value) return "";
@@ -20,13 +20,23 @@ export const addDays = (base: Date, delta: number): Date => {
   return next;
 };
 
+export function toCurrency(
+  amount: number,
+  currency: string | null | undefined,
+  rates: Record<string, number>,
+  targetCurrency = "SAR"
+): number {
+  return convertMoney({
+    amount,
+    fromCurrency: currency,
+    toCurrency: targetCurrency,
+    rates,
+    fallbackRates: BASELINE_RATES_TO_USD,
+  });
+}
+
 export function toSar(amount: number, currency: string | null | undefined, rates: Record<string, number>): number {
-  const code = (currency || "SAR").toUpperCase();
-  const rounded = round2(amount);
-  if (!rounded || code === "SAR") return rounded;
-  const sarRate = rates.SAR > 0 ? rates.SAR : FALLBACK_RATES_TO_USD.SAR;
-  const srcRate = rates[code];
-  return srcRate > 0 ? round2((amount / srcRate) * sarRate) : rounded;
+  return toCurrency(amount, currency, rates, "SAR");
 }
 
 export function sumByDay<T>(
@@ -98,16 +108,20 @@ export type MrrRow = {
   _sum?: { amountTotal?: number | null; amountPaid?: number | null };
 };
 
-export function sumRecurringMrrRows(rows: MrrRow[], rateMap: Record<string, number>): number {
+export function sumRecurringMrrRows(
+  rows: MrrRow[],
+  rateMap: Record<string, number>,
+  targetCurrency = "SAR"
+): number {
   let total = 0;
   for (const r of rows) {
     const cycle = String(r.billingCycle || "").toUpperCase();
     if (cycle === "LIFETIME") continue;
     const rawAmount = Number(r._sum?.amountPaid ?? r._sum?.amountTotal ?? r.amountPaid ?? 0);
-    const sar = toSar(rawAmount, r.currency, rateMap);
-    total += cycle === "YEARLY" ? sar / 12 : sar;
+    const converted = toCurrency(rawAmount, r.currency, rateMap, targetCurrency);
+    total += cycle === "YEARLY" ? converted / 12 : converted;
   }
-  return round2(total);
+  return roundMoney(total, targetCurrency);
 }
 
 export async function fetchActiveSubscriptionMrrRows(now: Date): Promise<MrrRow[]> {

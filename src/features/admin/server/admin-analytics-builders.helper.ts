@@ -7,11 +7,11 @@ import {
   round2,
   safeCall,
   sumByDay,
+  toCurrency,
   toIsoDay,
-  toSar,
 } from "./admin-analytics-metrics.helper";
 
-/** Builds the daily chart series for platform analytics. */
+/** Builds the daily chart series for platform analytics normalized to reportingCurrency. */
 export function buildAnalyticsChartData(params: {
   now: Date;
   rangeDays: number;
@@ -20,13 +20,14 @@ export function buildAnalyticsChartData(params: {
   revenueRows: DayRevenueRow[];
   userRows: DayUserRow[];
   rateMap: Record<string, number>;
+  reportingCurrency?: string;
 }): AdminAnalyticsData["chartData"] {
-  const { now, rangeDays, intlLocale, recentClicks, revenueRows, userRows, rateMap } = params;
+  const { now, rangeDays, intlLocale, recentClicks, revenueRows, userRows, rateMap, reportingCurrency = "SAR" } = params;
   const clicksMap = sumByDay(recentClicks ?? [], (c) => c.date, (c) => Number(c.clicks ?? 0));
   const revenueMap = sumByDay(
     revenueRows ?? [],
     (r) => ("day" in r ? r.day : r.createdAt),
-    (r) => toSar("day" in r ? Number(r.total ?? 0) : Number(r._sum?.amountTotal ?? 0), r.currency, rateMap)
+    (r) => toCurrency("day" in r ? Number(r.total ?? 0) : Number(r._sum?.amountTotal ?? 0), r.currency, rateMap, reportingCurrency)
   );
   const usersMap = sumByDay(
     userRows ?? [],
@@ -46,24 +47,25 @@ export function buildAnalyticsChartData(params: {
   });
 }
 
-/** Computes top 5 creators leaderboard ranked by SAR-normalized revenue then views. */
+/** Computes top 5 creators leaderboard ranked by base-currency normalized revenue then views. */
 export async function buildTopCreatorsLeaderboard(params: {
   topViewRows: Array<{ username: string; _sum?: { views?: number | null } }>;
   allOrderRows: Array<{ creatorId: string; currency?: string; _sum?: { amount?: number | null } }>;
-  bookingOrderRows: Array<{ creatorId: string; amountPaid?: number | null; service?: { currency?: string | null } | null }>;
+  bookingOrderRows: Array<{ creatorId: string; amountPaid?: number | null; currency?: string | null; service?: { currency?: string | null } | null }>;
   rateMap: Record<string, number>;
+  reportingCurrency?: string;
 }): Promise<AdminCreatorLeaderboardItem[]> {
-  const { topViewRows, allOrderRows, bookingOrderRows, rateMap } = params;
+  const { topViewRows, allOrderRows, bookingOrderRows, rateMap, reportingCurrency = "SAR" } = params;
   const creatorViewsMap = new Map((topViewRows ?? []).map((r) => [r.username, Number(r._sum?.views ?? 0)]));
   const creatorRevMap = new Map<string, number>();
 
   for (const r of allOrderRows ?? []) {
-    const rev = toSar(Number(r._sum?.amount ?? 0), r.currency, rateMap);
-    creatorRevMap.set(r.creatorId, round2((creatorRevMap.get(r.creatorId) ?? 0) + rev));
+    const rev = toCurrency(Number(r._sum?.amount ?? 0), r.currency, rateMap, reportingCurrency);
+    creatorRevMap.set(r.creatorId, round2((creatorRevMap.get(r.creatorId) ?? 0) + rev, reportingCurrency));
   }
   for (const b of bookingOrderRows ?? []) {
-    const rev = toSar(Number(b.amountPaid ?? 0), b.service?.currency, rateMap);
-    creatorRevMap.set(b.creatorId, round2((creatorRevMap.get(b.creatorId) ?? 0) + rev));
+    const rev = toCurrency(Number(b.amountPaid ?? 0), b.currency || b.service?.currency, rateMap, reportingCurrency);
+    creatorRevMap.set(b.creatorId, round2((creatorRevMap.get(b.creatorId) ?? 0) + rev, reportingCurrency));
   }
 
   const topRevIds = [...creatorRevMap.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([id]) => id);

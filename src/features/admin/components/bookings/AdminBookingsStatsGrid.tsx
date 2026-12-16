@@ -13,6 +13,7 @@ export function AdminBookingsStatsGrid({
   intlLocale: string;
 }) {
   const { t } = useTranslation();
+  const curr = stats.reportingCurrency || "SAR";
 
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -21,14 +22,14 @@ export function AdminBookingsStatsGrid({
           <span>{t("admin.bookings.gmvTitle")}</span>
           <Coins className="w-4 h-4 text-amber-500" />
         </div>
-        <div className="text-xl font-black text-on-surface">{stats.totalGmvSar.toLocaleString(intlLocale)} SAR</div>
+        <div className="text-xl font-black text-on-surface"><bdi>{stats.totalGmvSar.toLocaleString(intlLocale)} {curr}</bdi></div>
       </div>
       <div className="p-4 rounded-2xl border border-outline-variant/30 bg-surface-container/40">
         <div className="flex items-center justify-between text-xs text-on-surface-variant mb-1">
           <span>{t("admin.bookings.commissionTitle")}</span>
           <Coins className="w-4 h-4 text-primary" />
         </div>
-        <div className="text-xl font-black text-primary">{stats.totalCommissionSar.toLocaleString(intlLocale)} SAR</div>
+        <div className="text-xl font-black text-primary"><bdi>{stats.totalCommissionSar.toLocaleString(intlLocale)} {curr}</bdi></div>
       </div>
       <div className="p-4 rounded-2xl border border-outline-variant/30 bg-surface-container/40">
         <div className="flex items-center justify-between text-xs text-on-surface-variant mb-1">

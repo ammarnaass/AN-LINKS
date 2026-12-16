@@ -20,17 +20,21 @@ export function NewCurrencyModal({
   const titleId = useId();
   const [code, setCode] = useState("");
   const [nameAr, setNameAr] = useState("");
+  const [nameEn, setNameEn] = useState("");
   const [symbol, setSymbol] = useState("");
+  const [symbolEn, setSymbolEn] = useState("");
+  const [decimals, setDecimals] = useState<number>(2);
   const [exchangeRateToUSD, setExchangeRateToUSD] = useState<number>(1.0);
   const [autoDetectCountries, setAutoDetectCountries] = useState("");
   const [isActive, setIsActive] = useState(true);
+  const [isRateLocked, setIsRateLocked] = useState(false);
   const [isBaseCurrency, setIsBaseCurrency] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
     if (isOpen) {
-      setCode(""); setNameAr(""); setSymbol(""); setExchangeRateToUSD(1.0);
-      setAutoDetectCountries(""); setIsActive(true); setIsBaseCurrency(false); setStatusMessage(null);
+      setCode(""); setNameAr(""); setNameEn(""); setSymbol(""); setSymbolEn(""); setDecimals(2);
+      setExchangeRateToUSD(1.0); setAutoDetectCountries(""); setIsActive(true); setIsRateLocked(false); setIsBaseCurrency(false); setStatusMessage(null);
     }
   }, [isOpen]);
 
@@ -55,9 +59,13 @@ export function NewCurrencyModal({
     const success = await onAdd({
       code: cleanCode,
       nameAr: nameAr.trim(),
+      nameEn: nameEn.trim() || undefined,
       symbol: symbol.trim(),
+      symbolEn: symbolEn.trim() || undefined,
+      decimals,
       exchangeRateToUSD: Number(exchangeRateToUSD),
-      isActive,
+      isActive: isBaseCurrency ? true : isActive,
+      isRateLocked,
       isBaseCurrency,
       autoDetectCountries: countries,
     });
@@ -102,11 +110,30 @@ export function NewCurrencyModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="font-bold text-on-surface block mb-1">{t("admin.financials.currencies.colName")}</label>
-              <input type="text" placeholder="QAR" value={nameAr} onChange={(e) => setNameAr(e.target.value)} className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface text-xs focus:outline-none focus:border-primary" required />
+              <input type="text" placeholder="ريال قطري" value={nameAr} onChange={(e) => setNameAr(e.target.value)} className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface text-xs focus:outline-none focus:border-primary" required />
             </div>
+            <div>
+              <label className="font-bold text-on-surface block mb-1">{t("admin.financials.plans.nameEnLabel")}</label>
+              <input type="text" placeholder="Qatari Riyal" value={nameEn} onChange={(e) => setNameEn(e.target.value)} dir="ltr" className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface text-xs focus:outline-none focus:border-primary" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="font-bold text-on-surface block mb-1">{t("admin.financials.currencies.colSymbol")}</label>
               <input type="text" placeholder="ر.ق" value={symbol} onChange={(e) => setSymbol(e.target.value)} className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface font-mono text-xs focus:outline-none focus:border-primary" required />
+            </div>
+            <div>
+              <label className="font-bold text-on-surface block mb-1">Symbol (EN)</label>
+              <input type="text" placeholder="QAR" value={symbolEn} onChange={(e) => setSymbolEn(e.target.value)} dir="ltr" className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface font-mono text-xs focus:outline-none focus:border-primary" />
+            </div>
+            <div>
+              <label className="font-bold text-on-surface block mb-1">Decimals</label>
+              <select value={decimals} onChange={(e) => setDecimals(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl border border-outline-variant/30 bg-surface font-mono text-xs focus:outline-none focus:border-primary">
+                <option value={0}>0</option>
+                <option value={2}>2</option>
+                <option value={3}>3</option>
+              </select>
             </div>
           </div>
 

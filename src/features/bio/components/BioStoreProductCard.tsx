@@ -142,6 +142,8 @@ export function BioStoreProductCard({
         <BioProductCheckoutForm
           product={product}
           effectivePrice={effectivePrice}
+          displayCurrency={displayCurrency}
+          convertedPriceLabel={converted.isEstimated ? converted.formattedText : undefined}
           storeGateways={storeGateways}
           gatewayCode={gatewayCode}
           onGatewayChange={onGatewayChange}

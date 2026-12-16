@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useTranslation } from "@/shared/i18n";
+import { CurrencyConverterWidget } from "@/shared/ui";
 import { useSettingsPayouts } from "../hooks/useSettingsPayouts";
 import { PayoutBalanceCard } from "./payouts/PayoutBalanceCard";
 import { PayoutIbanForm } from "./payouts/PayoutIbanForm";
@@ -16,6 +17,10 @@ export function PayoutsTab() {
     balance,
     history,
     affiliate,
+    currencies,
+    baseCurrency,
+    selectedCurrency,
+    changeDisplayCurrency,
     hasPassword,
     isLoading,
     statusMessage,
@@ -51,6 +56,9 @@ export function PayoutsTab() {
         <div className="lg:col-span-4 flex">
           <PayoutBalanceCard
             balance={balance}
+            currencies={currencies}
+            selectedCurrency={selectedCurrency}
+            onSelectCurrency={changeDisplayCurrency}
             onOpenWithdraw={() => setIsWithdrawModalOpen(true)}
             hasVerifiedIban={Boolean(profile?.isVerified)}
           />
@@ -59,6 +67,16 @@ export function PayoutsTab() {
           <PayoutIbanForm profile={profile} hasPassword={hasPassword} onSave={saveIban} />
         </div>
       </div>
+
+      {currencies.length > 0 && (
+        <CurrencyConverterWidget
+          currencies={currencies}
+          officialCurrency={baseCurrency}
+          initialFromCurrency={selectedCurrency}
+          initialAmount={balance?.availableBalance && balance.availableBalance > 0 ? balance.availableBalance : 100}
+          compact
+        />
+      )}
 
       <AffiliateReferralCard affiliate={affiliate} />
 
@@ -69,6 +87,7 @@ export function PayoutsTab() {
         onClose={() => setIsWithdrawModalOpen(false)}
         profile={profile}
         balance={balance}
+        currencies={currencies}
         onConfirm={withdraw}
       />
     </section>

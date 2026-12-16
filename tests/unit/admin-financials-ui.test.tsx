@@ -132,9 +132,12 @@ const MOCK_CURRENCIES: AdminCurrencyItem[] = [
     code: "SAR",
     nameAr: "ريال سعودي",
     symbol: "ر.س",
+    decimals: 2,
     exchangeRateToUSD: 3.75,
     isBaseCurrency: true,
     isActive: true,
+    isRateLocked: false,
+    fxRateSource: "SEED",
     autoDetectCountries: ["SA"],
     updatedAt: "2026-11-15T00:00:00Z",
   },
@@ -142,9 +145,12 @@ const MOCK_CURRENCIES: AdminCurrencyItem[] = [
     code: "USD",
     nameAr: "دولار أمريكي",
     symbol: "$",
+    decimals: 2,
     exchangeRateToUSD: 1.0,
     isBaseCurrency: false,
     isActive: true,
+    isRateLocked: true,
+    fxRateSource: "SEED",
     autoDetectCountries: ["US"],
     updatedAt: "2026-11-15T00:00:00Z",
   },
@@ -279,7 +285,7 @@ describe("Admin Financials UI & Container Suite", () => {
 
       // Currencies stat card
       expect(html).toContain("العملات المدعومة");
-      expect(html).toContain("SAR العملة الأساسية");
+      expect(html).toContain("SAR — العملة الرسمية");
 
       // Coupons stat card
       expect(html).toContain("كوبونات الخصم");
@@ -378,7 +384,7 @@ describe("Admin Financials UI & Container Suite", () => {
 
       expect(html).toContain("إدارة العملات وأسعار الصرف العالمية");
       expect(html).toContain("ريال سعودي");
-      expect(html).toContain("العملة المرجعية");
+      expect(html).toContain("العملة الرسمية");
       expect(html).toContain("تعديل سعر الصرف");
       expect(html).not.toContain("إنشاء كود خصم جديد");
     });

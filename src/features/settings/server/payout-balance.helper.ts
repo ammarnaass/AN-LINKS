@@ -1,24 +1,28 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { PAID_ORDER_STATUSES } from "@/shared/lib/revenue-aggregation";
+import { BASELINE_RATES_TO_USD, convertMoney, roundMoney } from "@/shared/lib/money";
 import { fetchCurrencyRatesRows, type CurrencyConfigClientLike } from "@/shared/server";
+import { getActiveCurrencyCatalog, type CurrencyCatalogDbLike } from "@/shared/server/currency-catalog.server";
 import {
   aggregateBookingsSar,
   aggregateDigitalOrdersSar,
   aggregateLedgerMovementsSar,
-  createBalanceSarConverter,
+  createBalanceCurrencyConverter,
   type BalancePayoutRequestRow,
 } from "./payout-balance-math.helper";
 
-/** Compute multi-currency normalized creator earnings, withdrawn total, and available SAR payout balance. */
+/** Compute multi-currency normalized creator earnings, withdrawn total, and available payout balance. */
 export async function computeBalanceWithDb(
   db: PrismaClient | Prisma.TransactionClient,
   userId: string,
-  excludePayoutId?: string
+  excludePayoutId?: string,
+  targetCurrency = "SAR"
 ) {
+  const resolvedTarget = (targetCurrency || "SAR").trim().toUpperCase();
   const hasOrderFindMany = typeof db.digitalOrder?.findMany === "function";
   const hasAffiliateFindMany = typeof db.affiliateCommissionLog?.findMany === "function";
 
-  const [ordersList, ordersAgg, bookings, userSub, requests, affiliateLogs, affiliateAgg, ledgerRows, currencies] =
+  const [ordersList, ordersAgg, bookings, userSub, requests, affiliateLogs, affiliateAgg, ledgerRows, currencies, catalog] =
     await Promise.all([
       hasOrderFindMany
         ? db.digitalOrder.findMany({
@@ -34,7 +38,7 @@ export async function computeBalanceWithDb(
         : Promise.resolve(null),
       db.appointmentBooking.findMany({
         where: { creatorId: userId, status: { in: ["CONFIRMED", "COMPLETED"] }, isSandbox: false },
-        select: { amountPaid: true, creatorNetAmount: true, isSandbox: true, service: { select: { price: true, currency: true } } },
+        select: { amountPaid: true, creatorNetAmount: true, currency: true, isSandbox: true, service: { select: { price: true, currency: true } } },
       }),
       db.userSubscription.findFirst({
         where: { userId, status: { in: ["ACTIVE", "TRIAL"] } },
@@ -42,7 +46,7 @@ export async function computeBalanceWithDb(
       }),
       db.payoutRequest.findMany({
         where: { userId, status: { in: ["PENDING", "APPROVED", "PROCESSING", "TRANSFERRED"] } },
-        select: { id: true, amount: true, status: true },
+        select: { id: true, amount: true, currency: true, status: true },
       }),
       hasAffiliateFindMany
         ? db.affiliateCommissionLog.findMany({
@@ -66,12 +70,21 @@ export async function computeBalanceWithDb(
           })
         : Promise.resolve([]),
       fetchCurrencyRatesRows({ db: db as unknown as CurrencyConfigClientLike }),
+      getActiveCurrencyCatalog(db as unknown as CurrencyCatalogDbLike),
     ]);
 
-  const toSar = createBalanceSarConverter(currencies);
+  const effectiveCurrencies = currencies.length > 0 ? currencies : catalog.currencies;
+  const toTarget = createBalanceCurrencyConverter(effectiveCurrencies, resolvedTarget);
+  const rateMap: Record<string, number> = { ...BASELINE_RATES_TO_USD };
+  for (const row of effectiveCurrencies) {
+    if (row?.code && Number(row.exchangeRateToUSD) > 0) {
+      rateMap[row.code.toUpperCase()] = Number(row.exchangeRateToUSD);
+    }
+  }
+
   const commissionRate = userSub?.plan?.quotas?.storeCommissionRate ?? 10.0;
-  const { ordersGross, ordersNet } = aggregateDigitalOrdersSar(ordersList, ordersAgg, commissionRate, toSar);
-  const { bookingsGross, bookingsNet } = aggregateBookingsSar(bookings, toSar);
+  const { ordersGross, ordersNet } = aggregateDigitalOrdersSar(ordersList, ordersAgg, commissionRate, toTarget);
+  const { bookingsGross, bookingsNet } = aggregateBookingsSar(bookings, toTarget);
 
   const activeRequests = excludePayoutId
     ? requests.filter((r: BalancePayoutRequestRow) => r.id !== excludePayoutId)
@@ -79,42 +92,57 @@ export async function computeBalanceWithDb(
   const activeRequestIds = new Set(
     activeRequests.filter((r) => ["PENDING", "APPROVED", "PROCESSING", "TRANSFERRED"].includes(r.status)).map((r) => r.id).filter(Boolean)
   );
-  const rejectedRequestIds = new Set(
-    requests.filter((r: BalancePayoutRequestRow) => r.status === "REJECTED").map((r) => r.id).filter(Boolean)
-  );
+  const emptyRejectedIds = new Set<string>();
 
   const { refundClawbacks, ledgerAdjustments, creatorAffiliateCredits } = aggregateLedgerMovementsSar(
     ledgerRows,
     activeRequestIds,
-    rejectedRequestIds,
-    toSar
+    emptyRejectedIds,
+    toTarget
   );
 
   const platformAffiliateEarnings = Array.isArray(affiliateLogs)
-    ? affiliateLogs.reduce((acc, log) => acc + toSar(Number(log.commissionAmount) || 0, log.currency), 0)
-    : affiliateAgg?._sum?.commissionAmount ?? 0;
+    ? affiliateLogs.reduce((acc, log) => acc + toTarget(Number(log.commissionAmount) || 0, log.currency), 0)
+    : toTarget(affiliateAgg?._sum?.commissionAmount ?? 0, "SAR");
 
   const grossSales = ordersGross + bookingsGross;
   const netStoreEarnings = ordersNet + bookingsNet;
   const settledAffiliateEarnings = platformAffiliateEarnings + creatorAffiliateCredits;
   const totalEarnings = netStoreEarnings + settledAffiliateEarnings;
-  const totalWithdrawn = activeRequests.filter((r) => r.status === "TRANSFERRED").reduce((sum, r) => sum + r.amount, 0);
+
+  const totalWithdrawn = activeRequests
+    .filter((r: BalancePayoutRequestRow) => r.status === "TRANSFERRED")
+    .reduce((sum, r) => sum + toTarget(r.amount, r.currency || "SAR"), 0);
+
   const pendingWithdrawal = activeRequests
-    .filter((r) => r.status === "PENDING" || r.status === "APPROVED" || r.status === "PROCESSING")
-    .reduce((sum, r) => sum + r.amount, 0);
-  const availableBalance = Math.max(0, totalEarnings - totalWithdrawn - pendingWithdrawal - refundClawbacks + ledgerAdjustments);
+    .filter((r: BalancePayoutRequestRow) => r.status === "PENDING" || r.status === "APPROVED" || r.status === "PROCESSING")
+    .reduce((sum, r) => sum + toTarget(r.amount, r.currency || "SAR"), 0);
+
+  const availableBalanceRaw = Math.max(0, totalEarnings - totalWithdrawn - pendingWithdrawal - refundClawbacks + ledgerAdjustments);
+  const availableBalance = roundMoney(availableBalanceRaw, resolvedTarget);
+  const minWithdrawal =
+    resolvedTarget === "SAR"
+      ? 50.0
+      : convertMoney({
+          amount: 50,
+          fromCurrency: "SAR",
+          toCurrency: resolvedTarget,
+          rates: rateMap,
+          fallbackRates: BASELINE_RATES_TO_USD,
+        });
 
   return {
-    grossSales: Math.round(grossSales * 100) / 100,
-    storeNetEarnings: Math.round(netStoreEarnings * 100) / 100,
-    affiliateEarnings: Math.round(settledAffiliateEarnings * 100) / 100,
-    refundClawbacks: Math.round(refundClawbacks * 100) / 100,
-    totalEarnings: Math.round(totalEarnings * 100) / 100,
+    grossSales: roundMoney(grossSales, resolvedTarget),
+    storeNetEarnings: roundMoney(netStoreEarnings, resolvedTarget),
+    affiliateEarnings: roundMoney(settledAffiliateEarnings, resolvedTarget),
+    refundClawbacks: roundMoney(refundClawbacks, resolvedTarget),
+    totalEarnings: roundMoney(totalEarnings, resolvedTarget),
     commissionRate,
-    totalWithdrawn: Math.round(totalWithdrawn * 100) / 100,
-    pendingWithdrawal: Math.round(pendingWithdrawal * 100) / 100,
-    availableBalance: Math.round(availableBalance * 100) / 100,
-    currency: "SAR",
-    minWithdrawal: 50.0,
+    totalWithdrawn: roundMoney(totalWithdrawn, resolvedTarget),
+    pendingWithdrawal: roundMoney(pendingWithdrawal, resolvedTarget),
+    availableBalance,
+    currency: resolvedTarget,
+    baseCurrency: catalog.baseCurrency,
+    minWithdrawal,
   };
 }

@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { roundMoney } from "@/shared/lib/money";
 import { normalizeCommissionToSar } from "@/features/affiliate/server";
 import { computeBalanceWithDb } from "./payout-balance.helper";
 
@@ -60,11 +61,14 @@ async function resolveAffiliateSettlementBudget(
  */
 export async function settleAffiliateRowsOnPayoutTx(
   tx: unknown,
-  params: { userId: string; amount: number; payoutRef?: string | null }
+  params: { userId: string; amount: number; payoutCurrency?: string | null; payoutRef?: string | null }
 ): Promise<void> {
   if (!Number.isFinite(params.amount) || params.amount <= 0) return;
   const client = tx as SettlementTxClient;
   let remaining = await resolveAffiliateSettlementBudget(client, params.userId, params.amount);
+  if (params.payoutCurrency && params.payoutCurrency.toUpperCase() !== "SAR") {
+    remaining = await normalizeCommissionToSar(remaining, params.payoutCurrency);
+  }
   const now = new Date();
 
   if (typeof client.affiliateCommissionLog?.findMany === "function" && remaining > 0.001) {
@@ -80,7 +84,7 @@ export async function settleAffiliateRowsOnPayoutTx(
       if (sarAmount <= 0) continue;
       if (sarAmount <= remaining + 0.001) {
         settledIds.push(entry.id);
-        remaining = Math.max(0, Math.round((remaining - sarAmount) * 100) / 100);
+        remaining = Math.max(0, roundMoney(remaining - sarAmount, "SAR"));
       }
     }
     if (settledIds.length > 0 && typeof client.affiliateCommissionLog.updateMany === "function") {
@@ -104,7 +108,7 @@ export async function settleAffiliateRowsOnPayoutTx(
       if (sarAmount <= 0) continue;
       if (sarAmount <= remaining + 0.001) {
         settledConvIds.push(conv.id);
-        remaining = Math.max(0, Math.round((remaining - sarAmount) * 100) / 100);
+        remaining = Math.max(0, roundMoney(remaining - sarAmount, "SAR"));
       }
     }
     if (settledConvIds.length > 0 && typeof client.affiliateConversion.updateMany === "function") {

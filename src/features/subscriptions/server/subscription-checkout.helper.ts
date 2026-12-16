@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { prisma } from "@/shared/db";
+import { roundMoney } from "@/shared/lib/money";
 export {
   checkCouponEligibility,
   resolveSubscriptionCouponDiscount,
@@ -114,12 +115,12 @@ export async function resolveSubscriptionSubtotal(opts: {
     }
     const baseUsd = FALLBACK_USD_MAP[opts.planSlug.toLowerCase()] ?? 14;
     const mult = opts.cycle === "YEARLY" ? 10 : 1;
-    return Math.round(baseUsd * mult * opts.usdToTarget * 100) / 100;
+    return roundMoney(baseUsd * mult * opts.usdToTarget, targetCurrency);
   }
 
   const srcCurrency = matchedPrice.currency.toUpperCase();
   if (srcCurrency === targetCurrency) {
-    return matchedPrice.amount;
+    return roundMoney(matchedPrice.amount, targetCurrency);
   }
 
   let srcRate = 1;
@@ -131,5 +132,5 @@ export async function resolveSubscriptionSubtotal(opts: {
       srcCfg?.exchangeRateToUSD && srcCfg.exchangeRateToUSD > 0 ? srcCfg.exchangeRateToUSD : 3.7508;
   }
   const usdVal = srcCurrency === "USD" ? matchedPrice.amount : matchedPrice.amount / srcRate;
-  return Math.round(usdVal * opts.usdToTarget * 100) / 100;
+  return roundMoney(usdVal * opts.usdToTarget, targetCurrency);
 }

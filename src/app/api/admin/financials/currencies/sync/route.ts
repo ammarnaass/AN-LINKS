@@ -15,9 +15,13 @@ export async function POST(request: NextRequest) {
   const t = getAdminApiCopy(resolveApiLocale(request));
 
   try {
-    const result = await syncAllCurrencyRates(guard.user.id);
+    const body = (await request.json().catch(() => ({}))) as { force?: boolean } | null;
+    const result = await syncAllCurrencyRates(guard.user.id, { force: Boolean(body?.force) });
     return NextResponse.json({ success: true, data: result });
   } catch (error) {
+    if (error instanceof Error && error.message.startsWith("FOREX_UPSTREAM_")) {
+      return NextResponse.json({ success: false, error: t.currencySyncErr }, { status: 502 });
+    }
     return safeApiErrorResponse(error, t.currencySyncErr, 500, "Admin currencies sync error");
   }
 }

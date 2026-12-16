@@ -6,6 +6,7 @@ import { enqueueBookingWebhookTx } from "./booking-notifications.service";
 import { assertNoGoogleCalendarConflict } from "./calendar-busy.helper";
 import { getUtcBoundsForCreatorDate, getZonedDateParts, normalizeTimezone } from "../utils/timezone";
 import { calculateCommerceSettlement, resolveCreatorPlanCommissionRate } from "@/features/payments/server";
+import { convertWithCatalog, getActiveCurrencyCatalog } from "@/shared/server/currency-catalog.server";
 import { createManageTokenPair, generateMeetingUrl } from "./booking-lock.helper";
 
 type TxClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
@@ -117,6 +118,8 @@ export async function createBookingRecordTx(
   now: Date
 ) {
   const price = service?.price ?? 0;
+  const serviceCurrency = (service?.currency || "SAR").toUpperCase();
+  const catalog = await getActiveCurrencyCatalog();
   const isSandboxBooking = Boolean(input.isSandbox);
   const commissionRate = await resolveCreatorPlanCommissionRate(tx, input.creatorId);
   const { platformCommission, gatewayFeeAmount, creatorNetAmount } = calculateCommerceSettlement({
@@ -124,8 +127,16 @@ export async function createBookingRecordTx(
     commissionRate,
     gatewayFeePercentage: input.gatewayFeePercentage,
     gatewayFeeFixed: input.gatewayFeeFixed,
+    gatewayFeeFixedCurrency: input.gatewayFeeFixedCurrency,
+    orderCurrency: serviceCurrency,
+    specs: catalog.rateMap,
     isSandbox: isSandboxBooking,
   });
+
+  const presentmentCurrency = input.displayCurrency ? input.displayCurrency.trim().toUpperCase() : serviceCurrency;
+  const presentmentAmount = convertWithCatalog(price, serviceCurrency, presentmentCurrency, catalog);
+  const baseAmount = convertWithCatalog(price, serviceCurrency, catalog.baseCurrency, catalog);
+  const fxRateApplied = catalog.numericRateMap[serviceCurrency] || 1.0;
 
   const bookingStatus = input.status || "CONFIRMED";
   const { rawToken, tokenHash } = createManageTokenPair();
@@ -148,7 +159,15 @@ export async function createBookingRecordTx(
       clientReferenceId: input.clientReferenceId || input.paymentId || null,
       gatewayCode: input.gatewayCode || (price > 0 ? "mada" : "free"),
       isSandbox: isSandboxBooking,
+      currency: serviceCurrency,
       amountPaid: price,
+      presentmentCurrency,
+      presentmentAmount,
+      settlementCurrency: serviceCurrency,
+      settlementAmount: price,
+      baseCurrency: catalog.baseCurrency,
+      baseAmount,
+      fxRateApplied,
       platformCommission,
       gatewayFeeAmount,
       creatorNetAmount,

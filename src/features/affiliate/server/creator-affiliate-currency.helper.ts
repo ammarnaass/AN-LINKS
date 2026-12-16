@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { FALLBACK_RATES_TO_USD } from "@/shared/lib/revenue-aggregation";
+import { BASELINE_RATES_TO_USD, convertMoney, roundMoney } from "@/shared/lib/money";
 
 export function normalizeAffiliateCode(code: string): string {
   return code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
@@ -7,15 +7,14 @@ export function normalizeAffiliateCode(code: string): string {
 
 /**
  * Converts a commission amount from its order/booking currency to SAR
- * using DB `CurrencyConfig.exchangeRateToUSD` with deterministic fallback rates.
+ * using DB `CurrencyConfig.exchangeRateToUSD` via unified `convertMoney`.
  */
 export async function normalizeCommissionToSar(commissionAmount: number, currency: string): Promise<number> {
   const code = (currency || "SAR").toUpperCase();
-  const rounded = Math.round(commissionAmount * 100) / 100;
+  const rounded = roundMoney(commissionAmount, code);
   if (code === "SAR" || rounded === 0) return rounded;
 
-  let sourceRateToUsd: number | undefined;
-  let sarRateToUsd: number | undefined;
+  const rateMap: Record<string, number> = { ...BASELINE_RATES_TO_USD };
 
   try {
     if (typeof prisma.currencyConfig?.findMany === "function") {
@@ -24,24 +23,29 @@ export async function normalizeCommissionToSar(commissionAmount: number, currenc
         select: { code: true, exchangeRateToUSD: true },
       });
       if (Array.isArray(rows)) {
-        sourceRateToUsd = rows.find((r) => r.code.toUpperCase() === code)?.exchangeRateToUSD;
-        sarRateToUsd = rows.find((r) => r.code.toUpperCase() === "SAR")?.exchangeRateToUSD;
+        for (const r of rows) {
+          if (r?.code && Number(r.exchangeRateToUSD) > 0) {
+            rateMap[r.code.toUpperCase()] = Number(r.exchangeRateToUSD);
+          }
+        }
       }
     } else if (typeof prisma.currencyConfig?.findUnique === "function") {
       const [srcRow, sarRow] = await Promise.all([
         prisma.currencyConfig.findUnique({ where: { code }, select: { exchangeRateToUSD: true } }),
         prisma.currencyConfig.findUnique({ where: { code: "SAR" }, select: { exchangeRateToUSD: true } }),
       ]);
-      sourceRateToUsd = srcRow?.exchangeRateToUSD;
-      sarRateToUsd = sarRow?.exchangeRateToUSD;
+      if (srcRow?.exchangeRateToUSD && srcRow.exchangeRateToUSD > 0) rateMap[code] = srcRow.exchangeRateToUSD;
+      if (sarRow?.exchangeRateToUSD && sarRow.exchangeRateToUSD > 0) rateMap.SAR = sarRow.exchangeRateToUSD;
     }
   } catch {
     // Graceful fallback to baseline exchange rates
   }
 
-  const resolvedSarRate = sarRateToUsd && sarRateToUsd > 0 ? sarRateToUsd : FALLBACK_RATES_TO_USD.SAR;
-  const resolvedSourceRate = sourceRateToUsd && sourceRateToUsd > 0 ? sourceRateToUsd : FALLBACK_RATES_TO_USD[code];
-  if (!resolvedSourceRate || resolvedSourceRate <= 0) return rounded;
-
-  return Math.round(((commissionAmount / resolvedSourceRate) * resolvedSarRate) * 100) / 100;
+  return convertMoney({
+    amount: commissionAmount,
+    fromCurrency: code,
+    toCurrency: "SAR",
+    rates: rateMap,
+    fallbackRates: BASELINE_RATES_TO_USD,
+  });
 }

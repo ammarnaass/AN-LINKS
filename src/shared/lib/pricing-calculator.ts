@@ -1,4 +1,6 @@
 import { fetchJson } from "./api-client";
+import { CurrencyExponent } from "./currency-units";
+import { convertMoney, roundMoney } from "./money";
 
 export type BillingCycle = "MONTHLY" | "YEARLY" | "LIFETIME";
 
@@ -21,7 +23,10 @@ export interface LiveSubscriptionPlan {
 export interface CurrencyOption {
   code: string;
   symbol: string;
+  symbolEn?: string;
+  decimals?: CurrencyExponent;
   rate: number;
+  isBase?: boolean;
   flag?: string;
 }
 
@@ -43,18 +48,18 @@ export interface PricingBreakdown {
 export const SUBSCRIPTION_VAT_RATE = 0.15;
 
 export const DEFAULT_CHECKOUT_CURRENCIES: CurrencyOption[] = [
-  { code: "SAR", symbol: "ر.س", rate: 3.7508, flag: "🇸🇦" },
-  { code: "AED", symbol: "د.إ", rate: 3.6725, flag: "🇦🇪" },
-  { code: "USD", symbol: "$", rate: 1.0, flag: "🇺🇸" },
-  { code: "KWD", symbol: "د.ك", rate: 0.3075, flag: "🇰🇼" },
-  { code: "EGP", symbol: "ج.م", rate: 50.25, flag: "🇪🇬" },
-  { code: "EUR", symbol: "€", rate: 0.955, flag: "🇪🇺" },
+  { code: "SAR", symbol: "ر.س", symbolEn: "SAR", decimals: 2, rate: 3.7508, isBase: true, flag: "🇸🇦" },
+  { code: "AED", symbol: "د.إ", symbolEn: "AED", decimals: 2, rate: 3.6725, flag: "🇦🇪" },
+  { code: "USD", symbol: "$", symbolEn: "USD", decimals: 2, rate: 1.0, flag: "🇺🇸" },
+  { code: "KWD", symbol: "د.ك", symbolEn: "KWD", decimals: 3, rate: 0.3075, flag: "🇰🇼" },
+  { code: "EGP", symbol: "ج.م", symbolEn: "EGP", decimals: 2, rate: 50.25, flag: "🇪🇬" },
+  { code: "EUR", symbol: "€", symbolEn: "EUR", decimals: 2, rate: 0.955, flag: "🇪🇺" },
 ];
 
 const FALLBACK_MONTHLY_USD: Record<string, number> = { free: 0, creator: 8, pro: 14, agency: 39 };
 
-export function roundCurrency(value: number): number {
-  return Math.round(value * 100) / 100;
+export function roundCurrency(value: number, currencyCode = "SAR", decimalsOverride?: number | null): number {
+  return roundMoney(value, currencyCode, decimalsOverride);
 }
 
 /** Resolves a plan subtotal from PlanPrice[] matching backend resolveSubscriptionSubtotal. */
@@ -68,14 +73,17 @@ export function resolvePlanPriceAmount(opts: {
   const target = opts.targetCurrency.trim().toUpperCase();
   const cycleUpper = opts.cycle.toUpperCase();
   const activePrices = (opts.prices || []).filter((p) => p.isActive !== false);
+  const targetOpt = opts.currencies.find((c) => c.code.toUpperCase() === target);
 
   const exact = activePrices.find(
     (p) => p.currency.toUpperCase() === target && p.billingCycle.toUpperCase() === cycleUpper
   );
-  if (exact) return roundCurrency(exact.amount);
+  if (exact) return roundMoney(exact.amount, target, targetOpt?.decimals);
 
-  const targetRate =
-    target === "USD" ? 1 : opts.currencies.find((c) => c.code.toUpperCase() === target)?.rate ?? 1;
+  const rateMap: Record<string, number> = { USD: 1 };
+  for (const c of opts.currencies) {
+    if (c.rate > 0) rateMap[c.code.toUpperCase()] = c.rate;
+  }
 
   const fallbackEntry =
     activePrices.find((p) => p.currency.toUpperCase() === "USD" && p.billingCycle.toUpperCase() === cycleUpper) ||
@@ -83,15 +91,22 @@ export function resolvePlanPriceAmount(opts: {
 
   if (fallbackEntry) {
     const srcCurr = fallbackEntry.currency.toUpperCase();
-    const srcRate =
-      srcCurr === "USD" ? 1 : opts.currencies.find((c) => c.code.toUpperCase() === srcCurr)?.rate ?? 3.7508;
-    const usdVal = srcCurr === "USD" ? fallbackEntry.amount : fallbackEntry.amount / srcRate;
-    return roundCurrency(usdVal * targetRate);
+    return convertMoney({
+      amount: fallbackEntry.amount,
+      fromCurrency: srcCurr,
+      toCurrency: target,
+      rates: rateMap,
+    });
   }
 
   const baseUsd = FALLBACK_MONTHLY_USD[opts.planSlug.toLowerCase()] ?? 14;
   const mult = cycleUpper === "YEARLY" ? 10 : 1;
-  return roundCurrency(baseUsd * mult * targetRate);
+  return convertMoney({
+    amount: baseUsd * mult,
+    fromCurrency: "USD",
+    toCurrency: target,
+    rates: rateMap,
+  });
 }
 
 /** Computes post-discount subtotal, 15% VAT, and final total matching backend checkout. */
@@ -99,19 +114,21 @@ export function computeSubscriptionPricingBreakdown(opts: {
   subtotal: number;
   coupon?: AppliedCoupon | null;
   vatRate?: number;
+  currency?: string;
 }): PricingBreakdown {
-  const subtotal = roundCurrency(Math.max(0, opts.subtotal));
+  const curr = opts.currency || "SAR";
+  const subtotal = roundMoney(Math.max(0, opts.subtotal), curr);
   let discountAmount = 0;
   if (opts.coupon && opts.coupon.discountValue > 0) {
     discountAmount =
       opts.coupon.discountType === "PERCENTAGE"
-        ? roundCurrency((subtotal * opts.coupon.discountValue) / 100)
-        : roundCurrency(Math.min(opts.coupon.discountValue, subtotal));
+        ? roundMoney((subtotal * opts.coupon.discountValue) / 100, curr)
+        : roundMoney(Math.min(opts.coupon.discountValue, subtotal), curr);
   }
-  const discountedSubtotal = roundCurrency(Math.max(0, subtotal - discountAmount));
+  const discountedSubtotal = roundMoney(Math.max(0, subtotal - discountAmount), curr);
   const vatRate = opts.vatRate ?? SUBSCRIPTION_VAT_RATE;
-  const vatAmount = roundCurrency(discountedSubtotal * vatRate);
-  const totalWithVat = roundCurrency(discountedSubtotal + vatAmount);
+  const vatAmount = roundMoney(discountedSubtotal * vatRate, curr);
+  const totalWithVat = roundMoney(discountedSubtotal + vatAmount, curr);
   return { subtotal, discountAmount, discountedSubtotal, vatRate, vatAmount, totalWithVat };
 }
 

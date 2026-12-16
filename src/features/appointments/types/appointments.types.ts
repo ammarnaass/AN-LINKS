@@ -60,6 +60,8 @@ export interface ReserveSlotInput {
   affiliateCode?: string | null;
   gatewayFeePercentage?: number | null;
   gatewayFeeFixed?: number | null;
+  gatewayFeeFixedCurrency?: string | null;
+  displayCurrency?: string | null;
   preferredLocale?: string | null;
 }
 

@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { roundMoney } from "@/shared/lib/money";
 import { generateZatcaPhase1TlvBase64 } from "@/shared/lib/zatca-tlv";
 import { PAID_ORDER_STATUSES } from "./revenue-aggregation.helper";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
@@ -36,15 +37,15 @@ async function formatOrderReceipt(order: {
 
   const sellerName = profile?.displayName?.trim() || copy.defaultSeller;
   const vatNumber = profile?.vatNumber?.trim() || null;
-  const totalWithVat = Math.max(0, Math.round(Number(order.amount) * 100) / 100);
+  const totalWithVat = Math.max(0, roundMoney(Number(order.amount), order.currency));
   const hasVat = Boolean(vatNumber && order.currency.toUpperCase() === "SAR");
   const vatRate = hasVat ? 0.15 : 0;
 
   const subtotal = hasVat
-    ? Math.round((totalWithVat / 1.15) * 100) / 100
+    ? roundMoney(totalWithVat / 1.15, order.currency)
     : totalWithVat;
   const taxAmount = hasVat
-    ? Math.round((totalWithVat - subtotal) * 100) / 100
+    ? roundMoney(totalWithVat - subtotal, order.currency)
     : 0;
 
   const zatcaQr =

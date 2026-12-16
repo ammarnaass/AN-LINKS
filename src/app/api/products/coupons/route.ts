@@ -44,6 +44,7 @@ export async function POST(req: NextRequest) {
       code: String(body.code || ""),
       discountType: body.discountType === "FIXED" ? "FIXED" : "PERCENT",
       discountValue: Number(body.discountValue),
+      currency: typeof body.currency === "string" && body.currency ? body.currency : null,
       productId: typeof body.productId === "string" && body.productId ? body.productId : null,
       maxUses: body.maxUses ? Number(body.maxUses) : null,
       expiresAt: typeof body.expiresAt === "string" && body.expiresAt ? body.expiresAt : null,

@@ -26,6 +26,13 @@ export interface PersistBioCheckoutOrderParams {
   creatorNetAmount: number;
   affiliateCode: string | null;
   preferredLocale?: string | null;
+  presentmentCurrency?: string | null;
+  presentmentAmount?: number | null;
+  settlementCurrency?: string | null;
+  settlementAmount?: number | null;
+  baseCurrency?: string | null;
+  baseAmount?: number | null;
+  fxRateApplied?: number | null;
   bumpRes: { hasBump: boolean; bumpProduct: DigitalProduct | null; bumpPrice: number };
 }
 
@@ -46,6 +53,13 @@ export async function persistBioCheckoutOrderTx(params: PersistBioCheckoutOrderP
         utmCampaign: input.utmCampaign,
         amount: params.finalUnitAmount,
         currency: product.currency,
+        ...(params.presentmentCurrency ? { presentmentCurrency: params.presentmentCurrency } : {}),
+        ...(typeof params.presentmentAmount === "number" ? { presentmentAmount: params.presentmentAmount } : {}),
+        ...(params.settlementCurrency ? { settlementCurrency: params.settlementCurrency } : {}),
+        ...(typeof params.settlementAmount === "number" ? { settlementAmount: params.settlementAmount } : {}),
+        ...(params.baseCurrency ? { baseCurrency: params.baseCurrency } : {}),
+        ...(typeof params.baseAmount === "number" ? { baseAmount: params.baseAmount } : {}),
+        ...(typeof params.fxRateApplied === "number" ? { fxRateApplied: params.fxRateApplied } : {}),
         status: params.isPendingLive ? "PENDING" : "PAID",
         gatewayCode: params.resolvedGatewayCode,
         gatewayTxId: params.gatewayTxId,

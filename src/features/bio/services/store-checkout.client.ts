@@ -36,6 +36,7 @@ export async function postStoreCheckoutRequest(params: {
   couponCode?: string;
   gatewayCode: string;
   includeOrderBump: boolean;
+  displayCurrency?: string;
 }) {
   const sp = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
   const res = await fetch(`/api/bio/${encodeURIComponent(params.username)}/checkout`, {
@@ -48,6 +49,7 @@ export async function postStoreCheckoutRequest(params: {
       couponCode: params.couponCode || undefined,
       gatewayCode: params.gatewayCode,
       includeOrderBump: params.includeOrderBump,
+      displayCurrency: params.displayCurrency || undefined,
       utmSource: sp?.get("utm_source") || undefined,
       utmMedium: sp?.get("utm_medium") || undefined,
       utmCampaign: sp?.get("utm_campaign") || undefined,

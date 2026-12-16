@@ -95,6 +95,7 @@ export interface AdminCreatorLeaderboardItem {
 export interface AdminAnalyticsData {
   mrr: number;
   mrrGrowthRate: number;
+  reportingCurrency?: string;
   totalUsers: number;
   activeUsers: number;
   proSubscribersCount: number;

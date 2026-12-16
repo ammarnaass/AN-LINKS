@@ -63,7 +63,7 @@ export async function confirmPendingBookingAtomic(paymentId: string, expected?: 
         return { alreadyClosed: true as const, closedStatus: null as string | null, lateRefunded: false, lateRefundFailed: false, booking: existing };
       }
 
-      assertExpectedPayment(existing.amountPaid, existing.service?.currency || "SAR", expected);
+      assertExpectedPayment(existing.amountPaid, (existing as { currency?: string }).currency || existing.service?.currency || "SAR", expected);
 
       if (typeof txBookingApi.findMany === "function") {
         const now = new Date();

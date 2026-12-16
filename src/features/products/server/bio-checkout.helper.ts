@@ -24,6 +24,7 @@ export function parseBioCheckoutInput(body: Record<string, unknown>): ParsedBioC
     gatewayCodeInput: typeof body.gatewayCode === "string" ? body.gatewayCode.trim() : "",
     couponCode: typeof body.couponCode === "string" ? body.couponCode : "",
     includeOrderBump: Boolean(body.includeOrderBump),
+    displayCurrency: typeof body.displayCurrency === "string" && body.displayCurrency.trim() ? body.displayCurrency.trim().toUpperCase() : null,
   };
 }
 
@@ -34,6 +35,7 @@ export type BioGatewayResolution =
       isSandboxOrder: boolean;
       gatewayFeePercentage: number;
       gatewayFeeFixed: number;
+      gatewayFeeFixedCurrency: string;
       liveCheckoutUrl?: string;
       clientReferenceId: string;
       gatewayTxId: string;
@@ -55,7 +57,7 @@ export async function resolveBioGatewayAndSession(params: {
 }): Promise<BioGatewayResolution> {
   const clientReferenceId = `ord_${crypto.randomUUID()}`;
   if (params.totalPayableAmount <= 0) {
-    return { ok: true, resolvedGatewayCode: "free", isSandboxOrder: false, gatewayFeePercentage: 0, gatewayFeeFixed: 0, clientReferenceId, gatewayTxId: clientReferenceId };
+    return { ok: true, resolvedGatewayCode: "free", isSandboxOrder: false, gatewayFeePercentage: 0, gatewayFeeFixed: 0, gatewayFeeFixedCurrency: params.currency, clientReferenceId, gatewayTxId: clientReferenceId };
   }
   const gateway = await prisma.paymentGateway.findFirst({
     where: { ...(params.gatewayCodeInput ? { code: params.gatewayCodeInput } : {}), isEnabled: true, supportedCurrencies: { has: params.currency } },
@@ -97,6 +99,7 @@ export async function resolveBioGatewayAndSession(params: {
       isSandboxOrder: false,
       gatewayFeePercentage: gateway.feePercentage || 0,
       gatewayFeeFixed: gateway.feeFixed || 0,
+      gatewayFeeFixedCurrency: (gateway as { feeFixedCurrency?: string }).feeFixedCurrency || "SAR",
       liveCheckoutUrl: psp.checkoutUrl,
       clientReferenceId,
       gatewayTxId: psp.providerTxId || clientReferenceId,
@@ -113,6 +116,7 @@ export async function resolveBioGatewayAndSession(params: {
     isSandboxOrder: true,
     gatewayFeePercentage: gateway.feePercentage || 0,
     gatewayFeeFixed: gateway.feeFixed || 0,
+    gatewayFeeFixedCurrency: (gateway as { feeFixedCurrency?: string }).feeFixedCurrency || "SAR",
     clientReferenceId,
     gatewayTxId: clientReferenceId,
   };

@@ -92,6 +92,7 @@ export async function getCreatorRevenueFunnel(params: GetRevenueFunnelParams): P
               isSandbox: false,
             },
             select: {
+              currency: true,
               amountPaid: true,
               creatorNetAmount: true,
               service: { select: { currency: true } },
@@ -107,7 +108,7 @@ export async function getCreatorRevenueFunnel(params: GetRevenueFunnelParams): P
       const net =
         booking.creatorNetAmount != null ? Number(booking.creatorNetAmount) || 0 : gross;
       return {
-        currency: booking.service?.currency || "SAR",
+        currency: (booking as { currency?: string }).currency || booking.service?.currency || "SAR",
         utmSource: null,
         gross,
         net,

@@ -4,6 +4,7 @@ import React, { useId, useState } from "react";
 import { X } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
+import { PublicCurrencyDTO, convertMoney, currencyDecimals } from "@/shared/lib/money";
 import { PayoutProfileDTO, PayoutBalanceDTO } from "../../types/settings-billing.types";
 
 interface PayoutWithdrawModalProps {
@@ -11,7 +12,11 @@ interface PayoutWithdrawModalProps {
   onClose: () => void;
   profile: PayoutProfileDTO | null;
   balance: PayoutBalanceDTO | null;
-  onConfirm: (amount: number) => Promise<void>;
+  currencies?: PublicCurrencyDTO[];
+  onConfirm: (
+    amount: number,
+    options?: { currency?: string; payoutRail?: "MANUAL" | "SARIE_INSTANT" }
+  ) => Promise<void>;
 }
 
 export function PayoutWithdrawModal({
@@ -19,11 +24,14 @@ export function PayoutWithdrawModal({
   onClose,
   profile,
   balance,
+  currencies = [],
   onConfirm,
 }: PayoutWithdrawModalProps) {
   const { t, locale, direction } = useTranslation();
   const titleId = useId();
   const [amount, setAmount] = useState("");
+  const [payoutRail, setPayoutRail] = useState<"MANUAL" | "SARIE_INSTANT">("MANUAL");
+  const [withdrawCurrency, setWithdrawCurrency] = useState<string>(balance?.currency || "SAR");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,16 +39,29 @@ export function PayoutWithdrawModal({
     if (isOpen) {
       setAmount("");
       setError(null);
+      setWithdrawCurrency((balance?.currency || "SAR").toUpperCase());
+      setPayoutRail("MANUAL");
     }
-  }, [isOpen]);
+  }, [isOpen, balance?.currency]);
 
   useEscapeKey(isOpen && !isSubmitting, onClose);
   if (!isOpen) return null;
 
-  const available = balance?.availableBalance ?? 0;
-  const minWithdrawal = balance?.minWithdrawal ?? 50;
-  const currency = balance?.currency || "SAR";
-  const currencyLabel = currency === "SAR" ? (locale === "ar" ? "ر.س" : "SAR") : currency;
+  const isSarie = payoutRail === "SARIE_INSTANT";
+  const targetCurr = isSarie ? "SAR" : withdrawCurrency.toUpperCase();
+  const decimals = currencyDecimals(targetCurr, currencies.find((c) => c.code === targetCurr)?.decimals);
+  const rateMap = Object.fromEntries(currencies.map((c) => [c.code.toUpperCase(), c.rate]));
+  const baseCurr = (balance?.currency || "SAR").toUpperCase();
+  const available =
+    targetCurr === baseCurr
+      ? (balance?.availableBalance ?? 0)
+      : convertMoney({ amount: balance?.availableBalance ?? 0, fromCurrency: baseCurr, toCurrency: targetCurr, rates: rateMap });
+  const minWithdrawal =
+    targetCurr === "SAR"
+      ? 50
+      : convertMoney({ amount: 50, fromCurrency: "SAR", toCurrency: targetCurr, rates: rateMap });
+  const currencyLabel = targetCurr === "SAR" ? (locale === "ar" ? "ر.س" : "SAR") : targetCurr;
+  const hasSaudiIban = Boolean(profile?.iban?.toUpperCase().startsWith("SA"));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,7 +78,7 @@ export function PayoutWithdrawModal({
     setIsSubmitting(true);
     setError(null);
     try {
-      await onConfirm(num);
+      await onConfirm(num, { currency: targetCurr, payoutRail });
       setAmount("");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t("settings.withdrawFailed"));
@@ -111,6 +132,38 @@ export function PayoutWithdrawModal({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => setPayoutRail("MANUAL")}
+              className={`p-2 rounded-xl border font-bold cursor-pointer ${!isSarie ? "bg-primary/15 border-primary text-on-surface" : "border-outline-variant/30 text-on-surface-variant"}`}
+            >
+              Manual Wire
+            </button>
+            <button
+              type="button"
+              disabled={!hasSaudiIban}
+              onClick={() => { setPayoutRail("SARIE_INSTANT"); setWithdrawCurrency("SAR"); }}
+              className={`p-2 rounded-xl border font-bold cursor-pointer disabled:opacity-40 ${isSarie ? "bg-primary/15 border-primary text-on-surface" : "border-outline-variant/30 text-on-surface-variant"}`}
+            >
+              SARIE (SAR)
+            </button>
+          </div>
+
+          {!isSarie && currencies.length > 0 && (
+            <select
+              value={targetCurr}
+              onChange={(e) => setWithdrawCurrency(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-surface border border-outline-variant/30 text-xs font-bold text-on-surface"
+            >
+              {currencies.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.code} — {locale === "ar" ? c.nameAr : c.nameEn}
+                </option>
+              ))}
+            </select>
+          )}
+
           <div className="space-y-1.5">
             <div className="flex justify-between text-xs">
               <label className="font-medium text-on-surface-variant">
@@ -121,17 +174,17 @@ export function PayoutWithdrawModal({
                 onClick={() => setAmount(String(available))}
                 className="text-[11px] text-primary cursor-pointer hover:underline"
               >
-                {t("settings.withdrawAllBalance", { amount: available.toFixed(2), currency: currencyLabel })}
+                {t("settings.withdrawAllBalance", { amount: available.toFixed(decimals), currency: currencyLabel })}
               </button>
             </div>
             <input
               type="number"
-              step="0.01"
+              step={decimals === 3 ? "0.001" : decimals === 0 ? "1" : "0.01"}
               min={minWithdrawal}
               max={available}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              placeholder="0.00"
+              placeholder={decimals === 3 ? "0.000" : "0.00"}
               className="w-full bg-surface-container-high px-4 py-2.5 rounded-xl border border-outline-variant/30 text-center font-mono text-xl font-bold text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40"
               required
             />
@@ -140,7 +193,7 @@ export function PayoutWithdrawModal({
           <button
             type="submit"
             disabled={isSubmitting || !amount || Number(amount) < minWithdrawal}
-            className="w-full py-3 rounded-xl bg-primary text-on-primary font-bold text-xs shadow-lg hover:opacity-90 disabled:opacity-50 transition"
+            className="w-full py-3 rounded-xl bg-primary text-on-primary font-bold text-xs shadow-lg hover:opacity-90 disabled:opacity-50 transition cursor-pointer"
           >
             {isSubmitting ? t("settings.withdrawSubmitting") : t("settings.withdrawSubmitBtn")}
           </button>

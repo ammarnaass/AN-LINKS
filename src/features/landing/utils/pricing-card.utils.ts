@@ -1,5 +1,6 @@
 import { PricingPlan } from "../types/pricing.types";
 import { getDictionary, type Locale } from "@/shared/i18n";
+import { roundMoney } from "@/shared/lib/money";
 import {
   DEFAULT_CHECKOUT_CURRENCIES,
   PlanPriceEntry,
@@ -24,7 +25,7 @@ export function calculatePrice(
     targetCurrency: normalizedCurrency,
     currencies: DEFAULT_CHECKOUT_CURRENCIES,
   });
-  return isYearly ? Math.round(amount / 12) : amount;
+  return isYearly ? roundMoney(amount / 12, normalizedCurrency) : amount;
 }
 
 /** Resolves localized plan copy, price, formatted yearly total, and currency labels for PricingCard. */

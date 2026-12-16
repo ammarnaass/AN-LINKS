@@ -144,6 +144,7 @@ describe("P0 Security & Integration Remediation Suite", () => {
       createdAt: new Date(),
       updatedAt: new Date(),
     } as never);
+    const currencySpy = vi.spyOn(prisma.currencyConfig, "findMany").mockResolvedValue([] as never);
 
     try {
       const res = await storeCheckoutPost(
@@ -159,6 +160,7 @@ describe("P0 Security & Integration Remediation Suite", () => {
       );
       expect(res.status).toBe(402);
     } finally {
+      currencySpy.mockRestore();
       findFirstSpy.mockRestore();
       productSpy.mockRestore();
       userSpy.mockRestore();

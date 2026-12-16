@@ -1,7 +1,6 @@
 import { prisma } from "@/shared/db";
 import { normalizeLocale, toIntlLocale } from "@/shared/i18n/utils/direction";
-import { FALLBACK_RATES_TO_USD } from "@/shared/lib/revenue-aggregation";
-import { fetchCurrencyRatesRows } from "@/shared/server";
+import { getActiveCurrencyCatalog } from "@/shared/server/currency-catalog.server";
 import type { AdminAnalyticsData } from "../types/admin.types";
 import {
   addDays,
@@ -35,7 +34,7 @@ export async function getPlatformAnalyticsData(
   const recurringCycleFilter = { OR: [{ billingCycle: null }, { billingCycle: { not: "LIFETIME" } }] };
 
   const [
-    totalUsers, activeUsers, totalLinks, clickAgg, viewAgg, proSubscribersCount, currencyRows,
+    totalUsers, activeUsers, totalLinks, clickAgg, viewAgg, proSubscribersCount, catalog,
     currentMrrRows, prevMrrRows, recentClicks, revenueRows, userRows, topViewRows, allOrderRows, bookingOrderRows, recentInvoices,
   ] = await Promise.all([
     safeCall(prisma.user?.count ? () => prisma.user.count({ where: { isDeleted: false } }) : undefined, 0),
@@ -51,7 +50,7 @@ export async function getPlatformAnalyticsData(
         plan: { slug: { not: "free" } },
       },
     }) : undefined, 0),
-    fetchCurrencyRatesRows({ activeOnly: true }),
+    getActiveCurrencyCatalog(),
     hasSubMrrSource
       ? safeCall(() => fetchActiveSubscriptionMrrRows(now), [] as MrrRow[])
       : safeCall(prisma.financialInvoice?.groupBy ? () => prisma.financialInvoice.groupBy({ by: ["currency", "billingCycle"], where: { status: "PAID", createdAt: { gte: thirtyDaysAgo }, ...recurringCycleFilter }, _sum: { amountTotal: true } }) : undefined, []),
@@ -74,14 +73,12 @@ export async function getPlatformAnalyticsData(
     safeCall(() => fetchDailyUserRows(sinceDate, hasQueryRaw), []),
     safeCall(prisma.dailyProfileStat?.groupBy ? () => prisma.dailyProfileStat.groupBy({ by: ["username"], _sum: { views: true }, orderBy: { _sum: { views: "desc" } }, take: 10 }) : undefined, []),
     safeCall(prisma.digitalOrder?.groupBy ? () => prisma.digitalOrder.groupBy({ by: ["creatorId", "currency"], where: { status: { in: ["PAID", "DELIVERED", "COMPLETED"] }, isSandbox: false }, _sum: { amount: true } }) : undefined, []),
-    safeCall(prisma.appointmentBooking?.findMany ? () => prisma.appointmentBooking.findMany({ where: { status: { in: ["CONFIRMED", "COMPLETED"] }, isSandbox: false }, select: { creatorId: true, amountPaid: true, service: { select: { currency: true } } } }) : undefined, []),
+    safeCall(prisma.appointmentBooking?.findMany ? () => prisma.appointmentBooking.findMany({ where: { status: { in: ["CONFIRMED", "COMPLETED"] }, isSandbox: false }, select: { creatorId: true, amountPaid: true, currency: true, service: { select: { currency: true } } } }) : undefined, []),
     safeCall(prisma.financialInvoice?.findMany ? () => prisma.financialInvoice.findMany({ take: 10, orderBy: { createdAt: "desc" }, include: { user: { select: { username: true, email: true, profile: { select: { displayName: true } } } } } }) : undefined, []),
   ]);
 
-  const rateMap: Record<string, number> = { ...FALLBACK_RATES_TO_USD };
-  for (const c of currencyRows ?? []) {
-    if (c?.code && Number(c.exchangeRateToUSD) > 0) rateMap[c.code.toUpperCase()] = Number(c.exchangeRateToUSD);
-  }
+  const reportingCurrency = catalog.baseCurrency;
+  const rateMap = catalog.numericRateMap;
 
   const chartData = buildAnalyticsChartData({
     now,
@@ -91,6 +88,7 @@ export async function getPlatformAnalyticsData(
     revenueRows: revenueRows ?? [],
     userRows: userRows ?? [],
     rateMap,
+    reportingCurrency,
   });
 
   const topCreators = await buildTopCreatorsLeaderboard({
@@ -98,15 +96,17 @@ export async function getPlatformAnalyticsData(
     allOrderRows: allOrderRows ?? [],
     bookingOrderRows: bookingOrderRows ?? [],
     rateMap,
+    reportingCurrency,
   });
 
-  const mrr = sumRecurringMrrRows((currentMrrRows ?? []) as MrrRow[], rateMap);
-  const prevMrr = sumRecurringMrrRows((prevMrrRows ?? []) as MrrRow[], rateMap);
+  const mrr = sumRecurringMrrRows((currentMrrRows ?? []) as MrrRow[], rateMap, reportingCurrency);
+  const prevMrr = sumRecurringMrrRows((prevMrrRows ?? []) as MrrRow[], rateMap, reportingCurrency);
   const mrrGrowthRate = prevMrr > 0 ? Math.round(((mrr - prevMrr) / prevMrr) * 100) : mrr > 0 ? 100 : 0;
 
   return {
     mrr,
     mrrGrowthRate,
+    reportingCurrency,
     totalUsers: Number(totalUsers ?? 0),
     activeUsers: Number(activeUsers ?? 0),
     proSubscribersCount: Number(proSubscribersCount ?? 0),

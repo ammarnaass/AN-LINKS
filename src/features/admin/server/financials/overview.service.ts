@@ -1,11 +1,10 @@
 import { prisma } from "@/shared/db";
-import { FALLBACK_RATES_TO_USD } from "@/shared/lib/revenue-aggregation";
-import { fetchCurrencyRatesRows } from "@/shared/server";
-import { round2, toSar } from "../admin-analytics-metrics.helper";
+import { BASELINE_RATES_TO_USD, convertMoney, roundMoney } from "@/shared/lib/money";
+import { getActiveCurrencyCatalog } from "@/shared/server/currency-catalog.server";
 import type { FinancialOverviewStats } from "../../types/admin.types";
 
 /**
- * Computes high-level counts and currency-normalized SAR paid revenue for the admin financial dashboard.
+ * Computes high-level counts and paid revenue normalized to the platform's official `isBaseCurrency`.
  */
 export async function getFinancialOverview(): Promise<FinancialOverviewStats> {
   const hasGroupBy = typeof prisma.financialInvoice?.groupBy === "function";
@@ -17,7 +16,7 @@ export async function getFinancialOverview(): Promise<FinancialOverviewStats> {
     totalCurrencies,
     totalCoupons,
     totalInvoices,
-    currencyRows,
+    catalog,
     paidGroupsOrAggregate,
   ] = await Promise.all([
     prisma.paymentGateway.count(),
@@ -26,7 +25,7 @@ export async function getFinancialOverview(): Promise<FinancialOverviewStats> {
     prisma.currencyConfig.count(),
     prisma.promotionCoupon.count(),
     prisma.financialInvoice.count(),
-    fetchCurrencyRatesRows({ activeOnly: true }),
+    getActiveCurrencyCatalog(),
     hasGroupBy
       ? prisma.financialInvoice.groupBy({
           by: ["currency"],
@@ -39,21 +38,30 @@ export async function getFinancialOverview(): Promise<FinancialOverviewStats> {
         }),
   ]);
 
+  const reportingCurrency = catalog.baseCurrency;
   let totalRevenue = 0;
+
   if (Array.isArray(paidGroupsOrAggregate)) {
-    const rateMap: Record<string, number> = { ...FALLBACK_RATES_TO_USD };
-    for (const row of currencyRows ?? []) {
-      if (row?.code && Number(row.exchangeRateToUSD) > 0) {
-        rateMap[row.code.toUpperCase()] = Number(row.exchangeRateToUSD);
-      }
-    }
     for (const group of paidGroupsOrAggregate) {
-      totalRevenue = round2(
-        totalRevenue + toSar(Number(group._sum?.amountTotal ?? 0), group.currency, rateMap)
-      );
+      const converted = convertMoney({
+        amount: Number(group._sum?.amountTotal ?? 0),
+        fromCurrency: group.currency,
+        toCurrency: reportingCurrency,
+        specs: catalog.rateMap,
+        rates: catalog.numericRateMap,
+        fallbackRates: BASELINE_RATES_TO_USD,
+      });
+      totalRevenue = roundMoney(totalRevenue + converted, reportingCurrency);
     }
   } else {
-    totalRevenue = paidGroupsOrAggregate?._sum?.amountTotal ?? 0;
+    totalRevenue = convertMoney({
+      amount: paidGroupsOrAggregate?._sum?.amountTotal ?? 0,
+      fromCurrency: "SAR",
+      toCurrency: reportingCurrency,
+      specs: catalog.rateMap,
+      rates: catalog.numericRateMap,
+      fallbackRates: BASELINE_RATES_TO_USD,
+    });
   }
 
   return {
@@ -64,5 +72,6 @@ export async function getFinancialOverview(): Promise<FinancialOverviewStats> {
     totalCoupons,
     totalInvoices,
     totalRevenue,
+    reportingCurrency,
   };
 }

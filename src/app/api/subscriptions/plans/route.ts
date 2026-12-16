@@ -13,14 +13,16 @@ export async function GET(request: NextRequest) {
     const vercelCountry = request.headers.get("x-vercel-ip-country");
     const country = (searchCountry || cfCountry || vercelCountry || "SA").trim().toUpperCase();
 
-    const { currency, plans } = await fetchActivePlansAndCurrenciesForCountry(country, reqLocale);
+    const { baseCurrency, currency, currencies, plans } = await fetchActivePlansAndCurrenciesForCountry(country, reqLocale);
     const taxCfg = resolvePlatformTaxConfig();
     const vatRate = taxCfg.vatNumber ? taxCfg.vatRate : 0;
 
     return NextResponse.json({
       success: true,
       country,
+      baseCurrency,
       currency,
+      currencies,
       vatRate,
       plans,
     });

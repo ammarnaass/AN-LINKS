@@ -1,4 +1,5 @@
 import { fetchJson, postJson } from "@/shared/lib/api-client";
+import type { PublicCurrencyDTO } from "@/shared/lib/money";
 import type {
   AffiliateSummaryDTO,
   InvoiceDTO,
@@ -8,7 +9,8 @@ import type {
   SubscriptionDTO,
 } from "../types/settings-billing.types";
 
-export function fetchSettingsPayouts() {
+export function fetchSettingsPayouts(currency?: string) {
+  const qs = currency ? `?currency=${encodeURIComponent(currency)}` : "";
   return fetchJson<{
     success?: boolean;
     data?: {
@@ -17,9 +19,11 @@ export function fetchSettingsPayouts() {
       history?: PayoutRequestDTO[];
       affiliate?: AffiliateSummaryDTO | null;
       hasPassword?: boolean;
+      baseCurrency?: string;
+      currencies?: PublicCurrencyDTO[];
     };
     error?: string;
-  }>("/api/settings/payouts");
+  }>(`/api/settings/payouts${qs}`);
 }
 
 export function savePayoutIbanRequest(
@@ -33,10 +37,15 @@ export function savePayoutIbanRequest(
   );
 }
 
-export function requestPayoutWithdrawal(amount: number) {
+export function requestPayoutWithdrawal(
+  amount: number,
+  options?: { currency?: string; payoutRail?: "MANUAL" | "SARIE_INSTANT" }
+) {
   return postJson<{ success?: boolean; error?: string }>("/api/settings/payouts", {
     action: "withdraw",
     amount,
+    ...(options?.currency ? { currency: options.currency } : {}),
+    ...(options?.payoutRail ? { payoutRail: options.payoutRail } : {}),
   });
 }
 

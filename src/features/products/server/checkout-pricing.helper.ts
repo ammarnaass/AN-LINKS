@@ -1,3 +1,4 @@
+import { CurrencySpecInput } from "@/shared/lib/money";
 import { validateCreatorCoupon } from "./creator-coupon.service";
 import { resolveEffectiveProductPrice } from "@/features/scarcity";
 import { resolveRegionalPppDiscount } from "@/features/scarcity/server";
@@ -23,9 +24,11 @@ export async function resolveCheckoutUnitPricing(params: {
     flashSalePrice?: number | null;
     flashSaleEndsAt?: Date | null;
     pppEnabled?: boolean | null;
+    currency?: string | null;
   };
   countryHeader?: string | null;
   couponCodeInput?: string;
+  specs?: CurrencySpecInput;
 }): Promise<CheckoutUnitPricingResult> {
   const effectivePrice = resolveEffectiveProductPrice(params.product);
   const ppp = resolveRegionalPppDiscount(
@@ -45,6 +48,8 @@ export async function resolveCheckoutUnitPricing(params: {
       productId: params.product.id,
       code: cleanCoupon,
       originalAmount: effectivePrice,
+      targetCurrency: params.product.currency || "SAR",
+      specs: params.specs,
     });
     if (!cpn.valid) {
       return {

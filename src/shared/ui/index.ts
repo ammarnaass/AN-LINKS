@@ -19,4 +19,5 @@ export * from "./ConfirmActionModal";
 export * from "./ProfileBadgeRenderer";
 export * from "./BioMediaEmbeds";
 export * from "./QrShareModal";
+export * from "./CurrencyConverterWidget";
 

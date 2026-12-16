@@ -1,4 +1,6 @@
 import { prisma } from "@/shared/db";
+import { roundMoney, toleranceForCurrency, convertMoney } from "@/shared/lib/money";
+import { getActiveCurrencyCatalog } from "@/shared/server/currency-catalog.server";
 import { resolveCapturedGatewayTxId } from "./psp-webhook-parsers.service";
 import { refundLivePspPayment } from "./psp-refund.service";
 import { generateZatcaPhase1TlvBase64, resolvePlatformTaxConfig } from "./zatca-tlv.service";
@@ -23,11 +25,12 @@ export function assertExpectedPayment(
   ) {
     throw new Error("WEBHOOK_CURRENCY_MISMATCH");
   }
+  const tolerance = toleranceForCurrency(expectedCurrency || expected?.paidCurrency || "SAR");
   if (
     typeof expected?.paidAmount === "number" &&
     Number.isFinite(expected.paidAmount) &&
     expectedAmount > 0 &&
-    expected.paidAmount + 0.05 < expectedAmount
+    expected.paidAmount + tolerance < expectedAmount
   ) {
     throw new Error("WEBHOOK_AMOUNT_UNDERPAID");
   }
@@ -156,18 +159,25 @@ export async function recordNfcFinancialInvoice(
   const vatRate = safeCurrency === "SAR" && Boolean(taxCfg.vatNumber) ? taxCfg.vatRate : 0.0;
   const subtotal =
     vatRate > 0
-      ? Math.round((nfcOrder.amountTotal / (1 + vatRate)) * 100) / 100
-      : Math.round(nfcOrder.amountTotal * 100) / 100;
-  const tax = Math.round((nfcOrder.amountTotal - subtotal) * 100) / 100;
+      ? roundMoney(nfcOrder.amountTotal / (1 + vatRate), safeCurrency)
+      : roundMoney(nfcOrder.amountTotal, safeCurrency);
+  const tax = roundMoney(nfcOrder.amountTotal - subtotal, safeCurrency);
   const paidAt = new Date();
+  let totalSarForQr = nfcOrder.amountTotal;
+  let taxSarForQr = tax;
+  if (safeCurrency !== "SAR" && taxCfg.vatNumber) {
+    const catalog = await getActiveCurrencyCatalog();
+    totalSarForQr = convertMoney({ amount: nfcOrder.amountTotal, fromCurrency: safeCurrency, toCurrency: "SAR", specs: catalog.rateMap, rates: catalog.numericRateMap });
+    taxSarForQr = convertMoney({ amount: tax, fromCurrency: safeCurrency, toCurrency: "SAR", specs: catalog.rateMap, rates: catalog.numericRateMap });
+  }
   const zatcaQr =
     taxCfg.vatNumber && nfcOrder.amountTotal > 0
       ? generateZatcaPhase1TlvBase64({
           sellerName: taxCfg.sellerName,
           vatNumber: taxCfg.vatNumber,
           timestampIso: paidAt.toISOString(),
-          totalWithVat: nfcOrder.amountTotal,
-          vatAmount: tax,
+          totalWithVat: totalSarForQr,
+          vatAmount: taxSarForQr,
         })
       : null;
   const safeGateway = (nfcOrder.gatewayCode || "psp").toLowerCase();

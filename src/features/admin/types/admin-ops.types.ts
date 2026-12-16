@@ -49,6 +49,7 @@ export interface AdminBookingsStats {
   confirmedOrCompleted: number;
   completedCount: number;
   totalServices: number;
+  reportingCurrency?: string;
   totalGmvSar: number;
   totalCommissionSar: number;
 }

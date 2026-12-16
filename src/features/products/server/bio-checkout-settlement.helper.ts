@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { prisma } from "@/shared/db";
+import { CurrencySpecInput, roundMoney } from "@/shared/lib/money";
 import { createEntitlementToken, resolveMediaEntitlementSecret } from "@/features/bio/server";
 import { calculateCommerceSettlement, resolveCreatorPlanCommissionRate } from "@/features/payments/server";
 
@@ -15,29 +16,36 @@ export async function computeBioCheckoutSettlement(params: {
   bumpPrice: number;
   gatewayFeePercentage: number;
   gatewayFeeFixed: number;
+  gatewayFeeFixedCurrency?: string;
+  orderCurrency?: string;
+  specs?: CurrencySpecInput;
   isSandboxOrder: boolean;
   isPendingLive: boolean;
   clientReferenceId: string | null;
 }) {
+  const orderCurr = (params.orderCurrency || "SAR").toUpperCase();
   const platformCommissionRate = await resolveCreatorPlanCommissionRate(prisma, params.creatorId);
   const totalSettlement = calculateCommerceSettlement({
     amount: params.totalPayableAmount,
     commissionRate: platformCommissionRate,
     gatewayFeePercentage: params.gatewayFeePercentage,
     gatewayFeeFixed: params.gatewayFeeFixed,
+    gatewayFeeFixedCurrency: params.gatewayFeeFixedCurrency,
+    orderCurrency: orderCurr,
+    specs: params.specs,
     isSandbox: params.isSandboxOrder,
   });
   const pct = Math.max(0, Number(params.gatewayFeePercentage) || 0);
   const bumpGatewayFee =
-    params.hasBump && !params.isSandboxOrder ? Math.round(params.bumpPrice * (pct / 100) * 100) / 100 : 0;
+    params.hasBump && !params.isSandboxOrder ? roundMoney(params.bumpPrice * (pct / 100), orderCurr) : 0;
   const gatewayFeeAmount =
-    params.finalUnitAmount > 0 ? Math.max(0, Math.round((totalSettlement.gatewayFeeAmount - bumpGatewayFee) * 100) / 100) : 0;
+    params.finalUnitAmount > 0 ? Math.max(0, roundMoney(totalSettlement.gatewayFeeAmount - bumpGatewayFee, orderCurr)) : 0;
   const parentCommission = params.isSandboxOrder
     ? 0
-    : Math.round(params.finalUnitAmount * (platformCommissionRate / 100) * 100) / 100;
+    : roundMoney(params.finalUnitAmount * (platformCommissionRate / 100), orderCurr);
   const creatorNetAmount = params.isSandboxOrder
     ? 0
-    : Math.max(0, Math.round((params.finalUnitAmount - parentCommission - gatewayFeeAmount) * 100) / 100);
+    : Math.max(0, roundMoney(params.finalUnitAmount - parentCommission - gatewayFeeAmount, orderCurr));
 
   const isGatedMedia = params.productType === "LOCKED_MEDIA";
   const entitlementToken =

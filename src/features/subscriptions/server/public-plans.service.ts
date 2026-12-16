@@ -1,49 +1,36 @@
 import { prisma } from "@/shared/db";
+import {
+  getActiveCurrencyCatalog,
+  toPublicCurrencyDTO,
+} from "@/shared/server/currency-catalog.server";
+import { resolveCurrencySymbol } from "@/shared/lib/money";
 
 /** Fetch active currency configs ordered base-first for public storefront pricing. */
 export async function listActivePublicCurrencies() {
-  return prisma.currencyConfig.findMany({
-    where: { isActive: true },
-    orderBy: [{ isBaseCurrency: "desc" }, { code: "asc" }],
-    select: {
-      code: true,
-      nameAr: true,
-      symbol: true,
-      exchangeRateToUSD: true,
-      isBaseCurrency: true,
-      autoDetectCountries: true,
-    },
-  });
+  const catalog = await getActiveCurrencyCatalog();
+  return catalog.currencies;
 }
 
 /** Resolve visitor country currency alongside active subscription plans and quotas. */
 export async function fetchActivePlansAndCurrenciesForCountry(country: string, reqLocale: string) {
-  const activeCurrencies = await prisma.currencyConfig.findMany({ where: { isActive: true } });
+  const catalog = await getActiveCurrencyCatalog({ throwOnError: true });
+  const activeCurrencies = catalog.currencies;
 
   let selectedCurrency = activeCurrencies.find((curr) =>
     curr.autoDetectCountries?.some((c) => c.trim().toUpperCase() === country)
   );
   if (!selectedCurrency) {
-    selectedCurrency = activeCurrencies.find((curr) => curr.isBaseCurrency);
-  }
-  if (!selectedCurrency) {
-    selectedCurrency = activeCurrencies.find((curr) => curr.code.toUpperCase() === "SAR");
+    selectedCurrency = catalog.baseSpec;
   }
 
-  const currency = selectedCurrency
-    ? {
-        code: selectedCurrency.code,
-        symbol:
-          reqLocale !== "ar" && selectedCurrency.code.toUpperCase() === "SAR"
-            ? "SAR"
-            : selectedCurrency.symbol,
-        exchangeRateToUSD: selectedCurrency.exchangeRateToUSD,
-      }
-    : {
-        code: "SAR",
-        symbol: reqLocale === "ar" ? "ر.س" : "SAR",
-        exchangeRateToUSD: 3.7508,
-      };
+  const currency = {
+    code: selectedCurrency.code,
+    symbol: resolveCurrencySymbol(selectedCurrency, reqLocale),
+    symbolEn: selectedCurrency.symbolEn || selectedCurrency.code,
+    decimals: selectedCurrency.decimals,
+    exchangeRateToUSD: selectedCurrency.exchangeRateToUSD,
+    isBase: selectedCurrency.isBaseCurrency,
+  };
 
   const plans = await prisma.subscriptionPlan.findMany({
     where: { isActive: true },
@@ -51,7 +38,12 @@ export async function fetchActivePlansAndCurrenciesForCountry(country: string, r
     orderBy: { sortOrder: "asc" },
   });
 
-  return { currency, plans };
+  return {
+    baseCurrency: catalog.baseCurrency,
+    currency,
+    currencies: activeCurrencies.map(toPublicCurrencyDTO),
+    plans,
+  };
 }
 
 /** Look up promotion coupon record by normalized uppercase code. */

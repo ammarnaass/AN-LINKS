@@ -4,6 +4,8 @@ import { authOptions } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { checkCouponEligibility, findPromotionCouponByCode } from "@/features/subscriptions/server";
+import { getActiveCurrencyCatalog } from "@/shared/server/currency-catalog.server";
+import { convertMoney, roundMoney } from "@/shared/lib/money";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
@@ -11,6 +13,7 @@ interface ValidateCouponBody {
   code?: string;
   planSlug?: string;
   amount?: number;
+  currency?: string;
 }
 
 export async function POST(request: NextRequest) {
@@ -70,16 +73,26 @@ export async function POST(request: NextRequest) {
 
     let discountAmount = 0;
     let finalAmount = 0;
+    const targetCurrency = (body.currency || "SAR").trim().toUpperCase();
 
     if (typeof body.amount === "number" && !isNaN(body.amount)) {
       const baseAmount = Math.max(0, body.amount);
       if (coupon.discountType === "PERCENTAGE") {
-        discountAmount = (baseAmount * coupon.discountValue) / 100;
+        discountAmount = roundMoney((baseAmount * coupon.discountValue) / 100, targetCurrency);
       } else {
-        discountAmount = Math.min(coupon.discountValue, baseAmount);
+        const couponCurr = ((coupon as { currency?: string | null }).currency || "SAR").toUpperCase();
+        const convertedVal =
+          couponCurr !== targetCurrency
+            ? convertMoney({
+                amount: coupon.discountValue,
+                fromCurrency: couponCurr,
+                toCurrency: targetCurrency,
+                specs: (await getActiveCurrencyCatalog()).rateMap,
+              })
+            : coupon.discountValue;
+        discountAmount = roundMoney(Math.min(convertedVal, baseAmount), targetCurrency);
       }
-      discountAmount = Math.round(discountAmount * 100) / 100;
-      finalAmount = Math.max(0, Math.round((baseAmount - discountAmount) * 100) / 100);
+      finalAmount = Math.max(0, roundMoney(baseAmount - discountAmount, targetCurrency));
     }
 
     return NextResponse.json({
@@ -89,6 +102,7 @@ export async function POST(request: NextRequest) {
         code: coupon.code,
         discountType: coupon.discountType,
         discountValue: coupon.discountValue,
+        currency: (coupon as { currency?: string | null }).currency ?? null,
       },
       discountAmount,
       finalAmount,

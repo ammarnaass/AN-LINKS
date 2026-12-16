@@ -15,13 +15,15 @@ export interface FinancialsStatsOverviewProps {
   totalCoupons: number;
   totalRevenue: number;
   totalInvoices: number;
+  reportingCurrency?: string;
 }
 
 export function FinancialsStatsOverview({
-  activeGateways, totalGateways, activePlans, totalPlans, totalCurrencies, activeCoupons, totalCoupons, totalRevenue, totalInvoices,
+  activeGateways, totalGateways, activePlans, totalPlans, totalCurrencies, activeCoupons, totalCoupons, totalRevenue, totalInvoices, reportingCurrency = "SAR",
 }: FinancialsStatsOverviewProps) {
   const { t, locale } = useTranslation();
   const intlLocale = toIntlLocale(locale);
+  const currencyLabel = reportingCurrency === "SAR" ? t("admin.analytics.currencySar") : reportingCurrency;
 
   const cards = [
     {
@@ -42,7 +44,7 @@ export function FinancialsStatsOverview({
     {
       title: t("admin.financials.overview.currenciesTitle"),
       value: totalCurrencies,
-      sub: t("admin.financials.overview.currenciesSub"),
+      sub: `${reportingCurrency} — ${t("admin.financials.currencies.baseBadge")}`,
       icon: <Globe className="w-4 h-4" />,
       iconColor: "text-sky-400",
     },
@@ -55,7 +57,7 @@ export function FinancialsStatsOverview({
     },
     {
       title: t("admin.financials.overview.revenueTitle"),
-      value: `${totalRevenue.toLocaleString(intlLocale)} ${t("admin.analytics.currencySar")}`,
+      value: `${totalRevenue.toLocaleString(intlLocale)} ${currencyLabel}`,
       sub: t("admin.financials.overview.revenueSub").replace("{count}", String(totalInvoices)),
       icon: <Receipt className="w-4 h-4" />,
       iconColor: "text-emerald-400",

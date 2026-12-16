@@ -20,6 +20,7 @@ function formatGateway(gw: PaymentGatewayRecord): AdminGatewayDetails {
     hasWebhookSecret: !!gw.webhookSecret,
     feePercentage: gw.feePercentage,
     feeFixed: gw.feeFixed,
+    feeFixedCurrency: (gw as { feeFixedCurrency?: string }).feeFixedCurrency || "SAR",
     supportedCurrencies: gw.supportedCurrencies,
     sortOrder: gw.sortOrder,
     updatedAt: gw.updatedAt.toISOString(),
@@ -33,6 +34,7 @@ function buildGatewayUpdateData(input: UpdateGatewayInput): Prisma.PaymentGatewa
   if (input.publishableKey !== undefined) data.publishableKey = input.publishableKey;
   if (input.feePercentage !== undefined) data.feePercentage = input.feePercentage;
   if (input.feeFixed !== undefined) data.feeFixed = input.feeFixed;
+  if (input.feeFixedCurrency !== undefined) data.feeFixedCurrency = input.feeFixedCurrency.trim().toUpperCase();
   if (input.supportedCurrencies !== undefined) data.supportedCurrencies = input.supportedCurrencies;
 
   if (input.secretKey !== undefined) {

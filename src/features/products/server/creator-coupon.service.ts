@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { CurrencySpecInput, convertMoney, roundMoney } from "@/shared/lib/money";
 import { PENDING_RESERVATION_WINDOW_MS } from "./atomic-commerce-guards.helper";
 import { creatorCouponError } from "./creator-coupon-errors";
 
@@ -22,6 +23,8 @@ export async function validateCreatorCoupon(params: {
   productId: string;
   code: string;
   originalAmount: number;
+  targetCurrency?: string;
+  specs?: CurrencySpecInput;
 }): Promise<CouponValidationResult> {
   const cleanCode = normalizeCouponCode(params.code);
   const original = Math.max(0, Number(params.originalAmount) || 0);
@@ -62,20 +65,31 @@ export async function validateCreatorCoupon(params: {
     }
   }
 
+  const targetCurr = (params.targetCurrency || "SAR").toUpperCase();
   let discountAmount = 0;
   if (coupon.discountType === "PERCENT") {
     const pct = Math.min(100, Math.max(0, coupon.discountValue));
-    discountAmount = Math.round(((original * pct) / 100) * 100) / 100;
+    discountAmount = roundMoney((original * pct) / 100, targetCurr);
   } else {
-    discountAmount = Math.min(original, Math.max(0, coupon.discountValue));
+    const couponCurr = ((coupon as { currency?: string | null }).currency || targetCurr).toUpperCase();
+    const normalizedFixed =
+      couponCurr !== targetCurr
+        ? convertMoney({
+            amount: coupon.discountValue,
+            fromCurrency: couponCurr,
+            toCurrency: targetCurr,
+            specs: params.specs,
+          })
+        : coupon.discountValue;
+    discountAmount = roundMoney(Math.min(original, Math.max(0, normalizedFixed)), targetCurr);
   }
 
-  const finalAmount = Math.max(0, Math.round((original - discountAmount) * 100) / 100);
+  const finalAmount = Math.max(0, roundMoney(original - discountAmount, targetCurr));
   return {
     valid: true,
     couponId: coupon.id,
     code: coupon.code,
-    discountAmount: Math.round((original - finalAmount) * 100) / 100,
+    discountAmount: roundMoney(original - finalAmount, targetCurr),
     finalAmount,
   };
 }
@@ -92,6 +106,7 @@ export async function createCreatorCoupon(params: {
   code: string;
   discountType: "PERCENT" | "FIXED";
   discountValue: number;
+  currency?: string | null;
   productId?: string | null;
   maxUses?: number | null;
   expiresAt?: string | null;
@@ -118,15 +133,17 @@ export async function createCreatorCoupon(params: {
     }
   }
 
+  let productCurrency: string | null = null;
   const cleanProductId = params.productId?.trim() || null;
   if (cleanProductId) {
     const ownedProduct = await prisma.digitalProduct.findFirst({
       where: { id: cleanProductId, creatorId: params.creatorId },
-      select: { id: true },
+      select: { id: true, currency: true },
     });
     if (!ownedProduct) {
       throw creatorCouponError("PRODUCT_FORBIDDEN");
     }
+    productCurrency = ownedProduct.currency;
   }
 
   const existingCode = await prisma.creatorCoupon.findUnique({
@@ -137,13 +154,19 @@ export async function createCreatorCoupon(params: {
     throw creatorCouponError("CODE_EXISTS");
   }
 
+  const couponCurrency =
+    params.discountType === "FIXED"
+      ? (params.currency?.trim().toUpperCase() || productCurrency || "SAR")
+      : null;
+
   return prisma.creatorCoupon.create({
     data: {
       creatorId: params.creatorId,
       productId: cleanProductId,
       code,
       discountType: params.discountType,
-      discountValue: Number(params.discountValue.toFixed(2)),
+      discountValue: roundMoney(params.discountValue, couponCurrency || "SAR"),
+      currency: couponCurrency,
       maxUses:
         params.maxUses && Number.isFinite(params.maxUses) && params.maxUses > 0
           ? Math.floor(params.maxUses)

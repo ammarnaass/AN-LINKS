@@ -1,8 +1,5 @@
-import {
-  BASELINE_RATES_TO_USD,
-  convertCurrencyAmount,
-  summarizePaidRevenueByCurrency,
-} from "@/shared/lib/revenue-aggregation";
+import { BASELINE_RATES_TO_USD, convertMoney, roundMoney } from "@/shared/lib/money";
+import { summarizePaidRevenueByCurrency } from "@/shared/lib/revenue-aggregation";
 import type { CreatorRevenueFunnel, UtmRevenueSource } from "../types/analytics.types";
 
 export interface RevenueSourceRow {
@@ -35,8 +32,20 @@ export function buildRevenueFunnelSummary(params: {
   let normalizedNetTotal = 0;
 
   for (const row of allRevenueRows) {
-    const normalizedGross = convertCurrencyAmount(row.gross, row.currency, primaryCurrency, rateMap);
-    const normalizedNet = convertCurrencyAmount(row.net, row.currency, primaryCurrency, rateMap);
+    const normalizedGross = convertMoney({
+      amount: row.gross,
+      fromCurrency: row.currency,
+      toCurrency: primaryCurrency,
+      rates: rateMap,
+      fallbackRates: BASELINE_RATES_TO_USD,
+    });
+    const normalizedNet = convertMoney({
+      amount: row.net,
+      fromCurrency: row.currency,
+      toCurrency: primaryCurrency,
+      rates: rateMap,
+      fallbackRates: BASELINE_RATES_TO_USD,
+    });
     normalizedGrossTotal += normalizedGross;
     normalizedNetTotal += normalizedNet;
 
@@ -59,14 +68,14 @@ export function buildRevenueFunnelSummary(params: {
   const utmBreakdown: UtmRevenueSource[] = Array.from(utmMap.entries())
     .map(([source, data]) => ({
       source,
-      revenue: Math.round(data.revenue * 100) / 100,
+      revenue: roundMoney(data.revenue, primaryCurrency),
       orders: data.orders,
     }))
     .sort((a, b) => b.revenue - a.revenue);
 
   return {
-    grossRevenue: Math.round(normalizedGrossTotal * 100) / 100,
-    netRevenue: Math.round(normalizedNetTotal * 100) / 100,
+    grossRevenue: roundMoney(normalizedGrossTotal, primaryCurrency),
+    netRevenue: roundMoney(normalizedNetTotal, primaryCurrency),
     primaryCurrency,
     currencyTotals: currSummary.currencyTotals,
     paidOrdersCount,

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "@/shared/i18n";
+import type { PublicCurrencyDTO } from "@/shared/lib/money";
 import {
   fetchSettingsPayouts,
   requestPayoutWithdrawal,
@@ -20,6 +21,9 @@ export function useSettingsPayouts() {
   const [balance, setBalance] = useState<PayoutBalanceDTO | null>(null);
   const [history, setHistory] = useState<PayoutRequestDTO[]>([]);
   const [affiliate, setAffiliate] = useState<AffiliateSummaryDTO | null>(null);
+  const [currencies, setCurrencies] = useState<PublicCurrencyDTO[]>([]);
+  const [baseCurrency, setBaseCurrency] = useState<string>("SAR");
+  const [selectedCurrency, setSelectedCurrency] = useState<string>("SAR");
   const [hasPassword, setHasPassword] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [statusMessage, setStatusMessage] = useState<{
@@ -28,10 +32,11 @@ export function useSettingsPayouts() {
   } | null>(null);
   const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
 
-  const loadData = useCallback(() => {
+  const loadData = useCallback((currencyOverride?: string) => {
     setIsLoading(true);
     setStatusMessage(null);
-    fetchSettingsPayouts()
+    const targetCurr = currencyOverride || selectedCurrency;
+    fetchSettingsPayouts(targetCurr)
       .then(({ ok, data: res }) => {
         if (!ok || !res?.success || !res.data) {
           throw new Error(res?.error || t("settings.payoutsLoadError"));
@@ -41,6 +46,8 @@ export function useSettingsPayouts() {
         setHistory(res.data.history || []);
         setAffiliate(res.data.affiliate || null);
         setHasPassword(res.data.hasPassword !== false);
+        if (res.data.baseCurrency) setBaseCurrency(res.data.baseCurrency);
+        if (Array.isArray(res.data.currencies)) setCurrencies(res.data.currencies);
       })
       .catch((err: unknown) =>
         setStatusMessage({
@@ -49,11 +56,17 @@ export function useSettingsPayouts() {
         })
       )
       .finally(() => setIsLoading(false));
-  }, [t]);
+  }, [t, selectedCurrency]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const changeDisplayCurrency = (code: string) => {
+    const clean = code.toUpperCase();
+    setSelectedCurrency(clean);
+    loadData(clean);
+  };
 
   const saveIban = async (iban: string, beneficiaryName: string, currentPassword?: string) => {
     setStatusMessage(null);
@@ -65,15 +78,18 @@ export function useSettingsPayouts() {
     setStatusMessage({ type: "success", text: t("settings.ibanSaveSuccess") });
   };
 
-  const withdraw = async (amount: number) => {
+  const withdraw = async (
+    amount: number,
+    options?: { currency?: string; payoutRail?: "MANUAL" | "SARIE_INSTANT" }
+  ) => {
     setStatusMessage(null);
-    const { ok, data } = await requestPayoutWithdrawal(amount);
+    const { ok, data } = await requestPayoutWithdrawal(amount, options);
     if (!ok || !data.success) {
       throw new Error(data.error || t("settings.withdrawFailed"));
     }
     setIsWithdrawModalOpen(false);
     setStatusMessage({ type: "success", text: t("settings.withdrawSuccess") });
-    loadData();
+    loadData(options?.currency || selectedCurrency);
   };
 
   return {
@@ -81,6 +97,10 @@ export function useSettingsPayouts() {
     balance,
     history,
     affiliate,
+    currencies,
+    baseCurrency,
+    selectedCurrency,
+    changeDisplayCurrency,
     hasPassword,
     isLoading,
     statusMessage,

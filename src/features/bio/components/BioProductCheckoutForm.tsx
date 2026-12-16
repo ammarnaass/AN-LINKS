@@ -18,6 +18,8 @@ const DEFAULT_GATEWAYS: StoreGatewayOption[] = [
 interface BioProductCheckoutFormProps {
   product: DigitalProductItem;
   effectivePrice: number;
+  displayCurrency?: string;
+  convertedPriceLabel?: string;
   storeGateways?: StoreGatewayOption[];
   gatewayCode: string;
   onGatewayChange: (code: string) => void;
@@ -39,6 +41,8 @@ interface BioProductCheckoutFormProps {
 export function BioProductCheckoutForm({
   product,
   effectivePrice,
+  displayCurrency,
+  convertedPriceLabel,
   storeGateways,
   gatewayCode,
   onGatewayChange,
@@ -124,6 +128,16 @@ export function BioProductCheckoutForm({
           </button>
         ))}
       </div>
+
+      {displayCurrency && displayCurrency.toUpperCase() !== product.currency.toUpperCase() && (
+        <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[10px] text-amber-300">
+          {locale === "ar"
+            ? `سيتم التحصيل النهائي عبر البوابة بعملة الطلب المعتمدة (${product.currency})${convertedPriceLabel ? ` — يعادل تقريباً ≈ ${convertedPriceLabel}` : ""}`
+            : locale === "fr"
+              ? `Le paiement final sera réglé en ${product.currency}${convertedPriceLabel ? ` (≈ ${convertedPriceLabel})` : ""}.`
+              : `Final gateway charge settles in ${product.currency}${convertedPriceLabel ? ` (≈ ${convertedPriceLabel})` : ""}.`}
+        </div>
+      )}
 
       <div className="space-y-2">
         <input

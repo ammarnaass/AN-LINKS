@@ -1,5 +1,6 @@
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
+import { convertWithCatalog, getActiveCurrencyCatalog } from "@/shared/server/currency-catalog.server";
 import { buildCheckoutResponseMessage } from "./checkout-fulfillment.service";
 import { resolveCheckoutUnitPricing } from "./checkout-pricing.helper";
 import { resolveOrderBumpForCheckout } from "./order-bump.service";
@@ -25,12 +26,15 @@ export async function executeBioStoreCheckout(params: {
   const target = await loadBioCheckoutTarget(username, input.productId, t);
   if (!target.ok) return { ok: false as const, status: target.status, error: target.error };
   const { creator, product } = target;
+  const hasCoupon = Boolean(input.couponCode.trim());
+  let catalog = hasCoupon ? await getActiveCurrencyCatalog() : null;
 
   const pricing = await resolveCheckoutUnitPricing({
     creatorId: creator.id,
     product,
     countryHeader,
     couponCodeInput: input.couponCode,
+    specs: catalog?.rateMap,
   });
   if (!pricing.ok) return { ok: false as const, status: 400, error: pricing.error || t.invalidCoupon };
 
@@ -60,11 +64,16 @@ export async function executeBioStoreCheckout(params: {
   });
   if (!gatewayRes.ok) return { ok: false as const, status: gatewayRes.status, error: gatewayRes.error };
 
+  if (!catalog) {
+    catalog = await getActiveCurrencyCatalog();
+  }
+
   const {
     resolvedGatewayCode,
     isSandboxOrder,
     gatewayFeePercentage,
     gatewayFeeFixed,
+    gatewayFeeFixedCurrency,
     liveCheckoutUrl,
     clientReferenceId,
     gatewayTxId,
@@ -82,10 +91,20 @@ export async function executeBioStoreCheckout(params: {
     bumpPrice: bumpRes.bumpPrice,
     gatewayFeePercentage,
     gatewayFeeFixed,
+    gatewayFeeFixedCurrency,
+    orderCurrency: product.currency,
+    specs: catalog.rateMap,
     isSandboxOrder,
     isPendingLive,
     clientReferenceId,
   });
+
+  const settlementCurrency = (product.currency || "SAR").toUpperCase();
+  const presentmentCurrency = input.displayCurrency || settlementCurrency;
+  const presentmentAmount = convertWithCatalog(finalUnitAmount, settlementCurrency, presentmentCurrency, catalog);
+  const presentmentTotal = convertWithCatalog(totalPayableAmount, settlementCurrency, presentmentCurrency, catalog);
+  const baseAmount = convertWithCatalog(finalUnitAmount, settlementCurrency, catalog.baseCurrency, catalog);
+  const fxRateApplied = catalog.numericRateMap[settlementCurrency] || 1.0;
 
   const eligibleRefCode = !isSandboxOrder && totalPayableAmount > 0 ? rawRefCode : null;
   const order = await persistBioCheckoutOrderTx({
@@ -108,6 +127,13 @@ export async function executeBioStoreCheckout(params: {
     creatorNetAmount: settlement.creatorNetAmount,
     affiliateCode: eligibleRefCode,
     preferredLocale: reqLocale,
+    presentmentCurrency,
+    presentmentAmount,
+    settlementCurrency,
+    settlementAmount: finalUnitAmount,
+    baseCurrency: catalog.baseCurrency,
+    baseAmount,
+    fxRateApplied,
     bumpRes,
   });
 
@@ -139,7 +165,10 @@ export async function executeBioStoreCheckout(params: {
     payload: {
       success: true, pending: isPendingLive, checkoutUrl: liveCheckoutUrl, claimRef: clientReferenceId,
       orderId: order.id, isSandbox: isSandboxOrder, gatewayCode: resolvedGatewayCode, entitlementToken: settlement.entitlementToken,
-      hasOrderBump: bumpRes.hasBump, totalPaid: totalPayableAmount, bundleDeliverables,
+      hasOrderBump: bumpRes.hasBump, totalPaid: totalPayableAmount,
+      settlementCurrency, settlementAmount: totalPayableAmount, presentmentCurrency, presentmentAmount: presentmentTotal,
+      convertedSettlementNotice: presentmentCurrency !== settlementCurrency,
+      bundleDeliverables,
       deliveryUrl: isPendingLive || settlement.isGatedMedia ? null : (primaryDeliveryUrl || order.deliveryUrl), message,
     },
   };

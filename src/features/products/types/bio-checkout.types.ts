@@ -8,4 +8,5 @@ export interface ParsedBioCheckoutInput {
   gatewayCodeInput: string;
   couponCode: string;
   includeOrderBump: boolean;
+  displayCurrency?: string | null;
 }

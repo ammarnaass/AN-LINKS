@@ -8,11 +8,17 @@ export interface PayoutProfileDTO {
 }
 
 export interface PayoutBalanceDTO {
+  grossSales?: number;
+  storeNetEarnings?: number;
+  affiliateEarnings?: number;
+  refundClawbacks?: number;
   totalEarnings: number;
+  commissionRate?: number;
   totalWithdrawn: number;
   pendingWithdrawal: number;
   availableBalance: number;
   currency: string;
+  baseCurrency?: string;
   minWithdrawal: number;
 }
 

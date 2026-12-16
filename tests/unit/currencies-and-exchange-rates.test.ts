@@ -16,8 +16,8 @@ import {
 import { prisma } from "@/shared/db";
 
 // Mock dependencies
-vi.mock("@/shared/db", () => ({
-  prisma: {
+vi.mock("@/shared/db", () => {
+  const mockDb = {
     currencyConfig: {
       findMany: vi.fn(),
       findUnique: vi.fn(),
@@ -28,8 +28,11 @@ vi.mock("@/shared/db", () => ({
     financialAuditLog: {
       create: vi.fn(),
     },
-  },
-}));
+    $transaction: vi.fn(),
+  };
+  mockDb.$transaction.mockImplementation((fn: (tx: typeof mockDb) => unknown) => Promise.resolve(fn(mockDb)));
+  return { prisma: mockDb };
+});
 
 describe("Real Multi-Currency & Global Exchange Rate Engine Suite", () => {
   beforeEach(() => {
@@ -62,13 +65,11 @@ describe("Real Multi-Currency & Global Exchange Rate Engine Suite", () => {
       expect(resKWD.formatted).toBe("30.75 د.ك");
     });
 
-    it("gracefully falls back to cached baseline when external forex API fails", async () => {
+    it("rejects explicitly instead of returning silent static fallback when external forex API fails", async () => {
       const originalFetch = globalThis.fetch;
       globalThis.fetch = vi.fn().mockRejectedValueOnce(new Error("Network timeout"));
 
-      const result = await fetchLiveForexRates();
-      expect(result.provider).toBe("fallback-cache");
-      expect(result.rates.SAR).toBe(FALLBACK_RATES_TO_USD.SAR);
+      await expect(fetchLiveForexRates()).rejects.toThrow("Network timeout");
 
       globalThis.fetch = originalFetch;
     });
@@ -189,11 +190,23 @@ describe("Real Multi-Currency & Global Exchange Rate Engine Suite", () => {
       expect(updated.exchangeRateToUSD).toBe(50.25);
       expect(prisma.currencyConfig.update).toHaveBeenCalledWith({
         where: { code: "EGP" },
-        data: { exchangeRateToUSD: 50.25 },
+        data: expect.objectContaining({
+          exchangeRateToUSD: 50.25,
+          fxRateSource: "MANUAL",
+        }),
       });
     });
 
     it("syncs all currency rates and logs audit entry", async () => {
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = vi.fn().mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          result: "success",
+          rates: { USD: 1.0, SAR: 3.7508, EUR: 0.95 },
+        }),
+      } as unknown as Response);
+
       vi.mocked(prisma.currencyConfig.findMany).mockResolvedValueOnce([
         {
           code: "SAR",
@@ -210,6 +223,9 @@ describe("Real Multi-Currency & Global Exchange Rate Engine Suite", () => {
       const result = await syncAllCurrencyRates("admin_123");
       expect(result.success).toBe(true);
       expect(typeof result.updatedCount).toBe("number");
+      expect(result.updatedCount).toBe(2);
+
+      globalThis.fetch = originalFetch;
     });
 
     it("designates a currency as the base reference currency and unsets others", async () => {
@@ -238,7 +254,7 @@ describe("Real Multi-Currency & Global Exchange Rate Engine Suite", () => {
       });
       expect(prisma.currencyConfig.update).toHaveBeenCalledWith({
         where: { code: "USD" },
-        data: { isBaseCurrency: true },
+        data: { isBaseCurrency: true, isActive: true },
       });
     });
   });

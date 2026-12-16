@@ -1,5 +1,8 @@
 import crypto from "crypto";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
+import { toleranceForCurrency } from "@/shared/lib/money";
+import { convertWithCatalog, getActiveCurrencyCatalog } from "@/shared/server/currency-catalog.server";
 import { validateGccIban } from "../validators/settings.validator";
 import { settleAffiliateRowsOnPayoutTx } from "./payout-affiliate-settlement.helper";
 import { computeBalanceWithDb } from "./payout-balance.helper";
@@ -85,29 +88,46 @@ export async function dispatchInstantSariePayout(
     throw new Error("تمت معالجة أو إغلاق هذا الطلب مسبقاً");
   }
 
+  const payoutCurrency = (payout.currency || "SAR").toUpperCase();
+  if (payoutCurrency !== "SAR") {
+    throw new Error("نظام التحويل الفوري سريع (SARIE) يدعم الحوالات بالريال السعودي (SAR) فقط");
+  }
+
   const profile = payout.user.payoutProfile;
-  if (!profile || !profile.isVerified || !profile.iban) {
-    throw new Error("حساب المستفيد البنكي غير مكتمل أو غير مؤكد");
+  if (!profile || !profile.isVerified || !profile.iban || !profile.iban.toUpperCase().startsWith("SA")) {
+    throw new Error("حساب المستفيد البنكي غير مكتمل أو لا يحمل آيبان سعودي (SA) صالح لسريع");
   }
 
-  if (
-    typeof prisma.digitalOrder?.findMany === "function" &&
-    typeof prisma.payoutRequest?.findMany === "function" &&
-    typeof prisma.appointmentBooking?.findMany === "function"
-  ) {
-    const liveBalance = await computeBalanceWithDb(prisma, payout.userId, payout.id);
-    if (liveBalance.availableBalance + 0.01 < payout.amount) {
-      throw new Error("لم يعد الرصيد المتاح كافياً لتنفيذ الحوالة بعد خصم الاستردادات");
+  const claimPayoutAtomic = async (db: Prisma.TransactionClient) => {
+    if (typeof db?.$executeRawUnsafe === "function") {
+      await db.$executeRawUnsafe("SELECT pg_advisory_xact_lock(2002, hashtext($1))", payout.userId);
     }
-  }
 
-  // Claim atomically before initiating external wire transfer to prevent double-dispatch races
-  const claim = await prisma.payoutRequest.updateMany({
-    where: { id: payoutId, status: { in: ["PENDING", "APPROVED"] } },
-    data: { status: "PROCESSING" },
-  });
-  if (claim.count === 0) {
-    throw new Error("طلب السحب قيد المعالجة أو تم إغلاقه مسبقاً");
+    if (
+      typeof db.digitalOrder?.findMany === "function" &&
+      typeof db.payoutRequest?.findMany === "function" &&
+      typeof db.appointmentBooking?.findMany === "function"
+    ) {
+      const liveBalance = await computeBalanceWithDb(db, payout.userId, payout.id, "SAR");
+      if (liveBalance.availableBalance + toleranceForCurrency("SAR") < payout.amount) {
+        throw new Error("لم يعد الرصيد المتاح كافياً لتنفيذ الحوالة بعد خصم الاستردادات");
+      }
+    }
+
+    // Claim atomically inside advisory lock before initiating external wire transfer
+    const claim = await db.payoutRequest.updateMany({
+      where: { id: payoutId, status: { in: ["PENDING", "APPROVED"] } },
+      data: { status: "PROCESSING" },
+    });
+    if (claim.count === 0) {
+      throw new Error("طلب السحب قيد المعالجة أو تم إغلاقه مسبقاً");
+    }
+  };
+
+  if (typeof prisma.$transaction === "function") {
+    await prisma.$transaction(async (tx) => claimPayoutAtomic(tx));
+  } else {
+    await claimPayoutAtomic(prisma as unknown as Prisma.TransactionClient);
   }
 
   let wireRes;
@@ -137,6 +157,10 @@ export async function dispatchInstantSariePayout(
   }
 
   const now = new Date();
+  const catalog = await getActiveCurrencyCatalog();
+  const baseAmount = convertWithCatalog(payout.amount, "SAR", catalog.baseCurrency, catalog);
+  const fxRateApplied = catalog.numericRateMap.SAR || 3.7508;
+
   const updated = await prisma.$transaction(async (tx) => {
     const row = await tx.payoutRequest.update({
       where: { id: payoutId, status: "PROCESSING" },
@@ -148,6 +172,11 @@ export async function dispatchInstantSariePayout(
         sarieTxRef: wireRes.txRef,
         sarieExecutionTime: new Date(wireRes.executionTime),
         processedAt: now,
+        settlementCurrency: "SAR",
+        settlementAmount: payout.amount,
+        baseCurrency: catalog.baseCurrency,
+        baseAmount,
+        fxRateApplied,
       },
     });
 

@@ -139,9 +139,12 @@ const MOCK_CURRENCIES: AdminCurrencyItem[] = [
     code: "SAR",
     nameAr: "ريال سعودي",
     symbol: "ر.س",
+    decimals: 2,
     exchangeRateToUSD: 3.75,
     isBaseCurrency: true,
     isActive: true,
+    isRateLocked: false,
+    fxRateSource: "SEED",
     autoDetectCountries: ["SA", "KSA"],
     updatedAt: "2026-11-15T00:00:00Z",
   },
@@ -149,9 +152,12 @@ const MOCK_CURRENCIES: AdminCurrencyItem[] = [
     code: "USD",
     nameAr: "دولار أمريكي",
     symbol: "$",
+    decimals: 2,
     exchangeRateToUSD: 1.0,
     isBaseCurrency: false,
     isActive: true,
+    isRateLocked: true,
+    fxRateSource: "SEED",
     autoDetectCountries: ["US"],
     updatedAt: "2026-11-15T00:00:00Z",
   },
@@ -159,9 +165,12 @@ const MOCK_CURRENCIES: AdminCurrencyItem[] = [
     code: "AED",
     nameAr: "درهم إماراتي",
     symbol: "د.إ",
+    decimals: 2,
     exchangeRateToUSD: 3.67,
     isBaseCurrency: false,
     isActive: true,
+    isRateLocked: false,
+    fxRateSource: "SEED",
     autoDetectCountries: ["AE"],
     updatedAt: "2026-11-15T00:00:00Z",
   },
@@ -339,7 +348,7 @@ describe("Admin Financial Sub-Tabs Suite", () => {
       expect(html).toContain("إدارة العملات وأسعار الصرف العالمية");
       expect(html).toContain("SAR");
       expect(html).toContain("ريال سعودي");
-      expect(html).toContain("العملة المرجعية");
+      expect(html).toContain("العملة الرسمية");
       expect(html).toContain("3.75 SAR");
       expect(html).toContain("USD");
       expect(html).toContain("AED");

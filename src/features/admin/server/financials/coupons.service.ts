@@ -8,6 +8,7 @@ function formatCoupon(c: {
   descriptionAr: string | null;
   discountType: string;
   discountValue: number;
+  currency?: string | null;
   maxUses: number | null;
   usedCount: number;
   maxUsesPerUser: number;
@@ -23,6 +24,7 @@ function formatCoupon(c: {
     descriptionAr: c.descriptionAr,
     discountType: c.discountType as "PERCENTAGE" | "FIXED_AMOUNT",
     discountValue: c.discountValue,
+    currency: c.currency ?? null,
     maxUses: c.maxUses,
     usedCount: c.usedCount,
     maxUsesPerUser: c.maxUsesPerUser,
@@ -61,6 +63,10 @@ export async function createAdminCoupon(
       descriptionAr: input.descriptionAr,
       discountType: input.discountType,
       discountValue: input.discountValue,
+      currency:
+        input.discountType === "FIXED_AMOUNT"
+          ? (input.currency?.trim().toUpperCase() || "SAR")
+          : null,
       maxUses: input.maxUses ?? null,
       maxUsesPerUser: input.maxUsesPerUser ?? 1,
       validFrom: input.validFrom ? new Date(input.validFrom) : new Date(),

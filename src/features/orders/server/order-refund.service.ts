@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { roundMoney } from "@/shared/lib/money";
 import {
   executePspRefundIfLive,
   isSyntheticLocalTxId,
@@ -54,7 +55,7 @@ export async function refundDigitalOrderByCreatorOrAdmin(
   const allRefundedOrders = [order, ...paidBumps, ...pendingRefundBumps];
   const capturedPaidOrders = [order, ...paidBumps];
   const refundedOrderIds = allRefundedOrders.map((i) => i.id);
-  const totalRefundAmount = Math.round(allRefundedOrders.reduce((sum, i) => sum + Math.max(0, i.amount), 0) * 100) / 100;
+  const totalRefundAmount = roundMoney(allRefundedOrders.reduce((sum, i) => sum + Math.max(0, i.amount), 0), order.currency);
 
   const pspRes = await executePspRefundIfLive({
     isSandbox: order.isSandbox,
@@ -83,7 +84,7 @@ export async function refundDigitalOrderByCreatorOrAdmin(
   }
 
   const totalReversedNet =
-    Math.round(capturedPaidOrders.reduce((sum, item) => sum + Math.max(0, typeof item.creatorNetAmount === "number" ? item.creatorNetAmount : item.amount), 0) * 100) / 100;
+    roundMoney(capturedPaidOrders.reduce((sum, item) => sum + Math.max(0, typeof item.creatorNetAmount === "number" ? item.creatorNetAmount : item.amount), 0), order.currency);
 
   await prisma.$transaction(async (tx) => {
     if (!order.isSandbox && totalReversedNet > 0 && typeof tx?.$executeRawUnsafe === "function") {

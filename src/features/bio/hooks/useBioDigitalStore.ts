@@ -43,6 +43,9 @@ export function useBioDigitalStore(params: {
       .then(({ ok, data: json }) => {
         if (active && ok && json?.success && Array.isArray(json.currencies) && json.currencies.length > 0) {
           setLiveRates(buildGeoRatesFromConfigs(json.currencies));
+          if (json.detectedCurrency) {
+            setDisplayCurrency(json.detectedCurrency);
+          }
         }
       })
       .catch(() => {});
@@ -110,6 +113,7 @@ export function useBioDigitalStore(params: {
         couponCode: couponDiscount > 0 ? couponCode.trim() : undefined,
         gatewayCode,
         includeOrderBump,
+        displayCurrency,
       });
       if (!ok) {
         setError(data.error || t("bio.storeCheckoutError"));

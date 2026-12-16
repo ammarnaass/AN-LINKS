@@ -1,6 +1,6 @@
 import { prisma } from "@/shared/db";
+import { BASELINE_RATES_TO_USD, convertMoney } from "@/shared/lib/money";
 import { fetchCurrencyRatesRows } from "@/shared/server";
-import { FALLBACK_RATES_TO_USD } from "@/shared/lib/revenue-aggregation";
 import { BookingOverviewStats } from "../types/appointments.types";
 import {
   acquireCreatorBookingLock,
@@ -35,6 +35,7 @@ export async function getCreatorBookingsOverview(creatorId: string) {
         endTime: true,
         status: true,
         isSandbox: true,
+        currency: true,
         amountPaid: true,
         platformCommission: true,
         creatorNetAmount: true,
@@ -65,19 +66,12 @@ export async function getCreatorBookingsOverview(creatorId: string) {
   ]);
 
   const defaultCurrency = (services[0]?.currency || "SAR").toUpperCase();
-  const rateFor = (code: string) => {
-    const dbRate = Array.isArray(currencies)
-      ? currencies.find((c) => c.code?.toUpperCase() === code)?.exchangeRateToUSD
-      : undefined;
-    return dbRate && dbRate > 0 ? dbRate : FALLBACK_RATES_TO_USD[code];
-  };
-  const toDefaultCurrency = (val: number, srcCurrency?: string | null) => {
-    const src = (srcCurrency || defaultCurrency).toUpperCase();
-    if (src === defaultCurrency || val === 0) return val;
-    const srcRate = rateFor(src);
-    const dstRate = rateFor(defaultCurrency);
-    return srcRate && dstRate ? (val / srcRate) * dstRate : val;
-  };
+  const rateMap: Record<string, number> = { ...BASELINE_RATES_TO_USD };
+  for (const c of Array.isArray(currencies) ? currencies : []) {
+    if (c.code && Number(c.exchangeRateToUSD) > 0) rateMap[c.code.toUpperCase()] = Number(c.exchangeRateToUSD);
+  }
+  const toDefaultCurrency = (val: number, srcCurrency?: string | null) =>
+    convertMoney({ amount: val, fromCurrency: srcCurrency || defaultCurrency, toCurrency: defaultCurrency, rates: rateMap });
   let upcomingConfirmed = 0;
   let completedBookings = 0;
   let totalRevenue = 0;
@@ -93,8 +87,9 @@ export async function getCreatorBookingsOverview(creatorId: string) {
       if ((b as { isSandbox?: boolean }).isSandbox) {
         continue;
       }
-      const gross = toDefaultCurrency(Math.max(0, Number(b.amountPaid) || 0), b.service?.currency);
-      const net = b.amountPaid > 0 ? toDefaultCurrency(Math.max(0, Number(b.creatorNetAmount) || 0), b.service?.currency) : 0;
+      const bookingCurr = (b as { currency?: string }).currency || b.service?.currency;
+      const gross = toDefaultCurrency(Math.max(0, Number(b.amountPaid) || 0), bookingCurr);
+      const net = b.amountPaid > 0 ? toDefaultCurrency(Math.max(0, Number(b.creatorNetAmount) || 0), bookingCurr) : 0;
       totalRevenue += gross;
       netRevenue += net;
     }

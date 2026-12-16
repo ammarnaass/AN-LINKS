@@ -1,3 +1,4 @@
+import { fromMinorUnits } from "@/shared/lib/money";
 import {
   extractWebhookResolvedPaymentId,
   MOYASAR_GATEWAYS,
@@ -99,7 +100,7 @@ export function extractWebhookAmountCurrency(
     const rawMinor = obj.amount_total ?? obj.amount_received ?? obj.amount;
     const curr = typeof obj.currency === "string" ? obj.currency.toUpperCase() : null;
     return {
-      amount: typeof rawMinor === "number" && Number.isFinite(rawMinor) ? rawMinor / 100 : null,
+      amount: typeof rawMinor === "number" && Number.isFinite(rawMinor) ? Number(fromMinorUnits(rawMinor, curr || "SAR")) : null,
       currency: curr,
     };
   }
@@ -109,7 +110,7 @@ export function extractWebhookAmountCurrency(
     const rawCurr = payload.currency || payload.data?.currency || payload.payment?.currency;
     const curr = typeof rawCurr === "string" ? rawCurr.toUpperCase() : null;
     return {
-      amount: typeof rawMinor === "number" && Number.isFinite(rawMinor) ? rawMinor / 100 : null,
+      amount: typeof rawMinor === "number" && Number.isFinite(rawMinor) ? Number(fromMinorUnits(rawMinor, curr || "SAR")) : null,
       currency: curr,
     };
   }

@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { CurrencySpecInput, convertMoney, roundMoney } from "@/shared/lib/money";
 
 export interface CouponEligibilityInput {
   coupon: {
@@ -84,18 +85,21 @@ export async function checkCouponEligibility(
   return { valid: true };
 }
 
-/** Validates a promotion coupon for the user/plan and computes the rounded discount amount. */
+/** Validates a promotion coupon for the user/plan and computes the currency-normalized discount amount. */
 export async function resolveSubscriptionCouponDiscount(opts: {
   couponCode?: string | null;
   userId: string;
   planSlug: string;
   amountSubtotal: number;
+  currency?: string;
+  specs?: CurrencySpecInput;
   now: Date;
 }): Promise<{ discountAmount: number; validCouponCode?: string; error?: string }> {
   if (!opts.couponCode || typeof opts.couponCode !== "string" || !opts.couponCode.trim()) {
     return { discountAmount: 0 };
   }
 
+  const targetCurr = (opts.currency || "SAR").toUpperCase();
   const code = opts.couponCode.trim().toUpperCase();
   const coupon = await prisma.promotionCoupon.findUnique({ where: { code } });
   const check = await checkCouponEligibility({
@@ -109,12 +113,24 @@ export async function resolveSubscriptionCouponDiscount(opts: {
     return { discountAmount: 0, error: check.valid ? "الكوبون غير صالح" : check.error };
   }
 
-  const rawDiscount =
-    coupon.discountType === "PERCENTAGE"
-      ? (opts.amountSubtotal * coupon.discountValue) / 100
-      : Math.min(coupon.discountValue, opts.amountSubtotal);
+  let rawDiscount: number;
+  if (coupon.discountType === "PERCENTAGE") {
+    rawDiscount = (opts.amountSubtotal * coupon.discountValue) / 100;
+  } else {
+    const couponCurr = ((coupon as { currency?: string | null }).currency || "SAR").toUpperCase();
+    const convertedValue =
+      couponCurr !== targetCurr
+        ? convertMoney({
+            amount: coupon.discountValue,
+            fromCurrency: couponCurr,
+            toCurrency: targetCurr,
+            specs: opts.specs,
+          })
+        : coupon.discountValue;
+    rawDiscount = Math.min(convertedValue, opts.amountSubtotal);
+  }
   return {
-    discountAmount: Math.round(rawDiscount * 100) / 100,
+    discountAmount: roundMoney(rawDiscount, targetCurr),
     validCouponCode: code,
   };
 }
