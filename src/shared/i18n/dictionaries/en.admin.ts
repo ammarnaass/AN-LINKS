@@ -79,6 +79,10 @@ export const enAdminCore = {
     loadErrorTitle: "Failed to load main dashboard data",
     loadErrorDesc: "An error occurred while fetching KPIs and analytics from the server. Please try again.",
     retryLoad: "Reload Data",
+    productionOnlyNotice: "Production view: seeded demo accounts and sandbox transactions are excluded.",
+    demoIncludedNotice: "Full preview mode: seeded demo accounts and sandbox test data are included.",
+    toggleIncludeDemo: "Include Demo & Sandbox Data",
+    noGrowthBaseline: "No prior month baseline",
   },
   users: {
     actionFailed: "Failed to execute action",

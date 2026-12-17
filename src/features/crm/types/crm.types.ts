@@ -19,6 +19,7 @@ export interface UpsertAudienceCustomerInput {
   phone?: string | null;
   tag?: string;
   orderAmount?: number;
+  currency?: string | null;
   isBooking?: boolean;
 }
 
@@ -27,4 +28,5 @@ export interface CrmSummaryStats {
   vipCount: number;
   totalLtv: number;
   repeatBuyers: number;
+  baseCurrency?: string;
 }

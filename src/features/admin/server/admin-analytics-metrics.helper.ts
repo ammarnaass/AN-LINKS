@@ -42,12 +42,13 @@ export function toSar(amount: number, currency: string | null | undefined, rates
 export function sumByDay<T>(
   rows: T[],
   getDate: (r: T) => Date | string | null | undefined,
-  getVal: (r: T) => number
+  getVal: (r: T) => number,
+  currency = "USD"
 ) {
   const map = new Map<string, number>();
   for (const row of rows) {
     const key = toIsoDay(getDate(row));
-    if (key) map.set(key, round2((map.get(key) ?? 0) + getVal(row)));
+    if (key) map.set(key, round2((map.get(key) ?? 0) + getVal(row), currency));
   }
   return map;
 }
@@ -111,7 +112,7 @@ export type MrrRow = {
 export function sumRecurringMrrRows(
   rows: MrrRow[],
   rateMap: Record<string, number>,
-  targetCurrency = "SAR"
+  targetCurrency = "USD"
 ): number {
   let total = 0;
   for (const r of rows) {
@@ -124,10 +125,15 @@ export function sumRecurringMrrRows(
   return roundMoney(total, targetCurrency);
 }
 
-export async function fetchActiveSubscriptionMrrRows(now: Date): Promise<MrrRow[]> {
+export async function fetchActiveSubscriptionMrrRows(
+  now: Date,
+  includeSandbox = false,
+  includeSeeded = false
+): Promise<MrrRow[]> {
   const activeWhere = {
     ...getActiveSubscriptionWhere(now),
-    user: { isDeleted: false },
+    ...(includeSandbox ? {} : { isSandbox: false }),
+    user: { isDeleted: false, ...(includeSeeded ? {} : { isSeeded: false }) },
     billingCycle: { not: "LIFETIME" },
     plan: { slug: { not: "free" } },
   };
@@ -157,33 +163,51 @@ export type DayUserRow =
   | { day: string; count: number }
   | { createdAt: Date | string; _count?: { _all?: number | null } };
 
-export async function fetchDailyRevenueRows(sinceDate: Date, hasQueryRaw: boolean): Promise<DayRevenueRow[]> {
+export async function fetchDailyRevenueRows(
+  sinceDate: Date,
+  hasQueryRaw: boolean,
+  includeSandbox = false
+): Promise<DayRevenueRow[]> {
   if (hasQueryRaw) {
-    return prisma.$queryRaw<Array<{ day: string; currency: string; total: number }>>`
-      SELECT TO_CHAR("createdAt", 'YYYY-MM-DD') AS day, "currency", COALESCE(SUM("amountTotal"), 0)::float AS total
-      FROM "FinancialInvoice" WHERE "status" = 'PAID' AND "createdAt" >= ${sinceDate}
-      GROUP BY TO_CHAR("createdAt", 'YYYY-MM-DD'), "currency"`;
+    return includeSandbox
+      ? prisma.$queryRaw<Array<{ day: string; currency: string; total: number }>>`
+          SELECT TO_CHAR("createdAt", 'YYYY-MM-DD') AS day, "currency", COALESCE(SUM("amountTotal"), 0)::float AS total
+          FROM "FinancialInvoice" WHERE "status" = 'PAID' AND "createdAt" >= ${sinceDate}
+          GROUP BY TO_CHAR("createdAt", 'YYYY-MM-DD'), "currency"`
+      : prisma.$queryRaw<Array<{ day: string; currency: string; total: number }>>`
+          SELECT TO_CHAR("createdAt", 'YYYY-MM-DD') AS day, "currency", COALESCE(SUM("amountTotal"), 0)::float AS total
+          FROM "FinancialInvoice" WHERE "status" = 'PAID' AND "isSandbox" = false AND "createdAt" >= ${sinceDate}
+          GROUP BY TO_CHAR("createdAt", 'YYYY-MM-DD'), "currency"`;
   }
   if (!prisma.financialInvoice?.groupBy) return [];
   const rows = await prisma.financialInvoice.groupBy({
     by: ["createdAt", "currency"],
-    where: { status: "PAID", createdAt: { gte: sinceDate } },
+    where: { status: "PAID", ...(includeSandbox ? {} : { isSandbox: false }), createdAt: { gte: sinceDate } },
     _sum: { amountTotal: true },
   });
   return rows as DayRevenueRow[];
 }
 
-export async function fetchDailyUserRows(sinceDate: Date, hasQueryRaw: boolean): Promise<DayUserRow[]> {
+export async function fetchDailyUserRows(
+  sinceDate: Date,
+  hasQueryRaw: boolean,
+  includeSeeded = false
+): Promise<DayUserRow[]> {
   if (hasQueryRaw) {
-    return prisma.$queryRaw<Array<{ day: string; count: number }>>`
-      SELECT TO_CHAR("createdAt", 'YYYY-MM-DD') AS day, COUNT(*)::int AS count
-      FROM "User" WHERE "createdAt" >= ${sinceDate}
-      GROUP BY TO_CHAR("createdAt", 'YYYY-MM-DD')`;
+    return includeSeeded
+      ? prisma.$queryRaw<Array<{ day: string; count: number }>>`
+          SELECT TO_CHAR("createdAt", 'YYYY-MM-DD') AS day, COUNT(*)::int AS count
+          FROM "User" WHERE "isDeleted" = false AND "createdAt" >= ${sinceDate}
+          GROUP BY TO_CHAR("createdAt", 'YYYY-MM-DD')`
+      : prisma.$queryRaw<Array<{ day: string; count: number }>>`
+          SELECT TO_CHAR("createdAt", 'YYYY-MM-DD') AS day, COUNT(*)::int AS count
+          FROM "User" WHERE "isDeleted" = false AND "isSeeded" = false AND "createdAt" >= ${sinceDate}
+          GROUP BY TO_CHAR("createdAt", 'YYYY-MM-DD')`;
   }
   if (!prisma.user?.groupBy) return [];
   const rows = await prisma.user.groupBy({
     by: ["createdAt"],
-    where: { createdAt: { gte: sinceDate } },
+    where: { isDeleted: false, ...(includeSeeded ? {} : { isSeeded: false }), createdAt: { gte: sinceDate } },
     _count: { _all: true },
   });
   return rows as DayUserRow[];

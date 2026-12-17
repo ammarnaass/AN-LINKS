@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Locale } from "@/shared/i18n";
+import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
+import { resolveCurrencySymbol } from "@/shared/lib/money";
+import type { CurrencyOption } from "@/shared/lib/pricing-calculator";
 import { LandingPricingTier } from "../types/landing.types";
 import {
   LivePlanCatalogItem,
@@ -9,11 +12,11 @@ import {
 } from "../utils/pricing-banner-helper";
 import { fetchPublicSubscriptionPlans } from "../services/landing.client";
 
-/** Fetches live public pricing plans and merges them with localized static tiers. */
+/** Fetches live public pricing plans and merges them with localized static tiers and active currency. */
 export function usePricingBanner(locale: Locale, staticTiers: LandingPricingTier[]) {
+  const { activeCurrency, currencies } = useUserCurrency();
   const [isYearly, setIsYearly] = useState(false);
   const [livePlans, setLivePlans] = useState<LivePlanCatalogItem[]>([]);
-  const [liveCurrency, setLiveCurrency] = useState<{ code: string; symbol: string } | null>(null);
 
   useEffect(() => {
     if (typeof fetch !== "function") return;
@@ -24,15 +27,8 @@ export function usePricingBanner(locale: Locale, staticTiers: LandingPricingTier
         const json = data as {
           success?: boolean;
           plans?: LivePlanCatalogItem[];
-          currency?: { code?: string; symbol?: string };
         };
         if (Array.isArray(json.plans)) setLivePlans(json.plans);
-        if (json.currency?.code) {
-          setLiveCurrency({
-            code: String(json.currency.code).toUpperCase(),
-            symbol: json.currency.symbol || String(json.currency.code),
-          });
-        }
       })
       .catch(() => {});
     return () => {
@@ -40,7 +36,26 @@ export function usePricingBanner(locale: Locale, staticTiers: LandingPricingTier
     };
   }, []);
 
-  const effectiveCurrency = liveCurrency || (locale === "ar" ? { code: "SAR", symbol: "ر.س" } : { code: "USD", symbol: "$" });
+  const effectiveCurrency = useMemo(
+    () => ({
+      code: activeCurrency.code,
+      symbol: resolveCurrencySymbol(activeCurrency, locale),
+    }),
+    [activeCurrency, locale]
+  );
+
+  const currencyOptions = useMemo<CurrencyOption[]>(
+    () =>
+      currencies.map((c) => ({
+        code: c.code,
+        symbol: resolveCurrencySymbol(c, locale),
+        symbolEn: c.symbolEn ?? undefined,
+        decimals: c.decimals,
+        rate: c.exchangeRateToUSD,
+        isBase: c.isBaseCurrency,
+      })),
+    [currencies, locale]
+  );
 
   const resolvedTiers = useMemo(
     () =>
@@ -49,9 +64,10 @@ export function usePricingBanner(locale: Locale, staticTiers: LandingPricingTier
         staticTiers,
         currencyCode: effectiveCurrency.code,
         currencySymbol: effectiveCurrency.symbol,
+        currencies: currencyOptions,
         locale,
       }),
-    [livePlans, staticTiers, effectiveCurrency.code, effectiveCurrency.symbol, locale]
+    [livePlans, staticTiers, effectiveCurrency.code, effectiveCurrency.symbol, currencyOptions, locale]
   );
 
   return {

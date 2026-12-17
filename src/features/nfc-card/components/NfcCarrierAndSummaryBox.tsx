@@ -3,6 +3,7 @@
 import React from "react";
 import { Truck } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
 import type { NfcCarrier, NfcCarrierOption } from "../types/nfc-orders.types";
 
 export interface CountryOption {
@@ -42,7 +43,10 @@ export function NfcCarrierAndSummaryBox({
   total: number;
 }) {
   const { locale, t } = useTranslation();
-  const unit = t("portals.nfcModal.currencyUnit");
+  const { activeCurrency, formatPrice } = useUserCurrency();
+  const referenceCurrency = selectedCarrier.currency || "SAR";
+  const formatAmount = (val: number, srcCurr = referenceCurrency) =>
+    formatPrice(val, srcCurr, activeCurrency.code);
 
   return (
     <>
@@ -68,7 +72,7 @@ export function NfcCarrierAndSummaryBox({
               >
                 <div className="font-bold text-xs">{locale === "ar" ? c.nameAr : c.nameEn}</div>
                 <div className="text-[10px] mt-0.5 opacity-80">{daysLabel}</div>
-                <div className="text-xs font-mono font-bold mt-1">{c.cost} {unit}</div>
+                <div className="text-xs font-mono font-bold mt-1">{formatAmount(c.cost, c.currency || "SAR")}</div>
               </button>
             );
           })}
@@ -78,15 +82,15 @@ export function NfcCarrierAndSummaryBox({
       <div className="p-3 rounded-xl bg-surface-container-high border border-outline-variant/20 space-y-1.5 text-xs">
         <div className="flex justify-between text-on-surface-variant">
           <span>{t("portals.nfcModal.cardPriceLabel")}</span>
-          <span className="font-mono">{cardPrice} {unit}</span>
+          <span className="font-mono">{formatAmount(cardPrice, "SAR")}</span>
         </div>
         <div className="flex justify-between text-on-surface-variant">
           <span>{t("portals.nfcModal.shippingFeeLabel", { carrier: locale === "ar" ? selectedCarrier.nameAr : selectedCarrier.nameEn })}</span>
-          <span className="font-mono">{selectedCarrier.cost} {unit}</span>
+          <span className="font-mono">{formatAmount(selectedCarrier.cost, referenceCurrency)}</span>
         </div>
         <div className="pt-1.5 border-t border-outline-variant/20 flex justify-between font-bold text-on-surface">
           <span>{t("portals.nfcModal.totalLabel")}</span>
-          <span className="font-mono text-primary text-sm">{total} {unit}</span>
+          <span className="font-mono text-primary text-sm">{formatAmount(total, "SAR")}</span>
         </div>
       </div>
     </>

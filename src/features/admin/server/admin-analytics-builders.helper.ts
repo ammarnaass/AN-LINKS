@@ -22,12 +22,13 @@ export function buildAnalyticsChartData(params: {
   rateMap: Record<string, number>;
   reportingCurrency?: string;
 }): AdminAnalyticsData["chartData"] {
-  const { now, rangeDays, intlLocale, recentClicks, revenueRows, userRows, rateMap, reportingCurrency = "SAR" } = params;
+  const { now, rangeDays, intlLocale, recentClicks, revenueRows, userRows, rateMap, reportingCurrency = "USD" } = params;
   const clicksMap = sumByDay(recentClicks ?? [], (c) => c.date, (c) => Number(c.clicks ?? 0));
   const revenueMap = sumByDay(
     revenueRows ?? [],
     (r) => ("day" in r ? r.day : r.createdAt),
-    (r) => toCurrency("day" in r ? Number(r.total ?? 0) : Number(r._sum?.amountTotal ?? 0), r.currency, rateMap, reportingCurrency)
+    (r) => toCurrency("day" in r ? Number(r.total ?? 0) : Number(r._sum?.amountTotal ?? 0), r.currency, rateMap, reportingCurrency),
+    reportingCurrency
   );
   const usersMap = sumByDay(
     userRows ?? [],
@@ -54,8 +55,9 @@ export async function buildTopCreatorsLeaderboard(params: {
   bookingOrderRows: Array<{ creatorId: string; amountPaid?: number | null; currency?: string | null; service?: { currency?: string | null } | null }>;
   rateMap: Record<string, number>;
   reportingCurrency?: string;
+  includeSeeded?: boolean;
 }): Promise<AdminCreatorLeaderboardItem[]> {
-  const { topViewRows, allOrderRows, bookingOrderRows, rateMap, reportingCurrency = "SAR" } = params;
+  const { topViewRows, allOrderRows, bookingOrderRows, rateMap, reportingCurrency = "USD", includeSeeded = false } = params;
   const creatorViewsMap = new Map((topViewRows ?? []).map((r) => [r.username, Number(r._sum?.views ?? 0)]));
   const creatorRevMap = new Map<string, number>();
 
@@ -74,12 +76,13 @@ export async function buildTopCreatorsLeaderboard(params: {
     ...(topRevIds.length > 0 ? [{ id: { in: topRevIds } }] : []),
     ...(topViewUsernames.length > 0 ? [{ username: { in: topViewUsernames } }] : []),
   ];
+  const seededFilter = includeSeeded ? {} : { isSeeded: false };
 
   const creators = await safeCall(
     prisma.user?.findMany
       ? candidateOr.length > 0
-        ? () => prisma.user.findMany({ where: { isDeleted: false, OR: candidateOr }, include: { profile: true, _count: { select: { links: true } } } })
-        : () => prisma.user.findMany({ where: { isDeleted: false }, take: 5, orderBy: { createdAt: "desc" }, include: { profile: true, _count: { select: { links: true } } } })
+        ? () => prisma.user.findMany({ where: { isDeleted: false, ...seededFilter, OR: candidateOr }, include: { profile: true, _count: { select: { links: true } } } })
+        : () => prisma.user.findMany({ where: { isDeleted: false, ...seededFilter }, take: 5, orderBy: { createdAt: "desc" }, include: { profile: true, _count: { select: { links: true } } } })
       : undefined,
     []
   );
@@ -87,7 +90,13 @@ export async function buildTopCreatorsLeaderboard(params: {
   const missingUsernames = (creators ?? []).map((c) => c.username).filter((u) => u && !creatorViewsMap.has(u));
   if (missingUsernames.length > 0) {
     const extraViews = await safeCall(
-      prisma.dailyProfileStat?.groupBy ? () => prisma.dailyProfileStat.groupBy({ by: ["username"], where: { username: { in: missingUsernames } }, _sum: { views: true } }) : undefined,
+      prisma.dailyProfileStat?.groupBy
+        ? () => prisma.dailyProfileStat.groupBy({
+            by: ["username"],
+            where: { username: { in: missingUsernames }, ...(includeSeeded ? {} : { isSeeded: false }) },
+            _sum: { views: true },
+          })
+        : undefined,
       []
     );
     for (const r of extraViews ?? []) creatorViewsMap.set(r.username, Number(r._sum?.views ?? 0));

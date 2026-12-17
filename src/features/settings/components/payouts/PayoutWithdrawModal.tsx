@@ -29,9 +29,10 @@ export function PayoutWithdrawModal({
 }: PayoutWithdrawModalProps) {
   const { t, locale, direction } = useTranslation();
   const titleId = useId();
+  const fallbackCurr = (balance?.currency || currencies.find((c) => c.isBase)?.code || "USD").toUpperCase();
   const [amount, setAmount] = useState("");
   const [payoutRail, setPayoutRail] = useState<"MANUAL" | "SARIE_INSTANT">("MANUAL");
-  const [withdrawCurrency, setWithdrawCurrency] = useState<string>(balance?.currency || "SAR");
+  const [withdrawCurrency, setWithdrawCurrency] = useState<string>(fallbackCurr);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -39,10 +40,10 @@ export function PayoutWithdrawModal({
     if (isOpen) {
       setAmount("");
       setError(null);
-      setWithdrawCurrency((balance?.currency || "SAR").toUpperCase());
+      setWithdrawCurrency(fallbackCurr);
       setPayoutRail("MANUAL");
     }
-  }, [isOpen, balance?.currency]);
+  }, [isOpen, fallbackCurr]);
 
   useEscapeKey(isOpen && !isSubmitting, onClose);
   if (!isOpen) return null;
@@ -51,7 +52,7 @@ export function PayoutWithdrawModal({
   const targetCurr = isSarie ? "SAR" : withdrawCurrency.toUpperCase();
   const decimals = currencyDecimals(targetCurr, currencies.find((c) => c.code === targetCurr)?.decimals);
   const rateMap = Object.fromEntries(currencies.map((c) => [c.code.toUpperCase(), c.rate]));
-  const baseCurr = (balance?.currency || "SAR").toUpperCase();
+  const baseCurr = fallbackCurr;
   const available =
     targetCurr === baseCurr
       ? (balance?.availableBalance ?? 0)

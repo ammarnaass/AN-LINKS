@@ -20,7 +20,7 @@ export interface ProcessImageResult {
 export async function validateAndProcessImage(
   buffer: Buffer,
   mimeType: string,
-  purpose: "avatar" | "background" = "avatar"
+  purpose: "avatar" | "background" | "nfc_media" = "avatar"
 ): Promise<ProcessImageResult> {
   // 1. Check MIME type
   if (!ALLOWED_MIME_TYPES.has(mimeType)) {
@@ -60,10 +60,15 @@ export async function validateAndProcessImage(
             fit: "inside",
             withoutEnlargement: true,
           })
-        : sharp(buffer).resize(512, 512, {
-            fit: "cover",
-            position: "center",
-          });
+        : purpose === "nfc_media"
+          ? sharp(buffer).resize(1024, 1024, {
+              fit: "inside",
+              withoutEnlargement: true,
+            })
+          : sharp(buffer).resize(512, 512, {
+              fit: "cover",
+              position: "center",
+            });
 
     const processedBuffer = await pipeline.webp({ quality: 85 }).toBuffer();
 

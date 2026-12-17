@@ -54,6 +54,7 @@ export function AudienceCrmStudio() {
         ) : (
           <CrmCustomersTable
             customers={customers}
+            baseCurrencyCode={summary.baseCurrency}
             editingId={editingId}
             updatingCustomerId={updatingCustomerId}
             newTagInput={newTagInput}

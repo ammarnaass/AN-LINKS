@@ -4,6 +4,7 @@ import React from "react";
 import { AdminGatewayDetails } from "../../../../types/admin.types";
 import { AppCard, AppBadge } from "@/shared/ui";
 import { useTranslation } from "@/shared/i18n";
+import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
 import { CreditCard, Smartphone, Wallet, CalendarCheck, Sliders, CheckCircle2, Lock, Percent } from "lucide-react";
 
 export interface GatewayCardProps {
@@ -29,6 +30,9 @@ function getGatewayIcon(code: string) {
 
 export function GatewayCard({ gateway: gw, isToggling, onToggle, onOpenConfig }: GatewayCardProps) {
   const { t, locale } = useTranslation();
+  const { baseCurrency } = useUserCurrency();
+  const feeCurrency = gw.feeFixedCurrency || baseCurrency.code || "USD";
+  const feeCurrencyLabel = feeCurrency === "SAR" ? t("admin.analytics.currencySar") : feeCurrency;
   const displayName = locale === "ar" ? gw.nameAr : gw.nameEn || gw.nameAr;
 
   return (
@@ -59,7 +63,7 @@ export function GatewayCard({ gateway: gw, isToggling, onToggle, onOpenConfig }:
             <Percent className="w-3.5 h-3.5 text-primary" />
             <span>{t("admin.financials.gateways.feesLabel")}</span>
             <span className="font-mono font-bold">
-              {gw.feePercentage}% + {gw.feeFixed} {t("admin.analytics.currencySar")}
+              {gw.feePercentage}% + {gw.feeFixed} {feeCurrencyLabel}
             </span>
           </div>
           <div className="flex items-center gap-1">

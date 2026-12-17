@@ -19,7 +19,7 @@ export interface FinancialsStatsOverviewProps {
 }
 
 export function FinancialsStatsOverview({
-  activeGateways, totalGateways, activePlans, totalPlans, totalCurrencies, activeCoupons, totalCoupons, totalRevenue, totalInvoices, reportingCurrency = "SAR",
+  activeGateways, totalGateways, activePlans, totalPlans, totalCurrencies, activeCoupons, totalCoupons, totalRevenue, totalInvoices, reportingCurrency = "USD",
 }: FinancialsStatsOverviewProps) {
   const { t, locale } = useTranslation();
   const intlLocale = toIntlLocale(locale);

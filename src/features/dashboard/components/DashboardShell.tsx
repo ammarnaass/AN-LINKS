@@ -4,7 +4,7 @@ import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Shield } from "lucide-react";
-import { ThemeToggle, BrandLogo, LanguageSwitcher } from "@/shared/ui";
+import { ThemeToggle, BrandLogo, LanguageSwitcher, CurrencySwitcher } from "@/shared/ui";
 import { useTranslation, getFontClass } from "@/shared/i18n";
 import { UserNavDropdown, useCurrentUser } from "@/features/auth";
 import { PreviewProvider } from "../context/PreviewContext";
@@ -71,7 +71,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               </Link>
             )}
             <DashboardPlanBadge />
-            <div className="hidden sm:block">
+            <div className="hidden sm:flex items-center gap-2">
+              <CurrencySwitcher variant="minimal" />
               <LanguageSwitcher />
             </div>
             <ThemeToggle />

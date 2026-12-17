@@ -26,7 +26,8 @@ export function PayoutBalanceCard({
   const available = balance?.availableBalance ?? 0;
   const pending = balance?.pendingWithdrawal ?? 0;
   const minWithdrawal = balance?.minWithdrawal ?? 50;
-  const code = (selectedCurrency || balance?.currency || "SAR").toUpperCase();
+  const fallbackBase = currencies.find((c) => c.isBase)?.code || "USD";
+  const code = (selectedCurrency || balance?.currency || fallbackBase).toUpperCase();
   const matchedSpec = currencies.find((c) => c.code === code);
   const decimals = matchedSpec?.decimals ?? currencyDecimals(code);
   const currencyLabel = code === "SAR" ? (locale === "ar" ? "ر.س" : "SAR") : (matchedSpec?.symbol || code);

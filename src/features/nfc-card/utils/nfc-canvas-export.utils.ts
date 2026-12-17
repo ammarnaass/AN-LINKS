@@ -1,4 +1,5 @@
 import { NfcCardConfigDTO } from "../types/nfc.types";
+import { resolveCardSurfaceTokens } from "./nfc-surface-style.utils";
 import {
   buildNfcCardVectorSvg,
   getPrintExportPixelDimensions,
@@ -84,9 +85,10 @@ export async function exportNfcCardToHighResPng(
 ): Promise<NfcExportResult> {
   try {
     const dims = getPrintExportPixelDimensions(card.orientation, options);
+    const activePhotoUrl = resolveCardSurfaceTokens(card).resolvedPhotoUrl;
     const avatarAsset =
-      side === "front" && card.showAvatar && card.avatarUrl
-        ? await loadImageForCanvas(card.avatarUrl, options.fetchImageBlob)
+      side === "front" && card.showAvatar && activePhotoUrl
+        ? await loadImageForCanvas(activePhotoUrl, options.fetchImageBlob)
         : { dataUrl: null, img: null };
 
     const svgXml = await buildNfcCardVectorSvg(card, side, {
@@ -152,9 +154,10 @@ export async function exportNfcCardToSvg(
   options: NfcCanvasExportOptions = {}
 ): Promise<NfcExportResult> {
   try {
+    const activePhotoUrl = resolveCardSurfaceTokens(card).resolvedPhotoUrl;
     const avatarAsset =
-      side === "front" && card.showAvatar && card.avatarUrl
-        ? await loadImageForCanvas(card.avatarUrl, options.fetchImageBlob)
+      side === "front" && card.showAvatar && activePhotoUrl
+        ? await loadImageForCanvas(activePhotoUrl, options.fetchImageBlob)
         : { dataUrl: null, img: null };
 
     const svgString = await buildNfcCardVectorSvg(card, side, {

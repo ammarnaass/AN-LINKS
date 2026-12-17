@@ -8,9 +8,10 @@ import type {
 } from "../types/admin.types";
 import type { AdminSessionDTO } from "@/features/auth";
 
-export async function fetchAdminDashboardBundle(usersUrl: string) {
+export async function fetchAdminDashboardBundle(usersUrl: string, includeDemo = false) {
+  const anQuery = includeDemo ? "?includeSandbox=1&includeDemo=1" : "";
   const [anRes, uRes, sRes, setRes, rRes, lRes] = await Promise.all([
-    fetchJson<{ analytics?: AdminAnalyticsData }>("/api/admin/analytics"),
+    fetchJson<{ analytics?: AdminAnalyticsData }>(`/api/admin/analytics${anQuery}`),
     fetchJson<{ users?: AdminUserItem[]; pagination?: AdminUsersPagination }>(usersUrl),
     fetchJson<{ sessions?: AdminSessionDTO[] }>("/api/admin/sessions"),
     fetchJson<{ settings?: AdminPlatformSettings }>("/api/admin/settings"),

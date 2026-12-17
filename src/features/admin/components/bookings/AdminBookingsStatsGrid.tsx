@@ -13,7 +13,7 @@ export function AdminBookingsStatsGrid({
   intlLocale: string;
 }) {
   const { t } = useTranslation();
-  const curr = stats.reportingCurrency || "SAR";
+  const curr = stats.reportingCurrency || "USD";
 
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

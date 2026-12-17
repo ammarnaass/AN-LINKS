@@ -22,6 +22,9 @@ import {
   getDictionary,
 } from "@/shared/i18n";
 import { CookieConsentBanner, PwaInstallPrompt } from "@/shared/ui";
+import { UserCurrencyProvider } from "@/shared/currency/UserCurrencyProvider";
+import { getActiveCurrencyCatalog, toPublicCurrencyDTO } from "@/shared/server/currency-catalog.server";
+import { CURRENCY_COOKIE_NAME, resolveEffectiveCurrencyAsync } from "@/shared/server/currency-preference.server";
 import { NotificationToastContainer } from "@/features/notifications";
 
 const cairo = Cairo({
@@ -94,6 +97,15 @@ export default async function RootLayout({
   const initialDir = getDirection(initialLocale);
   const initialFontClass = getFontClass(initialLocale);
 
+  const cookieCurrency = cookieStore.get(CURRENCY_COOKIE_NAME)?.value || null;
+  const currencyCatalog = await getActiveCurrencyCatalog();
+  const currencyResolution = await resolveEffectiveCurrencyAsync({
+    catalog: currencyCatalog,
+    userId: session?.user?.id,
+    cookieCurrency,
+  });
+  const initialCurrencyDtos = currencyCatalog.currencies.map(toPublicCurrencyDTO);
+
   return (
     <html
       lang={initialLocale}
@@ -131,10 +143,16 @@ export default async function RootLayout({
       <body className={`${initialFontClass} antialiased min-h-screen bg-surface-container-lowest text-on-surface selection:bg-primary-container selection:text-on-primary-container`}>
         <AuthProvider session={session}>
           <I18nProvider initialLocale={initialLocale}>
-            {children}
-            <CookieConsentBanner />
-            <NotificationToastContainer />
-            <PwaInstallPrompt />
+            <UserCurrencyProvider
+              initialCurrencyCode={currencyResolution.effectiveCurrency}
+              initialBaseCurrency={currencyResolution.baseCurrency}
+              initialCurrencies={initialCurrencyDtos}
+            >
+              {children}
+              <CookieConsentBanner />
+              <NotificationToastContainer />
+              <PwaInstallPrompt />
+            </UserCurrencyProvider>
           </I18nProvider>
         </AuthProvider>
       </body>

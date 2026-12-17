@@ -12,6 +12,7 @@ import {
   NfcTargetMode,
 } from "../types/nfc.types";
 import { getNfcAppOrigin } from "./nfc-scan.service";
+import { resolveNfcDesignConfig } from "../utils/nfc-design-config.schema";
 
 export const VALID_NFC_MATERIALS = new Set<string>(NFC_CARD_MATERIALS.map((m) => m.key));
 export const VALID_NFC_ORIENTATIONS = new Set<string>(["horizontal", "vertical"]);
@@ -68,6 +69,22 @@ export async function toNfcCardDto(
     row.qrBackground
   );
 
+  const material = (VALID_NFC_MATERIALS.has(row.material) ? row.material : "matte_black") as NfcCardMaterial;
+  const orientation = (VALID_NFC_ORIENTATIONS.has(row.orientation)
+    ? row.orientation
+    : "horizontal") as NfcCardOrientation;
+  const cardShape = (VALID_NFC_SHAPES.has(row.cardShape) ? row.cardShape : "rounded") as NfcCardShape;
+  const cardPattern = (VALID_NFC_PATTERNS.has(row.cardPattern) ? row.cardPattern : "glow") as NfcCardPattern;
+  const designConfig = resolveNfcDesignConfig(
+    (row as { designConfig?: unknown }).designConfig,
+    {
+      material,
+      customBgColor: row.customBgColor,
+      customTextColor: row.customTextColor,
+      cardPattern,
+    }
+  );
+
   return {
     id: row.id,
     cardCode: row.cardCode,
@@ -78,15 +95,13 @@ export async function toNfcCardDto(
     isEnabled: row.isEnabled,
     cardTitle: row.cardTitle,
     cardSubtitle: row.cardSubtitle || "",
-    material: (VALID_NFC_MATERIALS.has(row.material) ? row.material : "matte_black") as NfcCardMaterial,
-    orientation: (VALID_NFC_ORIENTATIONS.has(row.orientation)
-      ? row.orientation
-      : "horizontal") as NfcCardOrientation,
+    material,
+    orientation,
     accentColor: row.accentColor,
     customBgColor: row.customBgColor || "#111827",
     customTextColor: row.customTextColor || "#ffffff",
-    cardShape: (VALID_NFC_SHAPES.has(row.cardShape) ? row.cardShape : "rounded") as NfcCardShape,
-    cardPattern: (VALID_NFC_PATTERNS.has(row.cardPattern) ? row.cardPattern : "glow") as NfcCardPattern,
+    cardShape,
+    cardPattern,
     showAvatar: row.showAvatar,
     showNfcIcon: row.showNfcIcon,
     showQrOnBack: row.showQrOnBack,
@@ -104,5 +119,6 @@ export async function toNfcCardDto(
     lastTappedAt: row.lastTappedAt ? row.lastTappedAt.toISOString() : null,
     qrSvgMarkup,
     qrPngDataUrl,
+    designConfig,
   };
 }

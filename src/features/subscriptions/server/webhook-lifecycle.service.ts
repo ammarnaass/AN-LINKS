@@ -27,6 +27,7 @@ export interface ProcessPaymentSuccessParams {
   amountTotal: number;
   commissionableAmount?: number;
   gatewayCode: string;
+  isSandbox?: boolean;
   now: Date;
   periodEnd: Date;
   couponCode?: string | null;
@@ -94,6 +95,7 @@ export async function processPaymentSuccess(params: ProcessPaymentSuccessParams)
           currency: params.currency,
           amountPaid: params.amountTotal,
           gatewayCode: params.gatewayCode,
+          ...(typeof params.isSandbox === "boolean" ? { isSandbox: params.isSandbox } : {}),
           currentPeriodStart: params.now,
           currentPeriodEnd: effectivePeriodEnd,
           cancelAtPeriodEnd: false,
@@ -108,6 +110,7 @@ export async function processPaymentSuccess(params: ProcessPaymentSuccessParams)
           currency: params.currency,
           amountPaid: params.amountTotal,
           gatewayCode: params.gatewayCode,
+          isSandbox: Boolean(params.isSandbox),
           currentPeriodStart: params.now,
           currentPeriodEnd: effectivePeriodEnd,
           cancelAtPeriodEnd: false,

@@ -30,6 +30,15 @@ export interface CurrencyOption {
   flag?: string;
 }
 
+export interface PublicGatewayOption {
+  code: string;
+  nameAr?: string;
+  nameEn?: string | null;
+  category?: string;
+  isTestMode?: boolean;
+  supportedCurrencies: string[];
+}
+
 export interface AppliedCoupon {
   code: string;
   discountType: string;
@@ -48,9 +57,9 @@ export interface PricingBreakdown {
 export const SUBSCRIPTION_VAT_RATE = 0.15;
 
 export const DEFAULT_CHECKOUT_CURRENCIES: CurrencyOption[] = [
-  { code: "SAR", symbol: "ر.س", symbolEn: "SAR", decimals: 2, rate: 3.7508, isBase: true, flag: "🇸🇦" },
+  { code: "USD", symbol: "$", symbolEn: "USD", decimals: 2, rate: 1.0, isBase: true, flag: "🇺🇸" },
+  { code: "SAR", symbol: "ر.س", symbolEn: "SAR", decimals: 2, rate: 3.7508, flag: "🇸🇦" },
   { code: "AED", symbol: "د.إ", symbolEn: "AED", decimals: 2, rate: 3.6725, flag: "🇦🇪" },
-  { code: "USD", symbol: "$", symbolEn: "USD", decimals: 2, rate: 1.0, flag: "🇺🇸" },
   { code: "KWD", symbol: "د.ك", symbolEn: "KWD", decimals: 3, rate: 0.3075, flag: "🇰🇼" },
   { code: "EGP", symbol: "ج.م", symbolEn: "EGP", decimals: 2, rate: 50.25, flag: "🇪🇬" },
   { code: "EUR", symbol: "€", symbolEn: "EUR", decimals: 2, rate: 0.955, flag: "🇪🇺" },
@@ -58,7 +67,7 @@ export const DEFAULT_CHECKOUT_CURRENCIES: CurrencyOption[] = [
 
 const FALLBACK_MONTHLY_USD: Record<string, number> = { free: 0, creator: 8, pro: 14, agency: 39 };
 
-export function roundCurrency(value: number, currencyCode = "SAR", decimalsOverride?: number | null): number {
+export function roundCurrency(value: number, currencyCode = "USD", decimalsOverride?: number | null): number {
   return roundMoney(value, currencyCode, decimalsOverride);
 }
 
@@ -116,7 +125,7 @@ export function computeSubscriptionPricingBreakdown(opts: {
   vatRate?: number;
   currency?: string;
 }): PricingBreakdown {
-  const curr = opts.currency || "SAR";
+  const curr = opts.currency || "USD";
   const subtotal = roundMoney(Math.max(0, opts.subtotal), curr);
   let discountAmount = 0;
   if (opts.coupon && opts.coupon.discountValue > 0) {
@@ -136,38 +145,69 @@ export function computeSubscriptionPricingBreakdown(opts: {
 export async function fetchLiveCheckoutCatalog(): Promise<{
   plans?: LiveSubscriptionPlan[];
   currencies?: CurrencyOption[];
+  gateways?: PublicGatewayOption[];
   detectedCurrency?: string;
+  baseCurrency?: string;
   vatRate?: number;
 }> {
   if (typeof fetch !== "function") return {};
   const [plansRes, currRes] = await Promise.all([
-    fetchJson<{ success?: boolean; plans?: LiveSubscriptionPlan[]; vatRate?: number }>(
-      "/api/subscriptions/plans"
-    ),
     fetchJson<{
       success?: boolean;
-      currencies?: Array<{ code: string; symbol: string; exchangeRateToUSD: number }>;
+      plans?: LiveSubscriptionPlan[];
+      gateways?: PublicGatewayOption[];
+      vatRate?: number;
+      baseCurrency?: string;
+      currency?: { code?: string };
+    }>("/api/subscriptions/plans"),
+    fetchJson<{
+      success?: boolean;
+      currencies?: Array<{
+        code: string;
+        symbol: string;
+        symbolEn?: string;
+        decimals?: CurrencyExponent;
+        exchangeRateToUSD: number;
+        isBaseCurrency?: boolean;
+        flag?: string;
+      }>;
       detectedCurrency?: string;
+      baseCurrency?: string;
     }>("/api/currencies"),
   ]);
   const plansJson = plansRes.ok ? plansRes.data : null;
-  const currJson = currRes.ok ? currRes.data : null;
   const plans = plansJson?.success && Array.isArray(plansJson.plans) ? plansJson.plans : undefined;
+  const gateways = plansJson?.success && Array.isArray(plansJson.gateways) ? plansJson.gateways : undefined;
+  const currJson = currRes.ok ? currRes.data : null;
   const vatRate =
     typeof plansJson?.vatRate === "number" && Number.isFinite(plansJson.vatRate)
       ? plansJson.vatRate
       : undefined;
   let currencies: CurrencyOption[] | undefined;
   if (currJson?.success && Array.isArray(currJson.currencies) && currJson.currencies.length > 0) {
-    currencies = currJson.currencies.map((c: { code: string; symbol: string; exchangeRateToUSD: number }) => {
+    currencies = currJson.currencies.map((c) => {
       const fb = DEFAULT_CHECKOUT_CURRENCIES.find((f) => f.code === c.code);
       return {
         code: c.code,
         symbol: c.symbol || fb?.symbol || c.code,
+        symbolEn: c.symbolEn || fb?.symbolEn || c.code,
+        decimals: c.decimals ?? fb?.decimals,
         rate: Number(c.exchangeRateToUSD) > 0 ? Number(c.exchangeRateToUSD) : fb?.rate || 1,
-        flag: fb?.flag || "💱",
+        isBase: Boolean(c.isBaseCurrency),
+        flag: c.flag || fb?.flag || "💱",
       };
     });
   }
-  return { plans, currencies, detectedCurrency: currJson?.detectedCurrency, vatRate };
+  const baseCurrency =
+    currJson?.baseCurrency ||
+    plansJson?.baseCurrency ||
+    currencies?.find((c) => c.isBase)?.code;
+  return {
+    plans,
+    currencies,
+    gateways,
+    detectedCurrency: currJson?.detectedCurrency || plansJson?.currency?.code || baseCurrency,
+    baseCurrency,
+    vatRate,
+  };
 }

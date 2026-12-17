@@ -1,29 +1,37 @@
 import { getActiveCurrencyCatalog } from "@/shared/server/currency-catalog.server";
+import {
+  CURRENCY_COOKIE_NAME,
+  getAuthenticCountryFromHeaders,
+  resolveEffectiveCurrencyAsync,
+} from "@/shared/server/currency-preference.server";
 
 export function getCountryFromHeaders(headers?: Headers): string | null {
-  if (!headers) return null;
-  const country =
-    headers.get("x-vercel-ip-country") ||
-    headers.get("cf-ipcountry") ||
-    headers.get("x-country-code") ||
-    null;
-  return country ? country.toUpperCase().trim() : null;
+  return getAuthenticCountryFromHeaders(headers);
 }
 
 /**
- * Resolves visitor display currency from geo headers and active DB CurrencyConfig rows,
- * falling back strictly to the platform's official `isBaseCurrency` ("SAR" when unset).
+ * Resolves visitor display currency honoring user/cookie preference first,
+ * optional geo auto-detection only if enabled, and otherwise official `isBaseCurrency`.
  */
-export async function detectVisitorCurrency(headers?: Headers): Promise<string> {
-  const country = getCountryFromHeaders(headers);
+export async function detectVisitorCurrency(
+  headers?: Headers,
+  options?: { userId?: string | null; cookieCurrency?: string | null; autoDetect?: boolean }
+): Promise<string> {
   const catalog = await getActiveCurrencyCatalog();
-
-  if (country && catalog.currencies.length > 0) {
-    const matched = catalog.currencies.find((c) =>
-      (c.autoDetectCountries ?? []).some((geo) => geo.toUpperCase() === country)
-    );
-    if (matched) return matched.code;
+  let cookieCurrency = options?.cookieCurrency ?? null;
+  if (!cookieCurrency && headers) {
+    const cookieHeader = headers.get("cookie") || "";
+    const match = cookieHeader.match(new RegExp(`(?:^|;\\s*)${CURRENCY_COOKIE_NAME}=([^;]+)`));
+    if (match?.[1]) {
+      cookieCurrency = decodeURIComponent(match[1]);
+    }
   }
-
-  return catalog.baseCurrency || "SAR";
+  const resolution = await resolveEffectiveCurrencyAsync({
+    catalog,
+    userId: options?.userId,
+    cookieCurrency,
+    headers,
+    autoDetectOverride: options?.autoDetect ?? true,
+  });
+  return resolution.effectiveCurrency;
 }

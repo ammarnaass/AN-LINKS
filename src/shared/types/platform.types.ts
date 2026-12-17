@@ -5,6 +5,7 @@ export interface AdminPlatformSettings {
   maintenanceMode: boolean;
   maintenanceMessage: string;
   allowRegistration: boolean;
+  autoDetectVisitorCurrency?: boolean;
   rateLimitMaxAttempts: number;
   linkSentinelActive: boolean;
 }

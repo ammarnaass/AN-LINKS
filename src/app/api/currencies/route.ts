@@ -1,24 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
-import { detectVisitorCurrency } from "@/features/subscriptions/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/features/auth/server";
 import {
   getActiveCurrencyCatalog,
   toPublicCurrencyDTO,
 } from "@/shared/server/currency-catalog.server";
+import {
+  CURRENCY_COOKIE_NAME,
+  resolveEffectiveCurrencyAsync,
+} from "@/shared/server/currency-preference.server";
 import { resolveCurrencySymbol } from "@/shared/lib/money";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 
 export async function GET(request: NextRequest) {
   const reqLocale = resolveApiLocale(request);
   try {
-    const [detectedCurrency, catalog] = await Promise.all([
-      detectVisitorCurrency(request.headers),
-      getActiveCurrencyCatalog({ throwOnError: true }),
-    ]);
+    const cookieCurrency = request.cookies.get(CURRENCY_COOKIE_NAME)?.value || null;
+    const session = await getServerSession(authOptions).catch(() => null);
+    const catalog = await getActiveCurrencyCatalog({ throwOnError: true });
+    const resolution = await resolveEffectiveCurrencyAsync({
+      catalog,
+      userId: session?.user?.id,
+      cookieCurrency,
+      headers: request.headers,
+    });
 
     return NextResponse.json({
       success: true,
       baseCurrency: catalog.baseCurrency,
-      detectedCurrency,
+      detectedCurrency: resolution.effectiveCurrency,
+      effectiveCurrency: resolution.effectiveCurrency,
+      suggestedCurrency: resolution.suggestedCurrency,
       currencies: catalog.currencies.map((spec) => ({
         ...toPublicCurrencyDTO(spec),
         exchangeRateToUSD: spec.exchangeRateToUSD,

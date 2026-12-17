@@ -4,6 +4,7 @@ import React from "react";
 import { useTranslation } from "@/shared/i18n";
 import { NfcCardConfigDTO, NfcMaterialOption, NfcCardShapeOption } from "../types/nfc.types";
 import { PrintPaperSize, PrintSide } from "../types/nfc-print.types";
+import { resolveCardSurfaceTokens } from "../utils/nfc-surface-style.utils";
 import { CardFrontFace } from "./CardFrontFace";
 import { CardBackFace } from "./CardBackFace";
 
@@ -32,10 +33,12 @@ export function NfcPrintSheet({
 }: NfcPrintSheetProps) {
   const { t } = useTranslation();
   const isVertical = card.orientation === "vertical";
-  const isCustom = card.material === "custom";
-
-  const cardStyle = isCustom
-    ? { backgroundColor: card.customBgColor, color: card.customTextColor }
+  const surface = resolveCardSurfaceTokens(card);
+  const frontStyle = surface.front.isOverridden
+    ? { background: surface.front.cssBackground, color: surface.front.textColor }
+    : undefined;
+  const backStyle = surface.back.isOverridden
+    ? { background: surface.back.cssBackground, color: surface.back.textColor }
     : undefined;
 
   const cardDimensionsClass = isVertical
@@ -79,10 +82,10 @@ export function NfcPrintSheet({
             {renderCropMarks()}
             <div
               id="nfc-card-print-front"
-              style={cardStyle}
+              style={frontStyle}
               className={`relative ${includeBleed ? "rounded-none" : shape.radiusClass} border shadow-lg print:shadow-none overflow-hidden flex flex-col justify-between ${
-                material.bgClass
-              } ${material.textClass} ${material.borderClass} ${cardDimensionsClass} ${
+                surface.front.isOverridden ? "" : `${material.bgClass} ${material.textClass}`
+              } ${material.borderClass} ${cardDimensionsClass} ${
                 includeBleed ? "ring-1 ring-dashed ring-slate-400" : ""
               }`}
             >
@@ -101,10 +104,10 @@ export function NfcPrintSheet({
             {renderCropMarks()}
             <div
               id="nfc-card-print-back"
-              style={cardStyle}
+              style={backStyle}
               className={`relative ${includeBleed ? "rounded-none" : shape.radiusClass} border shadow-lg print:shadow-none overflow-hidden flex flex-col justify-between ${
-                material.bgClass
-              } ${material.textClass} ${material.borderClass} ${cardDimensionsClass} ${
+                surface.back.isOverridden ? "" : `${material.bgClass} ${material.textClass}`
+              } ${material.borderClass} ${cardDimensionsClass} ${
                 includeBleed ? "ring-1 ring-dashed ring-slate-400" : ""
               }`}
             >

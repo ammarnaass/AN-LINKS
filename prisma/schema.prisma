@@ -18,6 +18,8 @@ model User {
   isDeleted     Boolean      @default(false)
   deletedAt     DateTime?
   preferredLocale String   @default("ar")
+  preferredCurrency String?
+  isSeeded      Boolean      @default(false)
   newsletterOptOut Boolean   @default(false)
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
@@ -236,8 +238,9 @@ model DailyLinkStat {
   id      String   @id @default(cuid())
   linkId  String
   link    Link     @relation(fields: [linkId], references: [id], onDelete: Cascade)
-  date    DateTime @db.Date
-  clicks  Int      @default(0)
+  date     DateTime @db.Date
+  clicks   Int      @default(0)
+  isSeeded Boolean  @default(false)
 
   @@unique([linkId, date])
 }
@@ -247,6 +250,7 @@ model DailyProfileStat {
   username  String
   date      DateTime @db.Date
   views     Int      @default(0)
+  isSeeded  Boolean  @default(false)
 
   @@unique([username, date])
 }
@@ -397,6 +401,7 @@ model UserSubscription {
   couponCode            String?
   gatewayCode           String           // mada, stripe, tamara
   gatewaySubscriptionId String?
+  isSandbox             Boolean          @default(false)
   currentPeriodStart    DateTime         @default(now())
   currentPeriodEnd      DateTime
   cancelAtPeriodEnd     Boolean          @default(false)
@@ -431,6 +436,7 @@ model FinancialInvoice {
   gatewayCode         String
   gatewayTxId    String?
   clientReferenceId String? @unique
+  isSandbox      Boolean   @default(false)
   status         String    // PAID, FAILED, REFUNDED, PENDING
   pdfUrl         String?
   paidAt         DateTime?
@@ -441,6 +447,7 @@ model FinancialInvoice {
   @@index([gatewayTxId])
   @@index([status])
   @@index([status, createdAt])
+  @@index([status, isSandbox, createdAt])
 }
 
 model FinancialAuditLog {
@@ -705,6 +712,7 @@ model NfcCard {
   qrForeground      String    @default("#0f172a")
   qrBackground      String    @default("#ffffff")
   barcodeValue      String
+  designConfig      Json?
   tapCount          Int       @default(0)
   qrScanCount       Int       @default(0)
   lastTappedAt      DateTime?
@@ -1288,8 +1296,9 @@ model PlatformSetting {
   canonicalDomain      String   @default("anlinks.dev")
   maintenanceMode      Boolean  @default(false)
   maintenanceMessage   String   @default("المنصة قيد الصيانة المجدولة لتحسين الأداء، سنعود خلال دقائق.")
-  allowRegistration    Boolean  @default(true)
-  rateLimitMaxAttempts Int      @default(10)
+  allowRegistration         Boolean  @default(true)
+  autoDetectVisitorCurrency Boolean  @default(false)
+  rateLimitMaxAttempts      Int      @default(10)
   updatedAt            DateTime @updatedAt
 }
 

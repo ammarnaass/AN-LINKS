@@ -10,6 +10,9 @@ import { PRICING_PLANS } from "@/features/landing/constants/pricing-plans";
 import { getLandingContent } from "@/features/landing/constants/i18n";
 import { CheckoutPageClient } from "@/features/subscriptions/components/CheckoutPageClient";
 import { middleware } from "@/middleware";
+import { UserCurrencyProvider } from "@/shared/currency/UserCurrencyProvider";
+import { resolveCurrencySpec } from "@/shared/lib/money";
+import { toPublicCurrencyDTO } from "@/shared/server/currency-catalog.server";
 import { useSession } from "next-auth/react";
 import { setAuthCache } from "@/features/auth/hooks/useCurrentUser";
 
@@ -102,10 +105,18 @@ describe("Subscription Checkout Flow & Header Plan Badge Suite", () => {
       } as any);
 
       const proPlan = PRICING_PLANS.find((p) => p.id === "pro")!;
-      const html = renderToStaticMarkup(<PricingCard plan={proPlan} isYearly={false} />);
+      const html = renderToStaticMarkup(
+        <PricingCard plan={proPlan} isYearly={false} currencyCode="USD" currencySymbol="$" />
+      );
       expect(html).toContain(proPlan.ctaText);
-      expect(html).toContain("49");
-      expect(html).toContain("ر.س");
+      expect(html).toContain("14");
+      expect(html).toContain("$");
+
+      const sarHtml = renderToStaticMarkup(
+        <PricingCard plan={proPlan} isYearly={false} currencyCode="SAR" currencySymbol="ر.س" />
+      );
+      expect(sarHtml).toContain("49");
+      expect(sarHtml).toContain("ر.س");
     });
 
     it("renders live PlanPrice override in PricingCard and SubscriptionCheckoutModal", () => {
@@ -127,6 +138,7 @@ describe("Subscription Checkout Flow & Header Plan Badge Suite", () => {
           isOpen={true}
           onClose={() => {}}
           plan={proPlan}
+          initialCurrencyCode="SAR"
           livePlans={[
             {
               slug: "pro",
@@ -145,7 +157,12 @@ describe("Subscription Checkout Flow & Header Plan Badge Suite", () => {
     it("renders plan details and all supported payment gateways", () => {
       const proPlan = PRICING_PLANS.find((p) => p.id === "pro")!;
       const html = renderToStaticMarkup(
-        <SubscriptionCheckoutModal isOpen={true} onClose={() => {}} plan={proPlan} />
+        <SubscriptionCheckoutModal
+          isOpen={true}
+          onClose={() => {}}
+          plan={proPlan}
+          initialCurrencyCode="SAR"
+        />
       );
 
       expect(html).toContain("إتمام الاشتراك والدفع");
@@ -187,7 +204,18 @@ describe("Subscription Checkout Flow & Header Plan Badge Suite", () => {
         status: "authenticated",
       } as any);
 
-      const html = renderToStaticMarkup(<CheckoutPageClient />);
+      const sarSpec = resolveCurrencySpec("SAR");
+      const html = renderToStaticMarkup(
+        <UserCurrencyProvider
+          initialCurrencyCode="SAR"
+          initialBaseCurrency="SAR"
+          initialCurrencies={[
+            toPublicCurrencyDTO({ ...sarSpec, isBaseCurrency: true }),
+          ]}
+        >
+          <CheckoutPageClient />
+        </UserCurrencyProvider>
+      );
       expect(html).toContain("15% VAT");
       expect(html).toContain("49");
       expect(html).toContain("7.35");

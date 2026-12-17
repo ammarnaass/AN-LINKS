@@ -6,7 +6,7 @@ import { Check, ArrowLeft, ArrowRight, Star } from "lucide-react";
 import { PricingPlan } from "../types/pricing.types";
 import { useCurrentUser } from "@/features/auth";
 import { useTranslation } from "@/shared/i18n";
-import type { PlanPriceEntry } from "@/shared/lib/pricing-calculator";
+import type { CurrencyOption, PlanPriceEntry } from "@/shared/lib/pricing-calculator";
 import { resolvePricingCardDisplay } from "../utils/pricing-card.utils";
 
 export interface PricingCardProps {
@@ -16,6 +16,7 @@ export interface PricingCardProps {
   currencyCode?: string;
   currencySymbol?: string;
   livePrices?: PlanPriceEntry[];
+  currencies?: CurrencyOption[];
 }
 
 export function PricingCard({
@@ -25,6 +26,7 @@ export function PricingCard({
   currencyCode,
   currencySymbol,
   livePrices,
+  currencies,
 }: PricingCardProps) {
   const { isAuthenticated } = useCurrentUser();
   const { locale, isRtl, t } = useTranslation();
@@ -45,6 +47,7 @@ export function PricingCard({
     currencyCode,
     currencySymbol,
     livePrices,
+    currencies,
   });
   const isFree = plan.priceMonthly === 0;
   const CtaArrow = isRtl ? ArrowLeft : ArrowRight;

@@ -8,3 +8,4 @@ export {
   getNfcAppOrigin,
   resolveNfcScan as resolveNfcScanTarget,
 } from "./nfc-scan.service";
+export { isLocalOrPrivateOrigin } from "../utils/nfc-origin.utils";

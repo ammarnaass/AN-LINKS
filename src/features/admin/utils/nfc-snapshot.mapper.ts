@@ -1,7 +1,14 @@
-import type { NfcCardConfigDTO, NfcDesignSnapshot } from "@/features/nfc-card";
+import { resolveNfcDesignConfig, type NfcCardConfigDTO, type NfcDesignSnapshot } from "@/features/nfc-card";
 
 /** Convert a stored NFC order design snapshot into an editable/exportable card config DTO. */
 export function snapshotToCardDto(snap: NfcDesignSnapshot): NfcCardConfigDTO {
+  const designConfig = resolveNfcDesignConfig(snap.designConfig, {
+    material: snap.material,
+    customBgColor: snap.customBgColor,
+    customTextColor: snap.customTextColor,
+    cardPattern: snap.cardPattern,
+  });
+
   return {
     id: snap.cardCode,
     cardCode: snap.cardCode,
@@ -36,5 +43,6 @@ export function snapshotToCardDto(snap: NfcDesignSnapshot): NfcCardConfigDTO {
     lastTappedAt: null,
     qrSvgMarkup: "",
     qrPngDataUrl: "",
+    designConfig,
   };
 }

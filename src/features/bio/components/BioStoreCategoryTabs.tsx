@@ -3,10 +3,11 @@
 import React from "react";
 import { Globe, Search, ShoppingBag } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
 import { getAccentContrastTextClass } from "@/shared/i18n/utils/accent-contrast";
 import { STORE_CATEGORY_TABS, type StoreCategoryFilter } from "../utils/store-filter";
 
-const DISPLAY_CURRENCIES = ["SAR", "AED", "KWD", "QAR", "EGP", "JOD", "USD"];
+const FALLBACK_DISPLAY_CURRENCIES = ["USD", "SAR", "AED", "KWD", "QAR", "EGP", "EUR"];
 
 interface BioStoreCategoryTabsProps {
   activeCategory: StoreCategoryFilter;
@@ -32,6 +33,11 @@ export function BioStoreCategoryTabs({
   accentColor = "#4edea3",
 }: BioStoreCategoryTabsProps) {
   const { t } = useTranslation();
+  const { currencies: globalCurrencies } = useUserCurrency();
+  const currencyOptions =
+    globalCurrencies.length > 0
+      ? globalCurrencies.map((c) => c.code)
+      : FALLBACK_DISPLAY_CURRENCIES;
   const visibleTabs = STORE_CATEGORY_TABS.filter((tab) => {
     if (tab.id === "ALL") return true;
     if (tab.id === "COURSE") return availableTypes.has("COURSE") || availableTypes.has("MEMBERSHIP");
@@ -53,7 +59,7 @@ export function BioStoreCategoryTabs({
             onChange={(e) => onCurrencyChange(e.target.value)}
             className="bg-transparent text-on-surface font-mono font-bold focus:outline-none cursor-pointer"
           >
-            {DISPLAY_CURRENCIES.map((c) => (
+            {currencyOptions.map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}
           </select>

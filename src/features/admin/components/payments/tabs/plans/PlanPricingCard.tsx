@@ -4,6 +4,8 @@ import React from "react";
 import { AdminSubscriptionPlanItem } from "../../../../types/admin.types";
 import { AppCard, AppBadge } from "@/shared/ui";
 import { useTranslation } from "@/shared/i18n";
+import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
+import { resolveCurrencySymbol } from "@/shared/lib/money";
 import { localizePlanBadge } from "@/shared/i18n/utils/accent-contrast";
 import { Sparkles, Link as LinkIcon, Check, X as XIcon, Percent, Edit2, Trash2 } from "lucide-react";
 
@@ -17,8 +19,18 @@ export interface PlanPricingCardProps {
 
 export function PlanPricingCard({ plan, cycle, isDeleting, onEdit, onDelete }: PlanPricingCardProps) {
   const { t, locale } = useTranslation();
-  const sarPrice = plan.prices?.find((p) => p.currency === "SAR" && p.billingCycle === cycle)?.amount ?? 0;
-  const usdPrice = plan.prices?.find((p) => p.currency === "USD" && p.billingCycle === cycle)?.amount ?? 0;
+  const { baseCurrency, currencies } = useUserCurrency();
+  const baseCode = baseCurrency.code;
+  const cyclePrices = (plan.prices || []).filter((p) => p.billingCycle === cycle);
+  const primaryEntry =
+    cyclePrices.find((p) => p.currency === baseCode) ||
+    cyclePrices[0];
+  const primaryCode = primaryEntry?.currency || baseCode;
+  const primaryAmount = primaryEntry?.amount ?? 0;
+  const primarySpec = currencies.find((c) => c.code === primaryCode);
+  const primaryCurrencyLabel = primarySpec ? resolveCurrencySymbol(primarySpec, locale) : primaryCode;
+  const secondaryCode = primaryCode === "USD" ? "SAR" : "USD";
+  const secondaryPrice = cyclePrices.find((p) => p.currency === secondaryCode)?.amount ?? 0;
   const quotas = plan.quotas || {
     maxLinks: 5, allowCustomDomain: false, allowRemoveBranding: false,
     allowAdvancedThemes: false, allowDetailedAnalytics: false,
@@ -49,15 +61,21 @@ export function PlanPricingCard({ plan, cycle, isDeleting, onEdit, onDelete }: P
 
         <div className="p-3 rounded-xl bg-surface-container border border-outline-variant/20 space-y-1">
           <div className="flex items-baseline gap-1 text-on-surface">
-            <span className="text-2xl font-extrabold font-mono">{sarPrice}</span>
-            <span className="text-xs font-bold">{t("admin.analytics.currencySar")}</span>
+            <span className="text-2xl font-extrabold font-mono">{primaryAmount}</span>
+            <span className="text-xs font-bold">{primaryCurrencyLabel}</span>
             <span className="text-[11px] text-on-surface-variant">
               / {cycle === "MONTHLY" ? t("admin.financials.plans.perMonth") : t("admin.financials.plans.perYear")}
             </span>
           </div>
-          <div className="text-[11px] font-mono text-on-surface-variant">
-            {t("admin.financials.plans.usdApprox").replace("{amount}", String(usdPrice))}
-          </div>
+          {secondaryCode === "USD" ? (
+            <div className="text-[11px] font-mono text-on-surface-variant">
+              {t("admin.financials.plans.usdApprox").replace("{amount}", String(secondaryPrice))}
+            </div>
+          ) : (
+            <div className="text-[11px] font-mono text-on-surface-variant">
+              {secondaryPrice} {secondaryCode}
+            </div>
+          )}
         </div>
 
         <div className="space-y-2 pt-1 text-xs">

@@ -18,9 +18,13 @@ import {
 } from "./admin-analytics-builders.helper";
 
 export async function getPlatformAnalyticsData(
-  options: { locale?: string } = {}
+  options: { locale?: string; includeSandbox?: boolean; includeSeeded?: boolean } = {}
 ): Promise<AdminAnalyticsData> {
   const intlLocale = toIntlLocale(normalizeLocale(options.locale));
+  const includeSandbox = Boolean(options.includeSandbox);
+  const includeSeeded = Boolean(options.includeSeeded);
+  const sandboxWhere = includeSandbox ? {} : { isSandbox: false };
+  const seededWhere = includeSeeded ? {} : { isSeeded: false };
   const now = new Date();
   const rangeDays = 14;
   const sinceDate = addDays(now, -rangeDays);
@@ -37,29 +41,31 @@ export async function getPlatformAnalyticsData(
     totalUsers, activeUsers, totalLinks, clickAgg, viewAgg, proSubscribersCount, catalog,
     currentMrrRows, prevMrrRows, recentClicks, revenueRows, userRows, topViewRows, allOrderRows, bookingOrderRows, recentInvoices,
   ] = await Promise.all([
-    safeCall(prisma.user?.count ? () => prisma.user.count({ where: { isDeleted: false } }) : undefined, 0),
-    safeCall(prisma.user?.count ? () => prisma.user.count({ where: { isSuspended: false, isDeleted: false } }) : undefined, 0),
-    safeCall(prisma.link?.count ? () => prisma.link.count() : undefined, 0),
-    safeCall(prisma.dailyLinkStat?.aggregate ? () => prisma.dailyLinkStat.aggregate({ _sum: { clicks: true } }) : undefined, { _sum: { clicks: 0 } }),
-    safeCall(prisma.dailyProfileStat?.aggregate ? () => prisma.dailyProfileStat.aggregate({ _sum: { views: true } }) : undefined, { _sum: { views: 0 } }),
+    safeCall(prisma.user?.count ? () => prisma.user.count({ where: { isDeleted: false, ...seededWhere } }) : undefined, 0),
+    safeCall(prisma.user?.count ? () => prisma.user.count({ where: { isSuspended: false, isDeleted: false, ...seededWhere } }) : undefined, 0),
+    safeCall(prisma.link?.count ? () => prisma.link.count({ where: includeSeeded ? undefined : { user: { isDeleted: false, isSeeded: false } } }) : undefined, 0),
+    safeCall(prisma.dailyLinkStat?.aggregate ? () => prisma.dailyLinkStat.aggregate({ where: seededWhere, _sum: { clicks: true } }) : undefined, { _sum: { clicks: 0 } }),
+    safeCall(prisma.dailyProfileStat?.aggregate ? () => prisma.dailyProfileStat.aggregate({ where: seededWhere, _sum: { views: true } }) : undefined, { _sum: { views: 0 } }),
     safeCall(prisma.userSubscription?.count ? () => prisma.userSubscription.count({
       where: {
         status: "ACTIVE",
-        user: { isDeleted: false },
+        ...sandboxWhere,
+        user: { isDeleted: false, ...seededWhere },
         OR: [{ billingCycle: "LIFETIME" }, { currentPeriodEnd: { gt: now } }],
         plan: { slug: { not: "free" } },
       },
     }) : undefined, 0),
     getActiveCurrencyCatalog(),
     hasSubMrrSource
-      ? safeCall(() => fetchActiveSubscriptionMrrRows(now), [] as MrrRow[])
-      : safeCall(prisma.financialInvoice?.groupBy ? () => prisma.financialInvoice.groupBy({ by: ["currency", "billingCycle"], where: { status: "PAID", createdAt: { gte: thirtyDaysAgo }, ...recurringCycleFilter }, _sum: { amountTotal: true } }) : undefined, []),
+      ? safeCall(() => fetchActiveSubscriptionMrrRows(now, includeSandbox, includeSeeded), [] as MrrRow[])
+      : safeCall(prisma.financialInvoice?.groupBy ? () => prisma.financialInvoice.groupBy({ by: ["currency", "billingCycle"], where: { status: "PAID", ...sandboxWhere, createdAt: { gte: thirtyDaysAgo }, ...recurringCycleFilter }, _sum: { amountTotal: true } }) : undefined, []),
     safeCall(
       prisma.financialInvoice?.groupBy
         ? () => prisma.financialInvoice.groupBy({
             by: ["currency", "billingCycle"],
             where: {
               status: "PAID",
+              ...sandboxWhere,
               createdAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo },
               ...(hasSubMrrSource ? { planId: { not: null }, billingCycle: { in: ["MONTHLY", "YEARLY"] } } : recurringCycleFilter),
             },
@@ -68,13 +74,13 @@ export async function getPlatformAnalyticsData(
         : undefined,
       []
     ),
-    safeCall(prisma.dailyLinkStat?.findMany ? () => prisma.dailyLinkStat.findMany({ where: { date: { gte: sinceDate } } }) : undefined, []),
-    safeCall(() => fetchDailyRevenueRows(sinceDate, hasQueryRaw), []),
-    safeCall(() => fetchDailyUserRows(sinceDate, hasQueryRaw), []),
-    safeCall(prisma.dailyProfileStat?.groupBy ? () => prisma.dailyProfileStat.groupBy({ by: ["username"], _sum: { views: true }, orderBy: { _sum: { views: "desc" } }, take: 10 }) : undefined, []),
-    safeCall(prisma.digitalOrder?.groupBy ? () => prisma.digitalOrder.groupBy({ by: ["creatorId", "currency"], where: { status: { in: ["PAID", "DELIVERED", "COMPLETED"] }, isSandbox: false }, _sum: { amount: true } }) : undefined, []),
-    safeCall(prisma.appointmentBooking?.findMany ? () => prisma.appointmentBooking.findMany({ where: { status: { in: ["CONFIRMED", "COMPLETED"] }, isSandbox: false }, select: { creatorId: true, amountPaid: true, currency: true, service: { select: { currency: true } } } }) : undefined, []),
-    safeCall(prisma.financialInvoice?.findMany ? () => prisma.financialInvoice.findMany({ take: 10, orderBy: { createdAt: "desc" }, include: { user: { select: { username: true, email: true, profile: { select: { displayName: true } } } } } }) : undefined, []),
+    safeCall(prisma.dailyLinkStat?.findMany ? () => prisma.dailyLinkStat.findMany({ where: { date: { gte: sinceDate }, ...seededWhere } }) : undefined, []),
+    safeCall(() => fetchDailyRevenueRows(sinceDate, hasQueryRaw, includeSandbox), []),
+    safeCall(() => fetchDailyUserRows(sinceDate, hasQueryRaw, includeSeeded), []),
+    safeCall(prisma.dailyProfileStat?.groupBy ? () => prisma.dailyProfileStat.groupBy({ by: ["username"], where: seededWhere, _sum: { views: true }, orderBy: { _sum: { views: "desc" } }, take: 10 }) : undefined, []),
+    safeCall(prisma.digitalOrder?.groupBy ? () => prisma.digitalOrder.groupBy({ by: ["creatorId", "currency"], where: { status: { in: ["PAID", "DELIVERED", "COMPLETED"] }, ...sandboxWhere }, _sum: { amount: true } }) : undefined, []),
+    safeCall(prisma.appointmentBooking?.findMany ? () => prisma.appointmentBooking.findMany({ where: { status: { in: ["CONFIRMED", "COMPLETED"] }, ...sandboxWhere }, select: { creatorId: true, amountPaid: true, currency: true, service: { select: { currency: true } } } }) : undefined, []),
+    safeCall(prisma.financialInvoice?.findMany ? () => prisma.financialInvoice.findMany({ where: sandboxWhere, take: 10, orderBy: { createdAt: "desc" }, include: { user: { select: { username: true, email: true, profile: { select: { displayName: true } } } } } }) : undefined, []),
   ]);
 
   const reportingCurrency = catalog.baseCurrency;
@@ -97,16 +103,19 @@ export async function getPlatformAnalyticsData(
     bookingOrderRows: bookingOrderRows ?? [],
     rateMap,
     reportingCurrency,
+    includeSeeded,
   });
 
   const mrr = sumRecurringMrrRows((currentMrrRows ?? []) as MrrRow[], rateMap, reportingCurrency);
   const prevMrr = sumRecurringMrrRows((prevMrrRows ?? []) as MrrRow[], rateMap, reportingCurrency);
-  const mrrGrowthRate = prevMrr > 0 ? Math.round(((mrr - prevMrr) / prevMrr) * 100) : mrr > 0 ? 100 : 0;
+  const mrrGrowthRate: number | null =
+    prevMrr > 0 ? Math.round(((mrr - prevMrr) / prevMrr) * 100) : null;
 
   return {
     mrr,
     mrrGrowthRate,
     reportingCurrency,
+    includesDemoData: includeSandbox || includeSeeded,
     totalUsers: Number(totalUsers ?? 0),
     activeUsers: Number(activeUsers ?? 0),
     proSubscribersCount: Number(proSubscribersCount ?? 0),

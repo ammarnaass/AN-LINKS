@@ -7,6 +7,7 @@ import {
   UpdateNfcCardInput,
 } from "../types/nfc.types";
 import { validateNfcRedirectUrl } from "./nfc-scan.service";
+import { mergeNfcDesignConfig } from "../utils/nfc-design-config.schema";
 import {
   assertOptionalString,
   sanitizeHexColor,
@@ -144,31 +145,43 @@ export async function updateUserNfcCard(
   const rawCompany = assertOptionalString(input.vcardCompany, "vcardCompany");
   const nextCompany = rawCompany !== undefined ? rawCompany.trim().slice(0, 100) : current.vcardCompany;
 
+  const nextMaterial =
+    typeof input.material === "string" && VALID_NFC_MATERIALS.has(input.material)
+      ? input.material
+      : current.material;
+  const nextCustomBg = sanitizeHexColor(input.customBgColor, current.customBgColor);
+  const nextCustomText = sanitizeHexColor(input.customTextColor, current.customTextColor);
+  const nextPattern =
+    typeof input.cardPattern === "string" && VALID_NFC_PATTERNS.has(input.cardPattern)
+      ? input.cardPattern
+      : current.cardPattern;
+
+  const nextDesignConfig = mergeNfcDesignConfig(current.designConfig, input.designConfig, {
+    material: nextMaterial,
+    customBgColor: nextCustomBg,
+    customTextColor: nextCustomText,
+    cardPattern: nextPattern,
+  });
+
   const updated = await prisma.nfcCard.update({
     where: { userId },
     data: {
       isEnabled: input.isEnabled !== undefined ? Boolean(input.isEnabled) : current.isEnabled,
       cardTitle: nextTitle,
       cardSubtitle: nextSubtitle,
-      material:
-        typeof input.material === "string" && VALID_NFC_MATERIALS.has(input.material)
-          ? input.material
-          : current.material,
+      material: nextMaterial,
       orientation:
         typeof input.orientation === "string" && VALID_NFC_ORIENTATIONS.has(input.orientation)
           ? input.orientation
           : current.orientation,
       accentColor: sanitizeHexColor(input.accentColor, current.accentColor),
-      customBgColor: sanitizeHexColor(input.customBgColor, current.customBgColor),
-      customTextColor: sanitizeHexColor(input.customTextColor, current.customTextColor),
+      customBgColor: nextCustomBg,
+      customTextColor: nextCustomText,
       cardShape:
         typeof input.cardShape === "string" && VALID_NFC_SHAPES.has(input.cardShape)
           ? input.cardShape
           : current.cardShape,
-      cardPattern:
-        typeof input.cardPattern === "string" && VALID_NFC_PATTERNS.has(input.cardPattern)
-          ? input.cardPattern
-          : current.cardPattern,
+      cardPattern: nextPattern,
       showAvatar: input.showAvatar !== undefined ? Boolean(input.showAvatar) : current.showAvatar,
       showNfcIcon:
         input.showNfcIcon !== undefined ? Boolean(input.showNfcIcon) : current.showNfcIcon,
@@ -186,6 +199,7 @@ export async function updateUserNfcCard(
       qrForeground: sanitizeHexColor(input.qrForeground, current.qrForeground),
       qrBackground: sanitizeHexColor(input.qrBackground, current.qrBackground),
       barcodeValue: nextBarcode,
+      designConfig: nextDesignConfig as object,
     },
   });
 

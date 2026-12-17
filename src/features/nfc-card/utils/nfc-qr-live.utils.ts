@@ -49,5 +49,6 @@ export function buildNfcCardSavePayload(card: NfcCardConfigDTO): UpdateNfcCardIn
     qrForeground: card.qrForeground,
     qrBackground: card.qrBackground,
     barcodeValue: card.barcodeValue,
+    designConfig: card.designConfig,
   };
 }

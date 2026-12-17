@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
 import { convertWithCatalog, getActiveCurrencyCatalog } from "@/shared/server/currency-catalog.server";
+import { roundMoney } from "@/shared/lib/money";
 import { createLivePspCheckoutSession } from "@/features/payments/server";
 import type { CreateNfcOrderInput } from "../types/nfc-orders.types";
 import { getOrCreateUserNfcCard } from "./nfc-card.service";
@@ -53,12 +54,30 @@ export async function submitNfcCardOrder(params: {
   const cardDto = await getOrCreateUserNfcCard(userId);
   const designSnapshot = buildNfcDesignSnapshot(cardDto);
   const carrierInfo = resolveCarrierInfo(typeof body.carrier === "string" ? body.carrier : undefined);
-  const totalAmount = BASE_CARD_PRICE + carrierInfo.cost;
+  const sarTotalAmount = BASE_CARD_PRICE + carrierInfo.cost;
 
-  const liveGateway = await prisma.paymentGateway.findFirst({
-    where: { isEnabled: true, isTestMode: false, supportedCurrencies: { has: "SAR" } },
-    orderBy: { sortOrder: "asc" },
-  });
+  const catalog = await getActiveCurrencyCatalog();
+  const requestedCurrency = asTrimmedString(body.currency).toUpperCase();
+  const presentmentCurrency =
+    requestedCurrency && catalog.rateMap[requestedCurrency]
+      ? requestedCurrency
+      : catalog.baseCurrency;
+
+  const liveGateway =
+    (await prisma.paymentGateway.findFirst({
+      where: { isEnabled: true, isTestMode: false, supportedCurrencies: { has: presentmentCurrency } },
+      orderBy: { sortOrder: "asc" },
+    })) ||
+    (presentmentCurrency !== catalog.baseCurrency
+      ? await prisma.paymentGateway.findFirst({
+          where: { isEnabled: true, isTestMode: false, supportedCurrencies: { has: catalog.baseCurrency } },
+          orderBy: { sortOrder: "asc" },
+        })
+      : null) ||
+    (await prisma.paymentGateway.findFirst({
+      where: { isEnabled: true, isTestMode: false },
+      orderBy: { sortOrder: "asc" },
+    }));
 
   if (liveGateway) {
     const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
@@ -67,9 +86,21 @@ export async function submitNfcCardOrder(params: {
       data: { status: "CANCELLED" },
     }).catch(() => {});
 
-    const catalog = await getActiveCurrencyCatalog();
-    const baseAmountSnapshot = convertWithCatalog(totalAmount, "SAR", catalog.baseCurrency, catalog);
-    const fxRateApplied = catalog.numericRateMap.SAR || 3.7508;
+    const gwSupported = liveGateway.supportedCurrencies || [];
+    const settlementCurrency =
+      gwSupported.length === 0 || gwSupported.includes(presentmentCurrency)
+        ? presentmentCurrency
+        : gwSupported.includes(catalog.baseCurrency)
+          ? catalog.baseCurrency
+          : gwSupported[0] || catalog.baseCurrency;
+
+    const cardConverted = convertWithCatalog(BASE_CARD_PRICE, "SAR", settlementCurrency, catalog);
+    const shippingConverted = convertWithCatalog(carrierInfo.cost, "SAR", settlementCurrency, catalog);
+    const settlementTotal = roundMoney(cardConverted + shippingConverted, settlementCurrency);
+    const presentmentAmount = convertWithCatalog(sarTotalAmount, "SAR", presentmentCurrency, catalog);
+    const baseAmountSnapshot = convertWithCatalog(sarTotalAmount, "SAR", catalog.baseCurrency, catalog);
+    const fxRateApplied = catalog.numericRateMap[settlementCurrency] || 1.0;
+
     const clientTxId = `nfc_${crypto.randomUUID()}`;
     const order = await prisma.nfcCardOrder.create({
       data: {
@@ -78,16 +109,16 @@ export async function submitNfcCardOrder(params: {
         country, city: city.slice(0, 60), district: district ? district.slice(0, 60) : null,
         streetAddress: streetAddress.slice(0, 200), postalCode: postalCode ? postalCode.slice(0, 20) : null,
         carrier: carrierInfo.code, status: "PENDING_PAYMENT", paymentTxId: clientTxId,
-        amountTotal: totalAmount, shippingCost: carrierInfo.cost, currency: "SAR",
-        presentmentCurrency: "SAR", presentmentAmount: totalAmount,
-        settlementCurrency: "SAR", settlementAmount: totalAmount,
+        amountTotal: settlementTotal, shippingCost: shippingConverted, currency: settlementCurrency,
+        presentmentCurrency, presentmentAmount,
+        settlementCurrency, settlementAmount: settlementTotal,
         baseCurrency: catalog.baseCurrency, baseAmount: baseAmountSnapshot, fxRateApplied,
         gatewayCode: liveGateway.code,
       },
     });
     const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || origin || "").replace(/\/$/, "");
     const psp = await createLivePspCheckoutSession({
-      gatewayCode: liveGateway.code, referenceId: clientTxId, amount: totalAmount, currency: "SAR",
+      gatewayCode: liveGateway.code, referenceId: clientTxId, amount: settlementTotal, currency: settlementCurrency,
       title: reqLocale === "ar" ? `بطاقة NFC الذكية (${carrierInfo.nameAr})` : `Smart NFC Card (${carrierInfo.code})`,
       buyerEmail: userEmail || "nfc@anlinks.dev", buyerName: recipientName.slice(0, 100),
       successUrl: `${baseUrl}/dashboard/nfc-card?order_paid=${order.id}`,

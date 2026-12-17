@@ -100,6 +100,7 @@ export function buildNfcDesignSnapshot(card: NfcCardConfigDTO): NfcDesignSnapsho
     qrForeground: card.qrForeground,
     qrBackground: card.qrBackground,
     barcodeValue: card.barcodeValue,
+    ...(card.designConfig ? { designConfig: card.designConfig } : {}),
   };
 }
 

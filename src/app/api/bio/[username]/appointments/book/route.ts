@@ -99,7 +99,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ use
 
     if (!isPendingLive) {
       await runInBackground(() => notifyNewBooking(user.id, { clientName: booking.clientName, serviceTitle: service.title, bookingId: booking.id }));
-      await runInBackground(() => upsertAudienceCustomer({ creatorId: user.id, email: booking.clientEmail, name: booking.clientName, phone: booking.clientPhone, tag: "حجز-موعد", orderAmount: isSandbox ? 0 : booking.amountPaid, isBooking: true }));
+      await runInBackground(() => upsertAudienceCustomer({ creatorId: user.id, email: booking.clientEmail, name: booking.clientName, phone: booking.clientPhone, tag: "حجز-موعد", orderAmount: isSandbox ? 0 : booking.amountPaid, currency: service.currency, isBooking: true }));
       if (eligibleRefCode && (booking.amountPaid ?? service.price) > 0) {
         await runInBackground(() => recordAffiliateConversionIfAttributed({ bookingId: booking.id, creatorId: user.id, grossAmount: booking.amountPaid ?? service.price, currency: service.currency || "SAR", refCode: eligibleRefCode, buyerEmail: booking.clientEmail }));
       }

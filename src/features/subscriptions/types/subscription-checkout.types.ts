@@ -3,6 +3,7 @@ import type {
   CurrencyOption,
   LiveSubscriptionPlan,
   PricingBreakdown,
+  PublicGatewayOption,
 } from "../utils/pricing-calculator";
 
 export interface UseSubscriptionCheckoutOptions {
@@ -19,6 +20,7 @@ export interface UseSubscriptionCheckoutResult {
   setIsYearly: (val: boolean) => void;
   selectedGateway: string;
   setSelectedGateway: (gw: string) => void;
+  liveGateways?: PublicGatewayOption[];
   selectedCurrencyCode: string;
   setSelectedCurrencyCode: (code: string) => void;
   liveCurrencies: CurrencyOption[];

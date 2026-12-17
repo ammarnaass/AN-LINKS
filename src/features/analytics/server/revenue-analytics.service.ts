@@ -108,7 +108,7 @@ export async function getCreatorRevenueFunnel(params: GetRevenueFunnelParams): P
       const net =
         booking.creatorNetAmount != null ? Number(booking.creatorNetAmount) || 0 : gross;
       return {
-        currency: (booking as { currency?: string }).currency || booking.service?.currency || "SAR",
+        currency: (booking as { currency?: string }).currency || booking.service?.currency || "USD",
         utmSource: null,
         gross,
         net,

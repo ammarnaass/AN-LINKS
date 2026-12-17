@@ -29,6 +29,7 @@ export function resolveSubscriptionPricing(params: {
     subtotal: isYearly ? yearlySubtotal : monthlySubtotal,
     coupon: appliedCoupon,
     vatRate,
+    currency: activeCurrency.code,
   });
 
   return { activeCurrency, monthlySubtotal, yearlyMonthlyEquiv, breakdown };

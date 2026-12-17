@@ -20,6 +20,7 @@ export async function seedFathiAccount(prismaClient: PrismaClient = prisma) {
       username: "fathi",
       role: "USER",
       isSuspended: false,
+      isSeeded: true,
     },
     create: {
       email: "fathi@anlinks.dev",
@@ -27,6 +28,7 @@ export async function seedFathiAccount(prismaClient: PrismaClient = prisma) {
       username: "fathi",
       role: "USER",
       isSuspended: false,
+      isSeeded: true,
       profile: {
         create: {
           displayName: "فتحي القشطي | Fathi Elkashti",
@@ -185,14 +187,15 @@ export async function seedFathiAccount(prismaClient: PrismaClient = prisma) {
         username: "fathi",
         date: d,
         views,
+        isSeeded: true,
       },
     });
 
     for (const link of createdLinks) {
       await prismaClient.dailyLinkStat.upsert({
         where: { linkId_date: { linkId: link.id, date: d } },
-        update: { clicks: Math.floor(views * 0.15) },
-        create: { linkId: link.id, date: d, clicks: Math.floor(views * 0.15) },
+        update: { clicks: Math.floor(views * 0.15), isSeeded: true },
+        create: { linkId: link.id, date: d, clicks: Math.floor(views * 0.15), isSeeded: true },
       });
     }
   }

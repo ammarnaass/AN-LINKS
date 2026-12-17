@@ -19,6 +19,7 @@ export async function seedFamousCreators(prisma: PrismaClient) {
         ...(overwritePasswords ? { passwordHash: defaultPassword } : {}),
         role: "USER",
         isSuspended: false,
+        isSeeded: true,
       },
       create: {
         email: c.email,
@@ -26,6 +27,7 @@ export async function seedFamousCreators(prisma: PrismaClient) {
         passwordHash: defaultPassword,
         role: "USER",
         isSuspended: false,
+        isSeeded: true,
       },
     });
 
@@ -121,14 +123,15 @@ export async function seedFamousCreators(prisma: PrismaClient) {
           username: c.username,
           date: d,
           views: baseViews,
+          isSeeded: true,
         },
       });
 
       if (createdLinks[0]) {
         await prisma.dailyLinkStat.upsert({
           where: { linkId_date: { linkId: createdLinks[0].id, date: d } },
-          update: { clicks: Math.floor(baseViews * 0.18) },
-          create: { linkId: createdLinks[0].id, date: d, clicks: Math.floor(baseViews * 0.18) },
+          update: { clicks: Math.floor(baseViews * 0.18), isSeeded: true },
+          create: { linkId: createdLinks[0].id, date: d, clicks: Math.floor(baseViews * 0.18), isSeeded: true },
         });
       }
     }

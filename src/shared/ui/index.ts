@@ -20,4 +20,5 @@ export * from "./ProfileBadgeRenderer";
 export * from "./BioMediaEmbeds";
 export * from "./QrShareModal";
 export * from "./CurrencyConverterWidget";
+export * from "./CurrencySwitcher";
 

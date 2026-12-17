@@ -16,9 +16,52 @@ export async function saveNfcStudioCard(payload: UpdateNfcCardInput) {
 }
 
 export async function fetchCorsImageBlob(url: string, signal?: AbortSignal): Promise<Blob | null> {
-  const res = await fetch(url, { mode: "cors", signal });
-  if (!res.ok) return null;
-  return res.blob();
+  if (!url) return null;
+  if (url.startsWith("/uploads/")) {
+    try {
+      const localRes = await fetch(url, { signal });
+      if (localRes.ok) return localRes.blob();
+    } catch {
+      // fall through to proxy
+    }
+  } else {
+    try {
+      const directRes = await fetch(url, { mode: "cors", signal });
+      if (directRes.ok) return directRes.blob();
+    } catch {
+      // fall through to same-origin asset proxy when storage lacks CORS headers
+    }
+  }
+  try {
+    const proxyRes = await fetch(
+      `/api/nfc-card/asset-data?url=${encodeURIComponent(url)}`,
+      { signal }
+    );
+    if (!proxyRes.ok) return null;
+    return proxyRes.blob();
+  } catch {
+    return null;
+  }
+}
+
+export async function uploadNfcCardMedia(
+  file: File
+): Promise<{ ok: boolean; url?: string; error?: string }> {
+  try {
+    const body = new FormData();
+    body.append("file", file);
+    const res = await fetch("/api/upload?purpose=nfc_media", {
+      method: "POST",
+      body,
+    });
+    const data = (await res.json()) as { success?: boolean; url?: string; error?: string };
+    if (!res.ok || !data.success || !data.url) {
+      return { ok: false, error: data.error || "Upload failed" };
+    }
+    return { ok: true, url: data.url };
+  } catch {
+    return { ok: false, error: "Network error" };
+  }
 }
 
 export async function fetchNfcCardOrders() {

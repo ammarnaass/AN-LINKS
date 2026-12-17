@@ -3,6 +3,7 @@ import type {
   NfcCardOrientation,
   NfcCardPattern,
   NfcCardShape,
+  NfcDesignConfig,
 } from "./nfc.types";
 
 export type NfcCarrier = "SMSA" | "ARAMEX" | "SPL";
@@ -49,6 +50,7 @@ export interface NfcDesignSnapshot {
   qrForeground: string;
   qrBackground: string;
   barcodeValue: string;
+  designConfig?: NfcDesignConfig;
 }
 
 export interface CreateNfcOrderInput {

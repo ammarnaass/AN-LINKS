@@ -3,6 +3,7 @@
 import React, { useMemo } from "react";
 import { NfcCardConfigDTO, NFC_CARD_MATERIALS, NFC_CARD_SHAPES } from "../types/nfc.types";
 import { generateCode128Svg } from "../utils/code128";
+import { resolveCardSurfaceTokens } from "../utils/nfc-surface-style.utils";
 import { CardFrontFace } from "./CardFrontFace";
 import { CardBackFace } from "./CardBackFace";
 import { NfcCard3DControls } from "./NfcCard3DControls";
@@ -30,7 +31,7 @@ export function NfcCard3DViewer({ card, liveQrSvg, barcodeSvg: precomputedBarcod
     [card.cardShape]
   );
   const isVertical = card.orientation === "vertical";
-  const isCustom = card.material === "custom";
+  const surface = useMemo(() => resolveCardSurfaceTokens(card), [card]);
 
   const barcodeSvg = useMemo(
     () =>
@@ -85,14 +86,14 @@ export function NfcCard3DViewer({ card, liveQrSvg, barcodeSvg: precomputedBarcod
 
           <div
             className={`absolute inset-0 ${shape.radiusClass} border shadow-xl overflow-hidden flex flex-col justify-between ${
-              material.bgClass
-            } ${material.textClass} ${material.borderClass}`}
+              surface.front.isOverridden ? "" : `${material.bgClass} ${material.textClass}`
+            } ${material.borderClass}`}
             style={{
               backfaceVisibility: "hidden",
               WebkitBackfaceVisibility: "hidden",
               transform: "rotateY(0deg) translateZ(1px)",
-              ...(isCustom
-                ? { backgroundColor: card.customBgColor, color: card.customTextColor }
+              ...(surface.front.isOverridden
+                ? { background: surface.front.cssBackground, color: surface.front.textColor }
                 : {}),
             }}
           >
@@ -111,14 +112,14 @@ export function NfcCard3DViewer({ card, liveQrSvg, barcodeSvg: precomputedBarcod
 
           <div
             className={`absolute inset-0 ${shape.radiusClass} border shadow-xl overflow-hidden flex flex-col justify-between ${
-              material.bgClass
-            } ${material.textClass} ${material.borderClass}`}
+              surface.back.isOverridden ? "" : `${material.bgClass} ${material.textClass}`
+            } ${material.borderClass}`}
             style={{
               backfaceVisibility: "hidden",
               WebkitBackfaceVisibility: "hidden",
               transform: "rotateY(180deg) translateZ(1px)",
-              ...(isCustom
-                ? { backgroundColor: card.customBgColor, color: card.customTextColor }
+              ...(surface.back.isOverridden
+                ? { background: surface.back.cssBackground, color: surface.back.textColor }
                 : {}),
             }}
           >

@@ -1,4 +1,5 @@
 import { prisma } from "@/shared/db";
+import { getActiveCurrencyCatalog } from "@/shared/server/currency-catalog.server";
 import type { CreatorOrderRowDTO, CreatorOrdersStatsDTO } from "../types/orders.types";
 import {
   PAID_ORDER_STATUSES,
@@ -12,12 +13,16 @@ export async function getCreatorOrdersAndStats(params: {
   defaultProductTitle: string;
 }): Promise<{ orders: CreatorOrderRowDTO[]; stats: CreatorOrdersStatsDTO }> {
   const { creatorId, defaultProductTitle } = params;
-  const rows = await prisma.digitalOrder.findMany({
-    where: { creatorId },
-    include: { product: { select: { title: true, productType: true } } },
-    orderBy: { createdAt: "desc" },
-    take: 150,
-  });
+  const [rows, catalog] = await Promise.all([
+    prisma.digitalOrder.findMany({
+      where: { creatorId },
+      include: { product: { select: { title: true, productType: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 150,
+    }),
+    getActiveCurrencyCatalog().catch(() => null),
+  ]);
+  const fallbackCurrency = catalog?.baseCurrency || "USD";
 
   const orders: CreatorOrderRowDTO[] = rows.map((r) => {
     const net = typeof r.creatorNetAmount === "number" ? r.creatorNetAmount : r.amount;
@@ -28,7 +33,7 @@ export async function getCreatorOrdersAndStats(params: {
       productType: r.product?.productType || "DIGITAL",
       buyerEmail: r.buyerEmail,
       amount: r.amount,
-      currency: (r.currency || "SAR").toUpperCase(),
+      currency: (r.currency || fallbackCurrency).toUpperCase(),
       status: r.status,
       gatewayCode: r.gatewayCode,
       isSandbox: r.isSandbox,
@@ -70,13 +75,15 @@ export async function getCreatorOrdersAndStats(params: {
         gross: Number(g._sum?.amount ?? 0),
         net: Number(g._sum?.creatorNetAmount ?? g._sum?.amount ?? 0),
         count: g._count?._all ?? 0,
-      }))
+      })),
+      fallbackCurrency
     );
   } else {
     const paidRows = orders.filter((o) => PAID_ORDER_STATUS_SET.has(o.status) && !o.isSandbox);
     bumpOrdersCount = paidRows.filter((o) => o.isOrderBump).length;
     summary = summarizePaidRevenueByCurrency(
-      paidRows.map((o) => ({ currency: o.currency, gross: o.amount, net: o.creatorNetAmount, count: 1 }))
+      paidRows.map((o) => ({ currency: o.currency, gross: o.amount, net: o.creatorNetAmount, count: 1 })),
+      fallbackCurrency
     );
   }
 

@@ -14,6 +14,8 @@ import {
   updateNfcOrderStatusByAdmin,
   cancelPendingNfcOrderByUser,
 } from "@/features/nfc-card/server/nfc-fulfillment.service";
+import { buildNfcDesignSnapshot } from "@/features/nfc-card/server/nfc-fulfillment.helper";
+import { snapshotToCardDto } from "@/features/admin/utils/nfc-snapshot.mapper";
 import { buildNfcCardVectorSvg } from "@/features/nfc-card/utils/nfc-canvas-export.utils";
 import { buildVCardPayload } from "@/features/nfc-card/utils/vcard";
 import { NfcCardConfigDTO } from "@/features/nfc-card/types/nfc.types";
@@ -284,4 +286,51 @@ describe("Phase 30: NFC Card & Barcode Studio Hardening", () => {
     expect(vcf).toContain("N:السيف;فيصل;;;");
     expect(vcf).toContain("FN:فيصل السيف");
   });
+
+  it("persists extended designConfig cleanly across updateUserNfcCard, reload, and order snapshots", async () => {
+    const email = `nfc-design-${suffix}@example.com`;
+    const user = await prisma.user.create({
+      data: {
+        email,
+        username: `nfcdesign${suffix}`.slice(0, 20),
+        passwordHash: "hash",
+      },
+    });
+    userIds.push(user.id);
+
+    const updated = await updateUserNfcCard(user.id, {
+      designConfig: {
+        photoSource: "custom",
+        customPhotoUrl: "/uploads/nfc-media-custom.webp",
+        photoSize: "lg",
+        photoShape: "circle",
+        photoFit: "contain",
+        frontBg: { mode: "gradient", color1: "#0f172a", color2: "#064e3b", angle: 135 },
+        backBg: { mode: "solid", color1: "#ffffff", color2: "#ffffff", angle: 0 },
+        backTextColor: "#0f172a",
+        patternOpacity: 35,
+        fontFamily: "tajawal",
+        titleSize: "lg",
+        showBrandLogo: false,
+        qrSize: "lg",
+        backPrompt: "امسح للتواصل",
+      },
+    });
+
+    expect(updated.designConfig?.photoSize).toBe("lg");
+    expect(updated.designConfig?.customPhotoUrl).toBe("/uploads/nfc-media-custom.webp");
+    expect(updated.designConfig?.frontBg.mode).toBe("gradient");
+    expect(updated.designConfig?.backPrompt).toBe("امسح للتواصل");
+
+    const reloaded = await getOrCreateUserNfcCard(user.id);
+    expect(reloaded.designConfig?.photoFit).toBe("contain");
+    expect(reloaded.designConfig?.showBrandLogo).toBe(false);
+    expect(reloaded.designConfig?.qrSize).toBe("lg");
+
+    const snap = buildNfcDesignSnapshot(reloaded);
+    expect(snap.designConfig?.customPhotoUrl).toBe("/uploads/nfc-media-custom.webp");
+    const restoredDto = snapshotToCardDto(snap);
+    expect(restoredDto.designConfig?.backBg.color1).toBe("#ffffff");
+    expect(restoredDto.designConfig?.fontFamily).toBe("tajawal");
+  }, 20000);
 });

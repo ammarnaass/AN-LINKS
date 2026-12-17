@@ -40,6 +40,9 @@ export async function PATCH(request: NextRequest) {
     if (typeof body.maintenanceMode === "boolean") cleanPartial.maintenanceMode = body.maintenanceMode;
     if (typeof body.maintenanceMessage === "string") cleanPartial.maintenanceMessage = body.maintenanceMessage.trim().slice(0, 300);
     if (typeof body.allowRegistration === "boolean") cleanPartial.allowRegistration = body.allowRegistration;
+    if (typeof body.autoDetectVisitorCurrency === "boolean") {
+      cleanPartial.autoDetectVisitorCurrency = body.autoDetectVisitorCurrency;
+    }
     if (typeof body.rateLimitMaxAttempts === "number" && Number.isFinite(body.rateLimitMaxAttempts)) {
       cleanPartial.rateLimitMaxAttempts = Math.max(3, Math.min(100, Math.round(body.rateLimitMaxAttempts)));
     }

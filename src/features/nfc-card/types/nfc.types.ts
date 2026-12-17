@@ -1,3 +1,24 @@
+import type {
+  NfcDesignConfig,
+  PartialNfcDesignConfig,
+} from "./nfc-design-config.types";
+
+export type {
+  NfcDesignConfig,
+  NfcFontPreset,
+  NfcPhotoFit,
+  NfcPhotoPosition,
+  NfcPhotoShape,
+  NfcPhotoSize,
+  NfcPhotoSource,
+  NfcQrSize,
+  NfcSurfaceFill,
+  NfcSurfaceFillMode,
+  NfcTextAlign,
+  NfcTitleSize,
+  PartialNfcDesignConfig,
+} from "./nfc-design-config.types";
+
 export type NfcCardMaterial =
   | "matte_black"
   | "brushed_metal"
@@ -134,6 +155,7 @@ export interface NfcCardConfigDTO {
   lastTappedAt: string | null;
   qrSvgMarkup: string;
   qrPngDataUrl: string;
+  designConfig?: NfcDesignConfig;
 }
 
 export interface UpdateNfcCardInput {
@@ -159,4 +181,5 @@ export interface UpdateNfcCardInput {
   qrForeground?: string;
   qrBackground?: string;
   barcodeValue?: string;
+  designConfig?: PartialNfcDesignConfig;
 }

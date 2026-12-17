@@ -1,4 +1,6 @@
 import { prisma } from "@/shared/db";
+import { roundMoney } from "@/shared/lib/money";
+import { convertWithCatalog, getActiveCurrencyCatalog } from "@/shared/server/currency-catalog.server";
 import type { CrmSummaryStats, UpsertAudienceCustomerInput } from "../types/crm.types";
 
 /** Normalizes and trims emails before deduplicating CRM records. */
@@ -22,7 +24,18 @@ export async function upsertAudienceCustomer(input: UpsertAudienceCustomerInput)
     ? Array.from(new Set([...existingTags, input.tag.trim()]))
     : existingTags;
 
-  const orderAmount = typeof input.orderAmount === "number" && input.orderAmount > 0 ? input.orderAmount : 0;
+  const rawOrderAmount = typeof input.orderAmount === "number" && input.orderAmount > 0 ? input.orderAmount : 0;
+  let orderAmount = rawOrderAmount;
+  if (rawOrderAmount > 0) {
+    const catalog = await getActiveCurrencyCatalog().catch(() => null);
+    if (catalog) {
+      const srcCurr = (input.currency || catalog.baseCurrency).trim().toUpperCase();
+      orderAmount =
+        srcCurr !== catalog.baseCurrency
+          ? convertWithCatalog(rawOrderAmount, srcCurr, catalog.baseCurrency, catalog)
+          : roundMoney(rawOrderAmount, catalog.baseCurrency);
+    }
+  }
   const isOrder = orderAmount > 0;
   const now = new Date();
 
@@ -82,7 +95,7 @@ export async function getCreatorCustomers(
     ];
   }
 
-  const [filteredCustomers, allCustomersForSummary] = await Promise.all([
+  const [filteredCustomers, allCustomersForSummary, catalog] = await Promise.all([
     prisma.audienceCustomer.findMany({
       where: whereFilter,
       orderBy: [{ totalSpent: "desc" }, { lastInteractionAt: "desc" }],
@@ -92,8 +105,10 @@ export async function getCreatorCustomers(
       where: { creatorId },
       select: { totalSpent: true, ordersCount: true, bookingsCount: true, tags: true },
     }),
+    getActiveCurrencyCatalog().catch(() => null),
   ]);
 
+  const baseCurrency = catalog?.baseCurrency || "USD";
   const summary: CrmSummaryStats = allCustomersForSummary.reduce(
     (acc, c) => {
       acc.totalCustomers += 1;
@@ -106,10 +121,10 @@ export async function getCreatorCustomers(
       }
       return acc;
     },
-    { totalCustomers: 0, vipCount: 0, totalLtv: 0, repeatBuyers: 0 }
+    { totalCustomers: 0, vipCount: 0, totalLtv: 0, repeatBuyers: 0, baseCurrency }
   );
 
-  return { customers: filteredCustomers, summary };
+  return { customers: filteredCustomers, summary, baseCurrency };
 }
 
 /** Replaces the tag list on an existing customer owned by the creator. */

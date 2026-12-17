@@ -13,35 +13,40 @@ export interface RevenueSourceRow {
 /** Aggregate normalized revenue, UTM attribution, conversion rate, and view growth for a creator. */
 export function buildRevenueFunnelSummary(params: {
   allRevenueRows: RevenueSourceRow[];
-  currencyRows: Array<{ code?: string; exchangeRateToUSD?: unknown }>;
+  currencyRows: Array<{ code?: string; exchangeRateToUSD?: unknown; isBaseCurrency?: boolean }>;
   currentViews: number;
   prevViewsTotal: number;
 }): CreatorRevenueFunnel {
   const { allRevenueRows, currencyRows, currentViews, prevViewsTotal } = params;
   const rateMap: Record<string, number> = { ...BASELINE_RATES_TO_USD };
+  let baseFallbackCurrency = "USD";
   for (const cfg of Array.isArray(currencyRows) ? currencyRows : []) {
+    if (cfg?.isBaseCurrency && cfg?.code) {
+      baseFallbackCurrency = cfg.code.toUpperCase();
+    }
     if (cfg?.code && Number(cfg.exchangeRateToUSD) > 0) {
       rateMap[cfg.code.toUpperCase()] = Number(cfg.exchangeRateToUSD);
     }
   }
 
-  const currSummary = summarizePaidRevenueByCurrency(allRevenueRows);
+  const currSummary = summarizePaidRevenueByCurrency(allRevenueRows, baseFallbackCurrency);
   const primaryCurrency = currSummary.primaryCurrency;
   const utmMap = new Map<string, { revenue: number; orders: number }>();
   let normalizedGrossTotal = 0;
   let normalizedNetTotal = 0;
 
   for (const row of allRevenueRows) {
+    const srcCurr = row.currency || primaryCurrency;
     const normalizedGross = convertMoney({
       amount: row.gross,
-      fromCurrency: row.currency,
+      fromCurrency: srcCurr,
       toCurrency: primaryCurrency,
       rates: rateMap,
       fallbackRates: BASELINE_RATES_TO_USD,
     });
     const normalizedNet = convertMoney({
       amount: row.net,
-      fromCurrency: row.currency,
+      fromCurrency: srcCurr,
       toCurrency: primaryCurrency,
       rates: rateMap,
       fallbackRates: BASELINE_RATES_TO_USD,

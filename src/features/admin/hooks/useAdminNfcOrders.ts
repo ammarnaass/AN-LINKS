@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { exportNfcCardToHighResPng, exportNfcCardToSvg } from "@/features/nfc-card";
+import { exportNfcCardToHighResPng, exportNfcCardToSvg, fetchCorsImageBlob } from "@/features/nfc-card";
 import type { AdminNfcOrderRow } from "../types/admin-ops.types";
 import { snapshotToCardDto } from "../utils/nfc-snapshot.mapper";
 import {
@@ -105,8 +105,16 @@ export function useAdminNfcOrders(t: (key: string) => string) {
     const filename = `${order.username || "card"}-${order.id.slice(-6)}-${side}.${format}`;
     const res =
       format === "png"
-        ? await exportNfcCardToHighResPng(cardDto, side, filename, { includeBleed: true, includeCropMarks: true })
-        : await exportNfcCardToSvg(cardDto, side, filename, { includeBleed: true, includeCropMarks: true });
+        ? await exportNfcCardToHighResPng(cardDto, side, filename, {
+            includeBleed: true,
+            includeCropMarks: true,
+            fetchImageBlob: fetchCorsImageBlob,
+          })
+        : await exportNfcCardToSvg(cardDto, side, filename, {
+            includeBleed: true,
+            includeCropMarks: true,
+            fetchImageBlob: fetchCorsImageBlob,
+          });
     if (!res.ok) setError(res.error || t("admin.nfc.exportError"));
   };
 

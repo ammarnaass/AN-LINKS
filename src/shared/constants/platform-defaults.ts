@@ -8,6 +8,7 @@ export const DEFAULT_PLATFORM_SETTINGS: AdminPlatformSettings = {
   maintenanceMode: false,
   maintenanceMessage: "المنصة تخضع لصيانة دورية مجدولة وسنعود للعمل خلال دقائق.",
   allowRegistration: true,
+  autoDetectVisitorCurrency: false,
   rateLimitMaxAttempts: 5,
   linkSentinelActive: true,
 };

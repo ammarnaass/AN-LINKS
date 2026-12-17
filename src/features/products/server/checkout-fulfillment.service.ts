@@ -125,6 +125,7 @@ export async function runPaidOrderSideEffects(
       phone: params.buyerPhone,
       tag: params.productType === "COURSE" || params.productType === "MEMBERSHIP" ? "طالب-دورة" : "مشتري-منتج",
       orderAmount: params.isSandbox ? 0 : params.amount,
+      currency: params.currency,
     })
   );
 

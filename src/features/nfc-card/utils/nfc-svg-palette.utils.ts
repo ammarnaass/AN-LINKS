@@ -125,17 +125,50 @@ export function resolveDisplayDomain(card: NfcCardConfigDTO): string {
   }
 }
 
-export function buildPatternSvg(card: NfcCardConfigDTO, accent: string, artX: number, artY: number, artW: number, artH: number, trimY: number, trimH: number) {
+export function angleToSvgLinearCoords(angleDeg: number): {
+  x1: string;
+  y1: string;
+  x2: string;
+  y2: string;
+} {
+  const rad = ((angleDeg - 90) * Math.PI) / 180;
+  const x2 = 0.5 + Math.cos(rad) * 0.5;
+  const y2 = 0.5 + Math.sin(rad) * 0.5;
+  const x1 = 1 - x2;
+  const y1 = 1 - y2;
+  return {
+    x1: `${Math.round(x1 * 100)}%`,
+    y1: `${Math.round(y1 * 100)}%`,
+    x2: `${Math.round(x2 * 100)}%`,
+    y2: `${Math.round(y2 * 100)}%`,
+  };
+}
+
+export function buildPatternSvg(
+  card: NfcCardConfigDTO,
+  accent: string,
+  artX: number,
+  artY: number,
+  artW: number,
+  artH: number,
+  trimY: number,
+  trimH: number,
+  opacityScale = 0.22
+) {
+  const op = Math.max(0, Math.min(1, opacityScale));
+  if (op <= 0 || card.cardPattern === "none") return "";
+
   if (card.cardPattern === "grid") {
-    return `<defs><pattern id="gridPat" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M 44 0 L 0 0 0 44" fill="none" stroke="${escapeXml(accent)}" stroke-opacity="0.22" stroke-width="1.5"/></pattern></defs><rect x="${artX}" y="${artY}" width="${artW}" height="${artH}" fill="url(#gridPat)" />`;
+    return `<defs><pattern id="gridPat" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M 44 0 L 0 0 0 44" fill="none" stroke="${escapeXml(accent)}" stroke-opacity="${op.toFixed(2)}" stroke-width="1.5"/></pattern></defs><rect x="${artX}" y="${artY}" width="${artW}" height="${artH}" fill="url(#gridPat)" />`;
   }
   if (card.cardPattern === "waves") {
     const waveY1 = Math.round(trimY + trimH * 0.68);
     const waveY2 = Math.round(trimY + trimH * 0.82);
-    return `<path d="M ${artX} ${waveY1} Q ${artX + artW * 0.28} ${waveY1 - 95} ${artX + artW * 0.55} ${waveY1 - 10} T ${artX + artW} ${waveY1 - 40} L ${artX + artW} ${artY + artH} L ${artX} ${artY + artH} Z" fill="${escapeXml(accent)}" fill-opacity="0.18"/><path d="M ${artX} ${waveY2} Q ${artX + artW * 0.35} ${waveY2 - 65} ${artX + artW * 0.65} ${waveY2 - 12} T ${artX + artW} ${waveY2 - 28} L ${artX + artW} ${artY + artH} L ${artX} ${artY + artH} Z" fill="${escapeXml(accent)}" fill-opacity="0.12"/>`;
+    const op2 = Math.max(0, op * 0.65);
+    return `<path d="M ${artX} ${waveY1} Q ${artX + artW * 0.28} ${waveY1 - 95} ${artX + artW * 0.55} ${waveY1 - 10} T ${artX + artW} ${waveY1 - 40} L ${artX + artW} ${artY + artH} L ${artX} ${artY + artH} Z" fill="${escapeXml(accent)}" fill-opacity="${op.toFixed(2)}"/><path d="M ${artX} ${waveY2} Q ${artX + artW * 0.35} ${waveY2 - 65} ${artX + artW * 0.65} ${waveY2 - 12} T ${artX + artW} ${waveY2 - 28} L ${artX + artW} ${artY + artH} L ${artX} ${artY + artH} Z" fill="${escapeXml(accent)}" fill-opacity="${op2.toFixed(2)}"/>`;
   }
   if (card.cardPattern === "glow") {
-    return `<defs><radialGradient id="glowGrad" cx="0.15" cy="0.15" r="0.45"><stop offset="0%" stop-color="${escapeXml(accent)}" stop-opacity="0.28"/><stop offset="100%" stop-color="${escapeXml(accent)}" stop-opacity="0"/></radialGradient></defs><rect x="${artX}" y="${artY}" width="${artW}" height="${artH}" fill="url(#glowGrad)" />`;
+    return `<defs><radialGradient id="glowGrad" cx="0.15" cy="0.15" r="0.45"><stop offset="0%" stop-color="${escapeXml(accent)}" stop-opacity="${op.toFixed(2)}"/><stop offset="100%" stop-color="${escapeXml(accent)}" stop-opacity="0"/></radialGradient></defs><rect x="${artX}" y="${artY}" width="${artW}" height="${artH}" fill="url(#glowGrad)" />`;
   }
   return "";
 }

@@ -79,6 +79,10 @@ export const frAdminCore = {
     loadErrorTitle: "Impossible de charger les données du tableau de bord",
     loadErrorDesc: "Une erreur est survenue lors de la récupération des indicateurs. Veuillez réessayer.",
     retryLoad: "Recharger les données",
+    productionOnlyNotice: "Vue production : comptes démo et transactions sandbox exclus.",
+    demoIncludedNotice: "Aperçu complet : données démo et sandbox incluses.",
+    toggleIncludeDemo: "Inclure démo et sandbox",
+    noGrowthBaseline: "Aucune base mois précédent",
   },
   users: {
     actionFailed: "Échec de l'exécution de l'action",

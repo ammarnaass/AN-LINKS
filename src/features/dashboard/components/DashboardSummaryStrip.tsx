@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Calendar, Mail, ShoppingBag, Sparkles, Webhook, CheckCircle2 } from "lucide-react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
+import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
 import { useDashboardSummary } from "../hooks/useDashboardSummary";
 
 interface DashboardSummaryStripProps {
@@ -13,9 +14,11 @@ interface DashboardSummaryStripProps {
 
 export function DashboardSummaryStrip({ onServicesCount, refreshTrigger = 0 }: DashboardSummaryStripProps) {
   const { t, locale, direction } = useTranslation();
+  const { activeCurrency, formatPrice } = useUserCurrency();
   const { summary, loadFailed } = useDashboardSummary(onServicesCount, refreshTrigger);
 
   const intlLocale = toIntlLocale(locale);
+  const summaryBaseCurrency = summary?.primaryCurrency || activeCurrency.code;
 
   return (
     <div className="space-y-1.5" dir={direction}>
@@ -36,7 +39,7 @@ export function DashboardSummaryStrip({ onServicesCount, refreshTrigger = 0 }: D
             <span className="text-[11px] text-on-surface-variant block">{t("dashboard.netRevenue30d")}</span>
             <strong className="text-sm font-black font-mono text-on-surface">
               {summary
-                ? `${summary.netRevenue30d.toLocaleString(intlLocale)} ${summary.primaryCurrency || "SAR"}${(summary.currencyCount ?? 1) > 1 ? "+" : ""}`
+                ? `${formatPrice(summary.netRevenue30d, summaryBaseCurrency)}${(summary.currencyCount ?? 1) > 1 ? "+" : ""}`
                 : "—"}
             </strong>
           </div>

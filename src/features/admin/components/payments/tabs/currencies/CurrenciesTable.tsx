@@ -21,7 +21,7 @@ export function CurrenciesTable({
   onEditRate,
 }: CurrenciesTableProps) {
   const { t, locale } = useTranslation();
-  const baseCurrency = currencies.find((c) => c.isBaseCurrency)?.code || "SAR";
+  const baseCurrency = currencies.find((c) => c.isBaseCurrency)?.code || "USD";
   const rateMap = Object.fromEntries(currencies.map((c) => [c.code.toUpperCase(), c.exchangeRateToUSD]));
 
   return (

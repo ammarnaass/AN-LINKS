@@ -142,7 +142,7 @@ describe("Admin Financials Service", () => {
       });
       expect(prisma.financialInvoice.aggregate).toHaveBeenCalledWith({
         _sum: { amountTotal: true },
-        where: { status: "PAID" },
+        where: { status: "PAID", isSandbox: false },
       });
     });
 

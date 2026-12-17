@@ -92,7 +92,7 @@ export function CurrenciesSubTab({
       {currencies.length > 0 && (
         <CurrencyConverterWidget
           currencies={currencies}
-          officialCurrency={currencies.find((c) => c.isBaseCurrency)?.code || "SAR"}
+          officialCurrency={currencies.find((c) => c.isBaseCurrency)?.code || "USD"}
         />
       )}
 

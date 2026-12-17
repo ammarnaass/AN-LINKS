@@ -39,8 +39,10 @@ export function useAdminConsole() {
   const [settings, setSettings] = useState<AdminPlatformSettings | null>(null);
   const [reports, setReports] = useState<AdminReportItem[]>([]);
   const [linksCount, setLinksCount] = useState<number>(0);
+  const [includeDemoAnalytics, setIncludeDemoAnalytics] = useState<boolean>(false);
 
-  const loadAllData = useCallback(async () => {
+  const loadAllData = useCallback(async (demoOverride?: boolean) => {
+    const showDemo = typeof demoOverride === "boolean" ? demoOverride : includeDemoAnalytics;
     setIsLoading(true);
     try {
       const currentUsersPage = usersPageRef.current;
@@ -52,7 +54,7 @@ export function useAdminConsole() {
         settings: nextSettings,
         reports: nextReports,
         linksTotal,
-      } = await fetchAdminDashboardBundle(usersUrl);
+      } = await fetchAdminDashboardBundle(usersUrl, showDemo);
 
       if (nextAnalytics) setAnalytics(nextAnalytics);
       if (uRes?.users) setUsers(uRes.users);
@@ -70,7 +72,7 @@ export function useAdminConsole() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [includeDemoAnalytics]);
 
   const fetchUsers = useCallback(
     async (page: number, search: string, status: AdminUserStatusFilter) => {
@@ -131,11 +133,19 @@ export function useAdminConsole() {
     };
   }, [loadAllData]);
 
+  const toggleIncludeDemoAnalytics = useCallback(
+    (next: boolean) => {
+      setIncludeDemoAnalytics(next);
+      void loadAllData(next);
+    },
+    [loadAllData]
+  );
+
   const actions = createAdminConsoleActions({ setUsers, setUsersPagination, setSettings, setSessions, setReports });
 
   return {
     activeTab, setActiveTab, isLoading, isLoadingUsers, analytics, users, usersPagination,
     userSearch, setUserSearch, userStatus, setUserStatus, loadUsersPage,
-    sessions, settings, reports, linksCount, ...actions, reload: loadAllData,
+    sessions, settings, reports, linksCount, includeDemoAnalytics, toggleIncludeDemoAnalytics, ...actions, reload: () => loadAllData(),
   };
 }

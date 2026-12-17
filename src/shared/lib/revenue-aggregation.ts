@@ -51,13 +51,14 @@ export function summarizePaidRevenueByCurrency(
     gross: number;
     net: number;
     count: number;
-  }>
+  }>,
+  defaultCurrency = "USD"
 ): AggregatedCurrencySummary {
   const bucketMap = new Map<string, CurrencyRevenueBucket>();
   let totalPaidOrdersCount = 0;
 
   for (const row of rows) {
-    const curr = normalizeCurrencyCode(row.currency || "SAR");
+    const curr = normalizeCurrencyCode(row.currency || defaultCurrency);
     const bucket = bucketMap.get(curr) || { currency: curr, gross: 0, net: 0, count: 0 };
     bucket.gross = roundMoney(bucket.gross + (Number(row.gross) || 0), curr);
     bucket.net = roundMoney(bucket.net + (Number(row.net) || 0), curr);
@@ -70,7 +71,7 @@ export function summarizePaidRevenueByCurrency(
   const primary = currencyTotals[0];
 
   return {
-    primaryCurrency: primary?.currency || "SAR",
+    primaryCurrency: primary?.currency || normalizeCurrencyCode(defaultCurrency),
     primaryGrossRevenue: primary?.gross ?? 0,
     primaryNetRevenue: primary?.net ?? 0,
     primaryPaidOrdersCount: primary?.count ?? 0,

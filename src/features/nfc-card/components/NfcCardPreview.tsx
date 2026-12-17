@@ -9,6 +9,7 @@ import {
   NfcCardConfigDTO,
 } from "../types/nfc.types";
 import { generateCode128Svg } from "../utils/code128";
+import { resolveCardSurfaceTokens } from "../utils/nfc-surface-style.utils";
 import { CardFrontFace } from "./CardFrontFace";
 import { CardBackFace } from "./CardBackFace";
 import { NfcCard3DViewer } from "./NfcCard3DViewer";
@@ -32,7 +33,11 @@ export function NfcCardPreview({ card, liveQrSvg }: NfcCardPreviewProps) {
     [card.cardShape]
   );
   const isVertical = card.orientation === "vertical";
-  const isCustom = card.material === "custom";
+  const surface = useMemo(() => resolveCardSurfaceTokens(card), [card]);
+  const activeFace = face === "front" ? surface.front : surface.back;
+  const activeStyle = activeFace.isOverridden
+    ? { background: activeFace.cssBackground, color: activeFace.textColor }
+    : undefined;
 
   const barcodeSvg = useMemo(
     () =>
@@ -95,14 +100,10 @@ export function NfcCardPreview({ card, liveQrSvg }: NfcCardPreviewProps) {
       ) : (
         <div className="flex items-center justify-center p-4 sm:p-6 rounded-3xl bg-surface-container-lowest border border-outline-variant/20 overflow-hidden">
           <div
-            style={
-              isCustom
-                ? { backgroundColor: card.customBgColor, color: card.customTextColor }
-                : undefined
-            }
+            style={activeStyle}
             className={`relative ${shape.radiusClass} border shadow-2xl overflow-hidden transition-all duration-300 flex flex-col justify-between ${
-              material.bgClass
-            } ${material.textClass} ${material.borderClass} ${
+              activeFace.isOverridden ? "" : `${material.bgClass} ${material.textClass}`
+            } ${material.borderClass} ${
               isVertical ? "w-[265px] aspect-[1/1.586]" : "w-full max-w-[420px] aspect-[1.586/1]"
             }`}
           >

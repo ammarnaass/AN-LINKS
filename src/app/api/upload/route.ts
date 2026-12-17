@@ -73,7 +73,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: msg.tooLarge }, { status: 400 });
     }
 
-    const purpose = request.nextUrl.searchParams.get("purpose") === "background" ? "background" : "avatar";
+    const rawPurpose = request.nextUrl.searchParams.get("purpose");
+    const purpose =
+      rawPurpose === "background"
+        ? "background"
+        : rawPurpose === "nfc_media"
+          ? "nfc_media"
+          : "avatar";
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
@@ -85,7 +91,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const prefix = purpose === "background" ? "bg" : "avatar";
+    const prefix =
+      purpose === "background"
+        ? "bg"
+        : purpose === "nfc_media"
+          ? "nfc-media"
+          : "avatar";
     const filename = `${prefix}-${Date.now()}-${Math.random().toString(36).substring(7)}.webp`;
     const uploaded = await uploadProcessedImage(result.buffer, filename, "image/webp");
 

@@ -4,6 +4,9 @@ import { prisma } from "@/shared/db";
 import { getActiveCurrencyCatalog } from "@/shared/server/currency-catalog.server";
 import { updateAdminCurrency } from "@/features/admin/server/financials/currencies.service";
 import * as currenciesRoute from "@/app/api/currencies/route";
+import * as plansRoute from "@/app/api/subscriptions/plans/route";
+import * as selectCurrencyRoute from "@/app/api/currencies/select/route";
+import { CURRENCY_COOKIE_NAME } from "@/shared/server/currency-preference.server";
 
 describe("Currency System & Official Base Switch Integration", () => {
   const adminEmail = `cur_admin_${Date.now()}@anlinks.dev`;
@@ -78,7 +81,32 @@ describe("Currency System & Official Base Switch Integration", () => {
     });
     expect(audit).not.toBeNull();
 
-    // Restore back to SAR cleanly
+    // Public plans route reflects AED immediately when no cookie override is present
+    const plansReq = new NextRequest("http://localhost:3000/api/subscriptions/plans");
+    const plansRes = await plansRoute.GET(plansReq);
+    expect(plansRes.status).toBe(200);
+    const plansJson = await plansRes.json();
+    expect(plansJson.baseCurrency).toBe("AED");
+    expect(plansJson.currency?.code).toBe("AED");
+
+    // Cookie/user selection overrides base currency to USD when active
+    const selReq = new NextRequest("http://localhost:3000/api/currencies/select", {
+      method: "POST",
+      body: JSON.stringify({ currency: "USD" }),
+    });
+    const selRes = await selectCurrencyRoute.POST(selReq);
+    expect(selRes.status).toBe(200);
+    expect(selRes.cookies.get(CURRENCY_COOKIE_NAME)?.value).toBe("USD");
+
+    const cookiePlansReq = new NextRequest("http://localhost:3000/api/subscriptions/plans", {
+      headers: { cookie: `${CURRENCY_COOKIE_NAME}=USD` },
+    });
+    const cookiePlansRes = await plansRoute.GET(cookiePlansReq);
+    const cookiePlansJson = await cookiePlansRes.json();
+    expect(cookiePlansJson.baseCurrency).toBe("AED");
+    expect(cookiePlansJson.currency?.code).toBe("USD");
+
+    // Restore back to original base cleanly
     await updateAdminCurrency(originalBaseCode, { code: originalBaseCode, isBaseCurrency: true }, adminId);
     const restoredCatalog = await getActiveCurrencyCatalog();
     expect(restoredCatalog.baseCurrency).toBe(originalBaseCode);

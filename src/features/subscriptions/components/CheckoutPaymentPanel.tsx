@@ -76,6 +76,8 @@ export function CheckoutPaymentPanel({ checkout, title }: CheckoutPaymentPanelPr
         selectedGateway={selectedGateway}
         onSelectGateway={setSelectedGateway}
         gatewaysDict={gatewaysDict}
+        selectedCurrencyCode={selectedCurrencyCode}
+        liveGateways={checkout.liveGateways}
       />
 
       <CheckoutCouponAndBreakdown

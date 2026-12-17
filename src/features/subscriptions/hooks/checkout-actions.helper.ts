@@ -10,19 +10,26 @@ export async function validateSubscriptionCouponAction(params: {
   cleanCode: string;
   planSlug: string;
   subtotal: number;
+  currencyCode?: string;
   currencySymbol: string;
   locale: string;
 }): Promise<{ coupon: AppliedCoupon | null; statusMsg: string }> {
-  const { cleanCode, planSlug, subtotal, currencySymbol, locale } = params;
+  const { cleanCode, planSlug, subtotal, currencyCode, currencySymbol, locale } = params;
   const copy = getCheckoutCopy(locale);
-  const { ok, data: json } = await validateSubscriptionCouponRequest(cleanCode, planSlug, subtotal);
+  const { ok, data: json } = await validateSubscriptionCouponRequest(cleanCode, planSlug, subtotal, currencyCode);
   if (!ok || !json.valid || !json.coupon) {
     return { coupon: null, statusMsg: json.error || copy.invalidCoupon };
   }
+  const serverDiscount = Number(json.discountAmount);
+  const couponType = String(json.coupon.discountType || "PERCENTAGE");
+  const effectiveValue =
+    couponType !== "PERCENTAGE" && Number.isFinite(serverDiscount) && serverDiscount > 0
+      ? serverDiscount
+      : Number(json.coupon.discountValue || 0);
   const coupon: AppliedCoupon = {
     code: String(json.coupon.code || cleanCode),
-    discountType: String(json.coupon.discountType || "PERCENTAGE"),
-    discountValue: Number(json.coupon.discountValue || 0),
+    discountType: couponType,
+    discountValue: effectiveValue,
   };
   const label = coupon.discountType === "PERCENTAGE" ? `${coupon.discountValue}%` : `${coupon.discountValue} ${currencySymbol}`;
   return { coupon, statusMsg: copy.couponApplied(label) };

@@ -33,7 +33,7 @@ export function AdminBookingRowCard({
         <div className="text-[11px] text-on-surface-variant flex flex-wrap gap-3">
           <span>{b.clientEmail}</span>
           <span>• {new Date(b.startTime).toLocaleString(intlLocale)}</span>
-          <span>• {t("admin.bookings.paidLabel")} <strong>{b.amountPaid} {b.service?.currency || "SAR"}</strong></span>
+          <span>• {t("admin.bookings.paidLabel")} <strong>{b.amountPaid} {b.service?.currency || ""}</strong></span>
           <span>• {t("admin.bookings.commissionLabel")} <strong className="text-primary">{b.platformCommission}</strong></span>
         </div>
       </div>

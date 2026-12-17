@@ -64,6 +64,10 @@ export async function getPlatformSettingsAsync(): Promise<AdminPlatformSettings>
             typeof row.maintenanceMessage === "string" ? row.maintenanceMessage : base.maintenanceMessage,
           allowRegistration:
             typeof row.allowRegistration === "boolean" ? row.allowRegistration : base.allowRegistration,
+          autoDetectVisitorCurrency:
+            typeof row.autoDetectVisitorCurrency === "boolean"
+              ? row.autoDetectVisitorCurrency
+              : Boolean(base.autoDetectVisitorCurrency),
           rateLimitMaxAttempts:
             typeof row.rateLimitMaxAttempts === "number" ? row.rateLimitMaxAttempts : base.rateLimitMaxAttempts,
         });
@@ -100,6 +104,7 @@ export async function updatePlatformSettingsAsync(
           maintenanceMode: updated.maintenanceMode,
           maintenanceMessage: updated.maintenanceMessage,
           allowRegistration: updated.allowRegistration,
+          autoDetectVisitorCurrency: Boolean(updated.autoDetectVisitorCurrency),
           rateLimitMaxAttempts: updated.rateLimitMaxAttempts,
         },
         update: {
@@ -109,6 +114,7 @@ export async function updatePlatformSettingsAsync(
           maintenanceMode: updated.maintenanceMode,
           maintenanceMessage: updated.maintenanceMessage,
           allowRegistration: updated.allowRegistration,
+          autoDetectVisitorCurrency: Boolean(updated.autoDetectVisitorCurrency),
           rateLimitMaxAttempts: updated.rateLimitMaxAttempts,
         },
       });

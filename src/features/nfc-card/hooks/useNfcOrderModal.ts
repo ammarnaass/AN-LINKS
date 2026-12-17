@@ -3,6 +3,7 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "@/shared/i18n";
+import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
 import { NfcCarrier, NfcOrderDTO } from "../types/nfc-orders.types";
 import { createNfcCardOrderRequest } from "../services/nfc-card.client";
 
@@ -23,6 +24,7 @@ export function useNfcOrderModal({
   onOrderSuccess,
 }: UseNfcOrderModalParams) {
   const { t } = useTranslation();
+  const { activeCurrency } = useUserCurrency();
   const [recipientName, setRecipientName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [country, setCountry] = useState("SA");
@@ -58,6 +60,7 @@ export function useNfcOrderModal({
 
       const { ok, data } = await createNfcCardOrderRequest({
         cardId, recipientName, phoneNumber, country, city, district, streetAddress, postalCode, carrier,
+        currency: activeCurrency.code,
       });
       if (!ok || !data.success) {
         setError(data.error || t("portals.nfcModal.orderFailed"));

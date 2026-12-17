@@ -7,6 +7,7 @@ import { getDictionary, getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
 import { PricingPlan } from "../types/pricing.types";
 import { LiveSubscriptionPlan } from "@/shared/lib/pricing-calculator";
+import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
 import { useSubscriptionCheckout } from "@/features/subscriptions";
 import { CheckoutPaymentPanel } from "@/features/subscriptions";
 
@@ -25,9 +26,10 @@ export function SubscriptionCheckoutModal({
   plan,
   initialBilling = false,
   livePlans,
-  initialCurrencyCode = "SAR",
+  initialCurrencyCode,
 }: SubscriptionCheckoutModalProps) {
   const { locale, direction, t } = useTranslation();
+  const { activeCurrency } = useUserCurrency();
   const dictPlans = getDictionary(locale).pricingPage.plans as Record<string, { name: string }>;
   const displayPlanName = plan ? (locale === "ar" ? plan.name : dictPlans[plan.id]?.name || plan.name) : "";
 
@@ -35,7 +37,7 @@ export function SubscriptionCheckoutModal({
     planSlug: plan?.id || "pro",
     initialYearly: initialBilling,
     initialLivePlans: livePlans,
-    initialCurrencyCode,
+    initialCurrencyCode: initialCurrencyCode || activeCurrency.code,
     locale,
   });
 

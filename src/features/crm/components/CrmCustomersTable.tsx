@@ -3,10 +3,12 @@
 import React from "react";
 import { Mail, Phone } from "lucide-react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
+import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
 import type { AudienceCustomerDTO } from "../types/crm.types";
 
 interface CrmCustomersTableProps {
   customers: AudienceCustomerDTO[];
+  baseCurrencyCode?: string;
   editingId: string | null;
   updatingCustomerId: string | null;
   newTagInput: string;
@@ -18,6 +20,7 @@ interface CrmCustomersTableProps {
 
 export function CrmCustomersTable({
   customers,
+  baseCurrencyCode,
   editingId,
   updatingCustomerId,
   newTagInput,
@@ -27,7 +30,9 @@ export function CrmCustomersTable({
   onRemoveTag,
 }: CrmCustomersTableProps) {
   const { t, locale } = useTranslation();
+  const { baseCurrency, formatPrice } = useUserCurrency();
   const intlLocale = toIntlLocale(locale);
+  const sourceCurrency = baseCurrencyCode || baseCurrency.code;
 
   return (
     <div className="overflow-x-auto">
@@ -58,7 +63,7 @@ export function CrmCustomersTable({
                 </div>
               </td>
               <td className="py-3 px-3 font-bold text-emerald-400 font-mono">
-                {c.totalSpent.toFixed(2)} SAR
+                {formatPrice(c.totalSpent, sourceCurrency)}
               </td>
               <td className="py-3 px-3 text-xs text-on-surface-variant">
                 {t("crm.activitySummary", { orders: c.ordersCount, bookings: c.bookingsCount })}

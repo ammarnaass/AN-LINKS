@@ -78,7 +78,7 @@ export function AdminFinancialsContainer({
   const totalCoupons = overview?.totalCoupons ?? coupons.length;
   const activeCoupons = overview?.totalCoupons ?? coupons.filter((c) => c.isActive).length;
   const totalRevenue = overview?.totalRevenue ?? 0;
-  const reportingCurrency = overview?.reportingCurrency || currencies.find((c) => c.isBaseCurrency)?.code || "SAR";
+  const reportingCurrency = overview?.reportingCurrency || currencies.find((c) => c.isBaseCurrency)?.code || "USD";
   const totalInvoices = transactions?.total ?? overview?.totalInvoices ?? 0;
 
   return (

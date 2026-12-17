@@ -3,11 +3,14 @@
 import React from "react";
 import { Users, Sparkles, Tag, DollarSign } from "lucide-react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
+import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
 import type { CrmSummaryStats } from "../types/crm.types";
 
 export function CrmSummaryGrid({ summary }: { summary: CrmSummaryStats }) {
   const { t, locale } = useTranslation();
+  const { baseCurrency, formatPrice } = useUserCurrency();
   const intlLocale = toIntlLocale(locale);
+  const sourceCurrency = summary.baseCurrency || baseCurrency.code;
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -25,7 +28,7 @@ export function CrmSummaryGrid({ summary }: { summary: CrmSummaryStats }) {
           <DollarSign className="w-4 h-4 text-emerald-400" />
         </div>
         <p className="text-2xl font-bold text-emerald-400 mt-2">
-          {summary.totalLtv.toFixed(2)} {t("crm.currencyUnit")}
+          {formatPrice(summary.totalLtv, sourceCurrency)}
         </p>
       </div>
 

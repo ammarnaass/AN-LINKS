@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { prisma } from "@/shared/db";
-import { roundMoney } from "@/shared/lib/money";
+import { BASELINE_RATES_TO_USD, roundMoney } from "@/shared/lib/money";
 export {
   checkCouponEligibility,
   resolveSubscriptionCouponDiscount,
@@ -129,7 +129,9 @@ export async function resolveSubscriptionSubtotal(opts: {
       where: { code: srcCurrency },
     });
     srcRate =
-      srcCfg?.exchangeRateToUSD && srcCfg.exchangeRateToUSD > 0 ? srcCfg.exchangeRateToUSD : 3.7508;
+      srcCfg?.exchangeRateToUSD && srcCfg.exchangeRateToUSD > 0
+        ? srcCfg.exchangeRateToUSD
+        : (BASELINE_RATES_TO_USD[srcCurrency] ?? 1);
   }
   const usdVal = srcCurrency === "USD" ? matchedPrice.amount : matchedPrice.amount / srcRate;
   return roundMoney(usdVal * opts.usdToTarget, targetCurrency);

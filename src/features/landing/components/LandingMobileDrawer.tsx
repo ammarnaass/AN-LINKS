@@ -14,7 +14,7 @@ import {
   LogIn,
   Rocket,
 } from "lucide-react";
-import { BrandLogo, LanguageSwitcher, ThemeToggle } from "@/shared/ui";
+import { BrandLogo, LanguageSwitcher, ThemeToggle, CurrencySwitcher } from "@/shared/ui";
 import { useTranslation } from "@/shared/i18n";
 import { useCurrentUser } from "@/features/auth";
 import {
@@ -120,6 +120,7 @@ export function LandingMobileDrawer({ isOpen, onClose }: LandingMobileDrawerProp
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <CurrencySwitcher variant="minimal" />
             <LanguageSwitcher variant="minimal" />
             <ThemeToggle />
           </div>

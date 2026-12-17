@@ -104,6 +104,7 @@ async function main() {
       username: "faisal_client",
       role: "USER",
       isSuspended: false,
+      isSeeded: true,
     },
     create: {
       email: "client@anlinks.dev",
@@ -111,6 +112,7 @@ async function main() {
       username: "faisal_client",
       role: "USER",
       isSuspended: false,
+      isSeeded: true,
       profile: {
         create: {
           displayName: "فيصل الشمري",
@@ -193,14 +195,15 @@ async function main() {
         username: client.username,
         date: d,
         views,
+        isSeeded: true,
       },
     });
 
     if (createdLinks[0]) {
       await prisma.dailyLinkStat.upsert({
         where: { linkId_date: { linkId: createdLinks[0].id, date: d } },
-        update: { clicks: Math.floor(views * 0.12) },
-        create: { linkId: createdLinks[0].id, date: d, clicks: Math.floor(views * 0.12) },
+        update: { clicks: Math.floor(views * 0.12), isSeeded: true },
+        create: { linkId: createdLinks[0].id, date: d, clicks: Math.floor(views * 0.12), isSeeded: true },
       });
     }
   }

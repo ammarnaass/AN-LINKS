@@ -5,8 +5,15 @@ import Image from "next/image";
 import { Wifi, ShieldAlert } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { NfcCardConfigDTO, NfcMaterialOption } from "../types/nfc.types";
-import { CardPatternOverlay } from "./CardPatternOverlay";
 import { ensurePublicNfcUrl, resolvePublicAppOrigin } from "../utils/nfc-origin.utils";
+import { resolveCardSurfaceTokens } from "../utils/nfc-surface-style.utils";
+import {
+  NFC_FONT_PRESETS,
+  NFC_TITLE_SCALES,
+  resolveDomTextAlignClass,
+} from "../utils/nfc-font-presets.utils";
+import { getDomPhotoSizePx } from "../utils/nfc-layout-solver.utils";
+import { CardPatternOverlay } from "./CardPatternOverlay";
 
 interface CardFrontFaceProps {
   card: NfcCardConfigDTO;
@@ -24,25 +31,55 @@ function getCardDisplayHost(nfcTapUrl: string): string {
 
 export function CardFrontFace({ card, material, isVertical = false }: CardFrontFaceProps) {
   const { t } = useTranslation();
+  const tokens = resolveCardSurfaceTokens(card);
+  const { design, front: faceStyle, photoRadiusClass, patternOpacity, showChip, resolvedPhotoUrl } = tokens;
   const initialLetter = (card.cardTitle || card.username || "A").slice(0, 1).toUpperCase();
   const displayHost = getCardDisplayHost(card.nfcTapUrl);
 
+  const fontSpec = NFC_FONT_PRESETS[design.fontFamily] || NFC_FONT_PRESETS.cairo;
+  const scaleSpec = NFC_TITLE_SCALES[design.titleSize] || NFC_TITLE_SCALES.md;
+  const photoPx = getDomPhotoSizePx(design.photoSize);
+
+  const effectivePos =
+    design.photoPosition === "auto" ? (isVertical ? "top" : "start") : design.photoPosition;
+  const isStacked = effectivePos === "top" || effectivePos === "center" || isVertical;
+  const layoutFlexClass = isStacked
+    ? "flex-col items-center gap-3 my-auto"
+    : effectivePos === "end"
+      ? "flex-row-reverse items-center gap-4 my-auto"
+      : "flex-row items-center gap-4 my-auto";
+  const textAlignClass = resolveDomTextAlignClass(design.textAlign, isStacked);
+  const mutedStyle = faceStyle.isOverridden ? { color: faceStyle.mutedColor } : undefined;
+  const mutedClass = faceStyle.isOverridden ? "" : material.mutedClass;
+
   return (
-    <div className="relative w-full h-full flex flex-col justify-between p-5 select-none overflow-hidden">
-      <CardPatternOverlay pattern={card.cardPattern} accent={card.accentColor} isVertical={isVertical} />
+    <div
+      className="relative w-full h-full flex flex-col justify-between p-5 select-none overflow-hidden"
+      style={{ fontFamily: fontSpec.domStack }}
+    >
+      <CardPatternOverlay
+        pattern={card.cardPattern}
+        accent={card.accentColor}
+        isVertical={isVertical}
+        opacity={patternOpacity}
+      />
 
       {/* Top Header */}
       <div className="relative z-10 flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span
-            className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
-            style={{ backgroundColor: card.accentColor }}
-          />
-          <span className="text-[11px] font-black tracking-widest uppercase">AN LINKS</span>
-        </div>
+        {design.showBrandLogo ? (
+          <div className="flex items-center gap-2">
+            <span
+              className="w-2.5 h-2.5 rounded-full shrink-0 shadow-sm"
+              style={{ backgroundColor: card.accentColor }}
+            />
+            <span className="text-[11px] font-black tracking-widest uppercase">AN LINKS</span>
+          </div>
+        ) : (
+          <span />
+        )}
 
         <div className="flex items-center gap-2">
-          {card.cardPattern === "chip" && (
+          {showChip && (
             <div
               className="w-8 h-6 rounded-md bg-gradient-to-br from-amber-200 via-yellow-400 to-amber-600 border border-amber-700/40 shadow-inner"
               aria-label="Smart Chip"
@@ -54,25 +91,27 @@ export function CardFrontFace({ card, material, isVertical = false }: CardFrontF
         </div>
       </div>
 
-      {/* Profile & Name Center */}
-      <div
-        className={`relative z-10 flex ${
-          isVertical ? "flex-col items-center text-center gap-3 my-auto" : "items-center gap-4 my-auto"
-        }`}
-      >
+      {/* Profile / Custom Media & Identity Center */}
+      <div className={`relative z-10 flex ${layoutFlexClass}`}>
         {card.showAvatar && (
           <div
-            className="w-14 h-14 rounded-2xl overflow-hidden border-2 shrink-0 bg-white/10 flex items-center justify-center font-black text-lg shadow-sm"
-            style={{ borderColor: card.accentColor }}
+            className={`${photoRadiusClass} overflow-hidden border-2 shrink-0 bg-white/10 flex items-center justify-center font-black text-lg shadow-sm`}
+            style={{
+              width: `${photoPx}px`,
+              height: `${photoPx}px`,
+              borderColor: card.accentColor,
+            }}
           >
-            {card.avatarUrl ? (
+            {resolvedPhotoUrl ? (
               <Image
                 unoptimized
-                width={56}
-                height={56}
-                src={card.avatarUrl}
+                width={photoPx}
+                height={photoPx}
+                src={resolvedPhotoUrl}
                 alt={card.cardTitle || card.username}
-                className="w-full h-full object-cover"
+                className={`w-full h-full ${
+                  design.photoFit === "contain" ? "object-contain p-1" : "object-cover"
+                }`}
               />
             ) : (
               <span>{initialLetter}</span>
@@ -80,12 +119,15 @@ export function CardFrontFace({ card, material, isVertical = false }: CardFrontF
           </div>
         )}
 
-        <div className="min-w-0">
-          <h4 className="text-base font-black leading-snug truncate">
+        <div className={`min-w-0 flex-1 ${textAlignClass}`}>
+          <h4 className={`${scaleSpec.domTitleClass} font-black leading-snug truncate`}>
             {card.cardTitle || card.username}
           </h4>
           {card.cardSubtitle && (
-            <p className={`text-xs mt-0.5 truncate ${material.mutedClass}`}>
+            <p
+              className={`${scaleSpec.domSubtitleClass} mt-0.5 truncate ${mutedClass}`}
+              style={mutedStyle}
+            >
               {card.cardSubtitle}
             </p>
           )}
@@ -94,9 +136,13 @@ export function CardFrontFace({ card, material, isVertical = false }: CardFrontF
 
       {/* Footer link & status */}
       <div className="relative z-10 flex items-center justify-between gap-2 text-[11px]">
-        <span className={`font-mono ${material.mutedClass}`} dir="ltr">
-          {displayHost}/{card.username}
-        </span>
+        {design.showCardDomain ? (
+          <span className={`font-mono ${mutedClass}`} style={mutedStyle} dir="ltr">
+            {displayHost}/{card.username}
+          </span>
+        ) : (
+          <span />
+        )}
         {!card.isEnabled && (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold text-[10px]">
             <ShieldAlert className="w-3 h-3" />

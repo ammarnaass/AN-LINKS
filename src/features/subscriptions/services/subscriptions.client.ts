@@ -3,13 +3,15 @@ import { postJson } from "@/shared/lib/api-client";
 export function validateSubscriptionCouponRequest(
   code: string,
   planSlug: string,
-  amount: number
+  amount: number,
+  currency?: string
 ) {
   return postJson<{
     valid?: boolean;
     coupon?: { code?: string; discountType?: string; discountValue?: number };
+    discountAmount?: number;
     error?: string;
-  }>("/api/subscriptions/validate-coupon", { code, planSlug, amount });
+  }>("/api/subscriptions/validate-coupon", { code, planSlug, amount, currency });
 }
 
 export function submitSubscriptionCheckoutRequest(payload: {

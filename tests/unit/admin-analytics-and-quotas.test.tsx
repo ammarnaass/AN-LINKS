@@ -240,7 +240,7 @@ describe("Admin Live Analytics, User Pagination, Defaults Purge & Plan Quotas", 
     mockUserFindMany.mockResolvedValue([]);
     mockFinancialInvoiceFindMany.mockResolvedValue([]);
     const data = await getPlatformAnalyticsData();
-    expect(data).toMatchObject({ mrr: 0, mrrGrowthRate: 0, proSubscribersCount: 0, totalUsers: 0 });
+    expect(data).toMatchObject({ mrr: 0, mrrGrowthRate: null, proSubscribersCount: 0, totalUsers: 0 });
     expect(data.chartData).toHaveLength(14);
   });
 });

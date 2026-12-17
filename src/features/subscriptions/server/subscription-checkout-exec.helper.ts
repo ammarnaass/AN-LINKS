@@ -38,8 +38,8 @@ export async function executeSubscriptionCheckout(params: {
   const { userId, userEmail, reqOrigin, reqLocale, body } = params;
   const copy = getCommercialApiCopy(reqLocale);
   const cycle = normalizeBillingCycle(body.billingCycle || body.interval);
-  const rawGateway = (body.gatewayCode || body.gatewayId || "mada").trim();
-  const currency = (body.currency || "SAR").trim().toUpperCase();
+  const rawCurrency = body.currency ? body.currency.trim().toUpperCase() : "";
+  const rawGateway = body.gatewayCode || body.gatewayId ? String(body.gatewayCode || body.gatewayId).trim() : "";
 
   const plan = body.planId
     ? await prisma.subscriptionPlan.findUnique({ where: { id: body.planId }, include: { prices: true } })
@@ -50,7 +50,16 @@ export async function executeSubscriptionCheckout(params: {
     return { status: 400, payload: { success: false, error: copy.checkoutPlanMissing } };
   }
 
-  const gateway = await prisma.paymentGateway.findFirst({ where: { code: rawGateway, isEnabled: true } });
+  const catalog = await getActiveCurrencyCatalog();
+  const currency = rawCurrency || catalog.baseCurrency;
+
+  const gateway = rawGateway
+    ? await prisma.paymentGateway.findFirst({ where: { code: rawGateway, isEnabled: true } })
+    : (await prisma.paymentGateway.findFirst({
+        where: { isEnabled: true, supportedCurrencies: { has: currency } },
+        orderBy: { sortOrder: "asc" },
+      })) ||
+      (await prisma.paymentGateway.findFirst({ where: { isEnabled: true }, orderBy: { sortOrder: "asc" } }));
   if (!gateway) {
     return { status: 400, payload: { success: false, error: copy.checkoutGatewayMissing } };
   }
@@ -60,7 +69,6 @@ export async function executeSubscriptionCheckout(params: {
     return { status: 400, payload: { success: false, error: copy.checkoutUnsupportedCurr(gwLabel, currency) } };
   }
 
-  const catalog = await getActiveCurrencyCatalog();
   const currConfig = await prisma.currencyConfig.findUnique({ where: { code: currency } });
   if (currConfig && currConfig.isActive === false) {
     return { status: 400, payload: { success: false, error: copy.checkoutFxErr(currency) } };
@@ -83,6 +91,7 @@ export async function executeSubscriptionCheckout(params: {
     planSlug: plan.slug,
     amountSubtotal,
     currency,
+    baseCurrency: catalog.baseCurrency,
     specs: catalog.rateMap,
     now,
   });
@@ -135,6 +144,7 @@ export async function executeSubscriptionCheckout(params: {
     return { status: 402, payload: { success: false, error: copy.checkoutProdSandboxErr } };
   }
 
+  const isSandbox = Boolean(gateway.isTestMode);
   const invoice = await prisma.financialInvoice.create({
     data: {
       userId, planId: plan.id, billingCycle: cycle, couponCode: validCouponCode || null,
@@ -143,6 +153,7 @@ export async function executeSubscriptionCheckout(params: {
       presentmentCurrency: currency, presentmentAmount: amountTotal,
       settlementCurrency: currency, settlementAmount: amountTotal,
       baseCurrency: catalog.baseCurrency, baseAmount: baseAmountSnapshot, fxRateApplied: usdToTarget,
+      isSandbox,
       status: "PENDING", gatewayCode: gateway.code, gatewayTxId, clientReferenceId,
     },
   });
@@ -150,7 +161,7 @@ export async function executeSubscriptionCheckout(params: {
   if (shouldInstantActivate) {
     await processPaymentSuccess({
       invoiceId: invoice.id, userId, planId: plan.id, billingCycle: cycle, currency,
-      amountTotal, commissionableAmount: netSubtotal, gatewayCode: gateway.code, now, periodEnd, couponCode: validCouponCode,
+      amountTotal, commissionableAmount: netSubtotal, gatewayCode: gateway.code, isSandbox, now, periodEnd, couponCode: validCouponCode,
     });
   }
 

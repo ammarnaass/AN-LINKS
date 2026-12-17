@@ -33,7 +33,8 @@ export function AdminConsoleShell() {
   const {
     activeTab, setActiveTab, isLoading, isLoadingUsers, analytics, users, usersPagination,
     userSearch, setUserSearch, userStatus, setUserStatus, loadUsersPage, sessions, settings,
-    reports, linksCount, handleToggleRole, handleToggleSuspend, handleDeleteUser,
+    reports, linksCount, includeDemoAnalytics, toggleIncludeDemoAnalytics,
+    handleToggleRole, handleToggleSuspend, handleDeleteUser,
     handleUpdateUserLocation, handleSaveSettings, handleRevokeSession, handleUpdateReport, reload,
   } = useAdminConsole();
 
@@ -114,7 +115,15 @@ export function AdminConsoleShell() {
 
         <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-8 space-y-6">
           {activeTab === "analytics" &&
-            (analytics ? <AdminAnalyticsTab data={analytics} /> : <AdminAnalyticsSkeleton isLoading={isLoading} onRetry={reload} />)}
+            (analytics ? (
+              <AdminAnalyticsTab
+                data={analytics}
+                includeDemoData={includeDemoAnalytics}
+                onToggleIncludeDemoData={toggleIncludeDemoAnalytics}
+              />
+            ) : (
+              <AdminAnalyticsSkeleton isLoading={isLoading} onRetry={reload} />
+            ))}
 
           {activeTab === "users" && (
             <AdminUsersTab

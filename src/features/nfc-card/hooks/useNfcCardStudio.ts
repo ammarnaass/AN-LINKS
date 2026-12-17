@@ -5,6 +5,7 @@ import { useTranslation } from "@/shared/i18n";
 import { NfcCardConfigDTO, UpdateNfcCardInput } from "../types/nfc.types";
 import { fetchNfcStudioCard, saveNfcStudioCard } from "../services/nfc-card.client";
 import { buildNfcCardSavePayload, generateLiveQrAssets } from "../utils/nfc-qr-live.utils";
+import { mergeNfcDesignConfig } from "../utils/nfc-design-config.schema";
 import { ensurePublicNfcUrl } from "../utils/nfc-origin.utils";
 
 interface UseNfcCardStudioOptions {
@@ -92,7 +93,13 @@ export function useNfcCardStudio({
     setErrorMsg(null);
     setIsDirty(true);
     setIsSaved(false);
-    setCard((prev) => (prev ? { ...prev, ...patch } : prev));
+    setCard((prev) => {
+      if (!prev) return prev;
+      const nextDesign = patch.designConfig
+        ? mergeNfcDesignConfig(prev.designConfig, patch.designConfig, prev)
+        : prev.designConfig;
+      return { ...prev, ...patch, designConfig: nextDesign };
+    });
   };
 
   const handleSave = useCallback(async (): Promise<boolean> => {

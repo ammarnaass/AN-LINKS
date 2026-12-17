@@ -4,13 +4,30 @@ import React from "react";
 import { AdminAnalyticsData } from "../types/admin.types";
 import { AppCard, AppBadge } from "@/shared/ui";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
-import { TrendingUp, Users, DollarSign, MousePointerClick, Eye, Award } from "lucide-react";
+import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
+import { resolveCurrencySymbol } from "@/shared/lib/money";
+import { TrendingUp, Users, DollarSign, MousePointerClick, Eye, Award, ShieldCheck } from "lucide-react";
 
-export function AdminAnalyticsTab({ data }: { data: AdminAnalyticsData }) {
+export function AdminAnalyticsTab({
+  data,
+  includeDemoData = false,
+  onToggleIncludeDemoData,
+}: {
+  data: AdminAnalyticsData;
+  includeDemoData?: boolean;
+  onToggleIncludeDemoData?: (next: boolean) => void;
+}) {
   const { t, locale, direction } = useTranslation();
+  const { baseCurrency, currencies } = useUserCurrency();
   const intlLocale = toIntlLocale(locale);
-  const reportingCurrency = data.reportingCurrency || "SAR";
-  const currencyDisplay = reportingCurrency === "SAR" ? t("admin.analytics.currencySar") : reportingCurrency;
+  const reportingCurrency = data.reportingCurrency || baseCurrency.code || "USD";
+  const matchedSpec = currencies.find((c) => c.code === reportingCurrency);
+  const currencyDisplay =
+    reportingCurrency === "SAR"
+      ? t("admin.analytics.currencySar")
+      : matchedSpec
+        ? resolveCurrencySymbol(matchedSpec, locale)
+        : reportingCurrency;
   const chartHeight = 160;
   const chartWidth = 600;
   const maxRevenue = Math.max(...data.chartData.map((d) => d.revenue), 100);
@@ -27,6 +44,28 @@ export function AdminAnalyticsTab({ data }: { data: AdminAnalyticsData }) {
 
   return (
     <div className={`space-y-6 ${getFontClass(locale)}`} dir={direction}>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2.5 rounded-2xl border border-outline-variant/25 bg-surface-container-low/80 text-xs">
+        <div className="flex items-center gap-2 text-on-surface-variant">
+          <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
+          <span>
+            {includeDemoData
+              ? t("admin.analytics.demoIncludedNotice")
+              : t("admin.analytics.productionOnlyNotice")}
+          </span>
+        </div>
+        {onToggleIncludeDemoData && (
+          <label className="inline-flex items-center gap-2 font-semibold text-on-surface cursor-pointer select-none shrink-0">
+            <input
+              type="checkbox"
+              checked={includeDemoData}
+              onChange={(e) => onToggleIncludeDemoData(e.target.checked)}
+              className="w-4 h-4 accent-primary rounded cursor-pointer"
+            />
+            <span>{t("admin.analytics.toggleIncludeDemo")}</span>
+          </label>
+        )}
+      </div>
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <AppCard className="p-5 border-primary/40 bg-surface-container-low">
           <div className="flex items-center justify-between mb-2">
@@ -41,8 +80,18 @@ export function AdminAnalyticsTab({ data }: { data: AdminAnalyticsData }) {
           </div>
           <div className="mt-2 flex items-center gap-1 text-[11px] text-primary font-bold">
             <TrendingUp className="w-3 h-3" />
-            <span dir="ltr">+{data.mrrGrowthRate}%</span>
-            <span className="text-on-surface-variant ms-1">{t("admin.analytics.comparedToLastMonth")}</span>
+            {data.mrrGrowthRate !== null ? (
+              <>
+                <span dir="ltr">
+                  {data.mrrGrowthRate >= 0 ? `+${data.mrrGrowthRate}%` : `${data.mrrGrowthRate}%`}
+                </span>
+                <span className="text-on-surface-variant ms-1">{t("admin.analytics.comparedToLastMonth")}</span>
+              </>
+            ) : (
+              <span className="text-on-surface-variant">
+                — {t("admin.analytics.noGrowthBaseline")}
+              </span>
+            )}
           </div>
         </AppCard>
 
@@ -141,7 +190,7 @@ export function AdminAnalyticsTab({ data }: { data: AdminAnalyticsData }) {
               <div className="flex items-center gap-6">
                 <span className="text-on-surface-variant">{t("admin.analytics.linksCountLabel").replace("{count}", String(creator.linksCount))}</span>
                 <span className="text-on-surface-variant">{t("admin.analytics.viewsCountLabel").replace("{count}", String(creator.viewsCount))}</span>
-                <span className="font-bold text-primary font-mono">{creator.revenue} {t("admin.analytics.currencySar")}</span>
+                <span className="font-bold text-primary font-mono">{creator.revenue.toLocaleString(intlLocale)} {currencyDisplay}</span>
               </div>
             </div>
           ))}

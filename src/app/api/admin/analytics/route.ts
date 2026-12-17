@@ -15,7 +15,15 @@ export async function GET(request: NextRequest) {
       request.cookies?.get("NEXT_LOCALE")?.value ||
       request.cookies?.get("anlinks_locale")?.value ||
       undefined;
-    const analytics = await getPlatformAnalyticsData({ locale });
+    const includeSandbox = request.nextUrl?.searchParams?.get("includeSandbox") === "1";
+    const includeSeeded =
+      request.nextUrl?.searchParams?.get("includeDemo") === "1" ||
+      request.nextUrl?.searchParams?.get("includeSeeded") === "1";
+    const analytics = await getPlatformAnalyticsData({
+      locale,
+      includeSandbox,
+      includeSeeded,
+    });
     return NextResponse.json({ success: true, analytics }, { status: 200 });
   } catch (error) {
     console.error("Admin analytics fetch error:", error);

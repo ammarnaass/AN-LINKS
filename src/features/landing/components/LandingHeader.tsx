@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ThemeToggle, BrandLogo, LanguageSwitcher } from "@/shared/ui";
+import { ThemeToggle, BrandLogo, LanguageSwitcher, CurrencySwitcher } from "@/shared/ui";
 import { LandingHeaderProps } from "../types/landing.types";
 import { useCurrentUser, UserNavDropdown } from "@/features/auth";
 import { DashboardPlanBadge } from "@/features/dashboard";
@@ -39,6 +39,7 @@ export function LandingHeader({ onOpenAuth }: LandingHeaderProps = {}) {
 
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="hidden sm:flex items-center gap-2">
+              <CurrencySwitcher variant="minimal" />
               <LanguageSwitcher />
               <ThemeToggle />
             </div>

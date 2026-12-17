@@ -1,5 +1,6 @@
 import { prisma } from "@/shared/db";
 import { PAID_ORDER_STATUSES, summarizePaidRevenueByCurrency } from "@/shared/lib/revenue-aggregation";
+import { getActiveCurrencyCatalog } from "@/shared/server/currency-catalog.server";
 import type { DashboardSummaryData } from "../types/dashboard.types";
 
 export type { DashboardSummaryData };
@@ -57,7 +58,8 @@ export async function getDashboardSummaryData(
     }),
   ]);
 
-  let primaryCurrency = "SAR";
+  const catalog = await getActiveCurrencyCatalog().catch(() => null);
+  let primaryCurrency = catalog?.baseCurrency || "USD";
   let currencyCount = 1;
   let primaryNetRevenue = Math.round((ordersAgg._sum.creatorNetAmount ?? ordersAgg._sum.amount ?? 0) * 100) / 100;
 
@@ -84,7 +86,8 @@ export async function getDashboardSummaryData(
               0
           ),
           count: g._count._all ?? 0,
-        }))
+        })),
+        primaryCurrency
       );
       primaryCurrency = currSummary.primaryCurrency;
       currencyCount = currSummary.currencyTotals.length;

@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { UserCurrencyProvider } from "@/shared/currency/UserCurrencyProvider";
+import { resolveCurrencySpec } from "@/shared/lib/money";
+import { toPublicCurrencyDTO } from "@/shared/server/currency-catalog.server";
 import {
   GatewaysSubTab,
   PlansSubTab,
@@ -257,14 +260,19 @@ const MOCK_TRANSACTIONS: AdminTransactionsResult = {
  * ========================================================================= */
 
 describe("Admin Financial Sub-Tabs Suite", () => {
+  const sarCurrencies = [toPublicCurrencyDTO({ ...resolveCurrencySpec("SAR"), isBaseCurrency: true })];
+
   describe("GatewaysSubTab", () => {
     it("should render National and International sections with badges and fees", () => {
       const onToggle = vi.fn().mockResolvedValue(true);
       const html = renderToStaticMarkup(
-        React.createElement(GatewaysSubTab, {
-          gateways: MOCK_GATEWAYS,
-          onToggleGateway: onToggle,
-        })
+        <UserCurrencyProvider
+          initialCurrencyCode="SAR"
+          initialBaseCurrency="SAR"
+          initialCurrencies={sarCurrencies}
+        >
+          <GatewaysSubTab gateways={MOCK_GATEWAYS} onToggleGateway={onToggle} />
+        </UserCurrencyProvider>
       );
 
       // Verify section titles
@@ -290,11 +298,13 @@ describe("Admin Financial Sub-Tabs Suite", () => {
       const onDelete = vi.fn().mockResolvedValue(true);
 
       const html = renderToStaticMarkup(
-        React.createElement(PlansSubTab, {
-          plans: MOCK_PLANS,
-          onSavePlan: onSave,
-          onDeletePlan: onDelete,
-        })
+        <UserCurrencyProvider
+          initialCurrencyCode="SAR"
+          initialBaseCurrency="SAR"
+          initialCurrencies={sarCurrencies}
+        >
+          <PlansSubTab plans={MOCK_PLANS} onSavePlan={onSave} onDeletePlan={onDelete} />
+        </UserCurrencyProvider>
       );
 
       expect(html).toContain("باقات الاشتراك والتسعير");

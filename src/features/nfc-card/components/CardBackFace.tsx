@@ -3,6 +3,9 @@
 import React from "react";
 import { useTranslation } from "@/shared/i18n";
 import { NfcCardConfigDTO, NfcMaterialOption } from "../types/nfc.types";
+import { NFC_FONT_PRESETS } from "../utils/nfc-font-presets.utils";
+import { getDomQrSizePx } from "../utils/nfc-layout-solver.utils";
+import { resolveCardSurfaceTokens } from "../utils/nfc-surface-style.utils";
 import { CardPatternOverlay } from "./CardPatternOverlay";
 
 interface CardBackFaceProps {
@@ -21,15 +24,32 @@ export function CardBackFace({
   isVertical = false,
 }: CardBackFaceProps) {
   const { t } = useTranslation();
+  const { design, back: faceStyle, patternOpacity } = resolveCardSurfaceTokens(card);
+  const fontSpec = NFC_FONT_PRESETS[design.fontFamily] || NFC_FONT_PRESETS.cairo;
+  const qrPx = getDomQrSizePx(design.qrSize);
+  const mutedStyle = faceStyle.isOverridden ? { color: faceStyle.mutedColor } : undefined;
+  const mutedClass = faceStyle.isOverridden ? "" : material.mutedClass;
+  const promptText = design.backPrompt || t("nfcStudio.backScanPrompt");
 
   return (
-    <div className="relative w-full h-full flex flex-col justify-between p-5 select-none overflow-hidden">
-      <CardPatternOverlay pattern={card.cardPattern} accent={card.accentColor} isVertical={isVertical} />
+    <div
+      className="relative w-full h-full flex flex-col justify-between p-5 select-none overflow-hidden"
+      style={{ fontFamily: fontSpec.domStack }}
+    >
+      <CardPatternOverlay
+        pattern={card.cardPattern}
+        accent={card.accentColor}
+        isVertical={isVertical}
+        opacity={patternOpacity}
+      />
 
       {/* Top Header */}
-      <div className="relative z-10 flex items-center justify-between text-[10px] opacity-80">
+      <div
+        className={`relative z-10 flex items-center justify-between text-[10px] opacity-85 ${mutedClass}`}
+        style={mutedStyle}
+      >
         <span className="font-mono font-bold" dir="ltr">{card.cardCode}</span>
-        <span>{t("nfcStudio.backScanPrompt")}</span>
+        <span className="truncate max-w-[65%]">{promptText}</span>
       </div>
 
       {/* QR & Barcode Section */}
@@ -40,8 +60,12 @@ export function CardBackFace({
       >
         {card.showQrOnBack && (
           <div
-            className="w-24 h-24 rounded-xl p-1.5 shadow-md shrink-0 mx-auto [&>svg]:w-full [&>svg]:h-full"
-            style={{ backgroundColor: card.qrBackground || "#ffffff" }}
+            className="rounded-xl p-1.5 shadow-md shrink-0 mx-auto [&>svg]:w-full [&>svg]:h-full"
+            style={{
+              width: `${qrPx}px`,
+              height: `${qrPx}px`,
+              backgroundColor: card.qrBackground || "#ffffff",
+            }}
             dangerouslySetInnerHTML={{ __html: qrMarkup }}
           />
         )}
@@ -56,16 +80,27 @@ export function CardBackFace({
         )}
 
         {!card.showQrOnBack && !card.showBarcodeOnBack && (
-          <div className={`text-xs text-center w-full ${material.mutedClass}`}>
+          <div className={`text-xs text-center w-full ${mutedClass}`} style={mutedStyle}>
             {t("nfcStudio.backHiddenMsg")}
           </div>
         )}
       </div>
 
       {/* Footer Branding */}
-      <div className="relative z-10 flex items-center justify-between text-[10px] opacity-75">
-        <span className="font-semibold tracking-wider">AN LINKS SMART NFC</span>
-        <span dir="ltr" className="font-mono">@{card.username}</span>
+      <div
+        className={`relative z-10 flex items-center justify-between text-[10px] opacity-80 ${mutedClass}`}
+        style={mutedStyle}
+      >
+        {design.showBrandLogo ? (
+          <span className="font-semibold tracking-wider">AN LINKS SMART NFC</span>
+        ) : (
+          <span />
+        )}
+        {design.showCardDomain ? (
+          <span dir="ltr" className="font-mono">@{card.username}</span>
+        ) : (
+          <span />
+        )}
       </div>
 
       {/* Accent Edge Line */}

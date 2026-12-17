@@ -73,21 +73,24 @@ export async function POST(request: NextRequest) {
 
     let discountAmount = 0;
     let finalAmount = 0;
-    const targetCurrency = (body.currency || "SAR").trim().toUpperCase();
+    const needCatalog = !body.currency || coupon.discountType !== "PERCENTAGE";
+    const catalog = needCatalog ? await getActiveCurrencyCatalog() : null;
+    const fallbackCurr = catalog?.baseCurrency || "USD";
+    const targetCurrency = (body.currency || fallbackCurr).trim().toUpperCase();
 
     if (typeof body.amount === "number" && !isNaN(body.amount)) {
       const baseAmount = Math.max(0, body.amount);
       if (coupon.discountType === "PERCENTAGE") {
         discountAmount = roundMoney((baseAmount * coupon.discountValue) / 100, targetCurrency);
       } else {
-        const couponCurr = ((coupon as { currency?: string | null }).currency || "SAR").toUpperCase();
+        const couponCurr = ((coupon as { currency?: string | null }).currency || fallbackCurr).toUpperCase();
         const convertedVal =
           couponCurr !== targetCurrency
             ? convertMoney({
                 amount: coupon.discountValue,
                 fromCurrency: couponCurr,
                 toCurrency: targetCurrency,
-                specs: (await getActiveCurrencyCatalog()).rateMap,
+                specs: catalog?.rateMap,
               })
             : coupon.discountValue;
         discountAmount = roundMoney(Math.min(convertedVal, baseAmount), targetCurrency);

@@ -92,6 +92,7 @@ export async function resolveSubscriptionCouponDiscount(opts: {
   planSlug: string;
   amountSubtotal: number;
   currency?: string;
+  baseCurrency?: string;
   specs?: CurrencySpecInput;
   now: Date;
 }): Promise<{ discountAmount: number; validCouponCode?: string; error?: string }> {
@@ -99,7 +100,8 @@ export async function resolveSubscriptionCouponDiscount(opts: {
     return { discountAmount: 0 };
   }
 
-  const targetCurr = (opts.currency || "SAR").toUpperCase();
+  const fallbackCurr = opts.baseCurrency || "USD";
+  const targetCurr = (opts.currency || fallbackCurr).toUpperCase();
   const code = opts.couponCode.trim().toUpperCase();
   const coupon = await prisma.promotionCoupon.findUnique({ where: { code } });
   const check = await checkCouponEligibility({
@@ -117,7 +119,7 @@ export async function resolveSubscriptionCouponDiscount(opts: {
   if (coupon.discountType === "PERCENTAGE") {
     rawDiscount = (opts.amountSubtotal * coupon.discountValue) / 100;
   } else {
-    const couponCurr = ((coupon as { currency?: string | null }).currency || "SAR").toUpperCase();
+    const couponCurr = ((coupon as { currency?: string | null }).currency || fallbackCurr).toUpperCase();
     const convertedValue =
       couponCurr !== targetCurr
         ? convertMoney({

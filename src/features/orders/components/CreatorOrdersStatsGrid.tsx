@@ -2,6 +2,7 @@
 
 import React from "react";
 import { DollarSign, TrendingUp, Sparkles } from "lucide-react";
+import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
 import type { CreatorOrdersStatsDTO } from "../types/orders.types";
 
 export function CreatorOrdersStatsGrid({
@@ -11,7 +12,8 @@ export function CreatorOrdersStatsGrid({
   stats: CreatorOrdersStatsDTO;
   t: (key: string, params?: Record<string, string | number>) => string;
 }) {
-  const displayCurrency = stats.primaryCurrency || "SAR";
+  const { activeCurrency } = useUserCurrency();
+  const displayCurrency = stats.primaryCurrency || activeCurrency.code;
 
   return (
     <div className="space-y-2">

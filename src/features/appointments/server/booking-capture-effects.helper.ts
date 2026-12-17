@@ -103,6 +103,7 @@ export async function dispatchConfirmedBookingPostCapture(
       phone: booking.clientPhone,
       tag: "حجز-موعد",
       orderAmount: booking.isSandbox ? 0 : booking.amountPaid,
+      currency: ex.service?.currency,
       isBooking: true,
     })
   );

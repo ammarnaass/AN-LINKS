@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "@/shared/i18n";
+import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
 import type { PublicCurrencyDTO } from "@/shared/lib/money";
 import {
   fetchSettingsPayouts,
@@ -17,13 +18,15 @@ import type {
 
 export function useSettingsPayouts() {
   const { t } = useTranslation();
+  const { activeCurrency: globalCurrency, baseCurrency: globalBaseCurrency, setCurrency: persistGlobalCurrency } =
+    useUserCurrency();
   const [profile, setProfile] = useState<PayoutProfileDTO | null>(null);
   const [balance, setBalance] = useState<PayoutBalanceDTO | null>(null);
   const [history, setHistory] = useState<PayoutRequestDTO[]>([]);
   const [affiliate, setAffiliate] = useState<AffiliateSummaryDTO | null>(null);
   const [currencies, setCurrencies] = useState<PublicCurrencyDTO[]>([]);
-  const [baseCurrency, setBaseCurrency] = useState<string>("SAR");
-  const [selectedCurrency, setSelectedCurrency] = useState<string>("SAR");
+  const [baseCurrency, setBaseCurrency] = useState<string>(globalBaseCurrency.code || "USD");
+  const [selectedCurrency, setSelectedCurrency] = useState<string>(globalCurrency.code || "USD");
   const [hasPassword, setHasPassword] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [statusMessage, setStatusMessage] = useState<{
@@ -65,6 +68,7 @@ export function useSettingsPayouts() {
   const changeDisplayCurrency = (code: string) => {
     const clean = code.toUpperCase();
     setSelectedCurrency(clean);
+    void persistGlobalCurrency(clean);
     loadData(clean);
   };
 

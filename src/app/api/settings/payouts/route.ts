@@ -6,6 +6,7 @@ import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
 import { getActiveCurrencyCatalog, toPublicCurrencyDTO } from "@/shared/server/currency-catalog.server";
+import { CURRENCY_COOKIE_NAME, resolveEffectiveCurrencyAsync } from "@/shared/server/currency-preference.server";
 import {
   getPayoutBalance,
   getPayoutHistory,
@@ -24,14 +25,23 @@ export async function GET(req: NextRequest) {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
 
-    const reqCurrency = req.nextUrl.searchParams.get("currency")?.trim().toUpperCase() || "SAR";
-    const [profile, balance, history, affiliate, hasPassword, catalog] = await Promise.all([
+    const catalog = await getActiveCurrencyCatalog();
+    const explicitCurr = req.nextUrl.searchParams.get("currency")?.trim().toUpperCase();
+    const resolution = explicitCurr
+      ? null
+      : await resolveEffectiveCurrencyAsync({
+          catalog,
+          userId: session.user.id,
+          cookieCurrency: req.cookies.get(CURRENCY_COOKIE_NAME)?.value || null,
+          headers: req.headers,
+        });
+    const reqCurrency = explicitCurr || resolution?.effectiveCurrency || catalog.baseCurrency;
+    const [profile, balance, history, affiliate, hasPassword] = await Promise.all([
       getPayoutProfile(session.user.id),
       getPayoutBalance(session.user.id, reqCurrency),
       getPayoutHistory(session.user.id),
       getCreatorAffiliateSummary(session.user.id),
       userHasPasswordForPayouts(session.user.id),
-      getActiveCurrencyCatalog(),
     ]);
 
     return NextResponse.json({

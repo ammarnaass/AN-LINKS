@@ -15,7 +15,9 @@ import {
 } from "@/features/landing";
 import { getDictionary, useTranslation } from "@/shared/i18n";
 import { localizePlanBadge } from "@/shared/i18n/utils/accent-contrast";
-import { LiveSubscriptionPlan } from "@/shared/lib/pricing-calculator";
+import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
+import { resolveCurrencySymbol } from "@/shared/lib/money";
+import { CurrencyOption, LiveSubscriptionPlan } from "@/shared/lib/pricing-calculator";
 
 interface LivePlanWithMeta extends LiveSubscriptionPlan {
   descriptionAr?: string | null;
@@ -25,21 +27,10 @@ interface LivePlanWithMeta extends LiveSubscriptionPlan {
 export default function PricingPage() {
   const { locale, direction, t } = useTranslation();
   const isAr = locale === "ar";
+  const { activeCurrency, currencies } = useUserCurrency();
   const [isYearly, setIsYearly] = useState(true);
   const [selectedPlan, setSelectedPlan] = useState<PricingPlan | null>(null);
   const [livePlans, setLivePlans] = useState<LivePlanWithMeta[]>([]);
-  const [activeCurrency, setActiveCurrency] = useState<{ code: string; symbol: string }>({
-    code: isAr ? "SAR" : "USD",
-    symbol: isAr ? "ر.س" : "$",
-  });
-
-  useEffect(() => {
-    setActiveCurrency((prev) => {
-      if (prev.code === "SAR") return { code: "SAR", symbol: isAr ? "ر.س" : "SAR" };
-      if (prev.code === "USD") return { code: isAr ? "SAR" : "USD", symbol: isAr ? "ر.س" : "$" };
-      return prev;
-    });
-  }, [isAr]);
 
   useEffect(() => {
     if (typeof fetch !== "function") return;
@@ -48,19 +39,26 @@ export default function PricingPage() {
       .then(({ ok, data: json }) => {
         if (!active || !ok || !json?.success) return;
         if (Array.isArray(json.plans)) setLivePlans(json.plans as LivePlanWithMeta[]);
-        if (json.currency?.code) {
-          const code = String(json.currency.code).toUpperCase();
-          setActiveCurrency({
-            code,
-            symbol: json.currency.symbol || code,
-          });
-        }
       })
       .catch(() => {});
     return () => {
       active = false;
     };
   }, []);
+
+  const currencyOptions = useMemo<CurrencyOption[]>(
+    () =>
+      currencies.map((c) => ({
+        code: c.code,
+        symbol: resolveCurrencySymbol(c, locale),
+        symbolEn: c.symbolEn ?? undefined,
+        decimals: c.decimals,
+        rate: c.exchangeRateToUSD,
+        isBase: c.isBaseCurrency,
+      })),
+    [currencies, locale]
+  );
+  const activeSymbol = resolveCurrencySymbol(activeCurrency, locale);
 
   const displayPlans = useMemo(() => {
     if (!livePlans.length) return PRICING_PLANS;
@@ -109,8 +107,9 @@ export default function PricingPage() {
                   isYearly={isYearly}
                   onSelectPlan={setSelectedPlan}
                   currencyCode={activeCurrency.code}
-                  currencySymbol={!isAr && activeCurrency.code === "SAR" ? "SAR" : activeCurrency.symbol}
+                  currencySymbol={activeSymbol}
                   livePrices={liveMatch?.prices}
+                  currencies={currencyOptions}
                 />
               );
             })}

@@ -3,6 +3,7 @@
 import React from "react";
 import { DollarSign, TrendingUp, ShoppingBag, Compass } from "lucide-react";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
+import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
 import type { CreatorRevenueFunnel } from "../types/analytics.types";
 
 interface RevenueFunnelCardProps {
@@ -15,9 +16,10 @@ interface RevenueFunnelCardProps {
 
 export function RevenueFunnelCard({ funnel }: RevenueFunnelCardProps) {
   const { t, locale, direction } = useTranslation();
+  const { activeCurrency } = useUserCurrency();
   if (!funnel) return null;
 
-  const curr = funnel.primaryCurrency || funnel.currency || "SAR";
+  const curr = funnel.primaryCurrency || funnel.currency || activeCurrency.code;
   const grossRevenue = funnel.grossRevenue ?? 0;
   const netRevenue = funnel.netRevenue ?? 0;
   const paidOrdersCount = funnel.paidOrdersCount ?? 0;
