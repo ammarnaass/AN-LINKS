@@ -16,6 +16,7 @@
     "db:migrate:diff": "./scripts/check-migration-parity.sh",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
+    "check:launch": "node scripts/check-launch-readiness.mjs",
     "test:e2e": "node tests/e2e-live-test.mjs",
     "postinstall": "prisma generate"
   },

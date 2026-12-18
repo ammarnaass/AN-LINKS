@@ -135,3 +135,31 @@ openssl rand -hex 24       # CRON_SECRET
 | اختبار استعادة | شهرياً على بيئة معزولة |
 
 **إلزامي:** تسجيل مزوّد النسخ، المسؤول، وأمر الاستعادة في هذا الملف عند تغيير المزوّد.
+
+---
+
+## 7. Launch Readiness Gate
+
+شغّل بوابة جاهزية الإطلاق قبل كل إطلاق إنتاجي. يفشل الأمر (exit 1) عند وجود
+متغيرات ناقصة، أو روابط غير HTTPS، أو أسرار قصيرة/وهمية، أو مفاتيح دفع
+ومفتاح webhook غير متطابقين، أو تفعيل أعلام sandbox في الإنتاج.
+
+```bash
+npx prisma migrate deploy
+npm run seed   # applies free plan 15 links / 5% commission via PlanQuota.upsert
+npm run check:launch
+curl -fsS "https://anlinks.dev/api/health" | jq
+```
+
+قائمة التحقق قبل الإطلاق:
+
+- [ ] `NEXTAUTH_URL` و `NEXT_PUBLIC_APP_URL` على HTTPS بنطاق الإنتاج (ليس localhost).
+- [ ] مفاتيح دفع إنتاجية (live) + `*_WEBHOOK_SECRET` لمزوّد واحد على الأقل (Moyasar / Stripe / Tap / Tamara).
+- [ ] `PAYMENT_ENCRYPTION_KEY` 64 حرفاً hex، و `NEXTAUTH_SECRET` ≥ 32 حرفاً، و `CRON_SECRET` ≥ 16 حرفاً.
+- [ ] `RESEND_API_KEY` و `EMAIL_FROM` صالحان، واختبار بريد تحقق/إعادة تعيين كلمة المرور.
+- [ ] `S3_*` مكتملة واختبار رفع وسائط فعلي، و `S3_PUBLIC_URL` على HTTPS.
+- [ ] `ALLOW_SANDBOX_CHECKOUT` و `ALLOW_NFC_SANDBOX_CHECKOUT` و `ALLOW_PRODUCTION_SEED` غير مفعّلة.
+- [ ] تنفيذ عملية دفع واحدة من البداية للنهاية (checkout → webhook → تفعيل).
+- [ ] `/api/health` يعيد 200 مع `"status":"healthy"` و `"storageConfigured":true`.
+- [ ] متغيرات GitHub Actions `APP_URL` و `CRON_SECRET` مضبوطة لتشغيل cron.
+- [ ] إعادة البذر `npm run seed` بعد الهجرات لتحديث صفوف `PlanQuota` القائمة (الخطة المجانية: 15 رابطاً / عمولة 5%).
