@@ -16,7 +16,7 @@ export const featuresPageFr: FeaturesPageContent = {
       description:
         "Vérification périodique automatique de tous vos liens avec alertes instantanées en cas de panne pour ne perdre ni trafic ni ventes.",
       badge: "Surveillance continue",
-      metrics: "Précision 99,9%",
+      metrics: "Vérification périodique",
       colorClass: "text-amber-400 bg-amber-400/10",
     },
     {
@@ -26,7 +26,7 @@ export const featuresPageFr: FeaturesPageContent = {
       description:
         "Vendez e-books, modèles, formations ou consultations 1:1 avec encaissement local et international sans friction.",
       badge: "Commerce numérique",
-      metrics: "+40% de ventes",
+      metrics: "Boutique numérique",
       colorClass: "text-primary bg-primary/10",
     },
     {
@@ -35,8 +35,8 @@ export const featuresPageFr: FeaturesPageContent = {
       subtitle: "Des clics réels pour de meilleures décisions marketing",
       description:
         "Moteur statistique qui filtre automatiquement les robots d'Instagram et TikTok pour afficher les visites authentiques et sources UTM.",
-      badge: "Données fiables",
-      metrics: "100% filtré",
+      badge: "Filtrage des bots",
+      metrics: "Données réelles",
       colorClass: "text-tertiary bg-tertiary/10",
     },
     {
@@ -46,7 +46,7 @@ export const featuresPageFr: FeaturesPageContent = {
       description:
         "Modèles Bento sombres et clairs alliant verre lumineux et typographie soignée (IBM Plex Sans & Cairo) avec contrôle total.",
       badge: "Identité premium",
-      metrics: "9+ thèmes exclusifs",
+      metrics: "Thèmes variés",
       colorClass: "text-secondary bg-secondary/10",
     },
     {

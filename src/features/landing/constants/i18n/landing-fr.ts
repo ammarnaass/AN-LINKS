@@ -29,9 +29,9 @@ export const landingFr: LandingI18nContent = {
     noCard: "Sans carte bancaire",
   },
   features: {
-    tag: "Fonctionnalités Exclusives",
-    title: "Conçu pour surpasser toutes les plateformes de liens traditionnelles",
-    subtitle: "Tout ce dont le professionnel du numérique a besoin pour monétiser, guider ses visiteurs et protéger sa marque.",
+    tag: "Fonctionnalités essentielles",
+    title: "Conçu pour les créateurs arabes qui vendent, prennent des rendez-vous et bâtissent leur marque",
+    subtitle: "Des outils pratiques pour organiser vos liens, vendre vos produits numériques, recevoir vos réservations de consultation et protéger votre marque — avec une interface arabe RTL complète.",
     sentinel: {
       title: "Sentinelle autonome de liens",
       badge: "Exclusif",
@@ -105,7 +105,7 @@ export const landingFr: LandingI18nContent = {
       {
         id: "faq-1",
         question: "Le forfait gratuit est-il réellement gratuit à vie ?",
-        answer: "Oui, notre offre gratuite est illimitée dans le temps, sans engagement et sans carte bancaire requise. Vous disposez de jusqu'à 5 liens essentiels et des statistiques clés.",
+        answer: "Oui, notre offre gratuite est gratuite à vie, sans engagement et sans carte bancaire requise. Vous disposez de jusqu'à 15 liens, de la vente de produits numériques avec 5 % de commission et des statistiques essentielles.",
       },
       {
         id: "faq-2",

@@ -16,7 +16,7 @@ export const featuresPageAr: FeaturesPageContent = {
       description:
         "فحص دوري آلي لجميع الروابط وتنبيهك فوراً عبر البريد أو الإشعارات في حال تعطل أي رابط، حتى لا تخسر عملاء أو زيارات.",
       badge: "مراقبة مستمرة",
-      metrics: "دقة 99.9%",
+      metrics: "فحص دوري",
       colorClass: "text-amber-400 bg-amber-400/10",
     },
     {
@@ -26,7 +26,7 @@ export const featuresPageAr: FeaturesPageContent = {
       description:
         "بيع الكتب الرقمية، القوالب، الدورات، أو حجز جلسات الاستشارة 1:1 مع استقبال المدفوعات محلياً وعالمياً بدون تعقيد.",
       badge: "تجارة رقمية",
-      metrics: "+40% مبيعات",
+      metrics: "متجر رقمي",
       colorClass: "text-primary bg-primary/10",
     },
     {
@@ -35,8 +35,8 @@ export const featuresPageAr: FeaturesPageContent = {
       subtitle: "أرقام ونقرات حقيقية لقرارات تسويقية صائبة",
       description:
         "محرك إحصاءات يفلتر تلقائياً زواحف وبوتات تطبيقات إنستغرام وتيك توك، ليعرض لك الزيارات الفعلية مع تتبع مصادر UTM.",
-      badge: "بيانات حقيقية",
-      metrics: "100% بدون زيف",
+      badge: "تصفية البوتات",
+      metrics: "بيانات الزوار الفعلية",
       colorClass: "text-tertiary bg-tertiary/10",
     },
     {
@@ -45,8 +45,8 @@ export const featuresPageAr: FeaturesPageContent = {
       subtitle: "أحدث اتجاهات التصميم العالمية بروح عربية",
       description:
         "قوالب بينتو داكنة وفاتحة تجمع بين الزجاج المضيء والخطوط العربية الأصيلة (IBM Plex Sans & Cairo) مع تحكم كامل بالحدود والأزرار.",
-      badge: "هوية فاخرة",
-      metrics: "9+ قوالب حصرية",
+      badge: "هوية مميزة",
+      metrics: "قوالب متعددة",
       colorClass: "text-secondary bg-secondary/10",
     },
     {

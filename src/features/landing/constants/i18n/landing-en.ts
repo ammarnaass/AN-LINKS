@@ -29,9 +29,9 @@ export const landingEn: LandingI18nContent = {
     noCard: "No credit card required",
   },
   features: {
-    tag: "Exclusive Features",
-    title: "Engineered to Outperform Traditional Bio Link Tools",
-    subtitle: "Everything modern digital professionals need to control traffic, sell services, and safeguard their brand effortlessly.",
+    tag: "Core Features",
+    title: "Built for Arabic creators who sell, book, and build their brand",
+    subtitle: "Practical tools to organize your links, sell digital products, take consultation bookings, and protect your brand — with a full Arabic RTL interface.",
     sentinel: {
       title: "Smart Autonomous Link Sentinel",
       badge: "Exclusive",
@@ -105,7 +105,7 @@ export const landingEn: LandingI18nContent = {
       {
         id: "faq-1",
         question: "Is the Free plan truly free forever or a limited trial?",
-        answer: "Yes, our Free plan is free forever with no credit card required. You get up to 5 essential links, basic analytics, and core theme customization for life.",
+        answer: "Yes, our Free plan is free forever with no credit card required. You get up to 15 links, digital product sales with a 5% platform fee, basic analytics, and core theme customization for life.",
       },
       {
         id: "faq-2",

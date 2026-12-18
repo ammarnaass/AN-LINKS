@@ -16,7 +16,7 @@ export const featuresPageEn: FeaturesPageContent = {
       description:
         "Automated periodic link health checks with instant email and dashboard alerts whenever a link breaks so you never lose traffic or sales.",
       badge: "24/7 Monitoring",
-      metrics: "99.9% Accuracy",
+      metrics: "Scheduled Checks",
       colorClass: "text-amber-400 bg-amber-400/10",
     },
     {
@@ -26,7 +26,7 @@ export const featuresPageEn: FeaturesPageContent = {
       description:
         "Sell ebooks, templates, courses, or paid 1:1 consultations with seamless local and international checkout support.",
       badge: "Digital Commerce",
-      metrics: "+40% Sales",
+      metrics: "Digital Storefront",
       colorClass: "text-primary bg-primary/10",
     },
     {
@@ -35,8 +35,8 @@ export const featuresPageEn: FeaturesPageContent = {
       subtitle: "Real visitor clicks for smarter marketing decisions",
       description:
         "Analytics engine that automatically filters Instagram and TikTok in-app crawlers, surfacing genuine visits and UTM attribution.",
-      badge: "Verified Data",
-      metrics: "100% Bot-Filtered",
+      badge: "Bot Filtering",
+      metrics: "Real Visitor Data",
       colorClass: "text-tertiary bg-tertiary/10",
     },
     {
@@ -46,7 +46,7 @@ export const featuresPageEn: FeaturesPageContent = {
       description:
         "Dark and light bento templates combining luminous glass surfaces and curated typography (IBM Plex Sans & Cairo) with full style control.",
       badge: "Signature Design",
-      metrics: "9+ Curated Themes",
+      metrics: "Multiple Themes",
       colorClass: "text-secondary bg-secondary/10",
     },
     {

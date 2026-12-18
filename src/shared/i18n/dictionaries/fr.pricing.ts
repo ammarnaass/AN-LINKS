@@ -29,7 +29,8 @@ export const frPricingPage = {
       description: "Pour les particuliers et créateurs émergents souhaitant lancer une page bio élégante.",
       ctaText: "Commencer Gratuitement",
       features: [
-        "Jusqu'à 5 liens sur votre page",
+        "Jusqu'à 15 liens sur votre page",
+        "Vente de produits numériques avec 5 % de commission",
         "Modèle bento essentiel",
         "Statistiques de visite sur 7 jours",
         "Intégration des réseaux sociaux",
@@ -92,10 +93,10 @@ export const frPricingPage = {
     proCol: "Pro",
     agencyCol: "Agence",
     rows: [
-      { category: "Liens & Contenu", feature: "Nombre de liens", free: "Jusqu'à 5 liens", creator: "Jusqu'à 25 liens", pro: "Jusqu'à 100 liens", agency: "Illimité" },
+      { category: "Liens & Contenu", feature: "Nombre de liens", free: "Jusqu'à 15 liens", creator: "Jusqu'à 25 liens", pro: "Jusqu'à 100 liens", agency: "Illimité" },
       { category: "Liens & Contenu", feature: "Sentinelle automatique (Link Sentinel)", free: false, creator: false, pro: true, agency: true },
       { category: "Liens & Contenu", feature: "Intégrations médias (YouTube, Spotify)", free: true, creator: true, pro: true, agency: true },
-      { category: "Commerce & Conversion", feature: "Vente de produits et fichiers", free: "10 % commission", creator: "0 % commission", pro: "0 % commission", agency: "0 % commission" },
+      { category: "Commerce & Conversion", feature: "Vente de produits et fichiers", free: "5 % commission", creator: "0 % commission", pro: "0 % commission", agency: "0 % commission" },
       { category: "Commerce & Conversion", feature: "Rendez-vous et consultations 1:1", free: false, creator: true, pro: true, agency: true },
       { category: "Identité & Personnalisation", feature: "Thèmes Bento lumineux", free: "Thèmes de base", creator: "Thèmes avancés", pro: "Tous les thèmes", agency: "Thèmes + CSS personnalisé" },
       { category: "Identité & Personnalisation", feature: "Suppression du filigrane", free: false, creator: true, pro: true, agency: true },
@@ -109,6 +110,10 @@ export const frPricingPage = {
     badge: "Questions fréquentes",
     title: "Tout savoir sur nos abonnements",
     items: [
+      {
+        question: "Que comprend l'offre gratuite ?",
+        answer: "L'offre gratuite comprend jusqu'à 15 liens bio, la vente de produits numériques avec 5 % de commission et les statistiques essentielles, sans carte bancaire.",
+      },
       {
         question: "Puis-je changer ou mettre à niveau mon offre à tout moment ?",
         answer: "Oui, vous pouvez passer à une offre supérieure ou inférieure à tout moment depuis votre tableau de bord.",

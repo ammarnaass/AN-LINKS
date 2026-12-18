@@ -29,7 +29,8 @@ export const arPricingPage = {
       description: "للأفراد وصناع المحتوى الناشئين الراغبين في بناء حضور رقمي أنيق وبدء تنظيم روابطهم.",
       ctaText: "ابدأ مجاناً الآن",
       features: [
-        "5 روابط في الصفحة الرئيسية",
+        "حتى 15 رابطاً في الصفحة الرئيسية",
+        "بيع المنتجات الرقمية بعمولة 5%",
         "قالب بينتو الأساسي",
         "إحصاءات الزيارات لآخر 7 أيام",
         "تكامل شبكات التواصل الاجتماعي",
@@ -61,7 +62,7 @@ export const arPricingPage = {
         "فاحص الروابط الذكي (Link Sentinel)",
         "بيع المنتجات الرقمية والاستشارات (عمولة منصة 0%)",
         "تكاملات Webhooks ومساعد الذكاء الاصطناعي",
-        "إزالة علامة روابط المائية",
+        "إزالة علامة AN LINKS",
         "ربط نطاق مخصص (Custom Domain)",
         "تخصيص كامل للألوان والخطوط والـ CSS",
         "دعم فني مباشر ذو أولوية",
@@ -92,13 +93,13 @@ export const arPricingPage = {
     proCol: "المحترف",
     agencyCol: "الوكالات",
     rows: [
-      { category: "الروابط والمحتوى", feature: "عدد الروابط", free: "حتى 5 روابط", creator: "حتى 25 رابطاً", pro: "حتى 100 رابط", agency: "غير محدود" },
+      { category: "الروابط والمحتوى", feature: "عدد الروابط", free: "حتى 15 رابطاً", creator: "حتى 25 رابطاً", pro: "حتى 100 رابط", agency: "غير محدود" },
       { category: "الروابط والمحتوى", feature: "فاحص الروابط التلقائي (Link Sentinel)", free: false, creator: false, pro: true, agency: true },
       { category: "الروابط والمحتوى", feature: "تضمين الوسائط التفاعلية (يوتيوب، سبوتيفاي)", free: true, creator: true, pro: true, agency: true },
-      { category: "التجارة والتحويل", feature: "بيع المنتجات الرقمية والملفات", free: "عمولة 10%", creator: "عمولة منصة 0%", pro: "عمولة منصة 0%", agency: "عمولة منصة 0%" },
+      { category: "التجارة والتحويل", feature: "بيع المنتجات الرقمية والملفات", free: "عمولة 5%", creator: "عمولة منصة 0%", pro: "عمولة منصة 0%", agency: "عمولة منصة 0%" },
       { category: "التجارة والتحويل", feature: "حجز المواعيد والاستشارات 1:1", free: false, creator: true, pro: true, agency: true },
       { category: "الهوية والتخصيص", feature: "قوالب بينتو المضيئة", free: "قوالب أساسية", creator: "قوالب متقدمة", pro: "كافة القوالب", agency: "قوالب + CSS مخصص" },
-      { category: "الهوية والتخصيص", feature: "إزالة علامة روابط المائية", free: false, creator: true, pro: true, agency: true },
+      { category: "الهوية والتخصيص", feature: "إزالة علامة AN LINKS", free: false, creator: true, pro: true, agency: true },
       { category: "الهوية والتخصيص", feature: "ربط نطاق خاص (yourdomain.com)", free: false, creator: true, pro: true, agency: true },
       { category: "التحليلات والأداء", feature: "تصفية روبوتات التواصل الاجتماعي", free: true, creator: true, pro: true, agency: true },
       { category: "التحليلات والأداء", feature: "تصدير البيانات بصيغة CSV", free: false, creator: false, pro: true, agency: true },
@@ -109,6 +110,10 @@ export const arPricingPage = {
     badge: "الأسئلة المتكررة",
     title: "كل ما تحتاج معرفته عن الاشتراك",
     items: [
+      {
+        question: "ما الذي تتضمنه الخطة المجانية؟",
+        answer: "تتيح لك الخطة المجانية إضافة حتى 15 رابطاً، وبيع المنتجات الرقمية بعمولة 5% على المبيعات، ومتابعة إحصائيات الزيارات الأساسية مدى الحياة بدون بطاقة ائتمانية.",
+      },
       {
         question: "هل يمكنني الترقية أو تغيير الخطة في أي وقت؟",
         answer: "نعم، يمكنك الترقية أو النزول إلى خطة أخرى في أي وقت من لوحة التحكم، وسيتم احتساب الفارق النسبي تلقائياً.",

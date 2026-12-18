@@ -29,7 +29,8 @@ export const enPricingPage = {
       description: "For individuals and emerging creators launching a clean digital presence.",
       ctaText: "Get Started Free",
       features: [
-        "Up to 5 bio links",
+        "Up to 15 bio links",
+        "Sell digital products with a 5% fee",
         "Core bento layout",
         "7-day traffic analytics",
         "Social platform integrations",
@@ -92,10 +93,10 @@ export const enPricingPage = {
     proCol: "Pro",
     agencyCol: "Agency",
     rows: [
-      { category: "Links & Content", feature: "Number of links", free: "Up to 5 links", creator: "Up to 25 links", pro: "Up to 100 links", agency: "Unlimited" },
+      { category: "Links & Content", feature: "Number of links", free: "Up to 15 links", creator: "Up to 25 links", pro: "Up to 100 links", agency: "Unlimited" },
       { category: "Links & Content", feature: "Automatic Link Sentinel", free: false, creator: false, pro: true, agency: true },
       { category: "Links & Content", feature: "Rich media embeds (YouTube, Spotify)", free: true, creator: true, pro: true, agency: true },
-      { category: "Commerce & Conversion", feature: "Digital products & downloads", free: "10% fee", creator: "0% platform fee", pro: "0% platform fee", agency: "0% platform fee" },
+      { category: "Commerce & Conversion", feature: "Digital products & downloads", free: "5% fee", creator: "0% platform fee", pro: "0% platform fee", agency: "0% platform fee" },
       { category: "Commerce & Conversion", feature: "1:1 Bookings & consultations", free: false, creator: true, pro: true, agency: true },
       { category: "Brand & Customization", feature: "Illuminated Bento themes", free: "Core themes", creator: "Advanced themes", pro: "All themes", agency: "All themes + Custom CSS" },
       { category: "Brand & Customization", feature: "Remove platform watermark", free: false, creator: true, pro: true, agency: true },
@@ -109,6 +110,10 @@ export const enPricingPage = {
     badge: "Frequently Asked Questions",
     title: "Everything You Need to Know About Subscriptions",
     items: [
+      {
+        question: "What does the Free plan include?",
+        answer: "The Free plan includes up to 15 bio links, digital product sales with a 5% platform fee, and core traffic analytics for life — no credit card required.",
+      },
       {
         question: "Can I upgrade or change my plan anytime?",
         answer: "Yes, you can upgrade or switch plans anytime from your dashboard and billing adjustments are applied cleanly.",
