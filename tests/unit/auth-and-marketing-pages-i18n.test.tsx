@@ -44,6 +44,12 @@ vi.mock("next/navigation", () => ({
 
 const ARABIC_RE = /[\u0600-\u06FF]/;
 
+function renderIn(locale: "en" | "fr", node: React.ReactNode) {
+  return renderToStaticMarkup(
+    <I18nProvider initialLocale={locale}>{node}</I18nProvider>
+  );
+}
+
 function assertLtrNoArabic(html: string, label: string) {
   expect(html, `${label} should not force dir="rtl"`).not.toContain('dir="rtl"');
   expect(html, `${label} should set dir="ltr"`).toContain('dir="ltr"');
@@ -58,52 +64,27 @@ describe("Task 2: Secondary Auth, Legal Docs & /features Multilingual (AR/EN/FR)
 
   it("localizes /forgot-password in EN and FR with dir=ltr and zero Arabic", () => {
     for (const locale of ["en", "fr"] as const) {
-      const html = renderToStaticMarkup(
-        <I18nProvider initialLocale={locale}>
-          <ForgotPasswordPage />
-        </I18nProvider>
-      );
-      assertLtrNoArabic(html, `/forgot-password (${locale})`);
+      assertLtrNoArabic(renderIn(locale, <ForgotPasswordPage />), `/forgot-password (${locale})`);
     }
   });
 
   it("localizes /reset-password (both invalid-token and valid-token states) in EN and FR with dir=ltr and zero Arabic", () => {
     for (const locale of ["en", "fr"] as const) {
       mockSearchParams = new URLSearchParams();
-      const invalidHtml = renderToStaticMarkup(
-        <I18nProvider initialLocale={locale}>
-          <ResetPasswordPage />
-        </I18nProvider>
-      );
-      assertLtrNoArabic(invalidHtml, `/reset-password invalid (${locale})`);
+      assertLtrNoArabic(renderIn(locale, <ResetPasswordPage />), `/reset-password invalid (${locale})`);
 
       mockSearchParams = new URLSearchParams("token=reset_tok_123");
-      const validHtml = renderToStaticMarkup(
-        <I18nProvider initialLocale={locale}>
-          <ResetPasswordPage />
-        </I18nProvider>
-      );
-      assertLtrNoArabic(validHtml, `/reset-password form (${locale})`);
+      assertLtrNoArabic(renderIn(locale, <ResetPasswordPage />), `/reset-password form (${locale})`);
     }
   });
 
   it("localizes /verify-email (both idle and verifying-token states) in EN and FR with dir=ltr and zero Arabic", () => {
     for (const locale of ["en", "fr"] as const) {
       mockSearchParams = new URLSearchParams();
-      const idleHtml = renderToStaticMarkup(
-        <I18nProvider initialLocale={locale}>
-          <VerifyEmailPage />
-        </I18nProvider>
-      );
-      assertLtrNoArabic(idleHtml, `/verify-email idle (${locale})`);
+      assertLtrNoArabic(renderIn(locale, <VerifyEmailPage />), `/verify-email idle (${locale})`);
 
       mockSearchParams = new URLSearchParams("token=verify_tok_123");
-      const verifyingHtml = renderToStaticMarkup(
-        <I18nProvider initialLocale={locale}>
-          <VerifyEmailPage />
-        </I18nProvider>
-      );
-      assertLtrNoArabic(verifyingHtml, `/verify-email verifying (${locale})`);
+      assertLtrNoArabic(renderIn(locale, <VerifyEmailPage />), `/verify-email verifying (${locale})`);
     }
   });
 
@@ -157,77 +138,27 @@ describe("Task 2: Secondary Auth, Legal Docs & /features Multilingual (AR/EN/FR)
     // RegisterForm with invalid pre-filled query username renders localized error without Arabic
     mockSearchParams = new URLSearchParams("username=ab");
     for (const locale of ["en", "fr"] as const) {
-      const regHtml = renderToStaticMarkup(
-        <I18nProvider initialLocale={locale}>
-          <RegisterForm />
-        </I18nProvider>
-      );
-      assertLtrNoArabic(regHtml, `RegisterForm (${locale})`);
+      assertLtrNoArabic(renderIn(locale, <RegisterForm />), `RegisterForm (${locale})`);
     }
   });
 
   it("localizes /privacy, /terms, and /security in EN and FR with dir=ltr, LanguageSwitcher, and zero Arabic", () => {
     for (const locale of ["en", "fr"] as const) {
-      const privacyHtml = renderToStaticMarkup(
-        <I18nProvider initialLocale={locale}>
-          <PrivacyPage />
-        </I18nProvider>
-      );
+      const privacyHtml = renderIn(locale, <PrivacyPage />);
       assertLtrNoArabic(privacyHtml, `/privacy (${locale})`);
       expect(privacyHtml).toContain(locale === "en" ? "English" : "Français");
-
-      const termsHtml = renderToStaticMarkup(
-        <I18nProvider initialLocale={locale}>
-          <TermsPage />
-        </I18nProvider>
-      );
-      assertLtrNoArabic(termsHtml, `/terms (${locale})`);
-
-      const securityHtml = renderToStaticMarkup(
-        <I18nProvider initialLocale={locale}>
-          <SecurityPage />
-        </I18nProvider>
-      );
-      assertLtrNoArabic(securityHtml, `/security (${locale})`);
+      assertLtrNoArabic(renderIn(locale, <TermsPage />), `/terms (${locale})`);
+      assertLtrNoArabic(renderIn(locale, <SecurityPage />), `/security (${locale})`);
     }
   });
 
   it("localizes /features, FeaturesHero, FeaturesDetailGrid, PhoneMockup, and FeaturesSection in EN and FR", () => {
     for (const locale of ["en", "fr"] as const) {
-      const featuresPageHtml = renderToStaticMarkup(
-        <I18nProvider initialLocale={locale}>
-          <FeaturesPage />
-        </I18nProvider>
-      );
-      assertLtrNoArabic(featuresPageHtml, `/features (${locale})`);
-
-      const heroHtml = renderToStaticMarkup(
-        <I18nProvider initialLocale={locale}>
-          <FeaturesHero />
-        </I18nProvider>
-      );
-      expect(heroHtml).not.toMatch(ARABIC_RE);
-
-      const gridHtml = renderToStaticMarkup(
-        <I18nProvider initialLocale={locale}>
-          <FeaturesDetailGrid />
-        </I18nProvider>
-      );
-      expect(gridHtml).not.toMatch(ARABIC_RE);
-
-      const mockupHtml = renderToStaticMarkup(
-        <I18nProvider initialLocale={locale}>
-          <PhoneMockup />
-        </I18nProvider>
-      );
-      expect(mockupHtml).not.toMatch(ARABIC_RE);
-
-      const sectionHtml = renderToStaticMarkup(
-        <I18nProvider initialLocale={locale}>
-          <FeaturesSection />
-        </I18nProvider>
-      );
-      expect(sectionHtml).not.toMatch(ARABIC_RE);
+      assertLtrNoArabic(renderIn(locale, <FeaturesPage />), `/features (${locale})`);
+      const components = [FeaturesHero, FeaturesDetailGrid, PhoneMockup, FeaturesSection];
+      for (const Component of components) {
+        expect(renderIn(locale, <Component />)).not.toMatch(ARABIC_RE);
+      }
     }
   });
 

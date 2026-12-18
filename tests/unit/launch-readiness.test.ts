@@ -1,5 +1,4 @@
 import { describe, it, expect } from "vitest";
-// @ts-expect-error JS ESM module without declaration file
 import { evaluateLaunchReadiness } from "../../scripts/lib/launch-readiness.mjs";
 
 const validEnv = {
@@ -34,7 +33,7 @@ describe("evaluateLaunchReadiness", () => {
   });
 
   it("rejects missing PSP credentials or unpaired webhook secret", () => {
-    const { MOYASAR_SECRET_KEY, MOYASAR_WEBHOOK_SECRET, ...noPsp } = validEnv;
+    const noPsp = { ...validEnv, MOYASAR_SECRET_KEY: undefined, MOYASAR_WEBHOOK_SECRET: undefined };
     expect(evaluateLaunchReadiness(noPsp).ok).toBe(false);
     expect(evaluateLaunchReadiness({ ...validEnv, MOYASAR_WEBHOOK_SECRET: undefined }).ok).toBe(false);
   });

@@ -63,6 +63,10 @@ function validatePublicUrl(name, value, errors) {
   }
 }
 
+/**
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {{ ok: boolean; errors: string[]; warnings: string[] }}
+ */
 export function evaluateLaunchReadiness(env = process.env) {
   const errors = [];
   const warnings = [];
