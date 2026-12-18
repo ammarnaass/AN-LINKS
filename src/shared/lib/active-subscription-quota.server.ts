@@ -82,7 +82,7 @@ export async function getCreatorQuotaEntitlements(
   const fq = freePlan?.quotas;
   return {
     isSubscribed: false,
-    maxLinks: fq?.maxLinks ?? 5,
+    maxLinks: fq?.maxLinks ?? 15,
     maxSocials: 4,
     allowCustomDomain: Boolean(fq?.allowCustomDomain ?? false),
     allowAdvancedThemes: Boolean(fq?.allowAdvancedThemes ?? false),
@@ -90,7 +90,7 @@ export async function getCreatorQuotaEntitlements(
     allowRemoveBranding: Boolean(fq?.allowRemoveBranding ?? false),
     allowDetailedAnalytics: Boolean(fq?.allowDetailedAnalytics ?? false),
     allowAiCopilot: Boolean(fq?.allowAiCopilot ?? false),
-    storeCommissionRate: fq?.storeCommissionRate ?? 10.0,
+    storeCommissionRate: fq?.storeCommissionRate ?? 5.0,
   };
 }
 
@@ -161,7 +161,7 @@ export async function getActiveSubscription(userId: string) {
     currentPeriodEnd: null,
     cancelAtPeriodEnd: false,
     quotas: {
-      links: { used: linksCount, max: quota?.maxLinks ?? 5 },
+      links: { used: linksCount, max: quota?.maxLinks ?? 15 },
       socials: { used: socialsCount, max: 4 },
       customDomain: quota?.allowCustomDomain ?? false,
       advancedThemes: quota?.allowAdvancedThemes ?? false,
@@ -170,7 +170,7 @@ export async function getActiveSubscription(userId: string) {
       allowAppointments: quota?.allowAppointments ?? false,
       allowAiCopilot: quota?.allowAiCopilot ?? false,
       allowOutgoingWebhooks: quota?.allowOutgoingWebhooks ?? false,
-      storeCommissionRate: quota?.storeCommissionRate ?? 10.0,
+      storeCommissionRate: quota?.storeCommissionRate ?? 5.0,
     },
   };
 }

@@ -18,8 +18,8 @@ export async function executeCourseRenewalTx(params: {
   const { dbClient, enrollment, product, normalizedEmail, subscriptionId, customerId, expiresAt, grossAmount, currency } = params;
   const creatorId = product?.creatorId || enrollment.creatorId;
   const commissionRate = creatorId
-    ? (await getCreatorQuotaEntitlements(creatorId).catch(() => ({ storeCommissionRate: 10 }))).storeCommissionRate
-    : 10;
+    ? (await getCreatorQuotaEntitlements(creatorId).catch(() => ({ storeCommissionRate: 5 }))).storeCommissionRate
+    : 5;
   const netAmount =
     grossAmount > 0 ? Math.max(0, Math.round(grossAmount * (1 - commissionRate / 100) * 100) / 100) : 0;
   const periodKey = expiresAt.toISOString().slice(0, 10);

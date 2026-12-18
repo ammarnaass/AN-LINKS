@@ -11,7 +11,7 @@ interface SubscriptionQuotasGridProps {
 export function SubscriptionQuotasGrid({ quotas }: SubscriptionQuotasGridProps) {
   const { t } = useTranslation();
   const linksUsed = quotas?.links.used ?? 0;
-  const linksMax = quotas?.links.max ?? 5;
+  const linksMax = quotas?.links.max ?? 15;
   const linksPercent = Math.min(100, Math.round((linksUsed / Math.max(1, linksMax)) * 100));
 
   return (

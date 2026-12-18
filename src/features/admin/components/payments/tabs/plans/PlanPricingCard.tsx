@@ -32,9 +32,9 @@ export function PlanPricingCard({ plan, cycle, isDeleting, onEdit, onDelete }: P
   const secondaryCode = primaryCode === "USD" ? "SAR" : "USD";
   const secondaryPrice = cyclePrices.find((p) => p.currency === secondaryCode)?.amount ?? 0;
   const quotas = plan.quotas || {
-    maxLinks: 5, allowCustomDomain: false, allowRemoveBranding: false,
+    maxLinks: 15, allowCustomDomain: false, allowRemoveBranding: false,
     allowAdvancedThemes: false, allowDetailedAnalytics: false,
-    allowPrioritySupport: false, customCssAllowed: false, storeCommissionRate: 10,
+    allowPrioritySupport: false, customCssAllowed: false, storeCommissionRate: 5,
   };
   const displayName = locale === "ar" ? plan.nameAr : plan.nameEn || plan.nameAr;
   const localizedBadge = localizePlanBadge(plan.badgeAr, locale);

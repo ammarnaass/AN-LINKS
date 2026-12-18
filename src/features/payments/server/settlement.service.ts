@@ -73,11 +73,11 @@ export async function resolveCreatorPlanCommissionRate(
   creatorId: string
 ): Promise<number> {
   if (typeof db?.userSubscription?.findFirst !== "function") {
-    return 10.0;
+    return 5.0;
   }
   const sub = await db.userSubscription.findFirst({
     where: { userId: creatorId, ...getActiveSubscriptionWhere() },
     include: { plan: { include: { quotas: true } } },
   });
-  return sub?.plan?.quotas?.storeCommissionRate ?? 10.0;
+  return sub?.plan?.quotas?.storeCommissionRate ?? 5.0;
 }

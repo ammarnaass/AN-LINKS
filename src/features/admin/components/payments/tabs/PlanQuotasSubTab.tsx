@@ -15,11 +15,11 @@ export interface PlanQuotasSubTabProps {
 }
 
 const DEFAULT_QUOTAS: AdminPlanQuotaConfig = {
-  maxLinks: 10, allowCustomDomain: false, allowRemoveBranding: false,
+  maxLinks: 15, allowCustomDomain: false, allowRemoveBranding: false,
   allowAdvancedThemes: false, allowDetailedAnalytics: false,
   allowPrioritySupport: false, customCssAllowed: false,
   allowAppointments: false, allowOutgoingWebhooks: false,
-  allowAiCopilot: false, storeCommissionRate: 10,
+  allowAiCopilot: false, storeCommissionRate: 5,
 };
 
 export function PlanQuotasSubTab({ plans, onSaveQuotas, isSaving = false }: PlanQuotasSubTabProps) {

@@ -14,7 +14,7 @@ export async function getCreatorAppointmentQuota(creatorId: string) {
 
   const isAdmin = user?.role === "ADMIN";
   const allowAppointments = isAdmin || Boolean(sub?.plan?.quotas?.allowAppointments);
-  const storeCommissionRate = sub?.plan?.quotas?.storeCommissionRate ?? (sub ? 5.0 : 10.0);
+  const storeCommissionRate = sub?.plan?.quotas?.storeCommissionRate ?? 5.0;
 
   return {
     allowAppointments,

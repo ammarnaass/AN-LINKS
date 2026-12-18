@@ -40,11 +40,11 @@ export const DEFAULT_PLAN: DashboardPlanData = {
   currency: "SAR",
   quotas: {
     linksUsed: 0,
-    linksMax: 5,
+    linksMax: 15,
     customDomain: false,
     removeBranding: false,
     allowAppointments: false,
-    storeCommissionRate: 10.0,
+    storeCommissionRate: 5.0,
   },
 };
 
@@ -126,12 +126,12 @@ export function mapSubscriptionToDashboardPlan(sub: {
     currency: sub.currency || "SAR",
     quotas: {
       linksUsed: quotas?.links?.used ?? 0,
-      linksMax: quotas?.links?.max ?? 5,
+      linksMax: quotas?.links?.max ?? 15,
       customDomain: Boolean(quotas?.customDomain),
       removeBranding: Boolean(quotas?.removeBranding),
       allowAppointments: Boolean(quotas?.allowAppointments),
       storeCommissionRate:
-        typeof quotas?.storeCommissionRate === "number" ? quotas.storeCommissionRate : isSub ? 5.0 : 10.0,
+        typeof quotas?.storeCommissionRate === "number" ? quotas.storeCommissionRate : 5.0,
     },
   };
 }

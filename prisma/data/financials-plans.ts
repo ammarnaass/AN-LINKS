@@ -8,7 +8,7 @@ export const SUBSCRIPTION_PLANS_SEED = [
     isActive: true,
     sortOrder: 1,
     quotas: {
-      maxLinks: 5,
+      maxLinks: 15,
       allowCustomDomain: false,
       allowRemoveBranding: false,
       allowAdvancedThemes: false,
@@ -18,7 +18,7 @@ export const SUBSCRIPTION_PLANS_SEED = [
       allowAppointments: false,
       allowOutgoingWebhooks: false,
       allowAiCopilot: false,
-      storeCommissionRate: 10.0,
+      storeCommissionRate: 5.0,
     },
     prices: [
       { currency: "SAR", billingCycle: "MONTHLY", amount: 0.0, originalAmount: 0.0 },

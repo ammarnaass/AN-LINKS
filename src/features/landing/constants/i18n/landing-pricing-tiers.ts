@@ -10,7 +10,8 @@ export const pricingTiersAr: LandingPricingTier[] = [
     periodMonthly: "ر.س / مجاناً دائماً",
     periodYearly: "ر.س / مجاناً دائماً",
     features: [
-      { text: "حتى 5 روابط أساسية للمحتوى", included: true },
+      { text: "حتى 15 رابطاً للمحتوى", included: true },
+      { text: "بيع المنتجات الرقمية بعمولة 5%", included: true },
       { text: "إحصائيات الزيارات لآخر 7 أيام", included: true },
       { text: "قوالب تصميم أساسية سريعة", included: true },
       { text: "رمز QR قياسي قابل للمشاركة", included: true },
@@ -87,7 +88,8 @@ export const pricingTiersEn: LandingPricingTier[] = [
     periodMonthly: "Free forever",
     periodYearly: "Free forever",
     features: [
-      { text: "Up to 5 essential content links", included: true },
+      { text: "Up to 15 content links", included: true },
+      { text: "Sell digital products with a 5% fee", included: true },
       { text: "7-day analytics history", included: true },
       { text: "Core responsive bento themes", included: true },
       { text: "Standard shareable QR code", included: true },
@@ -164,7 +166,8 @@ export const pricingTiersFr: LandingPricingTier[] = [
     periodMonthly: "Gratuit à vie",
     periodYearly: "Gratuit à vie",
     features: [
-      { text: "Jusqu'à 5 liens essentiels", included: true },
+      { text: "Jusqu'à 15 liens", included: true },
+      { text: "Vente de produits numériques avec 5 % de commission", included: true },
       { text: "Historique des statistiques sur 7 jours", included: true },
       { text: "Thèmes bento réactifs de base", included: true },
       { text: "Code QR standard partageable", included: true },

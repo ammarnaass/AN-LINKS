@@ -4,13 +4,13 @@ import { PRICING_PLANS } from "@/shared/constants/pricing-plans";
 export { PRICING_PLANS };
 
 export const COMPARISON_FEATURES: PricingComparisonRow[] = [
-  { category: "الروابط والمحتوى", feature: "عدد الروابط", free: "حتى 5 روابط", creator: "حتى 25 رابطاً", pro: "حتى 100 رابط", agency: "غير محدود" },
+  { category: "الروابط والمحتوى", feature: "عدد الروابط", free: "حتى 15 رابطاً", creator: "حتى 25 رابطاً", pro: "حتى 100 رابط", agency: "غير محدود" },
   { category: "الروابط والمحتوى", feature: "فاحص الروابط التلقائي (Link Sentinel)", free: false, creator: false, pro: true, agency: true },
   { category: "الروابط والمحتوى", feature: "تضمين الوسائط التفاعلية (يوتيوب، سبوتيفاي)", free: true, creator: true, pro: true, agency: true },
-  { category: "التجارة والتحويل", feature: "بيع المنتجات الرقمية والملفات", free: "عمولة 10%", creator: "عمولة منصة 0%", pro: "عمولة منصة 0%", agency: "عمولة منصة 0%" },
+  { category: "التجارة والتحويل", feature: "بيع المنتجات الرقمية والملفات", free: "عمولة 5%", creator: "عمولة منصة 0%", pro: "عمولة منصة 0%", agency: "عمولة منصة 0%" },
   { category: "التجارة والتحويل", feature: "حجز المواعيد والاستشارات 1:1", free: false, creator: true, pro: true, agency: true },
   { category: "الهوية والتخصيص", feature: "قوالب بينتو المضيئة", free: "قوالب أساسية", creator: "قوالب متقدمة", pro: "كافة القوالب", agency: "قوالب + CSS مخصص" },
-  { category: "الهوية والتخصيص", feature: "إزالة علامة روابط المائية", free: false, creator: true, pro: true, agency: true },
+  { category: "الهوية والتخصيص", feature: "إزالة علامة AN LINKS", free: false, creator: true, pro: true, agency: true },
   { category: "الهوية والتخصيص", feature: "ربط نطاق خاص (yourdomain.com)", free: false, creator: true, pro: true, agency: true },
   { category: "التحليلات والأداء", feature: "تصفية روبوتات التواصل الاجتماعي", free: true, creator: true, pro: true, agency: true },
   { category: "التحليلات والأداء", feature: "تصدير البيانات بصيغة CSV", free: false, creator: false, pro: true, agency: true },

@@ -82,7 +82,7 @@ export async function computeBalanceWithDb(
     }
   }
 
-  const commissionRate = userSub?.plan?.quotas?.storeCommissionRate ?? 10.0;
+  const commissionRate = userSub?.plan?.quotas?.storeCommissionRate ?? 5.0;
   const { ordersGross, ordersNet } = aggregateDigitalOrdersSar(ordersList, ordersAgg, commissionRate, toTarget);
   const { bookingsGross, bookingsNet } = aggregateBookingsSar(bookings, toTarget);
 
