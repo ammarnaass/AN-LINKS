@@ -57,7 +57,7 @@ export function getPublicMetadataCopy(locale: Locale) {
   return {
     ar: {
       ogLocale: "ar_AR",
-      homeTitle: "AN LINKS | المنصة العربية الأولى لصفحات الروابط والـ Bio",
+      homeTitle: "AN LINKS | منصة صفحات الروابط والـ Bio",
       homeDesc: "اجمع كل روابطك وقنواتك ومتجرك في صفحة واحدة احترافية وسريعة، وضعها في خانة النبذة على شبكات التواصل.",
       featuresTitle: "المميزات المتقدمة | منصة AN LINKS",
       featuresDesc: "استكشف كافة مزايا منصة AN LINKS: فاحص الروابط الذكي، بيع المنتجات الرقمية، إحصاءات خالية من البوتات، وتصميم بينتو متطور.",

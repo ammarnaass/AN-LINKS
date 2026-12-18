@@ -20,6 +20,11 @@ const BANNED = [
   "PartnersMarqueeSection",
   "TestimonialsSection",
   "AlternativeComparison",
+  "المنصة العربية الأولى",
+  "أكثر من 30 خطاً",
+  "أكثر من 120 قالباً",
+  "Over 120 templates",
+  "Plus de 120 modèles",
 ];
 
 function walk(dir: string): string[] {
@@ -31,7 +36,10 @@ function walk(dir: string): string[] {
 
 describe("marketing honesty", () => {
   it("contains no fabricated proof, testimonial names, or competitor claims in landing sources", () => {
-    const files = walk("src/features/landing").filter((file) => /\.(ts|tsx)$/.test(file));
+    const files = [
+      ...walk("src/features/landing"),
+      "src/shared/i18n/utils/api-messages.ts",
+    ].filter((file) => /\.(ts|tsx)$/.test(file));
     for (const file of files) {
       const content = fs.readFileSync(file, "utf8");
       for (const phrase of BANNED) {

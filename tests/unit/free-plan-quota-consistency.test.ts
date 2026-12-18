@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { SUBSCRIPTION_PLANS_SEED } from "../../prisma/data/financials-plans";
 import { PRICING_PLANS, COMPARISON_FEATURES } from "@/features/landing";
 import { pricingTiersAr, pricingTiersEn, pricingTiersFr } from "@/features/landing/constants/i18n";
+import { syncSubscriptionPlans } from "../../prisma/seed-financials";
 
 describe("free plan quota consistency", () => {
   it("seeds free plan as 15 links / 5% commission and keeps paid plans at 0%", () => {
@@ -21,6 +22,7 @@ describe("free plan quota consistency", () => {
       "src/features/settings/components/subscription/SubscriptionQuotasGrid.tsx",
       "src/features/admin/components/payments/tabs/plans/PlanPricingCard.tsx",
       "src/features/admin/components/payments/tabs/PlanQuotasSubTab.tsx",
+      "src/features/admin/server/financials/plans.service.ts",
     ];
     const commissionFallbackFiles = [
       "src/shared/lib/active-subscription-quota.server.ts",
@@ -46,6 +48,40 @@ describe("free plan quota consistency", () => {
     expect(settlement).not.toContain("return 10.0");
     const recurring = fs.readFileSync("src/features/courses/server/recurring-renewal-tx.helper.ts", "utf8");
     expect(recurring).not.toContain("storeCommissionRate: 10");
+  });
+
+  it("ships a production-safe plan/quota sync without demo seeding or destructive writes", async () => {
+    const calls: string[] = [];
+    const fakePrisma = {
+      subscriptionPlan: {
+        upsert: async ({ create }: { create: { slug: string } }) => {
+          calls.push(`plan:${create.slug}`);
+          return { id: `id_${create.slug}` };
+        },
+      },
+      planQuota: {
+        upsert: async ({ update }: { update: { maxLinks: number; storeCommissionRate: number } }) => {
+          calls.push(`quota:${update.maxLinks}:${update.storeCommissionRate}`);
+        },
+      },
+      planPrice: { upsert: async () => { calls.push("price"); } },
+    };
+    await syncSubscriptionPlans(fakePrisma as never);
+    expect(calls).toContain("quota:15:5");
+    expect(calls.filter((c) => c.startsWith("plan:")).sort()).toEqual([
+      "plan:agency", "plan:creator", "plan:free", "plan:pro",
+    ]);
+    expect(calls.filter((c) => c === "price")).toHaveLength(28);
+
+    const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+    expect(pkg.scripts["sync:plans"]).toContain("sync-financial-plans");
+    const cli = fs.readFileSync("prisma/sync-financial-plans.ts", "utf8");
+    expect(cli).toContain("syncSubscriptionPlans");
+    expect(cli).not.toContain("assertSeedAllowed");
+    expect(cli).not.toContain("seedFinancials");
+    const ops = fs.readFileSync("docs/OPERATIONS.md", "utf8");
+    expect(ops).toContain("npm run sync:plans");
+    expect(ops).not.toMatch(/npm run seed\s+# applies free plan/);
   });
 
   it("keeps shared pricing constants in sync", () => {

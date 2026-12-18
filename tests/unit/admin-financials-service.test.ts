@@ -457,7 +457,7 @@ describe("Admin Financials Service", () => {
       ] as any);
 
       const plans = await getAdminPlans();
-      expect(plans[0].quotas.maxLinks).toBe(10);
+      expect(plans[0].quotas.maxLinks).toBe(15);
       expect(plans[0].quotas.allowCustomDomain).toBe(false);
       expect(plans[0].quotas.storeCommissionRate).toBe(5.0);
     });

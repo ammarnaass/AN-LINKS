@@ -146,10 +146,15 @@ openssl rand -hex 24       # CRON_SECRET
 
 ```bash
 npx prisma migrate deploy
-npm run seed   # applies free plan 15 links / 5% commission via PlanQuota.upsert
+npm run sync:plans   # idempotent: updates subscription plans, quotas & prices only (no demo seed)
 npm run check:launch
 curl -fsS "https://anlinks.dev/api/health" | jq
 ```
+
+> لا تستخدم `npm run seed` على قاعدة إنتاجية إلا لبذر تجريبي متعمد: فهو محمي بـ
+> `assertSeedAllowed` ويرفض الإنتاج/القواعد البعيدة بدون `ALLOW_PRODUCTION_SEED=true`،
+> كما يُنشئ حسابات تجريبية ويحذف بيانات عرض. لتحديث `PlanQuota` القائمة استخدم
+> `npm run sync:plans` فقط (آمن للتكرار ولا يلمس المستخدمين أو الروابط).
 
 قائمة التحقق قبل الإطلاق:
 
@@ -162,4 +167,4 @@ curl -fsS "https://anlinks.dev/api/health" | jq
 - [ ] تنفيذ عملية دفع واحدة من البداية للنهاية (checkout → webhook → تفعيل).
 - [ ] `/api/health` يعيد 200 مع `"status":"healthy"` و `"storageConfigured":true`.
 - [ ] متغيرات GitHub Actions `APP_URL` و `CRON_SECRET` مضبوطة لتشغيل cron.
-- [ ] إعادة البذر `npm run seed` بعد الهجرات لتحديث صفوف `PlanQuota` القائمة (الخطة المجانية: 15 رابطاً / عمولة 5%).
+- [ ] تشغيل `npm run sync:plans` بعد الهجرات لتحديث صفوف `PlanQuota` القائمة (الخطة المجانية: 15 رابطاً / عمولة 5%) مع إبقاء `ALLOW_PRODUCTION_SEED` معطلاً.

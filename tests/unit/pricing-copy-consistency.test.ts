@@ -14,10 +14,13 @@ const pricingSources = ["ar", "en", "fr"].map((l) =>
 );
 
 describe("positioning and pricing copy consistency", () => {
-  it("removes #1/first claims from every hero dictionary", () => {
+  it("removes #1/first claims from every hero dictionary and public metadata", () => {
     for (const src of rootDicts) {
       expect(src).not.toMatch(/#1|الأولى|La plateforme #1/);
     }
+    const apiMessages = fs.readFileSync("src/shared/i18n/utils/api-messages.ts", "utf8");
+    expect(apiMessages).not.toMatch(/الأولى|#1|first/i);
+    expect(apiMessages).toContain("AN LINKS | منصة صفحات الروابط والـ Bio");
   });
 
   it("states Arabic-first commerce, local payments, and paid-plan 0% commission in every hero", () => {

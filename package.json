@@ -12,6 +12,7 @@
     "test:integration": "vitest run tests/integration",
     "test:watch": "vitest",
     "seed": "prisma db seed",
+    "sync:plans": "node --experimental-strip-types prisma/sync-financial-plans.ts",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:migrate:diff": "./scripts/check-migration-parity.sh",
     "prisma:generate": "prisma generate",

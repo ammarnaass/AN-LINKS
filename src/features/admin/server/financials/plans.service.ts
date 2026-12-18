@@ -10,7 +10,7 @@ import type {
 import { logFinancialAudit } from "./audit.service";
 
 const DEFAULT_QUOTAS: AdminPlanQuotaConfig = {
-  maxLinks: 10,
+  maxLinks: 15,
   allowCustomDomain: false,
   allowRemoveBranding: false,
   allowAdvancedThemes: false,

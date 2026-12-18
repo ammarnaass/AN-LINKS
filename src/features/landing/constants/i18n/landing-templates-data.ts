@@ -13,7 +13,7 @@ export const templatesAr: LocalizedTemplateGallery = {
   tag: "تجربة حية تفاعلية",
   title: "لكل مبدع بصمته الخاصة.. تصفّح النماذج الجاهزة",
   subtitle: "اضغط على الفئة لتشاهد كيف تتحول صفحة الروابط على الفور بما يناسب طبيعة نشاطك وجمهورك المستهدف.",
-  note: "أكثر من 120 قالباً مهيأ لكافة المنصات والمجالات",
+  note: "نماذج جاهزة متعددة مهيأة لكافة المنصات والمجالات",
   cta: "تصفح كافة القوالب الحية",
   templates: [
     {
@@ -87,7 +87,7 @@ export const templatesEn: LocalizedTemplateGallery = {
   tag: "Interactive Live Demos",
   title: "Every Creator Has a Unique Identity.. Explore Templates",
   subtitle: "Switch between categories to see how your page instantly transforms to fit your industry and style.",
-  note: "Over 120 templates tailored for all platforms and niches",
+  note: "Ready-made templates tailored for all platforms and niches",
   cta: "Browse all live templates",
   templates: [
     {
@@ -161,7 +161,7 @@ export const templatesFr: LocalizedTemplateGallery = {
   tag: "Démonstrations Interactives",
   title: "Chaque Créateur a son Empreinte.. Explorez nos Modèles",
   subtitle: "Cliquez sur une catégorie pour voir votre page se transformer instantanément selon vos besoins.",
-  note: "Plus de 120 modèles optimisés pour toutes les plateformes",
+  note: "Des modèles prêts à l'emploi adaptés à toutes les plateformes",
   cta: "Explorer tous les modèles en direct",
   templates: [
     {
