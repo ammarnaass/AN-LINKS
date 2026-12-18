@@ -1,10 +1,5 @@
 import { LandingPricingTier } from "../../types/landing.types";
 
-export interface LandingPartner {
-  icon: string;
-  name: string;
-}
-
 export interface LandingPhoneMockupContent {
   analyticsTitle: string;
   analyticsGrowth: string;
@@ -100,15 +95,11 @@ export interface LandingFooterContent {
 }
 
 export interface LandingI18nContent {
-  partners: {
-    tag: string;
-    items: LandingPartner[];
-  };
   phoneMockup: LandingPhoneMockupContent;
   heroProof: {
     available: string;
-    creatorsCount: string;
-    rating: string;
+    rtl: string;
+    localPayments: string;
     noCard: string;
   };
   features: LandingFeaturesContent;
@@ -127,18 +118,6 @@ export interface LandingI18nContent {
     save: string;
     vatDisclosure: string;
     tiers: LandingPricingTier[];
-  };
-  testimonials: {
-    tag: string;
-    title: string;
-    subtitle: string;
-    items: Array<{
-      name: string;
-      role: string;
-      avatarUrl: string;
-      rating: number;
-      quote: string;
-    }>;
   };
   faq: {
     tag: string;
@@ -168,13 +147,6 @@ export interface DetailedFeature {
   colorClass: string;
 }
 
-export interface AlternativeComparisonRow {
-  feature: string;
-  rawabet: string;
-  linktree: string;
-  beacons: string;
-}
-
 export interface FeaturesPageContent {
   hero: {
     badge: string;
@@ -182,13 +154,5 @@ export interface FeaturesPageContent {
     titleHighlight: string;
     subtitle: string;
   };
-  comparison: {
-    badge: string;
-    title: string;
-    subtitle: string;
-    colFeature: string;
-    colAnLinks: string;
-  };
   detailedFeatures: DetailedFeature[];
-  comparisonRows: AlternativeComparisonRow[];
 }

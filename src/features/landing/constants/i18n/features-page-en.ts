@@ -8,14 +8,6 @@ export const featuresPageEn: FeaturesPageContent = {
     subtitle:
       "We built AN LINKS to go far beyond a simple list of links — becoming an interactive command center that boosts your sales, protects your links, and delivers accurate analytics.",
   },
-  comparison: {
-    badge: "Side-by-Side Comparison",
-    title: "Why creators choose AN LINKS over global alternatives",
-    subtitle:
-      "A clear leap in usability, page speed, and localization built specifically for modern creators and businesses.",
-    colFeature: "Capability & Criteria",
-    colAnLinks: "AN LINKS",
-  },
   detailedFeatures: [
     {
       id: "link-sentinel",
@@ -96,38 +88,6 @@ export const featuresPageEn: FeaturesPageContent = {
       badge: "Growth Stack",
       metrics: "1-Click Setup",
       colorClass: "text-pink-400 bg-pink-400/10",
-    },
-  ],
-  comparisonRows: [
-    {
-      feature: "Native Multilingual & RTL/LTR Support",
-      rawabet: "100% native RTL & LTR typography",
-      linktree: "Limited; relies on browser translation",
-      beacons: "Broken layout for RTL scripts",
-    },
-    {
-      feature: "Automated Link Checker (Link Sentinel)",
-      rawabet: "Built-in with instant broken-link alerts",
-      linktree: "Not available",
-      beacons: "Not available",
-    },
-    {
-      feature: "Local Payment Methods (Mada, Apple Pay)",
-      rawabet: "Direct regional & global payouts",
-      linktree: "Limited to Stripe & PayPal",
-      beacons: "High cross-border conversion fees",
-    },
-    {
-      feature: "Bot Filtering in Click Analytics",
-      rawabet: "Real-time filtering of social crawlers",
-      linktree: "Counts bot hits as real visits",
-      beacons: "Inflated approximate metrics",
-    },
-    {
-      feature: "Page Load & Edge Response Speed",
-      rawabet: "Under 80ms on regional edge nodes",
-      linktree: "350ms - 800ms from US origins",
-      beacons: "Heavy client script overhead",
     },
   ],
 };

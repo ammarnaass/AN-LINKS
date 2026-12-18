@@ -8,14 +8,6 @@ export const featuresPageAr: FeaturesPageContent = {
     subtitle:
       "ابتكرنا منصة «AN LINKS» لتتجاوز مجرد قائمة روابط عادية، لتصبح مركز تحكم تفاعلي يرفع مبيعاتك، يحمي روابطك، ويمنحك تحليلات دقيقة.",
   },
-  comparison: {
-    badge: "المقارنة الحقيقية",
-    title: "لماذا يفضل المبدعون منصة «AN LINKS» على البدائل العالمية؟",
-    subtitle:
-      "فارق شاسع في تجربة الاستخدام، سرعة التصفح، والملائمة الحقيقية لاحتياجات صناع المحتوى ورواد الأعمال في الشرق الأوسط.",
-    colFeature: "المعيار والميزة",
-    colAnLinks: "منصة AN LINKS",
-  },
   detailedFeatures: [
     {
       id: "link-sentinel",
@@ -96,38 +88,6 @@ export const featuresPageAr: FeaturesPageContent = {
       badge: "إعلانات متقدمة",
       metrics: "ربط بنقرة واحدة",
       colorClass: "text-pink-400 bg-pink-400/10",
-    },
-  ],
-  comparisonRows: [
-    {
-      feature: "دعم أصيل للغة العربية واتجاه RTL",
-      rawabet: "100% أصلي مع خطوط عربية فاخرة",
-      linktree: "محدود ويعتمد على ترجمة المتصفح",
-      beacons: "تنسيق مكسور مع الخطوط العربية",
-    },
-    {
-      feature: "فاحص الروابط التلقائي (Link Sentinel)",
-      rawabet: "مدمج مع تنبيهات فورية مجانية",
-      linktree: "غير متوفر",
-      beacons: "غير متوفر",
-    },
-    {
-      feature: "وسائل الدفع المحلية (مدى، Apple Pay)",
-      rawabet: "مباشرة لحسابك البنكي المحلي",
-      linktree: "تقتصر على Stripe وPayPal فقط",
-      beacons: "عمولات تحويل دولية مرتفعة",
-    },
-    {
-      feature: "استبعاد روبوتات التواصل من الإحصاءات",
-      rawabet: "تصفية فورية لنقرات الزوار الفعليين",
-      linktree: "تُحتسب البوتات كزيارات حقيقية",
-      beacons: "إحصاءات تقريبية مبالغ فيها",
-    },
-    {
-      feature: "سرعة تحميل الصفحة واستجابة الخادم",
-      rawabet: "أقل من 80ms عبر شبكة Edge إقليمية",
-      linktree: "350ms - 800ms من خوادم أمريكية",
-      beacons: "بطيء بسبب السكريبتات الثقيلة",
     },
   ],
 };

@@ -21,13 +21,13 @@ export function HeroProofRow({ displayHandle }: { displayHandle: string }) {
       </div>
 
       <div className="flex items-center gap-1.5">
-        <span className="material-symbols-outlined text-primary text-[18px]">verified</span>
-        <span>{proof.creatorsCount}</span>
+        <span className="material-symbols-outlined text-primary text-[18px]">language</span>
+        <span>{proof.rtl}</span>
       </div>
 
       <div className="flex items-center gap-1.5">
-        <span className="material-symbols-outlined text-tertiary text-[18px]">star</span>
-        <span>{proof.rating}</span>
+        <span className="material-symbols-outlined text-tertiary text-[18px]">payments</span>
+        <span>{proof.localPayments}</span>
       </div>
 
       <div className="flex items-center gap-1.5">

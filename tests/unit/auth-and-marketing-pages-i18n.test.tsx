@@ -14,7 +14,6 @@ import FeaturesPage from "@/app/features/page";
 import {
   FeaturesHero,
   FeaturesDetailGrid,
-  AlternativeComparison,
   PhoneMockup,
   FeaturesSection,
 } from "@/features/landing";
@@ -193,7 +192,7 @@ describe("Task 2: Secondary Auth, Legal Docs & /features Multilingual (AR/EN/FR)
     }
   });
 
-  it("localizes /features, FeaturesHero, FeaturesDetailGrid, AlternativeComparison, PhoneMockup, and FeaturesSection in EN and FR", () => {
+  it("localizes /features, FeaturesHero, FeaturesDetailGrid, PhoneMockup, and FeaturesSection in EN and FR", () => {
     for (const locale of ["en", "fr"] as const) {
       const featuresPageHtml = renderToStaticMarkup(
         <I18nProvider initialLocale={locale}>
@@ -215,13 +214,6 @@ describe("Task 2: Secondary Auth, Legal Docs & /features Multilingual (AR/EN/FR)
         </I18nProvider>
       );
       expect(gridHtml).not.toMatch(ARABIC_RE);
-
-      const comparisonHtml = renderToStaticMarkup(
-        <I18nProvider initialLocale={locale}>
-          <AlternativeComparison />
-        </I18nProvider>
-      );
-      expect(comparisonHtml).not.toMatch(ARABIC_RE);
 
       const mockupHtml = renderToStaticMarkup(
         <I18nProvider initialLocale={locale}>
@@ -255,7 +247,6 @@ describe("Task 2: Secondary Auth, Legal Docs & /features Multilingual (AR/EN/FR)
       "src/features/landing/components/SecurityPageClient.tsx",
       "src/features/landing/components/FeaturesHero.tsx",
       "src/features/landing/components/FeaturesDetailGrid.tsx",
-      "src/features/landing/components/AlternativeComparison.tsx",
       "src/features/landing/components/PhoneMockup.tsx",
       "src/features/landing/components/FeaturesSection.tsx",
     ];

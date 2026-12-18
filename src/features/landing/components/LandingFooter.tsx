@@ -91,7 +91,7 @@ export function LandingFooter() {
               <Link
                 aria-label={t("footerNewsletter.communityLabel")}
                 className="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors"
-                href="/#testimonials"
+                href="/features"
               >
                 <span className="material-symbols-outlined text-[18px]">forum</span>
               </Link>

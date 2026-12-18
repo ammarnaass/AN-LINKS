@@ -8,14 +8,6 @@ export const featuresPageFr: FeaturesPageContent = {
     subtitle:
       "Nous avons conçu AN LINKS pour dépasser la simple liste de liens et devenir un centre de commande interactif qui stimule vos ventes, protège vos liens et fournit des analyses fiables.",
   },
-  comparison: {
-    badge: "Comparatif transparent",
-    title: "Pourquoi les créateurs choisissent AN LINKS face aux alternatives mondiales",
-    subtitle:
-      "Un bond en avant sur l'expérience utilisateur, la rapidité d'affichage et l'adaptation aux besoins des créateurs et entreprises.",
-    colFeature: "Critère et fonctionnalité",
-    colAnLinks: "AN LINKS",
-  },
   detailedFeatures: [
     {
       id: "link-sentinel",
@@ -96,38 +88,6 @@ export const featuresPageFr: FeaturesPageContent = {
       badge: "Croissance avancée",
       metrics: "Connexion en 1 clic",
       colorClass: "text-pink-400 bg-pink-400/10",
-    },
-  ],
-  comparisonRows: [
-    {
-      feature: "Support natif multilingue (AR/EN/FR) & RTL/LTR",
-      rawabet: "100% natif avec typographie adaptée",
-      linktree: "Limité, dépend de la traduction navigateur",
-      beacons: "Mise en page cassée en RTL",
-    },
-    {
-      feature: "Vérificateur automatique de liens (Link Sentinel)",
-      rawabet: "Intégré avec alertes instantanées",
-      linktree: "Non disponible",
-      beacons: "Non disponible",
-    },
-    {
-      feature: "Moyens de paiement locaux (Mada, Apple Pay)",
-      rawabet: "Directement vers votre compte",
-      linktree: "Limité à Stripe et PayPal",
-      beacons: "Frais de change internationaux élevés",
-    },
-    {
-      feature: "Filtrage des bots dans les statistiques",
-      rawabet: "Filtrage temps réel des robots sociaux",
-      linktree: "Les bots comptent comme des visites",
-      beacons: "Statistiques approximatives gonflées",
-    },
-    {
-      feature: "Vitesse de chargement et réponse serveur",
-      rawabet: "Moins de 80ms via réseau Edge régional",
-      linktree: "350ms - 800ms depuis les serveurs US",
-      beacons: "Lourds scripts côté client",
     },
   ],
 };

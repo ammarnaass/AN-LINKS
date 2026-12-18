@@ -1,19 +1,7 @@
 import { LandingI18nContent } from "./types";
 import { pricingTiersFr } from "./landing-pricing-tiers";
-import { testimonialsFr } from "./landing-testimonials-data";
 
 export const landingFr: LandingI18nContent = {
-  partners: {
-    tag: "Approuvé par l'élite des entrepreneurs, créateurs et marques de premier plan",
-    items: [
-      { icon: "podcasts", name: "Sawt Pod" },
-      { icon: "storefront", name: "Boutique Apex" },
-      { icon: "auto_awesome", name: "Inspiration Tech" },
-      { icon: "rocket", name: "Madar Tech" },
-      { icon: "school", name: "Académie Noon" },
-      { icon: "hub", name: "Réseau Athar" },
-    ],
-  },
   phoneMockup: {
     analyticsTitle: "Visites directes aujourd'hui",
     analyticsGrowth: "▲ 34.6%",
@@ -30,14 +18,14 @@ export const landingFr: LandingI18nContent = {
     productPrice: "39 €",
     podcastTitle: "Podcast Idée Numérique - Ép. #42",
     podcastDesc: "À écouter sur Spotify et Apple Podcasts",
-    newsletterTitle: "Rejoignez 24 000+ abonnés chaque semaine",
+    newsletterTitle: "Abonnez-vous à notre newsletter hebdomadaire",
     newsletterPlaceholder: "Votre adresse email...",
     newsletterButton: "S'abonner",
   },
   heroProof: {
     available: "disponible pour réservation immédiate",
-    creatorsCount: "50 000+ créateurs et entreprises",
-    rating: "Noté 4.9/5 étoiles",
+    rtl: "Arabe natif • RTL complet",
+    localPayments: "Paiements locaux : Mada et Apple Pay",
     noCard: "Sans carte bancaire",
   },
   features: {
@@ -109,12 +97,6 @@ export const landingFr: LandingI18nContent = {
     vatDisclosure: "Hors TVA (15 % si applicable)",
     tiers: pricingTiersFr,
   },
-  testimonials: {
-    tag: "Témoignages",
-    title: "Ce que disent les créateurs et entrepreneurs",
-    subtitle: "Des retours d'expérience authentiques qui ont boosté la visibilité et les ventes de créateurs.",
-    items: testimonialsFr,
-  },
   faq: {
     tag: "Questions Fréquentes",
     title: "Tout ce que vous devez savoir sur AN LINKS",
@@ -143,7 +125,7 @@ export const landingFr: LandingI18nContent = {
     ],
   },
   giantCta: {
-    badge: "Rejoignez plus de 50 000 créateurs dès aujourd'hui",
+    badge: "Commencez gratuitement — sans carte bancaire",
     title: "Prêt à rassembler tout votre univers digital dans",
     titleHighlight: "un lien d'exception ?",
     subtitle: "Commencez gratuitement, choisissez votre modèle préféré et développez votre audience en toute confiance.",
@@ -152,7 +134,7 @@ export const landingFr: LandingI18nContent = {
     button: "Réserver maintenant",
   },
   footer: {
-    description: "La plateforme de référence pour les créateurs et entrepreneurs pour concevoir des pages de liens bento modernes et des expériences digitales exceptionnelles.",
+    description: "Une page de liens en arabe qui rassemble votre contenu, vend vos produits numériques et reçoit vos réservations de consultation avec des paiements locaux.",
     newsletterTitle: "Rejoignez notre lettre d'information",
     newsletterPlaceholder: "Entrez votre email...",
     newsletterButton: "S'abonner",

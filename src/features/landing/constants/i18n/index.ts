@@ -52,5 +52,4 @@ export * from "./features-page-ar";
 export * from "./features-page-en";
 export * from "./features-page-fr";
 export * from "./landing-pricing-tiers";
-export * from "./landing-testimonials-data";
 export * from "./landing-templates-data";

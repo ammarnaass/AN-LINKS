@@ -5,7 +5,6 @@ import { useTranslation, getFontClass } from "@/shared/i18n";
 import { LandingHeader } from "./LandingHeader";
 import { FeaturesHero } from "./FeaturesHero";
 import { FeaturesDetailGrid } from "./FeaturesDetailGrid";
-import { AlternativeComparison } from "./AlternativeComparison";
 import { LandingFooter } from "./LandingFooter";
 
 export function FeaturesPageClient() {
@@ -22,7 +21,6 @@ export function FeaturesPageClient() {
       <main className="flex-1 pt-12 pb-20">
         <FeaturesHero />
         <FeaturesDetailGrid />
-        <AlternativeComparison />
       </main>
 
       <LandingFooter />

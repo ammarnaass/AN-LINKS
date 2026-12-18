@@ -8,7 +8,6 @@ import { FeaturesDetailGrid } from "@/features/landing/components/FeaturesDetail
 import { FeaturesSection } from "@/features/landing/components/FeaturesSection";
 import { TemplateGallerySection } from "@/features/landing/components/TemplateGallerySection";
 import { PricingBannerSection } from "@/features/landing/components/PricingBannerSection";
-import { TestimonialsSection } from "@/features/landing/components/TestimonialsSection";
 import { FaqSection } from "@/features/landing/components/FaqSection";
 
 vi.mock("@/shared/i18n", () => ({
@@ -18,7 +17,6 @@ vi.mock("@/shared/i18n", () => ({
         "nav.features": "المميزات",
         "nav.liveDemos": "قوالب بانتو",
         "nav.pricing": "الأسعار",
-        "nav.testimonials": "آراء العملاء",
         "nav.faq": "الأسئلة الشائعة",
         "nav.login": "تسجيل الدخول",
         "nav.startFree": "ابدأ مجاناً",
@@ -72,7 +70,7 @@ describe("Landing Mobile Drawer & Navigation Anchors Suite", () => {
     expect(html).toContain('href="/#features"');
     expect(html).toContain('href="/#live-demos"');
     expect(html).toContain('href="/#pricing"');
-    expect(html).toContain('href="/#testimonials"');
+    expect(html).not.toContain("/#testimonials");
     expect(html).toContain('href="/#faq"');
     expect(html).not.toContain('href="#"');
 
@@ -88,7 +86,7 @@ describe("Landing Mobile Drawer & Navigation Anchors Suite", () => {
     expect(html).toContain('href="/#features"');
     expect(html).toContain('href="/#live-demos"');
     expect(html).toContain('href="/#pricing"');
-    expect(html).toContain('href="/#testimonials"');
+    expect(html).not.toContain("/#testimonials");
     expect(html).toContain('href="/#faq"');
     expect(html).not.toContain('href="#"');
   });
@@ -113,7 +111,6 @@ describe("Landing Mobile Drawer & Navigation Anchors Suite", () => {
     expect(renderToStaticMarkup(<FeaturesSection />)).toContain('id="features"');
     expect(renderToStaticMarkup(<TemplateGallerySection />)).toContain('id="live-demos"');
     expect(renderToStaticMarkup(<PricingBannerSection />)).toContain('id="pricing"');
-    expect(renderToStaticMarkup(<TestimonialsSection />)).toContain('id="testimonials"');
     expect(renderToStaticMarkup(<FaqSection />)).toContain('id="faq"');
   });
 });

@@ -1,19 +1,7 @@
 import { LandingI18nContent } from "./types";
 import { pricingTiersAr } from "./landing-pricing-tiers";
-import { testimonialsAr } from "./landing-testimonials-data";
 
 export const landingAr: LandingI18nContent = {
-  partners: {
-    tag: "يثق بنا نخبة من رواد الأعمال وصناع المحتوى والماركات الرائدة في العالم العربي",
-    items: [
-      { icon: "podcasts", name: "صوت" },
-      { icon: "storefront", name: "متاجرنا" },
-      { icon: "auto_awesome", name: "إلهام" },
-      { icon: "rocket", name: "مدار تك" },
-      { icon: "school", name: "أكاديمية نون" },
-      { icon: "hub", name: "شبكة أثر" },
-    ],
-  },
   phoneMockup: {
     analyticsTitle: "زيارات اليوم المباشرة",
     analyticsGrowth: "▲ 34.6%",
@@ -30,14 +18,14 @@ export const landingAr: LandingI18nContent = {
     productPrice: "149 ر.س",
     podcastTitle: "بودكاست فكرة رقمية - حلقة #42",
     podcastDesc: "استمع على Spotify و Apple Podcasts",
-    newsletterTitle: "انضم لـ 24,000+ مشترك أسبوعياً",
+    newsletterTitle: "اشترك في النشرة البريدية الأسبوعية",
     newsletterPlaceholder: "بريدك الإلكتروني...",
     newsletterButton: "اشترك",
   },
   heroProof: {
     available: "متاح للتسجيل الفوري",
-    creatorsCount: "+50,000 صانع محتوى وشركة",
-    rating: "تقييم 4.9/5 نجوم",
+    rtl: "عربي بالكامل • RTL",
+    localPayments: "مدفوعات محلية: مدى و Apple Pay",
     noCard: "بدون بطاقة ائتمانية",
   },
   features: {
@@ -109,12 +97,6 @@ export const landingAr: LandingI18nContent = {
     vatDisclosure: "الأسعار لا تشمل ضريبة القيمة المضافة 15% عند التطبيق",
     tiers: pricingTiersAr,
   },
-  testimonials: {
-    tag: "قصص نجاح",
-    title: "ماذا يقول صناع المحتوى ورواد الأعمال عنا؟",
-    subtitle: "تجارب حقيقية ساعدت صناع المحتوى على توثيق حضورهم ورفع معدل المبيعات.",
-    items: testimonialsAr,
-  },
   faq: {
     tag: "الأسئلة المتكررة",
     title: "كل ما تحتاج معرفته عن منصة AN LINKS",
@@ -143,7 +125,7 @@ export const landingAr: LandingI18nContent = {
     ],
   },
   giantCta: {
-    badge: "انضم لأكثر من 50 ألف مبدع اليوم",
+    badge: "ابدأ مجاناً اليوم — بدون بطاقة ائتمانية",
     title: "جاهز لتوحيد حضورك الرقمي في",
     titleHighlight: "رابط واحد استثنائي؟",
     subtitle: "ابدأ الآن مجاناً، اختر قالبك المفضل، وانطلق في بناء علامتك الشخصية ومضاعفة وصولك بكل فخر وإتقان.",
@@ -152,7 +134,7 @@ export const landingAr: LandingI18nContent = {
     button: "احجز الآن",
   },
   footer: {
-    description: "المنصة الأولى المخصصة للمبدعين ورواد الأعمال وصناع المحتوى لبناء واجهات روابط بانتو عصرية وتجارب رقمية استثنائية.",
+    description: "صفحة روابط عربية تجمع محتواك، تبيع منتجاتك الرقمية، وتستقبل حجوزات استشاراتك بمدفوعات محلية.",
     newsletterTitle: "انضم إلى النشرة البريدية الحصرية",
     newsletterPlaceholder: "أدخل بريدك الإلكتروني...",
     newsletterButton: "اشتراك",

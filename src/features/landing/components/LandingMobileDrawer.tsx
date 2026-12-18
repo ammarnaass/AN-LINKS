@@ -7,7 +7,6 @@ import {
   Sparkles,
   LayoutTemplate,
   CreditCard,
-  MessageSquare,
   HelpCircle,
   LayoutDashboard,
   Shield,
@@ -29,7 +28,6 @@ const SECTION_ICONS: Record<
   features: { icon: Sparkles, color: "text-primary" },
   "live-demos": { icon: LayoutTemplate, color: "text-secondary" },
   pricing: { icon: CreditCard, color: "text-tertiary" },
-  testimonials: { icon: MessageSquare, color: "text-amber-400" },
   faq: { icon: HelpCircle, color: "text-sky-400" },
 };
 

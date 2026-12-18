@@ -43,7 +43,6 @@ export const fr = {
     features: "Fonctionnalités",
     liveDemos: "Démos en direct",
     pricing: "Tarifs",
-    testimonials: "Témoignages",
     faq: "FAQ",
     login: "Connexion",
     startFree: "Commencer gratuitement",

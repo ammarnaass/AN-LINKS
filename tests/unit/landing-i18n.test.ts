@@ -11,10 +11,6 @@ describe("Landing Page Multilingual i18n System", () => {
         const content = getLandingContent(locale);
         expect(content).toBeDefined();
 
-        // Partners
-        expect(content.partners.tag).toBeTruthy();
-        expect(content.partners.items.length).toBeGreaterThanOrEqual(6);
-
         // Phone Mockup
         expect(content.phoneMockup.analyticsTitle).toBeTruthy();
         expect(content.phoneMockup.sentinelTitle).toBeTruthy();
@@ -27,8 +23,8 @@ describe("Landing Page Multilingual i18n System", () => {
 
         // Hero Proof
         expect(content.heroProof.available).toBeTruthy();
-        expect(content.heroProof.creatorsCount).toBeTruthy();
-        expect(content.heroProof.rating).toBeTruthy();
+        expect(content.heroProof.rtl).toBeTruthy();
+        expect(content.heroProof.localPayments).toBeTruthy();
         expect(content.heroProof.noCard).toBeTruthy();
 
         // Features
@@ -56,14 +52,6 @@ describe("Landing Page Multilingual i18n System", () => {
           expect(t.subtitle).toBeTruthy();
           expect(t.ctaText).toBeTruthy();
           expect(t.features.length).toBeGreaterThan(0);
-        });
-
-        // Testimonials
-        expect(content.testimonials.items).toHaveLength(3);
-        content.testimonials.items.forEach((t) => {
-          expect(t.name).toBeTruthy();
-          expect(t.role).toBeTruthy();
-          expect(t.quote).toBeTruthy();
         });
 
         // FAQ

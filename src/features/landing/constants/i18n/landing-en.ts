@@ -1,19 +1,7 @@
 import { LandingI18nContent } from "./types";
 import { pricingTiersEn } from "./landing-pricing-tiers";
-import { testimonialsEn } from "./landing-testimonials-data";
 
 export const landingEn: LandingI18nContent = {
-  partners: {
-    tag: "Trusted by elite entrepreneurs, creators, and leading brands worldwide",
-    items: [
-      { icon: "podcasts", name: "Sawt Pod" },
-      { icon: "storefront", name: "Apex Goods" },
-      { icon: "auto_awesome", name: "Inspire Labs" },
-      { icon: "rocket", name: "Madar Tech" },
-      { icon: "school", name: "Noon Academy" },
-      { icon: "hub", name: "Athar Media" },
-    ],
-  },
   phoneMockup: {
     analyticsTitle: "Today's Direct Visits",
     analyticsGrowth: "▲ 34.6%",
@@ -30,14 +18,14 @@ export const landingEn: LandingI18nContent = {
     productPrice: "$39",
     podcastTitle: "Digital Spark Podcast - Ep. #42",
     podcastDesc: "Stream on Spotify & Apple Podcasts",
-    newsletterTitle: "Join 24,000+ weekly subscribers",
+    newsletterTitle: "Subscribe to our weekly newsletter",
     newsletterPlaceholder: "Your email address...",
     newsletterButton: "Subscribe",
   },
   heroProof: {
     available: "available for instant claim",
-    creatorsCount: "50,000+ creators & brands",
-    rating: "Rated 4.9/5 stars",
+    rtl: "Arabic-first • Full RTL",
+    localPayments: "Local payments: Mada & Apple Pay",
     noCard: "No credit card required",
   },
   features: {
@@ -109,12 +97,6 @@ export const landingEn: LandingI18nContent = {
     vatDisclosure: "Prices exclude 15% VAT where applicable",
     tiers: pricingTiersEn,
   },
-  testimonials: {
-    tag: "Success Stories",
-    title: "Trusted by Top Creators & Independent Founders",
-    subtitle: "Real stories from founders who turned casual bio clicks into revenue and brand authority.",
-    items: testimonialsEn,
-  },
   faq: {
     tag: "Frequently Asked Questions",
     title: "Everything You Need to Know About AN LINKS",
@@ -143,7 +125,7 @@ export const landingEn: LandingI18nContent = {
     ],
   },
   giantCta: {
-    badge: "Join 50,000+ creators and brands today",
+    badge: "Start free today — no credit card required",
     title: "Ready to unify your digital presence in",
     titleHighlight: "one extraordinary link?",
     subtitle: "Start free right now, select your favorite layout, and build a lasting personal brand that converts.",
@@ -152,7 +134,7 @@ export const landingEn: LandingI18nContent = {
     button: "Claim Now",
   },
   footer: {
-    description: "The premier platform for creators and entrepreneurs to build modern bento link pages and exceptional digital experiences.",
+    description: "An Arabic-first link page that brings your content together, sells your digital products, and takes consultation bookings with local payments.",
     newsletterTitle: "Join our exclusive newsletter",
     newsletterPlaceholder: "Enter your email address...",
     newsletterButton: "Subscribe",

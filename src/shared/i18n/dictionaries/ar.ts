@@ -43,7 +43,6 @@ export const ar = {
     features: "المميزات",
     liveDemos: "نماذج حية",
     pricing: "الأسعار",
-    testimonials: "آراء العملاء",
     faq: "الأسئلة الشائعة",
     login: "تسجيل الدخول",
     startFree: "ابدأ مجاناً",

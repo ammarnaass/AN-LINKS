@@ -16,14 +16,11 @@ vi.mock("next/navigation", () => ({
 }));
 import {
   LANDING_TEMPLATES,
-  LANDING_TESTIMONIALS,
   LANDING_FAQS,
   LandingHeader,
-  PartnersMarqueeSection,
   FeaturesSection,
   HowItWorksSection,
   PricingBannerSection,
-  TestimonialsSection,
   FaqSection,
   GiantCtaSection,
 } from "@/features/landing";
@@ -38,13 +35,6 @@ describe("Stitch _9 Landing Page Exact Parity Test Suite", () => {
     expect(LANDING_TEMPLATES[1].creatorName).toBe("متجر نبتة وخزف");
     expect(LANDING_TEMPLATES[2].creatorName).toBe("بودكاست زاوية أخرى");
     expect(LANDING_TEMPLATES[3].creatorName).toBe("د. طارق المنصور");
-  });
-
-  it("should export exact 3 creator testimonials from _9", () => {
-    expect(LANDING_TESTIMONIALS).toHaveLength(3);
-    expect(LANDING_TESTIMONIALS[0].name).toBe("عبدالعزيز القرني");
-    expect(LANDING_TESTIMONIALS[1].name).toBe("نورة الصالح");
-    expect(LANDING_TESTIMONIALS[2].name).toBe("طارق الدوسري");
   });
 
   it("should export exact 4 FAQs with verbatim answers from _9", () => {
@@ -66,25 +56,15 @@ describe("Stitch _9 Landing Page Exact Parity Test Suite", () => {
     expect(pricingTiersAr[3].priceYearlyMonthlyEquiv).toBe(124);
   });
 
-  it("should render LandingHeader with all 5 anchor links matching _9", () => {
+  it("should render LandingHeader with all 4 anchor links matching _9", () => {
     const html = renderToStaticMarkup(React.createElement(LandingHeader));
     expect(html).toContain('href="/#features"');
     expect(html).toContain('href="/#live-demos"');
     expect(html).toContain('href="/#pricing"');
-    expect(html).toContain('href="/#testimonials"');
+    expect(html).not.toContain("/#testimonials");
     expect(html).toContain('href="/#faq"');
     expect(html).toContain("AN");
     expect(html).toContain("LINKS");
-  });
-
-  it("should render PartnersMarqueeSection with 6 brand logos", () => {
-    const html = renderToStaticMarkup(React.createElement(PartnersMarqueeSection));
-    expect(html).toContain("صوت");
-    expect(html).toContain("متاجرنا");
-    expect(html).toContain("إلهام");
-    expect(html).toContain("مدار تك");
-    expect(html).toContain("أكاديمية نون");
-    expect(html).toContain("شبكة أثر");
   });
 
   it("should render FeaturesSection with all 5 bento cards and WhatsApp alert", () => {
@@ -111,13 +91,6 @@ describe("Stitch _9 Landing Page Exact Parity Test Suite", () => {
     expect(html).toContain("باقة المحترفين (Pro)");
     expect(html).toContain("باقة الوكالات والشركات");
     expect(html).toContain("وفر شهرين (~17%)");
-  });
-
-  it("should render TestimonialsSection with 3 verified creators", () => {
-    const html = renderToStaticMarkup(React.createElement(TestimonialsSection));
-    expect(html).toContain("عبدالعزيز القرني");
-    expect(html).toContain("نورة الصالح");
-    expect(html).toContain("طارق الدوسري");
   });
 
   it("should render FaqSection with 4 questions", () => {
