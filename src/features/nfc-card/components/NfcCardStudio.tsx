@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Palette, SlidersHorizontal, QrCode, Save, Check, AlertCircle, Printer } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { AppButton } from "@/shared/ui";
+import type { NfcProductConfig } from "@/shared/types/nfc-product-config.types";
 import { NfcCardConfigDTO } from "../types/nfc.types";
 import { useNfcCardStudio } from "../hooks/useNfcCardStudio";
 import { NfcCardPreview } from "./NfcCardPreview";
@@ -15,6 +16,7 @@ import { NfcPrintModal } from "./NfcPrintModal";
 type StudioTab = "design" | "settings" | "barcode";
 
 interface NfcCardStudioProps {
+  productConfig?: NfcProductConfig | null;
   headerActionSlot?: React.ReactNode;
   mobileBottomSlot?: React.ReactNode;
   onCardLoaded?: (card: NfcCardConfigDTO) => void;
@@ -24,6 +26,7 @@ interface NfcCardStudioProps {
 }
 
 export function NfcCardStudio({
+  productConfig,
   headerActionSlot,
   mobileBottomSlot,
   onCardLoaded,
@@ -132,7 +135,9 @@ export function NfcCardStudio({
             ))}
           </div>
 
-          {activeTab === "design" && <NfcDesignPanel card={card} onPatch={handlePatch} />}
+          {activeTab === "design" && (
+            <NfcDesignPanel card={card} onPatch={handlePatch} productConfig={productConfig} />
+          )}
           {activeTab === "settings" && <NfcSettingsPanel card={card} onPatch={handlePatch} />}
           {activeTab === "barcode" && (
             <BarcodeAndQrPanel

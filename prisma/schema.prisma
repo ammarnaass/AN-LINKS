@@ -1310,7 +1310,8 @@ model PlatformSetting {
   allowRegistration         Boolean  @default(true)
   autoDetectVisitorCurrency Boolean  @default(false)
   rateLimitMaxAttempts      Int      @default(10)
-  updatedAt            DateTime @updatedAt
+  nfcProductConfig          Json?
+  updatedAt                 DateTime @updatedAt
 }
 
 

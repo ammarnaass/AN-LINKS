@@ -27,6 +27,8 @@ export interface NfcCarrierOption {
   cost: number;
   currency: string;
   estimatedDays: string;
+  estimatedDaysEn?: string;
+  estimatedDaysFr?: string;
   trackingBaseUrl: string;
 }
 
@@ -35,6 +37,7 @@ export interface NfcShippingCountryOption {
   labelAr: string;
   labelEn: string;
   labelFr: string;
+  shippingMultiplier?: number;
 }
 
 export interface NfcDesignSnapshot {
@@ -87,6 +90,8 @@ export interface NfcOrderQuote {
   country: string;
   carrier: NfcCarrier;
   currency: string;
+  referenceCurrency: string;
+  configVersion: string;
   unitPrice: number;
   materialSurcharge: number;
   subtotal: number;
@@ -104,6 +109,7 @@ export interface NfcOrderQuote {
   discountSar: number;
   totalSar: number;
   liveGatewayAvailable: boolean;
+  isOrderingEnabled: boolean;
 }
 
 export interface NfcOrderDTO {

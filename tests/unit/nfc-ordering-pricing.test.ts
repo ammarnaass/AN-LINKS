@@ -11,6 +11,12 @@ import {
   VALID_NFC_ORDER_STATUSES,
 } from "@/features/nfc-card/server/nfc-fulfillment.helper";
 import { buildNfcNdefExportPayload } from "@/features/nfc-card/utils/nfc-ndef-export.utils";
+import {
+  computeNfcConfigVersion,
+  DEFAULT_NFC_PRODUCT_CONFIG,
+  resolveNfcProductConfig,
+  validateNfcProductConfigInput,
+} from "@/shared/utils/nfc-product-config.schema";
 
 describe("Luxury Physical NFC Card Ordering Helpers", () => {
   it("aligns material surcharges with canonical NfcCardMaterial keys and bulk discount tiers", () => {
@@ -140,5 +146,50 @@ describe("Luxury Physical NFC Card Ordering Helpers", () => {
     expect(payload.material).toBe("royal_gold");
     expect(payload.programmedUrl).toBe("https://anlinks.dev/nfc/an-tariq");
     expect(payload.orderNotes).toBe("Engrave edge");
+  });
+
+  it("validates NFC product config rules, rejects invalid inputs without throwing, and computes deterministic configVersion", () => {
+    const valid = validateNfcProductConfigInput(DEFAULT_NFC_PRODUCT_CONFIG);
+    expect(valid.valid).toBe(true);
+    if (valid.valid) {
+      expect(computeNfcConfigVersion(valid.config)).toBe(computeNfcConfigVersion(DEFAULT_NFC_PRODUCT_CONFIG));
+    }
+
+    const noMaterials = {
+      ...DEFAULT_NFC_PRODUCT_CONFIG,
+      materials: DEFAULT_NFC_PRODUCT_CONFIG.materials.map((m) => ({ ...m, isEnabled: false })),
+    };
+    expect(validateNfcProductConfigInput(noMaterials).valid).toBe(false);
+
+    const nonMonotonicTiers = {
+      ...DEFAULT_NFC_PRODUCT_CONFIG,
+      bulkTiers: [
+        { minQuantity: 5, discountPercent: 15 },
+        { minQuantity: 10, discountPercent: 10 },
+      ],
+    };
+    expect(validateNfcProductConfigInput(nonMonotonicTiers).valid).toBe(false);
+
+    const unsafeUrl = {
+      ...DEFAULT_NFC_PRODUCT_CONFIG,
+      carriers: DEFAULT_NFC_PRODUCT_CONFIG.carriers.map((c) =>
+        c.code === "SMSA" ? { ...c, trackingBaseUrl: "http://localhost:3000/track" } : c
+      ),
+    };
+    expect(validateNfcProductConfigInput(unsafeUrl).valid).toBe(false);
+
+    const custom = resolveNfcProductConfig({
+      ...DEFAULT_NFC_PRODUCT_CONFIG,
+      minQuantity: 2,
+      maxQuantity: 20,
+      bulkTiers: [{ minQuantity: 4, discountPercent: 12 }],
+      countries: DEFAULT_NFC_PRODUCT_CONFIG.countries.map((c) =>
+        c.code === "SA" ? { ...c, shippingMultiplier: 0 } : c
+      ),
+    });
+    expect(clampOrderQuantity(1, custom)).toBe(2);
+    expect(clampOrderQuantity(99, custom)).toBe(20);
+    expect(getBulkDiscountPercent(4, custom)).toBe(12);
+    expect(getRegionShippingMultiplier("SA", custom)).toBe(0);
   });
 });

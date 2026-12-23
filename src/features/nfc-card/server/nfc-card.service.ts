@@ -18,6 +18,7 @@ import {
   VALID_NFC_PATTERNS,
   VALID_NFC_SHAPES,
 } from "./nfc-card.mapper";
+import { getNfcProductConfigState } from "./nfc-product-config.service";
 
 export { resolveNfcScan, validateNfcRedirectUrl } from "./nfc-scan.service";
 export type { NfcScanResolution } from "./nfc-scan.service";
@@ -149,6 +150,13 @@ export async function updateUserNfcCard(
     typeof input.material === "string" && VALID_NFC_MATERIALS.has(input.material)
       ? input.material
       : current.material;
+  if (nextMaterial !== current.material) {
+    const { config } = await getNfcProductConfigState({ strictDb: false });
+    const matCfg = config.materials.find((m) => m.key === nextMaterial);
+    if (matCfg && !matCfg.isEnabled) {
+      throw new Error("هذه الخامة غير متاحة حالياً للاختيار الجديد");
+    }
+  }
   const nextCustomBg = sanitizeHexColor(input.customBgColor, current.customBgColor);
   const nextCustomText = sanitizeHexColor(input.customTextColor, current.customTextColor);
   const nextPattern =

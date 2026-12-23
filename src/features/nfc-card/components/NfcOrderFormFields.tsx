@@ -167,6 +167,7 @@ export function NfcOrderFormFields({
         carrier={carrier}
         setCarrier={setCarrier}
         carriers={carriers}
+        countries={countries}
         selectedCarrier={selectedCarrier}
         country={country}
         quote={quote}

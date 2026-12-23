@@ -3,8 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
-import { getOrCreateUserNfcCard } from "@/features/nfc-card/server/nfc-card.service";
-import { computeNfcOrderQuote } from "@/features/nfc-card/server/nfc-pricing.service";
+import { computeNfcOrderQuote, getOrCreateUserNfcCard } from "@/features/nfc-card/server";
 
 export async function POST(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);

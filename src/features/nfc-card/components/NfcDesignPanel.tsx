@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { Palette, Sparkles, Type, QrCode, UserCheck } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { AppCard, AppInput } from "@/shared/ui";
+import type { NfcProductConfig } from "@/shared/types/nfc-product-config.types";
 import { NfcCardConfigDTO, PartialNfcDesignConfig, UpdateNfcCardInput } from "../types/nfc.types";
 import { mergeNfcDesignConfig, resolveNfcDesignConfig } from "../utils/nfc-design-config.schema";
 import { NfcAccordionSection } from "./NfcAccordionSection";
@@ -16,11 +17,12 @@ import { NfcBackCustomizationBox } from "./NfcBackCustomizationBox";
 interface NfcDesignPanelProps {
   card: NfcCardConfigDTO;
   onPatch: (patch: UpdateNfcCardInput) => void;
+  productConfig?: NfcProductConfig | null;
 }
 
 type DesignSectionKey = "identity" | "surface" | "typography" | "back";
 
-export function NfcDesignPanel({ card, onPatch }: NfcDesignPanelProps) {
+export function NfcDesignPanel({ card, onPatch, productConfig }: NfcDesignPanelProps) {
   const { t } = useTranslation();
   const [openSections, setOpenSections] = useState<Record<DesignSectionKey, boolean>>({
     identity: true,
@@ -83,7 +85,7 @@ export function NfcDesignPanel({ card, onPatch }: NfcDesignPanelProps) {
         onToggle={() => toggleSection("surface")}
         contentClassName="px-4 pb-4 space-y-5 border-t border-outline-variant/15 pt-3"
       >
-        <NfcMaterialShapeControls card={card} onPatch={onPatch} />
+        <NfcMaterialShapeControls card={card} onPatch={onPatch} productConfig={productConfig} />
         <NfcSurfaceColorsBox
           card={card}
           design={design}

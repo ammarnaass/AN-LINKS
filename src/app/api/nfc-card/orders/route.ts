@@ -3,10 +3,8 @@ import { getServerAuthStatus } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
-  ALLOWED_NFC_SHIPPING_COUNTRIES,
-  BASE_CARD_PRICE,
-  CARRIER_OPTIONS,
   cancelPendingNfcOrderByUser,
+  getNfcProductConfigState,
   getUserNfcOrders,
   submitNfcCardOrder,
 } from "@/features/nfc-card/server";
@@ -18,19 +16,48 @@ import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getCommerceExtraApiCopy } from "@/shared/i18n/utils/commerce-extra-api-i18n";
 
 export async function GET(req: NextRequest) {
-  const t = getCommerceExtraApiCopy(resolveApiLocale(req));
+  const locale = resolveApiLocale(req);
+  const t = getCommerceExtraApiCopy(locale);
   try {
     const auth = await getServerAuthStatus();
     if (!auth.isAuthenticated || !auth.user?.id) {
       return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
-    const orders = await getUserNfcOrders(auth.user.id);
+    const [orders, productState] = await Promise.all([
+      getUserNfcOrders(auth.user.id),
+      getNfcProductConfigState({ strictDb: false }),
+    ]);
+    const cfg = productState.config;
     return NextResponse.json({
       success: true,
       orders,
-      baseCardPrice: BASE_CARD_PRICE,
-      carrierOptions: Object.values(CARRIER_OPTIONS),
-      shippingCountries: ALLOWED_NFC_SHIPPING_COUNTRIES,
+      baseCardPrice: cfg.baseCardPrice,
+      referenceCurrency: cfg.referenceCurrency,
+      configVersion: productState.configVersion,
+      productConfig: cfg,
+      carrierOptions: cfg.carriers
+        .filter((c) => c.isEnabled)
+        .map((c) => ({
+          code: c.code,
+          nameAr: c.nameAr,
+          nameEn: c.nameEn,
+          nameFr: c.nameFr,
+          cost: c.cost,
+          currency: cfg.referenceCurrency,
+          estimatedDays: locale === "en" ? c.estimatedDaysEn : locale === "fr" ? c.estimatedDaysFr : c.estimatedDaysAr,
+          estimatedDaysEn: c.estimatedDaysEn,
+          estimatedDaysFr: c.estimatedDaysFr,
+          trackingBaseUrl: c.trackingBaseUrl,
+        })),
+      shippingCountries: cfg.countries
+        .filter((c) => c.isEnabled)
+        .map((c) => ({
+          code: c.code,
+          labelAr: c.labelAr,
+          labelEn: c.labelEn,
+          labelFr: c.labelFr,
+          shippingMultiplier: c.shippingMultiplier,
+        })),
     });
   } catch (error) {
     console.error("GET /api/nfc-card/orders error:", error);

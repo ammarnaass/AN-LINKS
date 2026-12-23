@@ -32,6 +32,7 @@ export function NfcCarrierAndSummaryBox({
   carrier,
   setCarrier,
   carriers,
+  countries = DEFAULT_COUNTRIES,
   selectedCarrier,
   country,
   quote,
@@ -39,14 +40,21 @@ export function NfcCarrierAndSummaryBox({
   carrier: NfcCarrier;
   setCarrier: (v: NfcCarrier) => void;
   carriers: NfcCarrierOption[];
+  countries?: CountryOption[];
   selectedCarrier: NfcCarrierOption;
   country: string;
   quote?: NfcOrderQuote | null;
 }) {
   const { locale, t } = useTranslation();
   const { activeCurrency, formatPrice } = useUserCurrency();
-  const referenceCurrency = selectedCarrier.currency || "SAR";
-  const regionMultiplier = country === "SA" ? 1 : 1.65;
+  const referenceCurrency = quote?.referenceCurrency || selectedCarrier.currency || "SAR";
+  const matchedCountry = countries.find((c) => c.code === country);
+  const regionMultiplier =
+    typeof matchedCountry?.shippingMultiplier === "number"
+      ? matchedCountry.shippingMultiplier
+      : country === "SA"
+        ? 1
+        : 1.65;
   const fmtTarget = (val: number, srcCurr = referenceCurrency) =>
     formatPrice(val, srcCurr, quote?.currency || activeCurrency.code);
   const fmtExact = (val: number, curr: string) => formatPrice(val, curr, curr);
@@ -67,7 +75,9 @@ export function NfcCarrierAndSummaryBox({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {carriers.map((c) => {
             const daysKey = `portals.nfcModal.days.${c.code}`;
-            const daysLabel = locale === "ar" ? c.estimatedDays : (t(daysKey).startsWith("portals.") ? c.estimatedDays : t(daysKey));
+            const localizedEta =
+              locale === "en" ? c.estimatedDaysEn : locale === "fr" ? c.estimatedDaysFr : c.estimatedDays;
+            const daysLabel = localizedEta || (t(daysKey).startsWith("portals.") ? c.estimatedDays : t(daysKey));
             return (
               <button
                 key={c.code}

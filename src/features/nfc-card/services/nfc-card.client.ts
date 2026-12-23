@@ -1,4 +1,5 @@
 import { fetchJson, postJson } from "@/shared/lib/api-client";
+import type { NfcProductConfig } from "@/shared/types/nfc-product-config.types";
 import type { NfcCardConfigDTO, UpdateNfcCardInput } from "../types/nfc.types";
 import type { NfcOrderQuote, NfcShippingCountryOption } from "../types/nfc-orders.types";
 
@@ -70,8 +71,11 @@ export async function fetchNfcCardOrders() {
     success?: boolean;
     orders?: unknown[];
     baseCardPrice?: number;
+    referenceCurrency?: string;
+    configVersion?: string;
+    productConfig?: NfcProductConfig;
     carrierOptions?: unknown[];
-    shippingCountries?: NfcShippingCountryOption[];
+    shippingCountries?: (NfcShippingCountryOption & { shippingMultiplier?: number })[];
     error?: string;
   }>("/api/nfc-card/orders");
 }

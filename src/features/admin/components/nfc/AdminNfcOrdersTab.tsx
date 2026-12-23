@@ -1,18 +1,47 @@
 "use client";
 
-import React from "react";
-import { Package, RefreshCw, Loader2 } from "lucide-react";
+import React, { useState } from "react";
+import { Package, RefreshCw, Loader2, SlidersHorizontal } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { ConfirmActionModal } from "@/shared/ui";
 import { AdminNfcOrdersTable, ORDER_STATUSES } from "./AdminNfcOrdersTable";
+import { AdminNfcProductSettingsPanel } from "./AdminNfcProductSettingsPanel";
 import { useAdminNfcOrders } from "../../hooks/useAdminNfcOrders";
 
 export function AdminNfcOrdersTab() {
   const { t, locale, direction } = useTranslation();
   const s = useAdminNfcOrders(t);
+  const [subtab, setSubtab] = useState<"orders" | "product">("orders");
 
   return (
     <div className={`space-y-4 ${getFontClass(locale)}`} dir={direction}>
+      <div className="flex flex-wrap items-center gap-2">
+        {(
+          [
+            { key: "orders", label: t("admin.nfc.subtabOrders"), icon: Package },
+            { key: "product", label: t("admin.nfc.subtabProduct"), icon: SlidersHorizontal },
+          ] as const
+        ).map(({ key, label, icon: Icon }) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setSubtab(key)}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition cursor-pointer ${
+              subtab === key
+                ? "bg-primary text-on-primary border-primary shadow-sm"
+                : "bg-surface-container-low text-on-surface-variant border-outline-variant/25 hover:text-on-surface"
+            }`}
+          >
+            <Icon className="w-3.5 h-3.5" />
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+
+      {subtab === "product" ? (
+        <AdminNfcProductSettingsPanel />
+      ) : (
+        <>
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30">
         <div className="flex items-center gap-2.5">
           <Package className="w-5 h-5 text-primary" />
@@ -93,6 +122,8 @@ export function AdminNfcOrdersTab() {
         onClose={() => s.setRefundTarget(null)}
         onConfirm={(val) => void s.handleRefundOrder(val)}
       />
+        </>
+      )}
     </div>
   );
 }

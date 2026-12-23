@@ -4,12 +4,14 @@ import React from "react";
 import { AlertTriangle, Minus, Plus, Tag, Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
+import type { NfcProductConfig } from "@/shared/types/nfc-product-config.types";
 import type { NfcCardConfigDTO } from "../types/nfc.types";
 import type { NfcOrderQuote } from "../types/nfc-orders.types";
 import { NfcOrderMiniPreview } from "./NfcOrderMiniPreview";
 
 interface NfcOrderStepReviewProps {
   card?: NfcCardConfigDTO | null;
+  productConfig?: NfcProductConfig | null;
   liveQrSvg?: string;
   quantity: number;
   setQuantity: (q: number) => void;
@@ -23,6 +25,7 @@ interface NfcOrderStepReviewProps {
 
 export function NfcOrderStepReview({
   card,
+  productConfig,
   liveQrSvg,
   quantity,
   setQuantity,
@@ -41,8 +44,18 @@ export function NfcOrderStepReview({
   const isProdNoGateway = quote && quote.liveGatewayAvailable === false;
   const fmt = (amount: number, curr: string) => formatPrice(amount, curr, curr);
   const materialKey = quote?.material || card?.material || "matte_black";
+  const cfgMat = productConfig?.materials.find((m) => m.key === materialKey);
   const materialLabel = t(`nfcStudio.materials.${materialKey}`);
-  const displayMaterial = materialLabel.startsWith("nfcStudio.") ? materialKey : materialLabel;
+  const displayMaterial = cfgMat
+    ? (locale === "ar" ? cfgMat.labelAr : locale === "fr" ? cfgMat.labelFr : cfgMat.labelEn)
+    : materialLabel.startsWith("nfcStudio.") ? materialKey : materialLabel;
+  const minQty = productConfig?.minQuantity ?? 1;
+  const maxQty = productConfig?.maxQuantity ?? 50;
+  const tiers = productConfig?.bulkTiers ?? [
+    { minQuantity: 5, discountPercent: 10 },
+    { minQuantity: 10, discountPercent: 20 },
+  ];
+  const activeTierMin = tiers.reduce((best, tier) => (quantity >= tier.minQuantity ? tier.minQuantity : best), 0);
 
   return (
     <div className="space-y-4">
@@ -69,8 +82,9 @@ export function NfcOrderStepReview({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setQuantity(Math.max(1, quantity - 1))}
-              className="w-7 h-7 rounded-lg border border-outline-variant/30 bg-surface-container flex items-center justify-center text-on-surface hover:border-primary cursor-pointer"
+              disabled={quantity <= minQty}
+              onClick={() => setQuantity(Math.max(minQty, quantity - 1))}
+              className="w-7 h-7 rounded-lg border border-outline-variant/30 bg-surface-container flex items-center justify-center text-on-surface hover:border-primary cursor-pointer disabled:opacity-40"
               aria-label={l("إنقاص الكمية", "Decrease quantity", "Diminuer la quantité")}
             >
               <Minus className="w-3.5 h-3.5" />
@@ -78,22 +92,33 @@ export function NfcOrderStepReview({
             <span className="w-8 text-center font-mono font-bold text-sm text-on-surface">{quantity}</span>
             <button
               type="button"
-              onClick={() => setQuantity(Math.min(50, quantity + 1))}
-              className="w-7 h-7 rounded-lg border border-outline-variant/30 bg-surface-container flex items-center justify-center text-on-surface hover:border-primary cursor-pointer"
+              disabled={quantity >= maxQty}
+              onClick={() => setQuantity(Math.min(maxQty, quantity + 1))}
+              className="w-7 h-7 rounded-lg border border-outline-variant/30 bg-surface-container flex items-center justify-center text-on-surface hover:border-primary cursor-pointer disabled:opacity-40"
               aria-label={l("زيادة الكمية", "Increase quantity", "Augmenter la quantité")}
             >
               <Plus className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
-        <div className="flex flex-wrap gap-1.5 text-[10px]">
-          <span className={`px-2 py-0.5 rounded-full font-bold ${quantity >= 5 && quantity < 10 ? "bg-primary/20 text-primary" : "bg-surface-container text-on-surface-variant"}`}>
-            {l("5+ بطاقات: خصم 10%", "5+ cards: 10% off", "5+ cartes : -10%")}
-          </span>
-          <span className={`px-2 py-0.5 rounded-full font-bold ${quantity >= 10 ? "bg-primary/20 text-primary" : "bg-surface-container text-on-surface-variant"}`}>
-            {l("10+ بطاقات: خصم 20%", "10+ cards: 20% off", "10+ cartes : -20%")}
-          </span>
-        </div>
+        {tiers.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 text-[10px]">
+            {tiers.map((tier) => (
+              <span
+                key={tier.minQuantity}
+                className={`px-2 py-0.5 rounded-full font-bold ${
+                  activeTierMin === tier.minQuantity ? "bg-primary/20 text-primary" : "bg-surface-container text-on-surface-variant"
+                }`}
+              >
+                {l(
+                  `${tier.minQuantity}+ بطاقات: خصم ${tier.discountPercent}%`,
+                  `${tier.minQuantity}+ cards: ${tier.discountPercent}% off`,
+                  `${tier.minQuantity}+ cartes : -${tier.discountPercent}%`
+                )}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="space-y-1.5">

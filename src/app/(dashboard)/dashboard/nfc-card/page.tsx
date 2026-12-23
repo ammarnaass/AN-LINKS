@@ -14,9 +14,10 @@ import {
 } from "@/features/nfc-card";
 import { useTranslation } from "@/shared/i18n";
 import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
+import type { NfcProductConfig } from "@/shared/types/nfc-product-config.types";
 
 export default function DashboardNfcCardPage() {
-  const { t } = useTranslation();
+  const { locale, t } = useTranslation();
   const { activeCurrency, formatPrice } = useUserCurrency();
   const tRef = useRef(t);
   tRef.current = t;
@@ -28,6 +29,8 @@ export default function DashboardNfcCardPage() {
   const [cardId, setCardId] = useState<string | undefined>(undefined);
   const [isDirty, setIsDirty] = useState(false);
   const [baseCardPrice, setBaseCardPrice] = useState<number | null>(null);
+  const [referenceCurrency, setReferenceCurrency] = useState<string>("SAR");
+  const [productConfig, setProductConfig] = useState<NfcProductConfig | null>(null);
   const [carrierOptions, setCarrierOptions] = useState<NfcCarrierOption[]>([]);
   const [shippingCountries, setShippingCountries] = useState<NfcShippingCountryOption[]>([]);
   const [trackerKey, setTrackerKey] = useState(0);
@@ -64,6 +67,12 @@ export default function DashboardNfcCardPage() {
         if (typeof ordersRes.baseCardPrice === "number") {
           setBaseCardPrice(ordersRes.baseCardPrice);
         }
+        if (typeof ordersRes.referenceCurrency === "string" && ordersRes.referenceCurrency) {
+          setReferenceCurrency(ordersRes.referenceCurrency);
+        }
+        if (ordersRes.productConfig) {
+          setProductConfig(ordersRes.productConfig);
+        }
         if (Array.isArray(ordersRes.carrierOptions)) {
           setCarrierOptions(ordersRes.carrierOptions as NfcCarrierOption[]);
         }
@@ -87,22 +96,27 @@ export default function DashboardNfcCardPage() {
   }, []);
 
   const formattedBasePrice =
-    baseCardPrice !== null ? formatPrice(baseCardPrice, "SAR", activeCurrency.code) : null;
+    baseCardPrice !== null ? formatPrice(baseCardPrice, referenceCurrency, activeCurrency.code) : null;
+  const orderingPaused = productConfig?.isOrderingEnabled === false;
 
   const orderCtaButton = (fullWidth = false) => (
     <button
       type="button"
+      disabled={orderingPaused}
       onClick={() => {
+        if (orderingPaused) return;
         setReorderTarget(null);
         setIsOrderModalOpen(true);
       }}
-      className={`${fullWidth ? "w-full justify-center" : ""} px-4 py-2.5 rounded-xl bg-surface-container-high hover:bg-surface-container border border-outline-variant/30 text-on-surface font-bold text-xs flex items-center gap-2 shadow-sm transition cursor-pointer`}
+      className={`${fullWidth ? "w-full justify-center" : ""} px-4 py-2.5 rounded-xl bg-surface-container-high hover:bg-surface-container border border-outline-variant/30 text-on-surface font-bold text-xs flex items-center gap-2 shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
     >
       <Truck className="w-4 h-4 text-primary" />
       <span>
-        {formattedBasePrice
-          ? t("dashboard.orderPhysicalCardWithPrice", { price: formattedBasePrice })
-          : t("dashboard.orderPhysicalCard")}
+        {orderingPaused
+          ? (locale === "en" ? "Physical Orders Paused" : locale === "fr" ? "Commandes suspendues" : "الطلبات متوقفة مؤقتاً")
+          : formattedBasePrice
+            ? t("dashboard.orderPhysicalCardWithPrice", { price: formattedBasePrice })
+            : t("dashboard.orderPhysicalCard")}
       </span>
     </button>
   );
@@ -123,6 +137,7 @@ export default function DashboardNfcCardPage() {
       )}
 
       <NfcCardStudio
+        productConfig={productConfig}
         onCardLoaded={handleCardLoaded}
         onLiveQrChange={setLiveQrSvg}
         onDirtyChange={setIsDirty}
@@ -146,6 +161,7 @@ export default function DashboardNfcCardPage() {
         card={loadedCard}
         liveQrSvg={liveQrSvg}
         cardId={cardId}
+        productConfig={productConfig}
         carrierOptions={carrierOptions}
         shippingCountries={shippingCountries}
         initialReorder={reorderTarget}

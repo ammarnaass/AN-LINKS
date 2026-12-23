@@ -1,4 +1,5 @@
 import { fetchJson, postJson } from "@/shared/lib/api-client";
+import type { NfcProductConfig } from "@/shared/types/nfc-product-config.types";
 import type { AdminOAuthProviderDTO } from "../types/oauth.types";
 
 export function fetchAdminOAuthProviders() {
@@ -60,6 +61,30 @@ export function refundAdminNfcOrder(id: string, reason?: string) {
     `/api/admin/nfc-orders/${encodeURIComponent(id)}/refund`,
     { reason }
   );
+}
+
+export function fetchAdminNfcProductConfig() {
+  return fetchJson<{
+    success?: boolean;
+    config?: NfcProductConfig;
+    configVersion?: string;
+    updatedAt?: string | null;
+    activeCurrencies?: string[];
+    error?: string;
+  }>("/api/admin/nfc-product");
+}
+
+export function updateAdminNfcProductConfig(payload: {
+  config: NfcProductConfig;
+  expectedUpdatedAt?: string | null;
+}) {
+  return postJson<{
+    success?: boolean;
+    config?: NfcProductConfig;
+    configVersion?: string;
+    updatedAt?: string;
+    error?: string;
+  }>("/api/admin/nfc-product", payload, "PUT");
 }
 
 export function fetchAdminPayoutRequests() {

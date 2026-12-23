@@ -4,6 +4,7 @@ import React from "react";
 import { X, Loader2, ArrowLeft, ArrowRight, AlertCircle } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
+import type { NfcProductConfig } from "@/shared/types/nfc-product-config.types";
 import type { NfcCardConfigDTO } from "../types/nfc.types";
 import { NfcCarrierOption, NfcOrderDTO } from "../types/nfc-orders.types";
 import { useNfcOrderModal } from "../hooks/useNfcOrderModal";
@@ -23,6 +24,7 @@ interface NfcOrderModalProps {
   card?: NfcCardConfigDTO | null;
   liveQrSvg?: string;
   cardId?: string;
+  productConfig?: NfcProductConfig | null;
   carrierOptions?: NfcCarrierOption[];
   shippingCountries?: CountryOption[];
   initialReorder?: NfcOrderDTO | null;
@@ -37,6 +39,7 @@ export function NfcOrderModal({
   card,
   liveQrSvg,
   cardId,
+  productConfig,
   carrierOptions,
   shippingCountries,
   initialReorder,
@@ -71,6 +74,7 @@ export function NfcOrderModal({
     isOpen,
     cardId: card?.id ?? cardId,
     cardMaterial: card?.material,
+    productConfig,
     initialReorder,
     isDirty,
     onSaveBeforeOrder,
@@ -83,6 +87,12 @@ export function NfcOrderModal({
   const carriers = carrierOptions && carrierOptions.length > 0 ? carrierOptions : DEFAULT_CARRIERS;
   const countries = shippingCountries && shippingCountries.length > 0 ? shippingCountries : DEFAULT_COUNTRIES;
   const selectedCarrier = carriers.find((c) => c.code === carrier) || carriers[0];
+  const modalTitle = productConfig
+    ? l(productConfig.titleAr, productConfig.titleEn, productConfig.titleFr)
+    : t("portals.nfcModal.title");
+  const modalSubtitle = productConfig
+    ? l(productConfig.subtitleAr, productConfig.subtitleEn, productConfig.subtitleFr)
+    : t("portals.nfcModal.subtitle");
 
   return (
     <div
@@ -114,8 +124,8 @@ export function NfcOrderModal({
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <NfcOrderFormHeader
-              title={t("portals.nfcModal.title")}
-              subtitle={t("portals.nfcModal.subtitle")}
+              title={modalTitle}
+              subtitle={modalSubtitle}
               isDirty={isDirty}
               dirtyNotice={t("portals.nfcModal.dirtyNotice")}
               error={error}
@@ -133,6 +143,7 @@ export function NfcOrderModal({
             {step === 1 ? (
               <NfcOrderStepReview
                 card={card}
+                productConfig={productConfig}
                 liveQrSvg={liveQrSvg}
                 quantity={quantity}
                 setQuantity={setQuantity}

@@ -1,3 +1,5 @@
+export * from "./nfc-product-config.service";
+export * from "./nfc-pricing.service";
 export * from "./nfc-error-messages";
 export * from "./nfc-fulfillment.service";
 export * from "./nfc-refund.service";

@@ -6,12 +6,14 @@ import { useTranslation } from "@/shared/i18n";
 import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
 import { fetchJson } from "@/shared/lib/api-client";
 import { NfcCarrier, NfcOrderDTO, NfcOrderQuote } from "../types/nfc-orders.types";
+import type { NfcProductConfig } from "@/shared/types/nfc-product-config.types";
 import { createNfcCardOrderRequest, fetchNfcOrderQuote } from "../services/nfc-card.client";
 
 interface UseNfcOrderModalParams {
   isOpen: boolean;
   cardId?: string;
   cardMaterial?: string;
+  productConfig?: NfcProductConfig | null;
   initialReorder?: NfcOrderDTO | null;
   isDirty?: boolean;
   onSaveBeforeOrder?: () => Promise<boolean>;
@@ -23,6 +25,7 @@ export function useNfcOrderModal({
   isOpen,
   cardId,
   cardMaterial,
+  productConfig,
   initialReorder,
   isDirty = false,
   onSaveBeforeOrder,
@@ -83,9 +86,15 @@ export function useNfcOrderModal({
   );
 
   useEffect(() => {
+    const minQ = productConfig?.minQuantity ?? 1;
+    const maxQ = productConfig?.maxQuantity ?? 50;
+    const clampQ = (v: number) => Math.min(maxQ, Math.max(minQ, v));
+    const firstCarrier = productConfig?.carriers.find((c) => c.isEnabled)?.code ?? "SMSA";
+    const firstCountry = productConfig?.countries.find((c) => c.isEnabled)?.code ?? "SA";
+
     if (!isOpen) {
       setStep(1);
-      setQuantity(1);
+      setQuantity(minQ);
       setCouponCode("");
       setAppliedCoupon("");
       setOrderNotes("");
@@ -100,19 +109,25 @@ export function useNfcOrderModal({
         ? crypto.randomUUID()
         : `nfc_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
     );
+    const hasCountry = (c?: string) => Boolean(c && (!productConfig || productConfig.countries.some((x) => x.isEnabled && x.code === c)));
+    const hasCarrier = (c?: string) => Boolean(c && (!productConfig || productConfig.carriers.some((x) => x.isEnabled && x.code === c)));
     if (initialReorder) {
-      setQuantity(initialReorder.quantity ?? 1);
+      setQuantity(clampQ(initialReorder.quantity ?? minQ));
       setRecipientName(initialReorder.recipientName || "");
       setPhoneNumber(initialReorder.phoneNumber || "");
-      setCountry(initialReorder.country || "SA");
+      setCountry(hasCountry(initialReorder.country) ? initialReorder.country : firstCountry);
       setCity(initialReorder.city || "");
       setDistrict(initialReorder.district || "");
       setStreetAddress(initialReorder.streetAddress || "");
       setPostalCode(initialReorder.postalCode || "");
-      setCarrier((initialReorder.carrier as NfcCarrier) || "SMSA");
+      setCarrier(hasCarrier(initialReorder.carrier) ? (initialReorder.carrier as NfcCarrier) : firstCarrier);
       setOrderNotes(initialReorder.orderNotes || "");
+    } else {
+      setQuantity((q) => clampQ(q));
+      setCountry((prev) => (hasCountry(prev) ? prev : firstCountry));
+      setCarrier((prev) => (hasCarrier(prev) ? prev : firstCarrier));
     }
-  }, [isOpen, initialReorder]);
+  }, [isOpen, initialReorder, productConfig]);
 
   useEffect(() => {
     if (isOpen) void refreshQuote();
@@ -171,7 +186,7 @@ export function useNfcOrderModal({
         }
       }
 
-      const { ok, data } = await createNfcCardOrderRequest({
+      const { ok, status, data } = await createNfcCardOrderRequest({
         cardId,
         recipientName,
         phoneNumber,
@@ -188,9 +203,11 @@ export function useNfcOrderModal({
         idempotencyKey: idempotencyKey || undefined,
         expectedMaterial: cardMaterial,
         expectedTotalAmount: quote?.totalAmount,
+        expectedConfigVersion: quote?.configVersion,
       });
       if (!ok || !data.success) {
         setError(data.error || t("portals.nfcModal.orderFailed"));
+        if (status === 409) void refreshQuote(appliedCoupon);
         return;
       }
       if (data.pending && data.checkoutUrl) {
