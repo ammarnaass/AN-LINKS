@@ -63,6 +63,33 @@ export interface CreateNfcOrderInput {
   streetAddress: string;
   postalCode?: string;
   carrier?: NfcCarrier;
+  quantity?: number;
+  couponCode?: string;
+  orderNotes?: string;
+  currency?: string;
+}
+
+export interface NfcOrderQuote {
+  material: string;
+  quantity: number;
+  country: string;
+  carrier: NfcCarrier;
+  currency: string;
+  unitPrice: number;
+  materialSurcharge: number;
+  subtotal: number;
+  bulkDiscountPercent: number;
+  couponCode: string | null;
+  couponDiscountPercent: number;
+  couponError?: string;
+  discountAmount: number;
+  shippingCost: number;
+  totalAmount: number;
+  unitPriceSar: number;
+  shippingSar: number;
+  discountSar: number;
+  totalSar: number;
+  liveGatewayAvailable: boolean;
 }
 
 export interface NfcOrderDTO {
@@ -84,6 +111,12 @@ export interface NfcOrderDTO {
   status: NfcOrderStatus | string;
   amountTotal: number;
   shippingCost: number;
+  quantity?: number;
+  unitPrice?: number;
+  discountAmount?: number;
+  couponCode?: string | null;
+  orderNotes?: string | null;
+  programmedUrl?: string | null;
   currency: string;
   paidAt?: string | null;
   shippedAt?: string | null;

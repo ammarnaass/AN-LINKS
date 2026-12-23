@@ -6,8 +6,8 @@ import { roundMoney } from "@/shared/lib/money";
 import { createLivePspCheckoutSession } from "@/features/payments/server";
 import type { CreateNfcOrderInput } from "../types/nfc-orders.types";
 import { getOrCreateUserNfcCard } from "./nfc-card.service";
+import { computeNfcOrderQuote, resolveProgrammedUrl } from "./nfc-pricing.service";
 import {
-  BASE_CARD_PRICE,
   buildNfcDesignSnapshot,
   createNfcCardOrder,
   resolveCarrierInfo,
@@ -36,6 +36,8 @@ export async function submitNfcCardOrder(params: {
   const streetAddress = asTrimmedString(body.streetAddress);
   const district = asTrimmedString(body.district);
   const postalCode = asTrimmedString(body.postalCode);
+  const orderNotes = asTrimmedString(body.orderNotes).slice(0, 400);
+  const couponCode = asTrimmedString(body.couponCode).toUpperCase();
   const country = resolveCountryCode(typeof body.country === "string" ? body.country : undefined);
 
   if (!recipientName) return { status: 400, payload: { success: false, error: t.nfcRecipientReq } };
@@ -53,16 +55,25 @@ export async function submitNfcCardOrder(params: {
 
   const cardDto = await getOrCreateUserNfcCard(userId);
   const designSnapshot = buildNfcDesignSnapshot(cardDto);
+  const programmedUrl = resolveProgrammedUrl(cardDto);
   const carrierInfo = resolveCarrierInfo(typeof body.carrier === "string" ? body.carrier : undefined);
-  const sarTotalAmount = BASE_CARD_PRICE + carrierInfo.cost;
 
   const catalog = await getActiveCurrencyCatalog();
   const requestedCurrency = asTrimmedString(body.currency).toUpperCase();
-  const presentmentCurrency =
-    requestedCurrency && catalog.rateMap[requestedCurrency]
-      ? requestedCurrency
-      : catalog.baseCurrency;
+  const quote = await computeNfcOrderQuote({
+    material: cardDto.material,
+    quantity: body.quantity,
+    country,
+    carrier: carrierInfo.code,
+    couponCode: couponCode || undefined,
+    requestedCurrency: requestedCurrency || undefined,
+  });
 
+  if (couponCode && quote.couponError) {
+    return { status: 400, payload: { success: false, error: quote.couponError } };
+  }
+
+  const presentmentCurrency = quote.currency;
   const liveGateway =
     (await prisma.paymentGateway.findFirst({
       where: { isEnabled: true, isTestMode: false, supportedCurrencies: { has: presentmentCurrency } },
@@ -94,38 +105,67 @@ export async function submitNfcCardOrder(params: {
           ? catalog.baseCurrency
           : gwSupported[0] || catalog.baseCurrency;
 
-    const cardConverted = convertWithCatalog(BASE_CARD_PRICE, "SAR", settlementCurrency, catalog);
-    const shippingConverted = convertWithCatalog(carrierInfo.cost, "SAR", settlementCurrency, catalog);
-    const settlementTotal = roundMoney(cardConverted + shippingConverted, settlementCurrency);
-    const presentmentAmount = convertWithCatalog(sarTotalAmount, "SAR", presentmentCurrency, catalog);
-    const baseAmountSnapshot = convertWithCatalog(sarTotalAmount, "SAR", catalog.baseCurrency, catalog);
+    const unitConverted = convertWithCatalog(quote.unitPriceSar, "SAR", settlementCurrency, catalog);
+    const discountConverted = convertWithCatalog(quote.discountSar, "SAR", settlementCurrency, catalog);
+    const shippingConverted = convertWithCatalog(quote.shippingSar, "SAR", settlementCurrency, catalog);
+    const settlementTotal = roundMoney(quote.totalSar > 0 ? convertWithCatalog(quote.totalSar, "SAR", settlementCurrency, catalog) : 0, settlementCurrency);
+    const baseAmountSnapshot = convertWithCatalog(quote.totalSar, "SAR", catalog.baseCurrency, catalog);
     const fxRateApplied = catalog.numericRateMap[settlementCurrency] || 1.0;
 
     const clientTxId = `nfc_${crypto.randomUUID()}`;
     const order = await prisma.nfcCardOrder.create({
       data: {
-        userId, cardId: cardDto.id, designSnapshot: designSnapshot as unknown as Prisma.InputJsonValue,
-        isSandbox: false, recipientName: recipientName.slice(0, 100), phoneNumber: phoneNumber.slice(0, 30),
-        country, city: city.slice(0, 60), district: district ? district.slice(0, 60) : null,
-        streetAddress: streetAddress.slice(0, 200), postalCode: postalCode ? postalCode.slice(0, 20) : null,
-        carrier: carrierInfo.code, status: "PENDING_PAYMENT", paymentTxId: clientTxId,
-        amountTotal: settlementTotal, shippingCost: shippingConverted, currency: settlementCurrency,
-        presentmentCurrency, presentmentAmount,
-        settlementCurrency, settlementAmount: settlementTotal,
-        baseCurrency: catalog.baseCurrency, baseAmount: baseAmountSnapshot, fxRateApplied,
+        userId,
+        cardId: cardDto.id,
+        designSnapshot: designSnapshot as unknown as Prisma.InputJsonValue,
+        programmedUrl,
+        isSandbox: false,
+        recipientName: recipientName.slice(0, 100),
+        phoneNumber: phoneNumber.slice(0, 30),
+        country,
+        city: city.slice(0, 60),
+        district: district ? district.slice(0, 60) : null,
+        streetAddress: streetAddress.slice(0, 200),
+        postalCode: postalCode ? postalCode.slice(0, 20) : null,
+        orderNotes: orderNotes || null,
+        carrier: carrierInfo.code,
+        status: "PENDING_PAYMENT",
+        paymentTxId: clientTxId,
+        quantity: quote.quantity,
+        unitPrice: unitConverted,
+        discountAmount: discountConverted,
+        couponCode: quote.couponCode,
+        amountTotal: settlementTotal,
+        shippingCost: shippingConverted,
+        currency: settlementCurrency,
+        presentmentCurrency,
+        presentmentAmount: quote.totalAmount,
+        settlementCurrency,
+        settlementAmount: settlementTotal,
+        baseCurrency: catalog.baseCurrency,
+        baseAmount: baseAmountSnapshot,
+        fxRateApplied,
         gatewayCode: liveGateway.code,
       },
     });
     const baseUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || origin || "").replace(/\/$/, "");
     const psp = await createLivePspCheckoutSession({
-      gatewayCode: liveGateway.code, referenceId: clientTxId, amount: settlementTotal, currency: settlementCurrency,
-      title: reqLocale === "ar" ? `بطاقة NFC الذكية (${carrierInfo.nameAr})` : `Smart NFC Card (${carrierInfo.code})`,
-      buyerEmail: userEmail || "nfc@anlinks.dev", buyerName: recipientName.slice(0, 100),
+      gatewayCode: liveGateway.code,
+      referenceId: clientTxId,
+      amount: settlementTotal,
+      currency: settlementCurrency,
+      title:
+        reqLocale === "ar"
+          ? `بطاقة NFC الذكية ×${quote.quantity} (${carrierInfo.nameAr})`
+          : `Smart NFC Card ×${quote.quantity} (${carrierInfo.code})`,
+      buyerEmail: userEmail || "nfc@anlinks.dev",
+      buyerName: recipientName.slice(0, 100),
       successUrl: `${baseUrl}/dashboard/nfc-card?order_paid=${order.id}`,
       cancelUrl: `${baseUrl}/dashboard/nfc-card?order_cancelled=1`,
       callbackUrl: `${baseUrl}/api/payments/webhook/${encodeURIComponent(liveGateway.code)}`,
       metadata: { nfcOrderId: order.id, referenceId: clientTxId, userId },
-      publishableKey: liveGateway.publishableKey, secretKeyEncrypted: liveGateway.secretKeyEncrypted,
+      publishableKey: liveGateway.publishableKey,
+      secretKeyEncrypted: liveGateway.secretKeyEncrypted,
     });
     if (!psp.ok || !psp.checkoutUrl) {
       await prisma.nfcCardOrder.delete({ where: { id: order.id } }).catch(() => {});
@@ -142,9 +182,19 @@ export async function submitNfcCardOrder(params: {
   }
 
   const order = await createNfcCardOrder(userId, {
-    cardId: cardDto.id, recipientName, phoneNumber, country, city,
-    district: district || undefined, streetAddress, postalCode: postalCode || undefined,
+    cardId: cardDto.id,
+    recipientName,
+    phoneNumber,
+    country,
+    city,
+    district: district || undefined,
+    streetAddress,
+    postalCode: postalCode || undefined,
     carrier: carrierInfo.code as CreateNfcOrderInput["carrier"],
+    quantity: quote.quantity,
+    couponCode: quote.couponCode || undefined,
+    orderNotes: orderNotes || undefined,
+    currency: quote.currency,
   });
   return { status: 201, payload: { success: true, order } };
 }

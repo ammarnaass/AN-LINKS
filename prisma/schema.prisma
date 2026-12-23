@@ -978,8 +978,14 @@ model NfcCardOrder {
   trackingNumber  String?
   status          NfcOrderStatus @default(PENDING_PAYMENT)
   amountTotal     Float          @default(99.0)
-  shippingCost        Float          @default(25.0)
-  currency            String         @default("SAR")
+  shippingCost    Float          @default(25.0)
+  quantity        Int            @default(1)
+  unitPrice       Float          @default(99.0)
+  discountAmount  Float          @default(0.0)
+  couponCode      String?
+  orderNotes      String?
+  programmedUrl   String?
+  currency        String         @default("SAR")
   presentmentCurrency String?
   presentmentAmount   Float?
   settlementCurrency  String?

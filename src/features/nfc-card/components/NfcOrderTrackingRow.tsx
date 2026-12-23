@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Truck, ExternalLink, XCircle } from "lucide-react";
+import { Truck, ExternalLink, XCircle, CheckCircle2, Link2 } from "lucide-react";
 import type { NfcOrderDTO } from "../types/nfc-orders.types";
 
 const STATUS_STYLE_MAP: Record<string, string> = {
@@ -14,6 +14,8 @@ const STATUS_STYLE_MAP: Record<string, string> = {
   REFUND_PENDING: "text-amber-400 bg-amber-400/10 border-amber-400/20",
   REFUNDED: "text-purple-400 bg-purple-400/10 border-purple-400/20",
 };
+
+const TIMELINE_STEPS = ["PAID_PENDING_PRINT", "PRINTED", "IN_TRANSIT", "DELIVERED"] as const;
 
 interface NfcOrderTrackingRowProps {
   order: NfcOrderDTO;
@@ -36,16 +38,36 @@ export function NfcOrderTrackingRow({
   const translatedStatus = t(statusKey);
   const statusLabel = translatedStatus.startsWith("nfcStudio.") ? order.status : translatedStatus;
   const carrierLabel = locale === "ar" ? (order.carrierNameAr || order.carrier) : order.carrier;
+  const activeStepIdx = TIMELINE_STEPS.indexOf(order.status as (typeof TIMELINE_STEPS)[number]);
+  const l = (ar: string, en: string, fr: string) =>
+    locale === "en" ? en : locale === "fr" ? fr : ar;
+
+  const stepLabels: Record<(typeof TIMELINE_STEPS)[number], string> = {
+    PAID_PENDING_PRINT: l("تم الدفع", "Paid", "Payé"),
+    PRINTED: l("مطبوعة ومبرمجة", "Printed", "Imprimée"),
+    IN_TRANSIT: l("في الشحن", "Shipped", "Expédiée"),
+    DELIVERED: l("تم التوصيل", "Delivered", "Livrée"),
+  };
 
   return (
     <div className="p-4 rounded-xl bg-surface-container-high/60 border border-outline-variant/20 space-y-3">
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="font-bold text-xs text-on-surface">{order.recipientName}</span>
+            {(order.quantity ?? 1) > 1 && (
+              <span className="px-1.5 py-0.5 rounded bg-primary/15 text-primary text-[10px] font-mono font-bold">
+                ×{order.quantity}
+              </span>
+            )}
             <span className="text-[10px] text-on-surface-variant font-mono">
               ({order.country} · {order.city})
             </span>
+            {order.couponCode && (
+              <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px] font-mono font-bold">
+                {order.couponCode}
+              </span>
+            )}
             {order.isSandbox && (
               <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 text-[10px] font-bold">
                 {t("nfcStudio.ordersSandbox")}
@@ -53,6 +75,9 @@ export function NfcOrderTrackingRow({
             )}
           </div>
           <p className="text-[11px] text-on-surface-variant mt-0.5">{order.streetAddress}</p>
+          {order.orderNotes && (
+            <p className="text-[11px] text-on-surface-variant/80 italic mt-0.5">{order.orderNotes}</p>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -64,6 +89,30 @@ export function NfcOrderTrackingRow({
           </span>
         </div>
       </div>
+
+      {activeStepIdx >= 0 && (
+        <div className="grid grid-cols-4 gap-1.5 pt-1">
+          {TIMELINE_STEPS.map((st, idx) => {
+            const done = idx <= activeStepIdx;
+            return (
+              <div key={st} className="flex flex-col gap-1">
+                <div className={`h-1 rounded-full transition-colors ${done ? "bg-primary" : "bg-outline-variant/30"}`} />
+                <span className={`text-[10px] font-semibold flex items-center gap-0.5 ${done ? "text-primary" : "text-on-surface-variant/70"}`}>
+                  {done && <CheckCircle2 className="w-2.5 h-2.5 shrink-0" />}
+                  <span className="truncate">{stepLabels[st]}</span>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {order.programmedUrl && (
+        <div className="flex items-center gap-1.5 text-[10px] text-on-surface-variant font-mono bg-surface-container rounded-lg px-2.5 py-1.5 border border-outline-variant/15 truncate">
+          <Link2 className="w-3 h-3 text-primary shrink-0" />
+          <span className="truncate" dir="ltr">{order.programmedUrl}</span>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-outline-variant/20 text-xs text-on-surface-variant">
         <div className="flex items-center gap-1.5">

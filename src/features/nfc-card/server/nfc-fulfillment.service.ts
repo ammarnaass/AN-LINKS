@@ -35,15 +35,24 @@ export {
 export async function createNfcCardOrder(userId: string, input: CreateNfcOrderInput): Promise<NfcOrderDTO> {
   const carrier = resolveCarrierInfo(input.carrier || "SMSA");
   const country = resolveCountryCode(input.country);
-  const shippingCost = carrier.cost;
-  const amountTotal = BASE_CARD_PRICE + shippingCost;
+  const quantity = Math.min(50, Math.max(1, Math.round(input.quantity ?? 1)));
+  const shippingCost = carrier.cost * (country === "SA" ? 1 : 1.65);
+  const unitPrice = BASE_CARD_PRICE;
+  const bulkDiscountPct = quantity >= 10 ? 20 : quantity >= 5 ? 10 : 0;
+  const discountAmount = (unitPrice * quantity * bulkDiscountPct) / 100;
+  const amountTotal = Math.max(0, unitPrice * quantity - discountAmount + shippingCost);
 
   let resolvedCardId = input.cardId || null;
   let designSnapshot: NfcDesignSnapshot | null = null;
+  let programmedUrl: string | null = null;
   try {
     const cardDto = await getOrCreateUserNfcCard(userId);
     resolvedCardId = resolvedCardId || cardDto.id;
     designSnapshot = buildNfcDesignSnapshot(cardDto);
+    programmedUrl =
+      cardDto.targetMode === "DIRECT_URL" && cardDto.customTargetUrl
+        ? cardDto.customTargetUrl
+        : cardDto.nfcTapUrl;
   } catch {
     // Keep non-fatal fallback if user card lookup is unavailable in an isolated test
   }
@@ -53,6 +62,7 @@ export async function createNfcCardOrder(userId: string, input: CreateNfcOrderIn
       userId,
       cardId: resolvedCardId,
       designSnapshot: designSnapshot ? (designSnapshot as unknown as Prisma.InputJsonValue) : undefined,
+      programmedUrl,
       isSandbox: true,
       recipientName: input.recipientName.trim().slice(0, 100),
       phoneNumber: input.phoneNumber.trim().slice(0, 30),
@@ -61,8 +71,13 @@ export async function createNfcCardOrder(userId: string, input: CreateNfcOrderIn
       district: input.district?.trim().slice(0, 60) || null,
       streetAddress: input.streetAddress.trim().slice(0, 200),
       postalCode: input.postalCode?.trim().slice(0, 20) || null,
+      orderNotes: input.orderNotes?.trim().slice(0, 400) || null,
       carrier: carrier.code,
       status: "PAID_PENDING_PRINT",
+      quantity,
+      unitPrice,
+      discountAmount,
+      couponCode: input.couponCode?.trim().toUpperCase() || null,
       amountTotal,
       shippingCost,
       currency: "SAR",

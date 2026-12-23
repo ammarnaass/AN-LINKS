@@ -1,5 +1,6 @@
 import { fetchJson, postJson } from "@/shared/lib/api-client";
 import type { NfcCardConfigDTO, UpdateNfcCardInput } from "../types/nfc.types";
+import type { NfcOrderQuote } from "../types/nfc-orders.types";
 
 export async function fetchNfcStudioCard() {
   return fetchJson<{ success?: boolean; card?: NfcCardConfigDTO; error?: string }>(
@@ -90,4 +91,19 @@ export async function cancelNfcCardOrder(orderId: string) {
     `/api/nfc-card/orders?id=${encodeURIComponent(orderId)}`,
     { method: "DELETE" }
   );
+}
+
+export async function fetchNfcOrderQuote(payload: {
+  material?: string;
+  quantity?: number;
+  country?: string;
+  carrier?: string;
+  couponCode?: string;
+  currency?: string;
+}) {
+  return postJson<{
+    success?: boolean;
+    quote?: NfcOrderQuote;
+    error?: string;
+  }>("/api/nfc-card/quote", payload);
 }

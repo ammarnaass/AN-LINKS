@@ -15,7 +15,7 @@ export const CARRIER_OPTIONS: Record<NfcCarrier, NfcCarrierOption> = {
     cost: 28,
     currency: "SAR",
     estimatedDays: "2-3 أيام عمل",
-    trackingBaseUrl: "",
+    trackingBaseUrl: "https://www.smsaexpress.com/trackingdetails?tracknumbers=",
   },
   ARAMEX: {
     code: "ARAMEX",
@@ -24,7 +24,7 @@ export const CARRIER_OPTIONS: Record<NfcCarrier, NfcCarrierOption> = {
     cost: 32,
     currency: "SAR",
     estimatedDays: "1-2 يوم عمل",
-    trackingBaseUrl: "",
+    trackingBaseUrl: "https://www.aramex.com/track/results?ShipmentNumber=",
   },
   SPL: {
     code: "SPL",
@@ -33,7 +33,7 @@ export const CARRIER_OPTIONS: Record<NfcCarrier, NfcCarrierOption> = {
     cost: 18,
     currency: "SAR",
     estimatedDays: "3-5 أيام عمل",
-    trackingBaseUrl: "",
+    trackingBaseUrl: "https://splonline.com.sa/en/tracking/?track=",
   },
 };
 
@@ -122,6 +122,12 @@ export interface FormatNfcOrderRowInput {
   status: string;
   amountTotal: number;
   shippingCost: number;
+  quantity?: number;
+  unitPrice?: number;
+  discountAmount?: number;
+  couponCode?: string | null;
+  orderNotes?: string | null;
+  programmedUrl?: string | null;
   currency: string;
   paidAt?: Date | null;
   shippedAt?: Date | null;
@@ -135,10 +141,15 @@ export function formatNfcOrderDTO(row: FormatNfcOrderRowInput): NfcOrderDTO {
     typeof row.trackingNumber === "string" && row.trackingNumber.trim()
       ? row.trackingNumber.trim()
       : null;
-  const trackingUrl =
+  const explicitTrackingUrl =
     typeof row.trackingUrl === "string" && /^https?:\/\//i.test(row.trackingUrl.trim())
       ? row.trackingUrl.trim()
       : null;
+  const trackingUrl =
+    explicitTrackingUrl ||
+    (trackingNumber && carrierInfo.trackingBaseUrl
+      ? `${carrierInfo.trackingBaseUrl}${encodeURIComponent(trackingNumber)}`
+      : null);
 
   return {
     id: row.id,
@@ -159,6 +170,12 @@ export function formatNfcOrderDTO(row: FormatNfcOrderRowInput): NfcOrderDTO {
     status: row.status as NfcOrderStatus,
     amountTotal: row.amountTotal,
     shippingCost: row.shippingCost,
+    quantity: row.quantity ?? 1,
+    unitPrice: row.unitPrice ?? row.amountTotal,
+    discountAmount: row.discountAmount ?? 0,
+    couponCode: row.couponCode ?? null,
+    orderNotes: row.orderNotes ?? null,
+    programmedUrl: row.programmedUrl ?? null,
     currency: row.currency,
     paidAt: row.paidAt ? row.paidAt.toISOString() : null,
     shippedAt: row.shippedAt ? row.shippedAt.toISOString() : null,
