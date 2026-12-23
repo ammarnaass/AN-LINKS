@@ -1,0 +1,71 @@
+import type { LocalizedTemplateGallery } from "./landing-templates-data";
+
+export const templatesFr: LocalizedTemplateGallery = {
+  tag: "Aperçu interactif des modèles",
+  title: "Une mise en page adaptée à chaque activité",
+  subtitle: "Changez de catégorie pour voir comment la structure de votre page s'adapte.",
+  note: "Aperçus illustratifs — entièrement personnalisables après inscription",
+  cta: "Créer ma page avec ce modèle",
+  templates: [
+    {
+      id: "creator",
+      category: "creator",
+      categoryName: "Créateur vidéo & contenu",
+      creatorName: "Aperçu Créateur",
+      handle: "yourname",
+      avatarUrl: "",
+      bio: "Un espace dédié à vos dernières vidéos, ateliers et réservations de consultation.",
+      url: "anlinks.dev/yourname",
+      links: [
+        { icon: "play_circle", title: "Vidéo ou publication mise en avant", color: "text-primary" },
+        { icon: "download", title: "Fichier numérique ou pack de ressources", color: "text-secondary" },
+        { icon: "calendar_today", title: "Réserver une session de conseil", color: "text-tertiary" },
+      ],
+    },
+    {
+      id: "store",
+      category: "store",
+      categoryName: "Boutique & Marque",
+      creatorName: "Aperçu Boutique",
+      handle: "yourstore",
+      avatarUrl: "",
+      bio: "Présentez vos produits numériques, codes promo et paiements directs.",
+      url: "anlinks.dev/yourstore",
+      links: [
+        { icon: "shopping_cart", title: "Parcourir les produits et services", color: "text-primary" },
+        { icon: "local_offer", title: "Section offres et codes promo", color: "text-secondary" },
+        { icon: "support_agent", title: "Canal de support client direct", color: "text-tertiary" },
+      ],
+    },
+    {
+      id: "podcast",
+      category: "podcast",
+      categoryName: "Podcast & Média",
+      creatorName: "Aperçu Podcast",
+      handle: "yourpodcast",
+      avatarUrl: "",
+      bio: "Regroupez vos plateformes d'écoute et votre newsletter sur une seule page.",
+      url: "anlinks.dev/yourpodcast",
+      links: [
+        { icon: "podcasts", title: "Écouter sur Apple Podcasts", color: "text-primary" },
+        { icon: "graphic_eq", title: "Bibliothèque d'épisodes sur Spotify", color: "text-secondary" },
+        { icon: "mail", title: "S'abonner à la newsletter", color: "text-tertiary" },
+      ],
+    },
+    {
+      id: "writer",
+      category: "writer",
+      categoryName: "Auteur & Consultant",
+      creatorName: "Aperçu Consultant",
+      handle: "yourprofile",
+      avatarUrl: "",
+      bio: "Partagez vos articles, guides numériques et demandes de collaboration.",
+      url: "anlinks.dev/yourprofile",
+      links: [
+        { icon: "menu_book", title: "Télécharger l'e-book ou le guide", color: "text-primary" },
+        { icon: "edit_note", title: "Derniers articles et publications", color: "text-secondary" },
+        { icon: "co_present", title: "Demander une consultation", color: "text-tertiary" },
+      ],
+    },
+  ],
+};

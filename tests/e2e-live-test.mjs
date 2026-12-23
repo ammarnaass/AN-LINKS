@@ -15,7 +15,7 @@ async function runTests() {
   assert(landingHtml.includes("anlinks.dev/"), "Landing page should have handle claim prefix");
   assert(landingHtml.includes("احجز رابطك"), "Landing page should contain claim CTA button");
 
-  assert(landingHtml.includes("فيصل الشمري") || landingHtml.includes("طارق المنصور"), "Landing page should render phone mockup showcase");
+  assert(landingHtml.includes("معاينة صفحة صانع محتوى") || landingHtml.includes("Creator Page Preview"), "Landing page should render honest phone mockup preview");
   console.log("   ✅ Landing Page: 200 OK, RTL verified, Hero & Mockup present.");
 
   console.log("\n1b. Testing EN & FR SSR Localization (GET / with anlinks_locale cookie)...");

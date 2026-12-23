@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
 import { useTranslation } from "@/shared/i18n";
 import { getLandingContent } from "../../constants/i18n";
 
@@ -13,16 +12,8 @@ export function PhoneBentoTiles() {
   return (
     <div className="w-full flex flex-col gap-3">
       <div className="w-full bg-surface-container-low rounded-xl p-3 flex flex-col gap-2 hover:bg-surface-container transition-colors cursor-pointer">
-        <div className="relative w-full h-28 rounded-lg overflow-hidden bg-surface-container-high">
-          <Image
-            unoptimized
-            width={320}
-            height={112}
-            className="w-full h-full object-cover"
-            alt="Studio content"
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuAiHQG-5svtX-byGr_5cfpU0mSLy0pofVz155SvSQQH1UwfxOH314vLEALfTETuPcpFpVborvY04-gRQQ5j0UOWNybAKJm6nI4sMsXlKFvWuYNZAf3HzfMxMFFC--yeAENJu8o-r3sUcTxmvgr-VQz4gtN7NDci5-hRrqOjyquNEayOUDOWhju3b6VME6vbBRITTVzHkNhLqHCidvKyWx33-wgjG-43Bn8EAopprhsv"
-          />
-          <div className="absolute inset-0 bg-surface-container-lowest/40 flex items-center justify-center">
+        <div className="relative w-full h-28 rounded-lg overflow-hidden bg-gradient-to-br from-primary-container/25 via-surface-container-high to-secondary-container/25">
+          <div className="absolute inset-0 bg-surface-container-lowest/30 flex items-center justify-center">
             <div className="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shadow-lg">
               <span className="material-symbols-outlined text-[22px]">play_arrow</span>
             </div>

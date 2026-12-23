@@ -27,14 +27,14 @@ import {
 import { pricingTiersAr } from "@/features/landing/constants/i18n";
 
 describe("Stitch _9 Landing Page Exact Parity Test Suite", () => {
-  it("should export exact 4 creator template categories", () => {
+  it("should export exact 4 honest creator template preview categories", () => {
     expect(LANDING_TEMPLATES).toHaveLength(4);
     const categories = LANDING_TEMPLATES.map((t) => t.category);
     expect(categories).toEqual(["creator", "store", "podcast", "writer"]);
-    expect(LANDING_TEMPLATES[0].creatorName).toBe("سارة المهيدب");
-    expect(LANDING_TEMPLATES[1].creatorName).toBe("متجر نبتة وخزف");
-    expect(LANDING_TEMPLATES[2].creatorName).toBe("بودكاست زاوية أخرى");
-    expect(LANDING_TEMPLATES[3].creatorName).toBe("د. طارق المنصور");
+    expect(LANDING_TEMPLATES[0].creatorName).toBe("نموذج صانع محتوى");
+    expect(LANDING_TEMPLATES[1].creatorName).toBe("نموذج متجر رقمي");
+    expect(LANDING_TEMPLATES[2].creatorName).toBe("نموذج بودكاست");
+    expect(LANDING_TEMPLATES[3].creatorName).toBe("نموذج كاتب أو مستشار");
   });
 
   it("should export exact 4 FAQs with verbatim answers from _9", () => {

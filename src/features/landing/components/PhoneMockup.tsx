@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
+import { BrandLogo } from "@/shared/ui";
 import { useTranslation } from "@/shared/i18n";
 import { getLandingContent } from "../constants/i18n";
 import { FloatingAnalyticsCard } from "./mockup/FloatingAnalyticsCard";
@@ -27,15 +27,10 @@ export function PhoneMockup() {
 
         <div className="w-full bg-surface-container-lowest rounded-[36px] overflow-hidden p-5 pt-12 flex flex-col items-center">
           <div className="relative mb-3">
-            <div className="w-20 h-20 rounded-full p-1 bg-gradient-to-tr from-primary-container via-tertiary-container to-secondary-container shadow-md">
-              <Image
-                unoptimized
-                width={80}
-                height={80}
-                className="w-full h-full rounded-full object-cover"
-                alt={content.creatorName}
-                src="https://lh3.googleusercontent.com/aida-public/AB6AXuBtCG1l8MU-TPAQrrs-GnIqgHe1fT59n-QyRn_tJngVy1VGTaGPHCFTyDM4lxxo3RY6_PHzL2lTNP0YnCgOgIYYDe9AUnxO17nl4M9EmqUHKpy3Iz9Oiubce8kfv2Yvf3c7nArj_M_wjENrNH2cBPWC1HZpp_zWn9sQk_yC_CYtusrDwFLQW8wRN18rjuuUZfcecQRUGAYZ8PoElkIx6bHGaYo6Z8LsXVHskw1Lostl"
-              />
+            <div className="w-20 h-20 rounded-full p-1 bg-gradient-to-tr from-primary-container via-tertiary-container to-secondary-container shadow-md flex items-center justify-center">
+              <div className="w-full h-full rounded-full bg-surface-container flex items-center justify-center">
+                <BrandLogo variant="icon" size="lg" href={null} />
+              </div>
             </div>
             <div className="absolute -bottom-1 -end-1 w-6 h-6 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
               <span className="material-symbols-outlined text-[14px]">check</span>

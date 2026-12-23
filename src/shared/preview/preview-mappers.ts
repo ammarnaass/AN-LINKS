@@ -1,4 +1,5 @@
 import type { LinkData, SocialItem } from "@/shared/types/links-preview.types";
+import type { AppearanceConfig, PartialAppearanceConfig } from "@/shared/types/appearance-config.types";
 import { mapLinksToPhonePreview } from "@/shared/ui/phone/phone-mappers";
 
 export { mapLinksToPhonePreview };
@@ -32,6 +33,7 @@ export interface PreviewState {
   badgeColor: string | null;
   badgeIcon: string;
   layoutMode?: string;
+  appearanceConfig?: AppearanceConfig | PartialAppearanceConfig | null;
   isPublished: boolean;
   isLoaded: boolean;
   fetchError?: string | null;
@@ -73,6 +75,7 @@ export function toPhoneMockupProps(preview: PreviewState) {
     badgeColor: preview.badgeColor,
     badgeIcon: preview.badgeIcon,
     layoutMode: preview.layoutMode,
+    appearanceConfig: preview.appearanceConfig ?? null,
     links: mapLinksToPhonePreview(preview.links),
     socials: preview.socials,
   };
@@ -104,6 +107,7 @@ export const DEFAULT_PREVIEW: PreviewState = {
   badgeColor: null,
   badgeIcon: "CheckCircle2",
   layoutMode: "LIST",
+  appearanceConfig: null,
   isPublished: true,
   isLoaded: false,
   links: [],

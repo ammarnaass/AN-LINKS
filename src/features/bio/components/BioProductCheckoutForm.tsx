@@ -6,15 +6,6 @@ import { useTranslation } from "@/shared/i18n";
 import { DigitalProductItem, StoreGatewayOption } from "../types/bio.types";
 import { OrderBumpCallout } from "./OrderBumpCallout";
 
-const DEFAULT_GATEWAYS: StoreGatewayOption[] = [
-  { code: "mada", nameAr: "مدى", nameEn: "mada", isTestMode: true, supportedCurrencies: ["SAR"] },
-  { code: "apple_pay", nameAr: "Apple Pay", nameEn: "Apple Pay", isTestMode: true, supportedCurrencies: ["SAR", "AED", "USD", "KWD"] },
-  { code: "stc_pay", nameAr: "STC Pay", nameEn: "STC Pay", isTestMode: true, supportedCurrencies: ["SAR"] },
-  { code: "tabby", nameAr: "تابي", nameEn: "Tabby", isTestMode: true, supportedCurrencies: ["SAR", "AED", "KWD"] },
-  { code: "tamara", nameAr: "تمارا", nameEn: "Tamara", isTestMode: true, supportedCurrencies: ["SAR", "AED", "KWD"] },
-  { code: "stripe", nameAr: "بطاقة ائتمانية", nameEn: "Stripe", isTestMode: true, supportedCurrencies: ["SAR", "AED", "USD", "KWD", "EUR"] },
-];
-
 interface BioProductCheckoutFormProps {
   product: DigitalProductItem;
   effectivePrice: number;
@@ -61,11 +52,12 @@ export function BioProductCheckoutForm({
   onSubmit,
 }: BioProductCheckoutFormProps) {
   const { locale, t } = useTranslation();
-  const sourceList = storeGateways && storeGateways.length > 0 ? storeGateways : DEFAULT_GATEWAYS;
+  const sourceList = storeGateways && storeGateways.length > 0 ? storeGateways : [];
   const availableGateways = sourceList.filter(
     (gw) => !gw.supportedCurrencies?.length || gw.supportedCurrencies.includes(product.currency)
   );
-  const gatewaysToRender = availableGateways.length > 0 ? availableGateways : sourceList;
+  const gatewaysToRender = availableGateways;
+  const hasNoGateways = gatewaysToRender.length === 0;
 
   const hasOrderBump = Boolean(product.isOrderBumpActive && product.orderBumpProductId);
   const bumpAmount = product.bumpPrice ?? 0;
@@ -111,23 +103,33 @@ export function BioProductCheckoutForm({
         />
       )}
 
-      <div className="flex items-center gap-1.5 flex-wrap">
-        <CreditCard className="w-3.5 h-3.5 text-primary shrink-0" />
-        {gatewaysToRender.map((gw) => (
-          <button
-            key={gw.code}
-            type="button"
-            onClick={() => onGatewayChange(gw.code)}
-            className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${gatewayCode === gw.code
-              ? "bg-primary/15 border-primary text-on-surface"
-              : "bg-surface-container-lowest/70 border-outline-variant/30 text-on-surface-variant"
-              }`}
-          >
-            {locale === "ar" ? gw.nameAr : gw.nameEn || gw.nameAr}
-            {gw.isTestMode ? ` ${t("bio.storeTestModeSuffix")}` : ""}
-          </button>
-        ))}
-      </div>
+      {hasNoGateways ? (
+        <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] font-semibold text-amber-300">
+          {locale === "ar"
+            ? "لا توجد بوابات دفع مفعّلة حالياً لهذه العملة. يرجى تفعيل بوابة دفع من لوحة التحكم."
+            : locale === "fr"
+              ? "Aucune passerelle de paiement active pour cette devise actuellement."
+              : "No active payment gateways are configured for this currency yet."}
+        </div>
+      ) : (
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <CreditCard className="w-3.5 h-3.5 text-primary shrink-0" />
+          {gatewaysToRender.map((gw) => (
+            <button
+              key={gw.code}
+              type="button"
+              onClick={() => onGatewayChange(gw.code)}
+              className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition cursor-pointer ${gatewayCode === gw.code
+                ? "bg-primary/15 border-primary text-on-surface"
+                : "bg-surface-container-lowest/70 border-outline-variant/30 text-on-surface-variant"
+                }`}
+            >
+              {locale === "ar" ? gw.nameAr : gw.nameEn || gw.nameAr}
+              {gw.isTestMode ? ` ${t("bio.storeTestModeSuffix")}` : ""}
+            </button>
+          ))}
+        </div>
+      )}
 
       {displayCurrency && displayCurrency.toUpperCase() !== product.currency.toUpperCase() && (
         <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[10px] text-amber-300">
@@ -159,8 +161,8 @@ export function BioProductCheckoutForm({
           />
           <button
             type="submit"
-            disabled={isProcessing}
-            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-primary text-on-primary flex items-center gap-1 shrink-0 cursor-pointer"
+            disabled={isProcessing || (totalAmount > 0 && hasNoGateways)}
+            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-primary text-on-primary flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-50"
           >
             {isProcessing ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />

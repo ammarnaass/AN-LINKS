@@ -14,6 +14,8 @@ interface PhoneLinksSectionProps {
   resolvedRadius: string;
   buttonClass: string;
   buttonStyleProps?: React.CSSProperties;
+  gapStyle?: React.CSSProperties;
+  buttonHoverClass?: string;
 }
 
 export function PhoneLinksSection({
@@ -27,6 +29,8 @@ export function PhoneLinksSection({
   resolvedRadius,
   buttonClass,
   buttonStyleProps,
+  gapStyle,
+  buttonHoverClass = "",
 }: PhoneLinksSectionProps) {
   if (activeLinks.length === 0) {
     return (
@@ -61,12 +65,12 @@ export function PhoneLinksSection({
   }
 
   return (
-    <div className="w-full flex flex-col gap-2.5 my-2">
+    <div className="w-full flex flex-col gap-2.5 my-2" style={gapStyle}>
       {activeLinks.map((link) => (
         <PhoneInteractiveLink
           key={link.id}
           link={{ ...link, type: link.type || undefined }}
-          buttonClass={`${resolvedRadius} ${buttonClass}`}
+          buttonClass={`${resolvedRadius} ${buttonClass} ${buttonHoverClass}`.trim()}
           baseStyleProps={buttonStyleProps}
         />
       ))}

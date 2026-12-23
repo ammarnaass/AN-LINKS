@@ -122,6 +122,8 @@ async function runBioSuggestMode(params: {
     status: 200,
     body: {
       success: true,
+      isFallback: true,
+      fallbackReason: apiKey ? "GEMINI_UNAVAILABLE" : "GEMINI_KEY_NOT_CONFIGURED",
       suggestions: fallbackSuggestions,
       data: { bio: fallbackSuggestions[0], options: fallbackSuggestions },
     },

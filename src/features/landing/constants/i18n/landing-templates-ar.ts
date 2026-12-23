@@ -1,0 +1,71 @@
+import type { LocalizedTemplateGallery } from "./landing-templates-data";
+
+export const templatesAr: LocalizedTemplateGallery = {
+  tag: "معاينة تفاعلية للقوالب",
+  title: "لكل مجال قالبه الخاص.. استعرض نماذج التصميم",
+  subtitle: "بدّل بين الفئات لترى كيف تتكيّف بنية صفحة الروابط حسب نوع نشاطك.",
+  note: "نماذج توضيحية قابلة للتخصيص الكامل بعد التسجيل",
+  cta: "أنشئ صفحتك بهذا القالب",
+  templates: [
+    {
+      id: "creator",
+      category: "creator",
+      categoryName: "صانع محتوى ومرئي",
+      creatorName: "نموذج صانع محتوى",
+      handle: "yourname",
+      avatarUrl: "",
+      bio: "مساحة مخصصة لعرض أحدث أعمالك المرئية، ورش العمل، وحجوزات الاستشارات.",
+      url: "anlinks.dev/yourname",
+      links: [
+        { icon: "play_circle", title: "أحدث فيديو أو عمل مرئي مميز", color: "text-primary" },
+        { icon: "download", title: "ملف رقمي أو حزمة موارد للتحميل", color: "text-secondary" },
+        { icon: "calendar_today", title: "حجز جلسة استشارية عبر التقويم", color: "text-tertiary" },
+      ],
+    },
+    {
+      id: "store",
+      category: "store",
+      categoryName: "متجر وعلامة تجارية",
+      creatorName: "نموذج متجر رقمي",
+      handle: "yourstore",
+      avatarUrl: "",
+      bio: "واجهة متكاملة لعرض المنتجات الرقمية والعروض واستقبال الطلبات مباشرة.",
+      url: "anlinks.dev/yourstore",
+      links: [
+        { icon: "shopping_cart", title: "تصفح المنتجات الرقمية والخدمات", color: "text-primary" },
+        { icon: "local_offer", title: "قسم العروض وأكواد الخصم المخصصة", color: "text-secondary" },
+        { icon: "support_agent", title: "قناة التواصل المباشر مع العملاء", color: "text-tertiary" },
+      ],
+    },
+    {
+      id: "podcast",
+      category: "podcast",
+      categoryName: "بودكاست وإعلام رقمي",
+      creatorName: "نموذج بودكاست",
+      handle: "yourpodcast",
+      avatarUrl: "",
+      bio: "جمع كافة منصات الاستماع والنشرة البريدية الأسبوعية في صفحة واحدة منظمة.",
+      url: "anlinks.dev/yourpodcast",
+      links: [
+        { icon: "podcasts", title: "الاستماع عبر Apple Podcasts", color: "text-primary" },
+        { icon: "graphic_eq", title: "مكتبة الحلقات على Spotify", color: "text-secondary" },
+        { icon: "mail", title: "الاشتراك في النشرة البريدية", color: "text-tertiary" },
+      ],
+    },
+    {
+      id: "writer",
+      category: "writer",
+      categoryName: "كاتب وباحث",
+      creatorName: "نموذج كاتب أو مستشار",
+      handle: "yourprofile",
+      avatarUrl: "",
+      bio: "مشاركة المقالات والكتب الرقمية وطلبات الاستشارات والخطابات الاحترافية.",
+      url: "anlinks.dev/yourprofile",
+      links: [
+        { icon: "menu_book", title: "تحميل الكتاب أو الدليل الرقمي", color: "text-primary" },
+        { icon: "edit_note", title: "أحدث المقالات والمنشورات", color: "text-secondary" },
+        { icon: "co_present", title: "طلب استشارة أو تعاون مهني", color: "text-tertiary" },
+      ],
+    },
+  ],
+};

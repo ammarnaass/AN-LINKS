@@ -1,3 +1,5 @@
+import type { AppearanceConfig, PartialAppearanceConfig } from "./appearance-config.types";
+
 export type ButtonStyle = "filled" | "glass" | "soft" | "outline";
 export type ButtonShadow = "none" | "soft" | "strong" | "glow";
 export type BorderRadius = "rounded-none" | "rounded-md" | "rounded-xl" | "rounded-full";
@@ -58,6 +60,7 @@ export interface ProfileData {
   newsletterTitle?: string | null;
   newsletterSubtitle?: string | null;
   newsletterButtonText?: string | null;
+  appearanceConfig?: AppearanceConfig | PartialAppearanceConfig | unknown;
 }
 
 export interface PreviewLinkItemInput {

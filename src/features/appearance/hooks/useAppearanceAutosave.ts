@@ -30,12 +30,13 @@ export function useAppearanceAutosave() {
     avatarBorderWidth: preview.avatarBorderWidth, avatarBorderColor: preview.avatarBorderColor,
     badgeEnabled: preview.badgeEnabled, badgeShape: preview.badgeShape, badgeSize: preview.badgeSize,
     badgeColor: preview.badgeColor, badgeIcon: preview.badgeIcon, layoutMode: preview.layoutMode,
+    appearanceConfig: preview.appearanceConfig ?? null,
   }), [
     preview.themeKey, preview.accentColor, preview.buttonStyle, preview.borderRadius, preview.font,
     preview.backgroundType, preview.customBackground, preview.buttonShadow, preview.socialPosition,
     preview.cardStyle, preview.bgOverlayOpacity, preview.avatarFrameShape, preview.avatarBorderWidth,
     preview.avatarBorderColor, preview.badgeEnabled, preview.badgeShape, preview.badgeSize,
-    preview.badgeColor, preview.badgeIcon, preview.layoutMode,
+    preview.badgeColor, preview.badgeIcon, preview.layoutMode, preview.appearanceConfig,
   ]);
 
   const customizerProfile: ProfileData = {
@@ -87,7 +88,7 @@ export function useAppearanceAutosave() {
     preview.font, preview.backgroundType, preview.customBackground, preview.buttonShadow, preview.socialPosition,
     preview.cardStyle, preview.bgOverlayOpacity, preview.avatarFrameShape, preview.avatarBorderWidth,
     preview.avatarBorderColor, preview.badgeEnabled, preview.badgeShape, preview.badgeSize,
-    preview.badgeColor, preview.badgeIcon, preview.layoutMode, saveProfile,
+    preview.badgeColor, preview.badgeIcon, preview.layoutMode, preview.appearanceConfig, saveProfile,
   ]);
 
   useEffect(() => {
@@ -123,6 +124,7 @@ export function useAppearanceAutosave() {
       badgeEnabled: p.badgeEnabled ?? true, badgeShape: p.badgeShape || "circle",
       badgeSize: p.badgeSize || "md", badgeColor: p.badgeColor !== undefined ? p.badgeColor : null,
       badgeIcon: p.badgeIcon || "CheckCircle2", layoutMode: p.layoutMode || undefined,
+      appearanceConfig: p.appearanceConfig !== undefined ? p.appearanceConfig : null,
     });
   };
 

@@ -1,8 +1,12 @@
 import { PrismaClient } from "@prisma/client";
 
 export async function seedNotifications(prisma: PrismaClient) {
-  console.log("📢 Seeding System Notifications...");
-  await prisma.systemNotification.deleteMany({});
+  console.log("📢 Seeding Demo System Notifications...");
+  const existingCount = await prisma.systemNotification.count();
+  if (existingCount > 0) {
+    console.log(`ℹ️ Skipping demo notifications (${existingCount} already exist).`);
+    return;
+  }
 
   const n1 = await prisma.systemNotification.create({
     data: {

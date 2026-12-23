@@ -25,6 +25,16 @@ const BANNED = [
   "أكثر من 120 قالباً",
   "Over 120 templates",
   "Plus de 120 modèles",
+  "فيصل الشمري",
+  "سارة المهيدب",
+  "متجر نبتة وخزف",
+  "بودكاست زاوية أخرى",
+  "د. سلمان المهنا",
+  "RAWABET15",
+  "ANLINKS15",
+  "aida-public",
+  "▲ 34.6%",
+  "+14,280",
 ];
 
 function walk(dir: string): string[] {

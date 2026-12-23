@@ -17,7 +17,7 @@ export function FloatingAnalyticsCard() {
         </span>
       </div>
       <div className="flex items-baseline gap-2">
-        <span className="text-xl font-bold text-on-surface font-mono">+14,280</span>
+        <span className="text-sm font-bold text-on-surface font-mono">CTR · UTM</span>
         <span className="text-xs text-primary font-bold font-mono">{content.analyticsGrowth}</span>
       </div>
       <svg className="w-full h-8 text-primary overflow-visible mt-1" fill="none" viewBox="0 0 100 24">

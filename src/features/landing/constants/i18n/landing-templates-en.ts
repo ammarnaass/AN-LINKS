@@ -1,0 +1,71 @@
+import type { LocalizedTemplateGallery } from "./landing-templates-data";
+
+export const templatesEn: LocalizedTemplateGallery = {
+  tag: "Interactive Template Preview",
+  title: "A Tailored Layout for Every Niche",
+  subtitle: "Switch between categories to see how your page structure adapts to your work.",
+  note: "Illustrative previews — fully customizable after sign-up",
+  cta: "Start with this layout",
+  templates: [
+    {
+      id: "creator",
+      category: "creator",
+      categoryName: "Video & Content Creator",
+      creatorName: "Creator Layout Preview",
+      handle: "yourname",
+      avatarUrl: "",
+      bio: "A dedicated space for your latest videos, workshops, and consultation bookings.",
+      url: "anlinks.dev/yourname",
+      links: [
+        { icon: "play_circle", title: "Featured video or latest release", color: "text-primary" },
+        { icon: "download", title: "Digital download or resource pack", color: "text-secondary" },
+        { icon: "calendar_today", title: "Book a consultation session", color: "text-tertiary" },
+      ],
+    },
+    {
+      id: "store",
+      category: "store",
+      categoryName: "Store & Brand",
+      creatorName: "Digital Store Preview",
+      handle: "yourstore",
+      avatarUrl: "",
+      bio: "Showcase digital products, custom coupons, and direct customer checkout in one place.",
+      url: "anlinks.dev/yourstore",
+      links: [
+        { icon: "shopping_cart", title: "Browse digital products & services", color: "text-primary" },
+        { icon: "local_offer", title: "Dedicated offers & coupon section", color: "text-secondary" },
+        { icon: "support_agent", title: "Direct customer support channel", color: "text-tertiary" },
+      ],
+    },
+    {
+      id: "podcast",
+      category: "podcast",
+      categoryName: "Podcast & Media",
+      creatorName: "Podcast Layout Preview",
+      handle: "yourpodcast",
+      avatarUrl: "",
+      bio: "Gather all listening platforms and your weekly newsletter in one organized hub.",
+      url: "anlinks.dev/yourpodcast",
+      links: [
+        { icon: "podcasts", title: "Listen on Apple Podcasts", color: "text-primary" },
+        { icon: "graphic_eq", title: "Episode library on Spotify", color: "text-secondary" },
+        { icon: "mail", title: "Subscribe to the newsletter", color: "text-tertiary" },
+      ],
+    },
+    {
+      id: "writer",
+      category: "writer",
+      categoryName: "Writer & Consultant",
+      creatorName: "Consultant Layout Preview",
+      handle: "yourprofile",
+      avatarUrl: "",
+      bio: "Share articles, digital guides, and accept advisory or collaboration requests.",
+      url: "anlinks.dev/yourprofile",
+      links: [
+        { icon: "menu_book", title: "Download e-book or guide", color: "text-primary" },
+        { icon: "edit_note", title: "Latest articles & publications", color: "text-secondary" },
+        { icon: "co_present", title: "Request advisory or speaking", color: "text-tertiary" },
+      ],
+    },
+  ],
+};

@@ -1,3 +1,5 @@
+import type { AppearanceConfig, PartialAppearanceConfig } from "@/shared/types/appearance-config.types";
+
 export interface PhoneScreenContentProps {
   displayName?: string;
   username?: string;
@@ -45,5 +47,6 @@ export interface PhoneScreenContentProps {
   bgOverlayOpacity?: number | null;
   cardStyle?: string | null;
   layoutMode?: string | null;
+  appearanceConfig?: AppearanceConfig | PartialAppearanceConfig | null;
   servicesCount?: number;
 }

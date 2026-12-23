@@ -68,6 +68,7 @@ export function PreviewProvider({
             badgeColor: prof.badgeColor !== undefined ? prof.badgeColor : prev.badgeColor,
             badgeIcon: prof.badgeIcon || prev.badgeIcon,
             layoutMode: prof.layoutMode || prev.layoutMode,
+            appearanceConfig: prof.appearanceConfig !== undefined ? prof.appearanceConfig : prev.appearanceConfig,
             isPublished: prof.isPublished !== false,
             links: l?.links || [],
             socials: l?.socials || [],

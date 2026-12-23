@@ -20,10 +20,12 @@ describe("Phase 28 Cleanup & Consistency", () => {
     expect(html).toContain("(الحد 20)");
   });
 
-  it("does not hardcode http://localhost:3000/admin in prisma/seed.ts", () => {
+  it("does not hardcode http://localhost:3000/admin or seed demo fixtures in prisma/seed.ts", () => {
     const seedSrc = fs.readFileSync(path.resolve(process.cwd(), "prisma/seed.ts"), "utf8");
     expect(seedSrc).not.toContain('"http://localhost:3000/admin"');
-    expect(seedSrc).toContain("NEXTAUTH_URL");
+    expect(seedSrc).not.toContain("seedFamousCreators");
+    expect(seedSrc).not.toContain("seedNotifications");
+    expect(seedSrc).not.toContain("seedFathiAccount");
   });
 
   it("imports ProfileData from shared types without legacy BioPageContent or circular bio imports in MobilePreview.tsx", () => {

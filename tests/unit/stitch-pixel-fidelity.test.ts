@@ -19,14 +19,16 @@ describe("Stitch Pixel Fidelity Verification", () => {
     expect(html).toContain("رمز QR ديناميكي مخصص");
   });
 
-  it("should render PhoneMockup with 3 floating cards and Faisal profile", () => {
+  it("should render PhoneMockup with 3 floating cards and honest preview copy", () => {
     const html = renderToString(React.createElement(PhoneMockup));
-    expect(html).toContain("زيارات اليوم المباشرة");
-    expect(html).toContain("+14,280");
+    expect(html).toContain("تحليلات الزيارات المباشرة");
+    expect(html).toContain("CTR · UTM");
     expect(html).toContain("فاحص الروابط الذكي");
-    expect(html).toContain("مبيعة كتاب إلكتروني جديدة");
-    expect(html).toContain("فيصل الشمري");
-    expect(html).toContain("دليل إطلاق المنتجات الرقمية");
+    expect(html).toContain("إشعار بيع فوري");
+    expect(html).toContain("معاينة صفحة صانع محتوى");
+    expect(html).toContain("منتج رقمي قابل للتحميل");
+    expect(html).not.toContain("فيصل الشمري");
+    expect(html).not.toContain("+14,280");
   });
 
   it("should render LinkButton with highlightBadge chip", () => {

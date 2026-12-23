@@ -1,5 +1,6 @@
 import { prisma } from "@/shared/db";
 import { sanitizeThumbnailUrl } from "@/shared/utils/url-sanitizer";
+import { validateAppearanceConfigPatch } from "@/shared/utils/appearance-config.schema";
 import { parseSafeStyleField } from "@/features/links/server";
 import { getCreatorQuotaEntitlements, isAdvancedProfilePatch } from "@/shared/server";
 import {
@@ -84,6 +85,14 @@ export async function updateCreatorProfileWithValidation(params: {
     const bgResult = validateAndExtractCustomBackground(String(body.customBackground), locale);
     if (bgResult.error) return { status: 400, body: { success: false, error: bgResult.error } };
     data.customBackground = bgResult.value;
+  }
+
+  if (body.appearanceConfig !== undefined) {
+    const acCheck = validateAppearanceConfigPatch(body.appearanceConfig);
+    if (!acCheck.valid) {
+      return { status: 400, body: { success: false, error: acCheck.error } };
+    }
+    data.appearanceConfig = acCheck.value;
   }
 
   parseProfileUpdates(body, data);

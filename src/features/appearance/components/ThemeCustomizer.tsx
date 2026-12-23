@@ -1,9 +1,17 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
+import { Box, Layers, MousePointerClick, Palette, Sparkles, Type, UserCircle2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import {
+  DEFAULT_APPEARANCE_CONFIG,
+  mergeAppearanceConfig,
+  resolveAppearanceConfig,
+} from "@/shared/utils/appearance-config.schema";
+import type { PartialAppearanceConfig } from "@/shared/types/appearance-config.types";
 import { THEMES, ThemeConfig } from "../constants/themes";
 import { ProfileData, CardStyle } from "../types/appearance.types";
+import { AppearanceAccordionSection } from "./AppearanceAccordionSection";
 import { ProfileEditorCard } from "./ProfileEditorCard";
 import { ThemePresetsGrid } from "./ThemePresetsGrid";
 import { BackgroundPicker } from "./BackgroundPicker";
@@ -11,133 +19,153 @@ import { ButtonAndRadiusPicker } from "./ButtonAndRadiusPicker";
 import { FontPicker } from "./FontPicker";
 import { CardStylePicker } from "./CardStylePicker";
 import { LayoutModePicker } from "./LayoutModePicker";
+import { HeaderBannerControls } from "./studio/HeaderBannerControls";
+import { AtmosphereControls } from "./studio/AtmosphereControls";
+import { FrameContainerControls } from "./studio/FrameContainerControls";
+import { LinksButtonsControls } from "./studio/LinksButtonsControls";
+import { TypographySpacingControls } from "./studio/TypographySpacingControls";
+import { SectionsOrderControls } from "./studio/SectionsOrderControls";
 
 interface ThemeCustomizerProps {
   profile: ProfileData;
   onProfileChange: (newProfile: ProfileData) => void;
 }
 
+type StudioSectionKey = "identity" | "theme" | "frame" | "buttons" | "typography" | "sections";
+
 export function ThemeCustomizer({ profile, onProfileChange }: ThemeCustomizerProps) {
-  const { t, locale } = useTranslation();
+  const { locale } = useTranslation();
+  const isEn = locale === "en";
+  const isFr = locale === "fr";
+  const l = (ar: string, en: string, fr: string) => (isEn ? en : isFr ? fr : ar);
+
+  const [open, setOpen] = useState<Record<StudioSectionKey, boolean>>({
+    identity: true,
+    theme: true,
+    frame: false,
+    buttons: false,
+    typography: false,
+    sections: false,
+  });
+
+  const toggle = (key: StudioSectionKey) => setOpen((prev) => ({ ...prev, [key]: !prev[key] }));
+  const config = useMemo(() => resolveAppearanceConfig(profile.appearanceConfig), [profile.appearanceConfig]);
 
   const handleChange = (field: keyof ProfileData, value: string | boolean) => {
+    onProfileChange({ ...profile, [field]: value });
+  };
+
+  const handlePatchConfig = (patch: PartialAppearanceConfig) => {
     onProfileChange({
       ...profile,
-      [field]: value,
+      appearanceConfig: mergeAppearanceConfig(profile.appearanceConfig, patch),
+    });
+  };
+
+  const handleResetConfig = () => {
+    onProfileChange({
+      ...profile,
+      appearanceConfig: { ...DEFAULT_APPEARANCE_CONFIG, sectionOrder: [...DEFAULT_APPEARANCE_CONFIG.sectionOrder] },
     });
   };
 
   const handleSelectTheme = (theme: ThemeConfig) => {
-    onProfileChange({
-      ...profile,
-      themeKey: theme.id,
-      accentColor: theme.accentColor,
-    });
+    onProfileChange({ ...profile, themeKey: theme.id, accentColor: theme.accentColor });
   };
 
-  const handleBackgroundChange = (
-    type: "THEME" | "SOLID" | "GRADIENT" | "IMAGE",
-    value?: string | null
-  ) => {
-    onProfileChange({
-      ...profile,
-      backgroundType: type,
-      customBackground: value ?? null,
-    });
+  const handleBackgroundChange = (type: "THEME" | "SOLID" | "GRADIENT" | "IMAGE", value?: string | null) => {
+    onProfileChange({ ...profile, backgroundType: type, customBackground: value ?? null });
   };
 
-  const currentTheme =
-    profile.themeKey && THEMES[profile.themeKey]
-      ? THEMES[profile.themeKey]
-      : THEMES.layanDark;
+  const currentTheme = profile.themeKey && THEMES[profile.themeKey] ? THEMES[profile.themeKey] : THEMES.layanDark;
 
   return (
-    <div className="space-y-6">
-      <ProfileEditorCard
-        profile={profile}
-        currentTheme={currentTheme}
-        onChange={handleChange}
-      />
+    <div className="space-y-4">
+      <AppearanceAccordionSection
+        title={l("الهوية والصورة والغلاف", "Identity, Avatar & Cover Banner", "Identité, avatar et bannière")}
+        subtitle={l("الصورة، الغلاف العلوي، المحاذاة وإظهار العناصر", "Banner, avatar size, glow & header toggles", "Bannière, taille avatar et alignement")}
+        icon={UserCircle2}
+        isOpen={open.identity}
+        onToggle={() => toggle("identity")}
+      >
+        <ProfileEditorCard profile={profile} currentTheme={currentTheme} onChange={handleChange} />
+        <HeaderBannerControls config={config} onPatch={handlePatchConfig} />
+      </AppearanceAccordionSection>
 
-      <ThemePresetsGrid
-        selectedThemeKey={profile.themeKey || "layanDark"}
-        onSelectTheme={handleSelectTheme}
-      />
+      <AppearanceAccordionSection
+        title={l("القالب والخلفية والأجواء", "Theme, Background & Atmosphere", "Thème, fond et atmosphère")}
+        subtitle={l("القوالب، الألوان، الأنماط الهندسية، الضبابية والتوهج", "Presets, patterns, blur, brightness & glow", "Modèles, motifs, flou et halo")}
+        icon={Sparkles}
+        isOpen={open.theme}
+        onToggle={() => toggle("theme")}
+      >
+        <ThemePresetsGrid selectedThemeKey={profile.themeKey || "layanDark"} onSelectTheme={handleSelectTheme} />
+        <BackgroundPicker
+          backgroundType={(profile.backgroundType as "THEME" | "SOLID" | "GRADIENT" | "IMAGE") || "THEME"}
+          customBackground={profile.customBackground}
+          bgOverlayOpacity={profile.bgOverlayOpacity}
+          activeThemeName={locale === "ar" ? currentTheme.nameAr : currentTheme.name}
+          onBackgroundChange={handleBackgroundChange}
+          onOverlayOpacityChange={(op) => onProfileChange({ ...profile, bgOverlayOpacity: op })}
+        />
+        <AtmosphereControls config={config} onPatch={handlePatchConfig} />
+      </AppearanceAccordionSection>
 
-      <BackgroundPicker
-        backgroundType={(profile.backgroundType as "THEME" | "SOLID" | "GRADIENT" | "IMAGE") || "THEME"}
-        customBackground={profile.customBackground}
-        bgOverlayOpacity={profile.bgOverlayOpacity}
-        activeThemeName={locale === "ar" ? currentTheme.nameAr : currentTheme.name}
-        onBackgroundChange={handleBackgroundChange}
-        onOverlayOpacityChange={(op) => onProfileChange({ ...profile, bgOverlayOpacity: op })}
-      />
+      <AppearanceAccordionSection
+        title={l("الإطار الرئيسي والحاوية", "Main Frame & Glass Container", "Cadre principal et verre")}
+        subtitle={l("العرض، الشفافية، ضبابية الزجاج، الحدود والظل", "Width, opacity, backdrop blur, border & shadow", "Largeur, opacité, flou et bordure")}
+        icon={Box}
+        isOpen={open.frame}
+        onToggle={() => toggle("frame")}
+      >
+        <CardStylePicker cardStyle={(profile.cardStyle as CardStyle) || "glass"} onCardStyleChange={(st) => handleChange("cardStyle", st)} />
+        <FrameContainerControls config={config} onPatch={handlePatchConfig} />
+      </AppearanceAccordionSection>
 
-      <CardStylePicker
-        cardStyle={(profile.cardStyle as CardStyle) || "glass"}
-        onCardStyleChange={(st) => handleChange("cardStyle", st)}
-      />
+      <AppearanceAccordionSection
+        title={l("الروابط والأزرار والتفاعل", "Links, Buttons & Motion", "Liens, boutons et animations")}
+        subtitle={l("النمط، الألوان المخصصة، المسافات وحركات التمرير", "Style, custom colors, gap, height & hover", "Style, couleurs, espacement et survol")}
+        icon={MousePointerClick}
+        isOpen={open.buttons}
+        onToggle={() => toggle("buttons")}
+      >
+        <ButtonAndRadiusPicker
+          buttonStyle={profile.buttonStyle || "filled"}
+          borderRadius={profile.borderRadius || "rounded-xl"}
+          buttonShadow={profile.buttonShadow || "none"}
+          onStyleChange={(st) => handleChange("buttonStyle", st)}
+          onRadiusChange={(rad) => handleChange("borderRadius", rad)}
+          onShadowChange={(sh) => handleChange("buttonShadow", sh)}
+        />
+        <LinksButtonsControls config={config} onPatch={handlePatchConfig} />
+      </AppearanceAccordionSection>
 
-      <LayoutModePicker
-        layoutMode={profile.layoutMode || "LIST"}
-        onLayoutModeChange={(mode) => handleChange("layoutMode", mode)}
-      />
+      <AppearanceAccordionSection
+        title={l("الخطوط والألوان والإيقاع البصري", "Typography & Spacing Rhythm", "Typographie et espacement")}
+        subtitle={l("الخط، ألوان النصوص، الأحجام وتباعد الأسطر", "Font, text colors, sizes & density", "Police, couleurs, tailles et densité")}
+        icon={Type}
+        isOpen={open.typography}
+        onToggle={() => toggle("typography")}
+      >
+        <FontPicker selectedFont={profile.font || "Cairo"} onFontChange={(f) => handleChange("font", f)} />
+        <TypographySpacingControls config={config} onPatch={handlePatchConfig} />
+      </AppearanceAccordionSection>
 
-      <ButtonAndRadiusPicker
-        buttonStyle={profile.buttonStyle || "filled"}
-        borderRadius={profile.borderRadius || "rounded-xl"}
-        buttonShadow={profile.buttonShadow || "none"}
-        onStyleChange={(st) => handleChange("buttonStyle", st)}
-        onRadiusChange={(rad) => handleChange("borderRadius", rad)}
-        onShadowChange={(sh) => handleChange("buttonShadow", sh)}
-      />
+      <AppearanceAccordionSection
+        title={l("ترتيب الأقسام والتخطيط", "Sections Order & Layout", "Ordre des sections et disposition")}
+        subtitle={l("LIST أو Bento، ترتيب الوحدات، الإظهار وإعادة التعيين", "Mode, section order, visibility & reset", "Mode, ordre, visibilité et réinitialisation")}
+        icon={Layers}
+        isOpen={open.sections}
+        onToggle={() => toggle("sections")}
+      >
+        <LayoutModePicker layoutMode={profile.layoutMode || "LIST"} onLayoutModeChange={(mode) => handleChange("layoutMode", mode)} />
+        <SectionsOrderControls config={config} onPatch={handlePatchConfig} onReset={handleResetConfig} />
+      </AppearanceAccordionSection>
 
-      <FontPicker
-        selectedFont={profile.font || "Cairo"}
-        onFontChange={(f) => handleChange("font", f)}
-      />
-
-      <section className="bg-surface-container-low rounded-2xl p-6 shadow-xl border border-outline-variant/30 space-y-4">
-        <div className="flex items-center justify-between pb-4 border-b border-surface-container-highest/60">
-          <div className="flex items-center gap-3">
-            <span className="w-8 h-8 rounded-lg bg-secondary/10 text-secondary flex items-center justify-center">
-              <span className="material-symbols-outlined text-[20px]">share</span>
-            </span>
-            <div>
-              <h3 className="font-bold text-on-surface text-base">{t("appearance.socialPosTitle")}</h3>
-              <p className="text-xs text-on-surface-variant">{t("appearance.socialPosSubtitle")}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() => handleChange("socialPosition", "top")}
-            className={`p-3.5 rounded-xl border text-center transition flex flex-col items-center gap-1.5 ${
-              (profile.socialPosition || "top") === "top"
-                ? "bg-surface-container-high border-primary text-primary ring-1 ring-primary shadow-sm"
-                : "bg-surface-container border-outline-variant/30 text-on-surface-variant hover:text-on-surface"
-            }`}
-          >
-            <span className="font-bold text-xs">{t("appearance.socialPosTop")}</span>
-            <span className="text-[11px] opacity-75">{t("appearance.socialPosTopDesc")}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleChange("socialPosition", "bottom")}
-            className={`p-3.5 rounded-xl border text-center transition flex flex-col items-center gap-1.5 ${
-              profile.socialPosition === "bottom"
-                ? "bg-surface-container-high border-primary text-primary ring-1 ring-primary shadow-sm"
-                : "bg-surface-container border-outline-variant/30 text-on-surface-variant hover:text-on-surface"
-            }`}
-          >
-            <span className="font-bold text-xs">{t("appearance.socialPosBottom")}</span>
-            <span className="text-[11px] opacity-75">{t("appearance.socialPosBottomDesc")}</span>
-          </button>
-        </div>
-      </section>
+      <div className="flex items-center justify-end gap-2 text-[11px] text-on-surface-variant px-1">
+        <Palette className="w-3.5 h-3.5 text-primary" />
+        <span>{l("كل تغيير ينعكس فوراً في المعاينة ويُحفظ تلقائياً", "Every change updates live and autosaves", "Chaque modification s'applique en direct")}</span>
+      </div>
     </div>
   );
 }

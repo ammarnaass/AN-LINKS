@@ -119,6 +119,7 @@ model Profile {
   whatsappAlertsEnabled Boolean @default(false)
   vatNumber            String?
   aiPreferences        Json?
+  appearanceConfig     Json?
 }
 
 enum PlatformCategory {

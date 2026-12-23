@@ -4,6 +4,8 @@ import React from "react";
 import { LinkButton } from "./LinkButton";
 import { BentoLinkCard } from "./BentoLinkCard";
 import { useTranslation } from "@/shared/i18n";
+import { resolveAppearanceConfig } from "@/shared/utils/appearance-config.schema";
+import { computeAppearanceStyles } from "@/shared/utils/appearance-styles.resolver";
 import { LinkItem, ProfileData } from "../types/bio.types";
 
 interface BioLinksDeckProps {
@@ -21,6 +23,9 @@ export function BioLinksDeck({
 }: BioLinksDeckProps) {
   const { t } = useTranslation();
   const isBento2d = profile.layoutMode === "BENTO_2D";
+  const cfg = resolveAppearanceConfig(profile.appearanceConfig);
+  const computed = computeAppearanceStyles(cfg, profile.accentColor);
+  const enhancedButtonClass = `${buttonClass} ${computed.buttonHoverClass}`.trim();
 
   if (links.length === 0) {
     return (
@@ -38,9 +43,10 @@ export function BioLinksDeck({
       data-layout-mode={isBento2d ? "BENTO_2D" : "LIST"}
       className={
         isBento2d
-          ? "w-full grid grid-cols-2 sm:grid-cols-4 auto-rows-[112px] grid-flow-dense gap-3 my-4"
-          : "w-full flex flex-col gap-3.5 my-4"
+          ? "w-full grid grid-cols-2 sm:grid-cols-4 auto-rows-[112px] grid-flow-dense gap-3 my-2"
+          : "w-full flex flex-col my-2"
       }
+      style={isBento2d ? undefined : computed.linksGapStyle}
     >
       {links.map((link) =>
         isBento2d ? (
@@ -52,7 +58,7 @@ export function BioLinksDeck({
             borderRadius={profile.borderRadius}
             accentColor={profile.accentColor}
             buttonShadow={profile.buttonShadow}
-            buttonClass={buttonClass}
+            buttonClass={enhancedButtonClass}
             isPreview={isPreview}
           />
         ) : (
@@ -64,7 +70,7 @@ export function BioLinksDeck({
             borderRadius={profile.borderRadius}
             accentColor={profile.accentColor}
             buttonShadow={profile.buttonShadow}
-            buttonClass={buttonClass}
+            buttonClass={enhancedButtonClass}
             isPreview={isPreview}
           />
         )

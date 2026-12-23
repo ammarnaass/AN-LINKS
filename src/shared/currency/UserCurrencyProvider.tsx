@@ -11,44 +11,16 @@ import {
   type PublicCurrencyDTO,
 } from "@/shared/lib/money";
 import { useTranslation } from "@/shared/i18n";
+import {
+  buildCurrencySpecMap,
+  createFallbackCurrencyContext,
+  currencyDtoToSpec,
+  DEFAULT_FALLBACK_CURRENCIES,
+  STORAGE_CURRENCY_KEY,
+  type UserCurrencyContextValue,
+} from "./currency-context.helpers";
 
-const STORAGE_CURRENCY_KEY = "anlinks_preferred_currency";
-
-export interface UserCurrencyContextValue {
-  activeCurrency: CurrencySpec;
-  baseCurrency: CurrencySpec;
-  currencies: CurrencySpec[];
-  isReady: boolean;
-  setCurrency: (code: string) => Promise<void>;
-  convertPrice: (amount: number, fromCurrency?: string | null, toCurrency?: string | null) => number;
-  formatPrice: (amount: number, fromCurrency?: string | null, toCurrency?: string | null) => string;
-}
-
-const DEFAULT_FALLBACK_LIST: CurrencySpec[] = [
-  resolveCurrencySpec("USD"),
-  resolveCurrencySpec("SAR"),
-  resolveCurrencySpec("AED"),
-  resolveCurrencySpec("KWD"),
-  resolveCurrencySpec("EGP"),
-  resolveCurrencySpec("EUR"),
-];
-
-function dtoToSpec(dto: PublicCurrencyDTO): CurrencySpec {
-  const code = normalizeCurrencyCode(dto.code);
-  const base = resolveCurrencySpec(code);
-  return {
-    ...base,
-    nameAr: dto.nameAr || base.nameAr,
-    nameEn: dto.nameEn || base.nameEn,
-    symbol: dto.symbol || base.symbol,
-    symbolEn: dto.symbolEn || base.symbolEn,
-    decimals: dto.decimals ?? base.decimals,
-    exchangeRateToUSD: dto.rate > 0 ? dto.rate : base.exchangeRateToUSD,
-    isBaseCurrency: Boolean(dto.isBase),
-    isActive: true,
-    autoDetectCountries: dto.countries ?? base.autoDetectCountries,
-  };
-}
+export type { UserCurrencyContextValue } from "./currency-context.helpers";
 
 const UserCurrencyContext = createContext<UserCurrencyContextValue | null>(null);
 
@@ -67,7 +39,7 @@ export function UserCurrencyProvider({
 }: UserCurrencyProviderProps) {
   const { locale } = useTranslation();
   const [currencies, setCurrencies] = useState<CurrencySpec[]>(() =>
-    initialCurrencies?.length ? initialCurrencies.map(dtoToSpec) : DEFAULT_FALLBACK_LIST
+    initialCurrencies?.length ? initialCurrencies.map(currencyDtoToSpec) : DEFAULT_FALLBACK_CURRENCIES
   );
   const [baseCode, setBaseCode] = useState<string>(() => {
     if (initialBaseCurrency) return normalizeCurrencyCode(initialBaseCurrency);
@@ -83,30 +55,34 @@ export function UserCurrencyProvider({
     let mounted = true;
     fetch("/api/currencies")
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: {
-        success?: boolean;
-        baseCurrency?: string;
-        effectiveCurrency?: string;
-        detectedCurrency?: string;
-        currencies?: PublicCurrencyDTO[];
-      } | null) => {
-        if (!mounted || !data?.success || !Array.isArray(data.currencies) || data.currencies.length === 0) {
-          return;
+      .then(
+        (
+          data: {
+            success?: boolean;
+            baseCurrency?: string;
+            effectiveCurrency?: string;
+            detectedCurrency?: string;
+            currencies?: PublicCurrencyDTO[];
+          } | null
+        ) => {
+          if (!mounted || !data?.success || !Array.isArray(data.currencies) || data.currencies.length === 0) {
+            return;
+          }
+          const nextSpecs = data.currencies.map(currencyDtoToSpec);
+          setCurrencies(nextSpecs);
+          const serverBase = normalizeCurrencyCode(
+            data.baseCurrency || nextSpecs.find((s) => s.isBaseCurrency)?.code || "USD"
+          );
+          setBaseCode(serverBase);
+          const serverEffective = normalizeCurrencyCode(
+            data.effectiveCurrency || data.detectedCurrency || serverBase
+          );
+          if (nextSpecs.some((s) => s.code === serverEffective)) {
+            setActiveCode(serverEffective);
+          }
+          setIsReady(true);
         }
-        const nextSpecs = data.currencies.map(dtoToSpec);
-        setCurrencies(nextSpecs);
-        const serverBase = normalizeCurrencyCode(
-          data.baseCurrency || nextSpecs.find((s) => s.isBaseCurrency)?.code || "USD"
-        );
-        setBaseCode(serverBase);
-        const serverEffective = normalizeCurrencyCode(
-          data.effectiveCurrency || data.detectedCurrency || serverBase
-        );
-        if (nextSpecs.some((s) => s.code === serverEffective)) {
-          setActiveCode(serverEffective);
-        }
-        setIsReady(true);
-      })
+      )
       .catch(() => {});
 
     return () => {
@@ -151,15 +127,7 @@ export function UserCurrencyProvider({
     [currencies]
   );
 
-  const specMap = useMemo(() => {
-    const map: Record<string, CurrencySpec> = {};
-    const rates: Record<string, number> = { ...BASELINE_RATES_TO_USD };
-    for (const c of currencies) {
-      map[c.code] = c;
-      if (c.exchangeRateToUSD > 0) rates[c.code] = c.exchangeRateToUSD;
-    }
-    return { map, rates };
-  }, [currencies]);
+  const specMap = useMemo(() => buildCurrencySpecMap(currencies), [currencies]);
 
   const baseCurrency = useMemo(
     () =>
@@ -217,25 +185,5 @@ export function UserCurrencyProvider({
 export function useUserCurrency(): UserCurrencyContextValue {
   const ctx = useContext(UserCurrencyContext);
   const { locale } = useTranslation();
-
-  return useMemo(() => {
-    if (ctx) return ctx;
-    const usd = resolveCurrencySpec("USD");
-    const sar = resolveCurrencySpec("SAR");
-    const specs: Record<string, CurrencySpec> = { USD: usd, SAR: sar };
-    const convertPrice = (amount: number, from?: string | null, to?: string | null) =>
-      convertMoney({ amount, fromCurrency: from || "USD", toCurrency: to || "USD", specs, rates: BASELINE_RATES_TO_USD });
-    return {
-      activeCurrency: usd,
-      baseCurrency: usd,
-      currencies: [usd, sar],
-      isReady: false,
-      setCurrency: async () => {},
-      convertPrice,
-      formatPrice: (amount, from, to) => {
-        const tgt = normalizeCurrencyCode(to || "USD");
-        return formatMoney(convertPrice(amount, from, tgt), specs[tgt] || usd, locale);
-      },
-    };
-  }, [ctx, locale]);
+  return useMemo(() => ctx ?? createFallbackCurrencyContext(locale), [ctx, locale]);
 }
