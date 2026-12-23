@@ -7,7 +7,12 @@ import type {
   BioFramePadding,
   BioFrameRadius,
   BioFrameShadow,
+  BioLineHeight,
 } from "../types/appearance-config.types";
+import { hexToRgba } from "./appearance-contrast.utils";
+import { resolveSocialBarStyles, type ResolvedSocialBarStyles } from "./appearance-social-styles";
+
+export { hexToRgba };
 
 const FRAME_RADIUS_CLASS: Record<BioFrameRadius, string> = {
   none: "rounded-none",
@@ -46,22 +51,6 @@ const BUTTON_HOVER_CLASS: Record<BioButtonHover, string> = {
   pulse: "hover:animate-pulse",
 };
 
-export function hexToRgba(hex: string, opacityPercent: number): string {
-  const clean = hex.replace("#", "").trim();
-  const full =
-    clean.length === 3
-      ? clean
-          .split("")
-          .map((c) => c + c)
-          .join("")
-      : clean.slice(0, 6);
-  const r = Number.parseInt(full.slice(0, 2), 16) || 0;
-  const g = Number.parseInt(full.slice(2, 4), 16) || 0;
-  const b = Number.parseInt(full.slice(4, 6), 16) || 0;
-  const a = Math.max(0, Math.min(1, opacityPercent / 100));
-  return `rgba(${r}, ${g}, ${b}, ${a.toFixed(2)})`;
-}
-
 export function getBgPatternStyle(pattern: BioBgPattern, accentColor?: string | null): React.CSSProperties | undefined {
   const tint = accentColor || "#4edea3";
   if (pattern === "dots") {
@@ -91,6 +80,18 @@ export function getBgPatternStyle(pattern: BioBgPattern, accentColor?: string | 
   return undefined;
 }
 
+const BIO_LINE_HEIGHT_CLASS: Record<BioLineHeight, string> = {
+  tight: "leading-snug",
+  normal: "leading-normal",
+  relaxed: "leading-relaxed",
+};
+
+const AVATAR_SHADOW_CLASS: Record<"none" | "soft" | "strong", string> = {
+  none: "shadow-none",
+  soft: "shadow-lg",
+  strong: "shadow-2xl",
+};
+
 export interface ComputedAppearanceStyles {
   bgFilterStyle?: React.CSSProperties;
   bgPatternStyle?: React.CSSProperties;
@@ -104,6 +105,15 @@ export interface ComputedAppearanceStyles {
   linksGapStyle: React.CSSProperties;
   densityGapClass: string;
   ambientGlowColor: string | null;
+  textPrimaryStyle?: React.CSSProperties;
+  textSecondaryStyle?: React.CSSProperties;
+  displayNameStyle: React.CSSProperties;
+  bioStyle: React.CSSProperties;
+  bioLineHeightClass: string;
+  headerContainerAlignClass: string;
+  headerTextAlignClass: string;
+  avatarShadowClass: string;
+  socialStyles: ResolvedSocialBarStyles;
 }
 
 export function computeAppearanceStyles(
@@ -177,5 +187,14 @@ export function computeAppearanceStyles(
     linksGapStyle: { gap: `${config.buttonGap}px` },
     densityGapClass,
     ambientGlowColor: config.ambientGlowEnabled ? glowBase : null,
+    textPrimaryStyle: config.textPrimaryColor ? { color: config.textPrimaryColor } : undefined,
+    textSecondaryStyle: config.textSecondaryColor ? { color: config.textSecondaryColor } : undefined,
+    displayNameStyle: { fontSize: `${config.displayNameSize}px`, ...(config.textPrimaryColor ? { color: config.textPrimaryColor } : {}) },
+    bioStyle: { fontSize: `${config.bioSize}px`, ...(config.textSecondaryColor ? { color: config.textSecondaryColor } : {}) },
+    bioLineHeightClass: BIO_LINE_HEIGHT_CLASS[config.bioLineHeight],
+    headerContainerAlignClass: config.headerAlign === "start" ? "items-start text-start" : "items-center text-center",
+    headerTextAlignClass: config.headerAlign === "start" ? "text-start justify-start" : "text-center justify-center",
+    avatarShadowClass: AVATAR_SHADOW_CLASS[config.avatarShadow],
+    socialStyles: resolveSocialBarStyles(config, accentColor),
   };
 }

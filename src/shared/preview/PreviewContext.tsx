@@ -70,6 +70,16 @@ export function PreviewProvider({
             layoutMode: prof.layoutMode || prev.layoutMode,
             appearanceConfig: prof.appearanceConfig !== undefined ? prof.appearanceConfig : prev.appearanceConfig,
             isPublished: prof.isPublished !== false,
+            productsCount: prof.previewMeta?.productsCount ?? prev.productsCount,
+            previewProducts: prof.previewMeta?.previewProducts ?? prev.previewProducts,
+            servicesCount: prof.previewMeta?.servicesCount ?? prev.servicesCount,
+            newsletterEnabled: prof.previewMeta?.newsletterEnabled ?? prev.newsletterEnabled,
+            newsletterTitle:
+              prof.previewMeta?.newsletterTitle !== undefined
+                ? prof.previewMeta.newsletterTitle
+                : prev.newsletterTitle,
+            allowRemoveBranding: prof.previewMeta?.allowRemoveBranding ?? prev.allowRemoveBranding,
+            allowAiCopilot: prof.previewMeta?.allowAiCopilot ?? prev.allowAiCopilot,
             links: l?.links || [],
             socials: l?.socials || [],
             fetchError: null,

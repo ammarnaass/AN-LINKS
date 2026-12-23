@@ -20,6 +20,9 @@ export interface LinkButtonProps {
   accentColor?: string | null;
   buttonShadow?: string | null;
   buttonClass?: string;
+  buttonHeightClass?: string;
+  buttonAlignClass?: string;
+  baseStyleProps?: React.CSSProperties;
   isPreview?: boolean;
   highlightBadge?: string | null;
 }
@@ -27,9 +30,11 @@ export interface LinkButtonProps {
 function LinkInner({
   link,
   highlightBadge,
+  centerText = false,
 }: {
   link: LinkItem;
   highlightBadge?: string | null;
+  centerText?: boolean;
 }) {
   const { t } = useTranslation();
 
@@ -44,8 +49,8 @@ function LinkInner({
             <Globe className="w-5 h-5" />
           )}
         </div>
-        <div className="flex flex-col text-start truncate">
-          <div className="flex items-center gap-2 truncate">
+        <div className={`flex flex-col truncate flex-1 ${centerText ? "items-center text-center" : "text-start"}`}>
+          <div className={`flex items-center gap-2 truncate ${centerText ? "justify-center" : ""}`}>
             <span className="font-semibold text-sm sm:text-base text-inherit group-hover:text-primary transition-colors truncate">
               {link.title}
             </span>
@@ -88,6 +93,9 @@ export function LinkButton({
   accentColor,
   buttonShadow,
   buttonClass,
+  buttonHeightClass = "py-4",
+  buttonAlignClass = "",
+  baseStyleProps,
   isPreview = false,
   highlightBadge,
 }: LinkButtonProps) {
@@ -113,14 +121,16 @@ export function LinkButton({
     accentColor,
     buttonShadow,
     buttonClass,
+    baseStyleProps,
   });
 
+  const centerText = buttonAlignClass.includes("text-center");
   const content = (
     <div
-      className={`group relative w-full p-4 flex items-center justify-between transition-all duration-300 transform hover:-translate-y-0.5 active:scale-[0.99] overflow-hidden border border-outline-variant/25 ${resolvedRadius} ${resolvedButtonClass} ${shadowClass}`}
+      className={`group relative w-full px-4 ${buttonHeightClass} flex items-center justify-between transition-all duration-300 transform hover:-translate-y-0.5 active:scale-[0.99] overflow-hidden border border-outline-variant/25 ${resolvedRadius} ${resolvedButtonClass} ${shadowClass}`}
       style={customStyle}
     >
-      <LinkInner link={link} highlightBadge={highlightBadge} />
+      <LinkInner link={link} highlightBadge={highlightBadge} centerText={centerText} />
     </div>
   );
 

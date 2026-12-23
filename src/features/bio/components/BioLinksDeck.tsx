@@ -59,6 +59,7 @@ export function BioLinksDeck({
             accentColor={profile.accentColor}
             buttonShadow={profile.buttonShadow}
             buttonClass={enhancedButtonClass}
+            baseStyleProps={computed.buttonStyleOverride}
             isPreview={isPreview}
           />
         ) : (
@@ -71,6 +72,9 @@ export function BioLinksDeck({
             accentColor={profile.accentColor}
             buttonShadow={profile.buttonShadow}
             buttonClass={enhancedButtonClass}
+            buttonHeightClass={computed.buttonHeightClass}
+            buttonAlignClass={computed.buttonAlignClass}
+            baseStyleProps={computed.buttonStyleOverride}
             isPreview={isPreview}
           />
         )

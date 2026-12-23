@@ -11,9 +11,15 @@ interface BioAiAgentWidgetProps {
   username: string;
   displayName: string;
   accentColor?: string | null;
+  position?: "bottom-end" | "bottom-start";
 }
 
-export function BioAiAgentWidget({ username, displayName, accentColor = "#6366f1" }: BioAiAgentWidgetProps) {
+export function BioAiAgentWidget({
+  username,
+  displayName,
+  accentColor = "#6366f1",
+  position = "bottom-end",
+}: BioAiAgentWidgetProps) {
   const { direction, t } = useTranslation();
   const {
     isOpen,
@@ -31,7 +37,7 @@ export function BioAiAgentWidget({ username, displayName, accentColor = "#6366f1
 
   return (
     <>
-      <div className="fixed bottom-5 end-5 z-40" dir={direction}>
+      <div className={`fixed bottom-5 ${position === "bottom-start" ? "start-5" : "end-5"} z-40`} dir={direction}>
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}

@@ -11,6 +11,11 @@ export type BioButtonHover = "none" | "lift" | "glow" | "scale" | "pulse";
 export type BioButtonHeight = "compact" | "normal" | "tall";
 export type BioContentDensity = "compact" | "normal" | "airy";
 export type BioLineHeight = "tight" | "normal" | "relaxed";
+export type BioSocialIconShape = "circle" | "rounded" | "square" | "pill";
+export type BioSocialIconSize = "sm" | "md" | "lg";
+export type BioSocialColorMode = "theme" | "brand" | "accent" | "monochrome";
+export type BioModuleCardStyle = "full" | "compact";
+export type BioCopilotPosition = "bottom-end" | "bottom-start";
 
 export interface AppearanceConfig {
   // 1. Header & Identity
@@ -70,6 +75,17 @@ export interface AppearanceConfig {
   showBooking: boolean;
   showNewsletter: boolean;
   showFooterReport: boolean;
+
+  // 7. Socials, Module Styles, Branding & AI Copilot
+  socialIconShape: BioSocialIconShape;
+  socialIconSize: BioSocialIconSize;
+  socialIconColorMode: BioSocialColorMode;
+  storeStyle: BioModuleCardStyle;
+  bookingStyle: BioModuleCardStyle;
+  newsletterStyle: BioModuleCardStyle;
+  showFooterBranding: boolean;
+  showAiCopilot: boolean;
+  aiCopilotPosition: BioCopilotPosition;
 }
 
 export type PartialAppearanceConfig = Partial<AppearanceConfig>;

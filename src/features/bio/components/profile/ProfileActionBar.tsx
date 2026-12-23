@@ -8,6 +8,7 @@ import { shareBioProfile } from "../../utils/share-bio.utils";
 export interface ProfileActionBarProps {
   username?: string;
   displayName?: string;
+  showQr?: boolean;
   onOpenQr?: () => void;
   onOpenShare?: () => void;
 }
@@ -15,6 +16,7 @@ export interface ProfileActionBarProps {
 export function ProfileActionBar({
   username,
   displayName,
+  showQr = true,
   onOpenQr,
   onOpenShare,
 }: ProfileActionBarProps) {
@@ -48,15 +50,19 @@ export function ProfileActionBar({
 
   return (
     <div className="w-full flex items-center justify-between mb-6 px-1">
-      <button
-        type="button"
-        onClick={onOpenQr}
-        className="w-9 h-9 rounded-full bg-surface-container-high/80 text-on-surface flex items-center justify-center hover:bg-surface-bright hover:text-primary transition-all shadow-sm active:scale-95 group cursor-pointer"
-        title={t("bio.showQr")}
-        aria-label={t("bio.showQr")}
-      >
-        <QrCode className="w-4 h-4 group-hover:rotate-6 transition-transform" />
-      </button>
+      {showQr ? (
+        <button
+          type="button"
+          onClick={onOpenQr}
+          className="w-9 h-9 rounded-full bg-surface-container-high/80 text-on-surface flex items-center justify-center hover:bg-surface-bright hover:text-primary transition-all shadow-sm active:scale-95 group cursor-pointer"
+          title={t("bio.showQr")}
+          aria-label={t("bio.showQr")}
+        >
+          <QrCode className="w-4 h-4 group-hover:rotate-6 transition-transform" />
+        </button>
+      ) : (
+        <span className="w-9" />
+      )}
 
       <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high/90 border border-outline-variant/25 shadow-xs">
         <span className="relative flex h-2 w-2">

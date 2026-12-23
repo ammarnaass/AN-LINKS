@@ -1,7 +1,7 @@
 import type { Locale } from "../types/i18n.types";
 import { normalizeLocale } from "./direction";
 
-function parseHexRgb(hex?: string | null): [number, number, number] | null {
+export function parseHexRgb(hex?: string | null): [number, number, number] | null {
   if (!hex) return null;
   const clean = hex.trim().replace(/^#/, "");
   if (/^[0-9a-f]{3}$/i.test(clean)) {
@@ -21,7 +21,7 @@ function parseHexRgb(hex?: string | null): [number, number, number] | null {
   return null;
 }
 
-function relativeLuminance(rgb: [number, number, number]): number {
+export function relativeLuminance(rgb: [number, number, number]): number {
   const [r, g, b] = rgb.map((v) => {
     const s = v / 255;
     return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);

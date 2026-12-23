@@ -11,7 +11,7 @@ import {
 } from "@/features/appearance/server";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 
-/** Load or provision default creator profile combined with email/username/role. */
+/** Load or provision default creator profile combined with email/username/role and preview metadata. */
 export async function getCreatorProfileForSettings(userId: string) {
   const user = await prisma.user.findUnique({ where: { id: userId }, include: { profile: true } });
   if (!user) return null;
@@ -22,7 +22,49 @@ export async function getCreatorProfileForSettings(userId: string) {
       update: {},
       create: buildDefaultProfileData(user.id, user.username),
     }));
-  return { ...profile, email: user.email, username: user.username, role: user.role };
+
+  const prodApi = (prisma as { digitalProduct?: { count?: unknown; findMany?: unknown } }).digitalProduct;
+  const svcApi = (prisma as { consultationService?: { count?: unknown } }).consultationService;
+  const subApi = (prisma as { userSubscription?: { findUnique?: unknown } }).userSubscription;
+
+  const [productsCount, previewProducts, servicesCount, quotas] = await Promise.all([
+    typeof prodApi?.count === "function"
+      ? prisma.digitalProduct.count({ where: { creatorId: userId, isActive: true } }).catch(() => 0)
+      : Promise.resolve(0),
+    typeof prodApi?.findMany === "function"
+      ? prisma.digitalProduct
+          .findMany({
+            where: { creatorId: userId, isActive: true },
+            orderBy: { createdAt: "desc" },
+            take: 3,
+            select: { id: true, title: true, price: true, currency: true },
+          })
+          .catch(() => [])
+      : Promise.resolve([]),
+    typeof svcApi?.count === "function"
+      ? prisma.consultationService.count({ where: { creatorId: userId, isActive: true } }).catch(() => 0)
+      : Promise.resolve(0),
+    typeof subApi?.findUnique === "function"
+      ? getCreatorQuotaEntitlements(userId).catch(() => null)
+      : Promise.resolve(null),
+  ]);
+
+  const isAdmin = user.role === "ADMIN";
+  return {
+    ...profile,
+    email: user.email,
+    username: user.username,
+    role: user.role,
+    previewMeta: {
+      productsCount,
+      previewProducts,
+      servicesCount,
+      newsletterEnabled: profile.newsletterEnabled ?? true,
+      newsletterTitle: profile.newsletterTitle ?? null,
+      allowRemoveBranding: isAdmin || Boolean(quotas?.allowRemoveBranding),
+      allowAiCopilot: isAdmin || Boolean(quotas?.allowAiCopilot),
+    },
+  };
 }
 
 /** Validate quotas, enums, URLs, background styles, and upsert creator profile updates. */
@@ -91,6 +133,15 @@ export async function updateCreatorProfileWithValidation(params: {
     const acCheck = validateAppearanceConfigPatch(body.appearanceConfig);
     if (!acCheck.valid) {
       return { status: 400, body: { success: false, error: acCheck.error } };
+    }
+    if (acCheck.value && userRole !== "ADMIN" && typeof subApi?.findUnique === "function") {
+      const quotas = await getCreatorQuotaEntitlements(userId).catch(() => null);
+      if (quotas && !quotas.allowRemoveBranding && acCheck.value.showFooterBranding === false) {
+        acCheck.value.showFooterBranding = true;
+      }
+      if (quotas && !quotas.allowAiCopilot && acCheck.value.showAiCopilot === true) {
+        acCheck.value.showAiCopilot = false;
+      }
     }
     data.appearanceConfig = acCheck.value;
   }

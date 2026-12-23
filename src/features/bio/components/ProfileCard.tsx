@@ -3,6 +3,7 @@
 import React from "react";
 import { useTranslation } from "@/shared/i18n";
 import { THEMES } from "@/features/appearance";
+import type { ResolvedSocialBarStyles } from "@/shared/utils/appearance-social-styles";
 import type { SocialItem } from "../types/bio.types";
 import { SocialIconsRow } from "./SocialIconsRow";
 import { ProfileActionBar } from "./profile/ProfileActionBar";
@@ -35,6 +36,16 @@ export interface ProfileCardProps {
   textPrimaryClass?: string;
   textSecondaryClass?: string;
   socialIconClass?: string;
+  avatarSize?: number;
+  avatarShadowClass?: string;
+  avatarGlow?: boolean;
+  displayNameStyle?: React.CSSProperties;
+  bioStyle?: React.CSSProperties;
+  bioLineHeightClass?: string;
+  headerContainerAlignClass?: string;
+  headerTextAlignClass?: string;
+  showShareQr?: boolean;
+  socialStyles?: ResolvedSocialBarStyles;
   onOpenQr?: () => void;
   onOpenShare?: () => void;
 }
@@ -76,6 +87,16 @@ export function ProfileCard({
   textPrimaryClass,
   textSecondaryClass,
   socialIconClass,
+  avatarSize,
+  avatarShadowClass,
+  avatarGlow,
+  displayNameStyle,
+  bioStyle,
+  bioLineHeightClass,
+  headerContainerAlignClass = "items-center text-center",
+  headerTextAlignClass = "text-center justify-center",
+  showShareQr = true,
+  socialStyles,
   onOpenQr,
   onOpenShare,
 }: ProfileCardProps) {
@@ -86,8 +107,8 @@ export function ProfileCard({
   const initialLetter = (displayName?.trim()?.charAt(0) || username?.trim()?.charAt(0) || fallbackInitial).toUpperCase();
 
   return (
-    <div className="flex flex-col items-center text-center w-full">
-      <ProfileActionBar username={username} displayName={displayName} onOpenQr={onOpenQr} onOpenShare={onOpenShare} />
+    <div className={`flex flex-col w-full ${headerContainerAlignClass}`}>
+      <ProfileActionBar username={username} displayName={displayName} showQr={showShareQr} onOpenQr={onOpenQr} onOpenShare={onOpenShare} />
       <ProfileAvatar
         avatarUrl={avatarUrl}
         displayName={displayName}
@@ -96,6 +117,9 @@ export function ProfileCard({
         avatarBorderWidth={avatarBorderWidth}
         avatarBorderColor={avatarBorderColor}
         accentColor={accentColor}
+        avatarSize={avatarSize}
+        avatarShadowClass={avatarShadowClass}
+        avatarGlow={avatarGlow}
       />
       <ProfileDetails
         displayName={displayName}
@@ -110,10 +134,15 @@ export function ProfileCard({
         badgeColor={badgeColor}
         badgeIcon={badgeIcon}
         accentColor={accentColor}
+        displayNameStyle={displayNameStyle}
+        bioStyle={bioStyle}
+        bioLineHeightClass={bioLineHeightClass}
+        headerContainerAlignClass={headerContainerAlignClass}
+        headerTextAlignClass={headerTextAlignClass}
       />
       <ProfileStatsBar linksCount={linksCount} socialsCount={socials.length} />
       {socialPosition !== "bottom" && (
-        <SocialIconsRow socials={socials} isPreview={isPreview} socialIconClass={iconClass} />
+        <SocialIconsRow socials={socials} isPreview={isPreview} socialIconClass={iconClass} socialStyles={socialStyles} />
       )}
     </div>
   );

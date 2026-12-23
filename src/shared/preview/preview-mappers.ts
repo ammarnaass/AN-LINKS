@@ -6,6 +6,12 @@ export { mapLinksToPhonePreview };
 
 export type PreviewLinkItem = LinkData;
 export type PreviewSocialItem = SocialItem;
+export interface PreviewProductItem {
+  id: string;
+  title: string;
+  price: number;
+  currency: string;
+}
 
 export interface PreviewState {
   username: string;
@@ -39,6 +45,13 @@ export interface PreviewState {
   fetchError?: string | null;
   links: LinkData[];
   socials: SocialItem[];
+  productsCount?: number;
+  previewProducts?: PreviewProductItem[];
+  servicesCount?: number;
+  newsletterEnabled?: boolean;
+  newsletterTitle?: string | null;
+  allowRemoveBranding?: boolean;
+  allowAiCopilot?: boolean;
 }
 
 export interface PreviewContextValue {
@@ -78,6 +91,13 @@ export function toPhoneMockupProps(preview: PreviewState) {
     appearanceConfig: preview.appearanceConfig ?? null,
     links: mapLinksToPhonePreview(preview.links),
     socials: preview.socials,
+    productsCount: preview.productsCount ?? 0,
+    previewProducts: preview.previewProducts ?? [],
+    servicesCount: preview.servicesCount ?? 0,
+    newsletterEnabled: preview.newsletterEnabled ?? true,
+    newsletterTitle: preview.newsletterTitle ?? null,
+    allowRemoveBranding: Boolean(preview.allowRemoveBranding),
+    allowAiCopilot: Boolean(preview.allowAiCopilot),
   };
 }
 
@@ -112,4 +132,11 @@ export const DEFAULT_PREVIEW: PreviewState = {
   isLoaded: false,
   links: [],
   socials: [],
+  productsCount: 0,
+  previewProducts: [],
+  servicesCount: 0,
+  newsletterEnabled: true,
+  newsletterTitle: null,
+  allowRemoveBranding: false,
+  allowAiCopilot: false,
 };

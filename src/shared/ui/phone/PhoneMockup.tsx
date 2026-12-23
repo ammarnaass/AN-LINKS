@@ -15,6 +15,7 @@ export interface PhoneMockupProps extends PhoneScreenContentProps {
   refreshKey?: number;
   showBrowserBar?: boolean;
   className?: string;
+  livePayload?: unknown;
 }
 
 export function PhoneMockup({
@@ -24,6 +25,7 @@ export function PhoneMockup({
   refreshKey = 0,
   showBrowserBar = true,
   className = "",
+  livePayload,
   ...screenProps
 }: PhoneMockupProps) {
   return (
@@ -39,6 +41,7 @@ export function PhoneMockup({
           <PhoneWebviewIframe
             username={screenProps.username}
             refreshKey={refreshKey}
+            livePayload={livePayload}
           />
         ) : (
           <PhoneScreenContent {...screenProps} />

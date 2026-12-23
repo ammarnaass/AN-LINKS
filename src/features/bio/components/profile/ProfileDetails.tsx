@@ -18,6 +18,11 @@ export function ProfileDetails({
   badgeColor,
   badgeIcon,
   accentColor,
+  displayNameStyle,
+  bioStyle,
+  bioLineHeightClass = "leading-relaxed",
+  headerContainerAlignClass = "items-center text-center",
+  headerTextAlignClass = "text-center justify-center",
 }: {
   displayName: string;
   username: string;
@@ -31,11 +36,21 @@ export function ProfileDetails({
   badgeColor?: string | null;
   badgeIcon?: string | null;
   accentColor?: string | null;
+  displayNameStyle?: React.CSSProperties;
+  bioStyle?: React.CSSProperties;
+  bioLineHeightClass?: string;
+  headerContainerAlignClass?: string;
+  headerTextAlignClass?: string;
 }) {
   return (
-    <>
-      <div className="flex items-center justify-center gap-2 mb-1 max-w-sm px-4">
-        <h1 className={`text-xl sm:text-2xl font-bold tracking-tight ${primaryText}`}>{displayName}</h1>
+    <div className={`flex flex-col w-full ${headerContainerAlignClass}`}>
+      <div className={`flex items-center gap-2 mb-1 max-w-sm px-2 ${headerTextAlignClass}`}>
+        <h1
+          style={displayNameStyle}
+          className={`text-xl sm:text-2xl font-bold tracking-tight ${displayNameStyle?.color ? "" : primaryText}`}
+        >
+          {displayName}
+        </h1>
         <ProfileBadgeRenderer
           enabled={badgeEnabled}
           shape={badgeShape}
@@ -46,7 +61,7 @@ export function ProfileDetails({
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-2 mb-3">
+      <div className={`flex flex-wrap items-center gap-2 mb-3 ${headerTextAlignClass}`}>
         <span className="text-xs font-mono font-medium text-primary bg-primary/10 px-2.5 py-0.5 rounded-full dir-ltr" dir="ltr">
           @{username}
         </span>
@@ -58,7 +73,14 @@ export function ProfileDetails({
         )}
       </div>
 
-      {bio && <p className={`text-xs sm:text-sm max-w-[380px] leading-relaxed mb-5 ${secondaryText}`}>{bio}</p>}
-    </>
+      {bio && (
+        <p
+          style={bioStyle}
+          className={`text-xs sm:text-sm max-w-[380px] mb-5 ${bioLineHeightClass} ${bioStyle?.color ? "" : secondaryText}`}
+        >
+          {bio}
+        </p>
+      )}
+    </div>
   );
 }

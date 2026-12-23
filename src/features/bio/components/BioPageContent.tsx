@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ReportModal } from "./ReportModal";
 import { QrShareModal } from "./QrShareModal";
 import { TrackingPixels } from "./TrackingPixels";
@@ -64,16 +64,44 @@ export function BioPageContent({
 }: BioPageContentProps) {
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
+  const [overlayState, setOverlayState] = useState<Partial<ProfileData> & {
+    links?: LinkItem[];
+    socials?: SocialItem[];
+    allowRemoveBranding?: boolean;
+    allowAiCopilot?: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!isPreview || typeof window === "undefined") return;
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: "ANLINKS_PREVIEW_READY" }, window.location.origin);
+    }
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
+      if (e.data?.type === "ANLINKS_PREVIEW_STATE" && e.data.payload && typeof e.data.payload === "object") {
+        setOverlayState(e.data.payload);
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [isPreview]);
+
+  const effectiveProfile: ProfileData = overlayState ? { ...profile, ...overlayState } : profile;
+  const effectiveLinks = overlayState?.links ?? links;
+  const effectiveSocials = overlayState?.socials ?? socials;
+  const effectiveRemoveBranding = overlayState?.allowRemoveBranding ?? allowRemoveBranding;
+  const effectiveAiCopilot = overlayState?.allowAiCopilot ?? allowAiCopilot;
+
   const { direction } = useTranslation();
-  const styles = resolveThemeStyles(profile);
-  const appearanceConfig = resolveAppearanceConfig(profile.appearanceConfig);
+  const styles = resolveThemeStyles(effectiveProfile);
+  const appearanceConfig = resolveAppearanceConfig(effectiveProfile.appearanceConfig);
   const computed = computeAppearanceStyles(
     appearanceConfig,
-    profile.accentColor,
-    profile.bgOverlayOpacity ?? 40,
-    profile.backgroundType === "IMAGE" && Boolean(profile.customBackground)
+    effectiveProfile.accentColor,
+    effectiveProfile.bgOverlayOpacity ?? 40,
+    effectiveProfile.backgroundType === "IMAGE" && Boolean(effectiveProfile.customBackground)
   );
-  const socialPosition = profile.socialPosition || "top";
+  const socialPosition = effectiveProfile.socialPosition || "top";
 
   usePageBeacon(isPreview, username);
 
@@ -84,40 +112,45 @@ export function BioPageContent({
     >
       <div
         className={`fixed inset-0 pointer-events-none z-0 ${styles.backgroundClass}`}
-        style={{ ...styles.backgroundStyle, ...computed.bgFilterStyle }}
+        style={{
+          ...styles.backgroundStyle,
+          ...computed.bgFilterStyle,
+          ...(effectiveProfile.backgroundType === "IMAGE" ? { backgroundSize: appearanceConfig.bgSize } : {}),
+        }}
       />
       {computed.bgPatternStyle && (
         <div className="fixed inset-0 pointer-events-none z-0" style={computed.bgPatternStyle} />
       )}
       {!isPreview && <BioOwnerBar username={username} />}
       <div className="flex-1 w-full flex flex-col items-center justify-center p-3 sm:p-6 relative overflow-hidden z-10">
-        <TrackingPixels profile={profile} isPreview={isPreview} />
+        <TrackingPixels profile={effectiveProfile} isPreview={isPreview} />
         {(computed.overlayStyle || styles.overlayStyle) && (
           <div className="absolute inset-0 pointer-events-none z-0" style={computed.overlayStyle || styles.overlayStyle} />
         )}
         <BioAmbientGlows color={computed.ambientGlowColor} />
         <BioMainFrame
-          profile={profile}
+          profile={effectiveProfile}
           username={username}
-          links={links}
-          socials={socials}
+          links={effectiveLinks}
+          socials={effectiveSocials}
           products={products}
           storeGateways={storeGateways}
           services={services}
           styles={styles}
           socialPosition={socialPosition}
-          allowRemoveBranding={allowRemoveBranding}
+          allowRemoveBranding={effectiveRemoveBranding}
           isPreview={isPreview}
           onOpenQr={() => setIsQrOpen(true)}
           onOpenReport={() => setIsReportOpen(true)}
         />
-        <QrShareModal isOpen={isQrOpen} onClose={() => setIsQrOpen(false)} username={username} displayName={profile.displayName} />
+        <QrShareModal isOpen={isQrOpen} onClose={() => setIsQrOpen(false)} username={username} displayName={effectiveProfile.displayName} />
         {!isPreview && <ReportModal isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} username={username} />}
-        {!isPreview && allowAiCopilot && (
+        {effectiveAiCopilot && appearanceConfig.showAiCopilot && (
           <BioAiAgentWidget
             username={username}
-            displayName={profile.displayName}
-            accentColor={profile.accentColor}
+            displayName={effectiveProfile.displayName}
+            accentColor={effectiveProfile.accentColor}
+            position={appearanceConfig.aiCopilotPosition}
           />
         )}
       </div>

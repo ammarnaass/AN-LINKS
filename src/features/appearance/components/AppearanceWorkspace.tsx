@@ -1,19 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
-import { Smartphone, ExternalLink } from "lucide-react";
-import { PhoneMockup } from "@/shared/ui/phone/PhoneMockup";
-import { useTranslation } from "@/shared/i18n";
-import { toPhoneMockupProps } from "@/shared/preview";
 import { AppearanceHeader } from "./AppearanceHeader";
-import { ThemeCustomizer } from "./ThemeCustomizer";
+import { AppearancePreviewStage } from "./AppearancePreviewStage";
 import { MobilePhoneDrawer } from "./MobilePhoneDrawer";
+import { StudioSectionKey, ThemeCustomizer } from "./ThemeCustomizer";
 import { useAppearanceAutosave } from "../hooks/useAppearanceAutosave";
 
-/** Interactive appearance customization workspace with sticky live phone mockup. */
+/** Interactive appearance customization workspace with sticky multi-viewport live preview. */
 export function AppearanceWorkspace() {
-  const { t } = useTranslation();
   const [showMobilePreview, setShowMobilePreview] = useState(false);
+  const [focusRequest, setFocusRequest] = useState<{ section: StudioSectionKey; nonce: number } | null>(null);
   const {
     preview,
     customizerProfile,
@@ -24,6 +21,10 @@ export function AppearanceWorkspace() {
     handleManualSave,
     handleProfileChange,
   } = useAppearanceAutosave();
+
+  const handleFocusSection = (section: StudioSectionKey) => {
+    setFocusRequest({ section, nonce: Date.now() });
+  };
 
   return (
     <div className="space-y-6">
@@ -44,25 +45,17 @@ export function AppearanceWorkspace() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-7">
-          <ThemeCustomizer profile={customizerProfile} onProfileChange={handleProfileChange} />
+          <ThemeCustomizer
+            profile={customizerProfile}
+            onProfileChange={handleProfileChange}
+            allowRemoveBranding={Boolean(preview.allowRemoveBranding)}
+            allowAiCopilot={Boolean(preview.allowAiCopilot)}
+            focusRequest={focusRequest}
+          />
         </div>
 
         <div className="hidden lg:flex lg:col-span-5 justify-center sticky top-24">
-          <div className="flex flex-col items-center">
-            <div className="w-full max-w-[340px] mb-3 flex items-center justify-between px-2 text-xs">
-              <div className="flex items-center gap-1.5 font-medium text-on-surface-variant">
-                <Smartphone className="w-4 h-4 text-primary" />
-                <span>{t("appearance.livePreview")}</span>
-                <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-              </div>
-              <a href={`/${preview.username}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary hover:underline font-semibold transition">
-                <span>{t("appearance.visitPage")}</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            </div>
-
-            <PhoneMockup showFloatingCards={false} {...toPhoneMockupProps(preview)} />
-          </div>
+          <AppearancePreviewStage preview={preview} onFocusSection={handleFocusSection} />
         </div>
       </div>
 

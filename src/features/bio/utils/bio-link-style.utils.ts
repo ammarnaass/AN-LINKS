@@ -1,7 +1,8 @@
+import type React from "react";
 import { BORDER_RADIUS_MAP, BUTTON_SHADOWS, BUTTON_STYLES, THEMES } from "@/features/appearance";
 import type { LinkItem } from "../types/bio.types";
 
-export interface BioLinkCustomInlineStyle {
+export interface BioLinkCustomInlineStyle extends React.CSSProperties {
   borderColor?: string;
   backgroundColor?: string;
   color?: string;
@@ -24,8 +25,9 @@ export function resolveBioLinkCardAppearance(params: {
   accentColor?: string | null;
   buttonShadow?: string | null;
   buttonClass?: string;
+  baseStyleProps?: React.CSSProperties;
 }) {
-  const { link, themeKey, buttonStyle, borderRadius, accentColor, buttonShadow, buttonClass } = params;
+  const { link, themeKey, buttonStyle, borderRadius, accentColor, buttonShadow, buttonClass, baseStyleProps } = params;
   const effectiveButtonStyle = buttonStyle || "filled";
   const effectiveBorderRadius = borderRadius || "rounded-xl";
   const resolvedRadius = BORDER_RADIUS_MAP[effectiveBorderRadius] || effectiveBorderRadius;
@@ -35,8 +37,9 @@ export function resolveBioLinkCardAppearance(params: {
   const resolvedButtonClass = (buttonClass || `${theme.buttonClass} ${styleModifier} ${shadowModifier}`).trim();
   const shadowClass = (link.customShadow && CUSTOM_SHADOW_MAP[link.customShadow]) || "";
 
-  const customStyle: BioLinkCustomInlineStyle = {
+  const customStyle: React.CSSProperties = {
     ...(accentColor && effectiveButtonStyle === "filled" ? { borderColor: accentColor } : {}),
+    ...(baseStyleProps || {}),
     ...(link.customBgColor ? { backgroundColor: link.customBgColor } : {}),
     ...(link.customTextColor ? { color: link.customTextColor } : {}),
     ...(link.customBorderColor ? { borderColor: link.customBorderColor, borderWidth: "2px" } : {}),

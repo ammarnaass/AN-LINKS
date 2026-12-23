@@ -73,4 +73,34 @@ describe("Full-Page Appearance Studio Schema & Style Resolver", () => {
     expect(hexToRgba("#fff", 50)).toBe("rgba(255, 255, 255, 0.50)");
     expect(hexToRgba("#4edea3", 25)).toBe("rgba(78, 222, 163, 0.25)");
   });
+
+  it("validates and resolves social bar, module compactness, branding, and AI copilot tokens", () => {
+    const merged = mergeAppearanceConfig(null, {
+      socialIconShape: "pill",
+      socialIconSize: "lg",
+      socialIconColorMode: "brand",
+      storeStyle: "compact",
+      bookingStyle: "compact",
+      newsletterStyle: "full",
+      showFooterBranding: false,
+      showAiCopilot: true,
+      aiCopilotPosition: "bottom-start",
+      textPrimaryColor: "#f8fafc",
+      displayNameSize: 28,
+      headerAlign: "start",
+      avatarShadow: "strong",
+    });
+
+    expect(merged.socialIconShape).toBe("pill");
+    expect(merged.socialIconColorMode).toBe("brand");
+    expect(merged.storeStyle).toBe("compact");
+    expect(merged.aiCopilotPosition).toBe("bottom-start");
+
+    const styles = computeAppearanceStyles(merged, "#4edea3", 40, false);
+    expect(styles.displayNameStyle).toEqual({ fontSize: "28px", color: "#f8fafc" });
+    expect(styles.headerContainerAlignClass).toBe("items-start text-start");
+    expect(styles.avatarShadowClass).toBe("shadow-2xl");
+    expect(styles.socialStyles.shapeClass).toContain("rounded-full");
+    expect(styles.socialStyles.getItemStyle("github")?.color).toBe("#F3F4F6");
+  });
 });

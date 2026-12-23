@@ -91,6 +91,7 @@ export function BioMainFrame({
           storeGateways={storeGateways}
           accentColor={profile.accentColor}
           isPreview={isPreview}
+          styleMode={cfg.storeStyle}
         />
       );
     }
@@ -103,6 +104,7 @@ export function BioMainFrame({
           creatorTimezone={profile.timezone || "Asia/Riyadh"}
           accentColor={profile.accentColor}
           isPreview={isPreview}
+          styleMode={cfg.bookingStyle}
         />
       );
     }
@@ -115,6 +117,7 @@ export function BioMainFrame({
           accentColor={profile.accentColor || undefined}
           buttonClass={styles.buttonClass}
           isPreview={isPreview}
+          styleMode={cfg.newsletterStyle}
           title={profile.newsletterTitle}
           subtitle={profile.newsletterSubtitle}
           buttonText={profile.newsletterButtonText}
@@ -128,6 +131,7 @@ export function BioMainFrame({
           socials={socials}
           isPreview={isPreview}
           socialIconClass={styles.socialIconClass}
+          socialStyles={computed.socialStyles}
           className="flex flex-wrap items-center justify-center gap-2.5 my-3 w-full"
         />
       );
@@ -168,27 +172,45 @@ export function BioMainFrame({
         avatarFrameShape={profile.avatarFrameShape}
         avatarBorderWidth={profile.avatarBorderWidth}
         avatarBorderColor={profile.avatarBorderColor}
+        avatarSize={cfg.avatarSize}
+        avatarShadowClass={computed.avatarShadowClass}
+        avatarGlow={cfg.avatarGlow}
         badgeEnabled={profile.badgeEnabled}
         badgeShape={profile.badgeShape}
         badgeSize={profile.badgeSize}
         badgeColor={profile.badgeColor}
         badgeIcon={profile.badgeIcon}
         socials={effectiveSections.includes("socials") ? [] : socials}
-        linksCount={cfg.showLinksCount ? links.length : 0}
+        linksCount={cfg.showLinksCount ? links.length : undefined}
         isPreview={isPreview}
         socialPosition={socialPosition}
         textPrimaryClass={styles.textPrimaryClass}
         textSecondaryClass={styles.textSecondaryClass}
         socialIconClass={styles.socialIconClass}
-        onOpenQr={cfg.showShareQr ? onOpenQr : () => {}}
+        socialStyles={computed.socialStyles}
+        displayNameStyle={computed.displayNameStyle}
+        bioStyle={computed.bioStyle}
+        bioLineHeightClass={computed.bioLineHeightClass}
+        headerContainerAlignClass={computed.headerContainerAlignClass}
+        headerTextAlignClass={computed.headerTextAlignClass}
+        showShareQr={cfg.showShareQr}
+        onOpenQr={cfg.showShareQr ? onOpenQr : undefined}
       />
 
       {effectiveSections.map(renderSection)}
 
       <BioFooter
         isPreview={isPreview}
-        onOpenReport={cfg.showFooterReport ? onOpenReport : () => {}}
+        onOpenReport={onOpenReport}
         allowRemoveBranding={allowRemoveBranding}
+        showBranding={
+          profile.appearanceConfig &&
+          typeof profile.appearanceConfig === "object" &&
+          typeof (profile.appearanceConfig as { showFooterBranding?: unknown }).showFooterBranding === "boolean"
+            ? cfg.showFooterBranding
+            : false
+        }
+        showReport={cfg.showFooterReport}
       />
     </div>
   );

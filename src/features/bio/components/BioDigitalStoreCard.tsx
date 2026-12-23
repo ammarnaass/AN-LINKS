@@ -14,28 +14,39 @@ interface BioDigitalStoreCardProps {
   storeGateways?: StoreGatewayOption[];
   accentColor?: string | null;
   isPreview?: boolean;
+  styleMode?: "full" | "compact";
 }
 
-export function BioDigitalStoreCard({ username, products, storeGateways, accentColor = "#4edea3", isPreview = false }: BioDigitalStoreCardProps) {
+export function BioDigitalStoreCard({
+  username,
+  products,
+  storeGateways,
+  accentColor = "#4edea3",
+  isPreview = false,
+  styleMode = "full",
+}: BioDigitalStoreCardProps) {
   const { t } = useTranslation();
   const s = useBioDigitalStore({ username, products, storeGateways, isPreview, t });
 
   if (!products || products.length === 0) return null;
   const effectiveAccent = accentColor || "#4edea3";
+  const isCompact = styleMode === "compact";
 
   return (
-    <div className="w-full my-3 space-y-2.5">
-      <BioStoreCategoryTabs
-        activeCategory={s.activeCategory}
-        onCategoryChange={s.setActiveCategory}
-        searchQuery={s.searchQuery}
-        onSearchChange={s.setSearchQuery}
-        showSearch={products.length >= 3}
-        availableTypes={s.availableTypes}
-        displayCurrency={s.displayCurrency}
-        onCurrencyChange={s.setDisplayCurrency}
-        accentColor={effectiveAccent}
-      />
+    <div className={`w-full my-3 ${isCompact ? "space-y-1.5" : "space-y-2.5"}`}>
+      {!isCompact && (
+        <BioStoreCategoryTabs
+          activeCategory={s.activeCategory}
+          onCategoryChange={s.setActiveCategory}
+          searchQuery={s.searchQuery}
+          onSearchChange={s.setSearchQuery}
+          showSearch={products.length >= 3}
+          availableTypes={s.availableTypes}
+          displayCurrency={s.displayCurrency}
+          onCurrencyChange={s.setDisplayCurrency}
+          accentColor={effectiveAccent}
+        />
+      )}
 
       {s.filteredProducts.length === 0 && (
         <p className="text-[11px] text-center text-on-surface-variant py-3">{t("bio.storeNoMatch")}</p>

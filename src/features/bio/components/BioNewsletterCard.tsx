@@ -12,6 +12,7 @@ interface BioNewsletterCardProps {
   accentColor?: string | null;
   buttonClass?: string;
   isPreview?: boolean;
+  styleMode?: "full" | "compact";
   title?: string | null;
   subtitle?: string | null;
   buttonText?: string | null;
@@ -23,6 +24,7 @@ export function BioNewsletterCard({
   accentColor = "#3B82F6",
   buttonClass = "",
   isPreview = false,
+  styleMode = "full",
   title,
   subtitle,
   buttonText,
@@ -51,8 +53,10 @@ export function BioNewsletterCard({
     );
   }
 
+  const isCompact = styleMode === "compact";
+
   return (
-    <div className="w-full my-3 p-4 rounded-2xl border border-outline-variant/30 bg-surface-container/50 backdrop-blur-md shadow-lg flex flex-col gap-2.5">
+    <div className={`w-full my-3 ${isCompact ? "p-3" : "p-4"} rounded-2xl border border-outline-variant/30 bg-surface-container/50 backdrop-blur-md shadow-lg flex flex-col gap-2.5`}>
       <div className="flex items-center gap-2 text-on-surface">
         <div
           className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
@@ -62,7 +66,7 @@ export function BioNewsletterCard({
         </div>
         <div className="text-start flex-1">
           <h4 className="text-xs font-bold text-on-surface">{effectiveTitle}</h4>
-          <p className="text-[10px] text-on-surface-variant">{effectiveSubtitle}</p>
+          {!isCompact && <p className="text-[10px] text-on-surface-variant">{effectiveSubtitle}</p>}
         </div>
       </div>
 

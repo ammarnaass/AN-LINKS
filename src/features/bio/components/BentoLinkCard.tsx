@@ -31,6 +31,7 @@ interface BentoLinkCardProps {
   accentColor?: string | null;
   buttonShadow?: string | null;
   buttonClass?: string;
+  baseStyleProps?: React.CSSProperties;
   isPreview?: boolean;
 }
 
@@ -42,6 +43,7 @@ export function BentoLinkCard({
   accentColor,
   buttonShadow,
   buttonClass,
+  baseStyleProps,
   isPreview = false,
 }: BentoLinkCardProps) {
   const [isGateOpen, setIsGateOpen] = useState(false);
@@ -83,6 +85,7 @@ export function BentoLinkCard({
       accentColor,
       buttonShadow,
       buttonClass,
+      baseStyleProps,
     });
 
   const inner = (

@@ -49,4 +49,11 @@ export interface PhoneScreenContentProps {
   layoutMode?: string | null;
   appearanceConfig?: AppearanceConfig | PartialAppearanceConfig | null;
   servicesCount?: number;
+  productsCount?: number;
+  previewProducts?: Array<{ id: string; title: string; price: number; currency: string }>;
+  newsletterEnabled?: boolean | null;
+  newsletterTitle?: string | null;
+  allowRemoveBranding?: boolean;
+  allowAiCopilot?: boolean;
+  onFocusSection?: (section: "identity" | "theme" | "frame" | "buttons" | "typography" | "sections") => void;
 }

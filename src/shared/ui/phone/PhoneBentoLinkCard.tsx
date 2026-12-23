@@ -23,6 +23,7 @@ interface PhoneBentoLinkCardProps {
   accentColor?: string | null;
   buttonShadow?: string | null;
   buttonClass?: string;
+  baseStyleProps?: React.CSSProperties;
 }
 
 export function PhoneBentoLinkCard({
@@ -33,6 +34,7 @@ export function PhoneBentoLinkCard({
   accentColor,
   buttonShadow,
   buttonClass,
+  baseStyleProps = {},
 }: PhoneBentoLinkCardProps) {
   if (link.type === "HEADER") {
     return (
@@ -80,6 +82,7 @@ export function PhoneBentoLinkCard({
       : "";
 
   const customStyle: React.CSSProperties = {
+    ...baseStyleProps,
     ...(accentColor && (buttonStyle || "filled") === "filled" ? { borderColor: accentColor } : {}),
     ...(link.customBgColor ? { backgroundColor: link.customBgColor } : {}),
     ...(link.customTextColor ? { color: link.customTextColor } : {}),

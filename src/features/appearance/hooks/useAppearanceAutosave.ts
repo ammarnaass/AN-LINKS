@@ -20,8 +20,11 @@ export function useAppearanceAutosave() {
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const latestPayloadRef = useRef<Record<string, unknown> | null>(null);
+  const lastSyncedRef = useRef<Record<string, unknown> | null>(null);
 
   const getAppearancePatchPayload = useCallback(() => ({
+    displayName: preview.displayName, bio: preview.bio,
+    location: preview.location ?? null, avatarUrl: preview.avatarUrl ?? null,
     themeKey: preview.themeKey, accentColor: preview.accentColor, buttonStyle: preview.buttonStyle,
     borderRadius: preview.borderRadius, font: preview.font, backgroundType: preview.backgroundType,
     customBackground: preview.customBackground, buttonShadow: preview.buttonShadow,
@@ -32,6 +35,7 @@ export function useAppearanceAutosave() {
     badgeColor: preview.badgeColor, badgeIcon: preview.badgeIcon, layoutMode: preview.layoutMode,
     appearanceConfig: preview.appearanceConfig ?? null,
   }), [
+    preview.displayName, preview.bio, preview.location, preview.avatarUrl,
     preview.themeKey, preview.accentColor, preview.buttonStyle, preview.borderRadius, preview.font,
     preview.backgroundType, preview.customBackground, preview.buttonShadow, preview.socialPosition,
     preview.cardStyle, preview.bgOverlayOpacity, preview.avatarFrameShape, preview.avatarBorderWidth,
@@ -39,12 +43,17 @@ export function useAppearanceAutosave() {
     preview.badgeColor, preview.badgeIcon, preview.layoutMode, preview.appearanceConfig,
   ]);
 
-  const customizerProfile: ProfileData = {
-    displayName: preview.displayName,
-    bio: preview.bio,
-    avatarUrl: preview.avatarUrl,
-    ...getAppearancePatchPayload(),
-  };
+  const computeDiffPayload = useCallback((full: Record<string, unknown>) => {
+    const base = lastSyncedRef.current;
+    if (!base) return full;
+    const diff: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(full)) {
+      if (JSON.stringify(base[k]) !== JSON.stringify(v)) diff[k] = v;
+    }
+    return Object.keys(diff).length > 0 ? diff : full;
+  }, []);
+
+  const customizerProfile: ProfileData = getAppearancePatchPayload();
 
   const saveProfile = useCallback(async (isManual = false) => {
     if (abortControllerRef.current) abortControllerRef.current.abort();
@@ -52,9 +61,12 @@ export function useAppearanceAutosave() {
     abortControllerRef.current = controller;
     setIsSaving(true);
     setSaveError(null);
+    const full = getAppearancePatchPayload();
+    const payload = computeDiffPayload(full);
     try {
-      const { ok } = await patchAppearanceProfile(getAppearancePatchPayload(), { signal: controller.signal });
+      const { ok, data } = await patchAppearanceProfile(payload, { signal: controller.signal });
       if (ok) {
+        lastSyncedRef.current = full;
         const timeStr = new Date().toLocaleTimeString(toIntlLocale(locale), { hour: "2-digit", minute: "2-digit" });
         setLastAutoSaved(isManual ? t("appearance.savedAt", { time: timeStr }) : t("appearance.autoSavedAt", { time: timeStr }));
         if (isManual) {
@@ -62,20 +74,24 @@ export function useAppearanceAutosave() {
           setTimeout(() => setSavedSuccess(false), 2500);
         }
       } else {
-        setSaveError(t("appearance.saveError"));
+        setSaveError(data?.error || t("appearance.saveError"));
       }
     } catch (err: unknown) {
       if (err instanceof Error && err.name !== "AbortError") setSaveError(t("appearance.saveNetworkError"));
     } finally {
       if (abortControllerRef.current === controller) setIsSaving(false);
     }
-  }, [getAppearancePatchPayload, locale, t]);
+  }, [computeDiffPayload, getAppearancePatchPayload, locale, t]);
 
-  latestPayloadRef.current = getAppearancePatchPayload();
+  latestPayloadRef.current = computeDiffPayload(getAppearancePatchPayload());
 
   useEffect(() => {
     if (!preview.isLoaded) return;
-    if (isFirstRender.current) { isFirstRender.current = false; return; }
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      lastSyncedRef.current = getAppearancePatchPayload();
+      return;
+    }
     if (!hasUserEditedRef.current) return;
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     debounceTimerRef.current = setTimeout(() => {
@@ -84,11 +100,13 @@ export function useAppearanceAutosave() {
     }, 600);
     return () => { if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current); };
   }, [
-    preview.isLoaded, preview.themeKey, preview.accentColor, preview.buttonStyle, preview.borderRadius,
+    preview.isLoaded, preview.displayName, preview.bio, preview.location, preview.avatarUrl,
+    preview.themeKey, preview.accentColor, preview.buttonStyle, preview.borderRadius,
     preview.font, preview.backgroundType, preview.customBackground, preview.buttonShadow, preview.socialPosition,
     preview.cardStyle, preview.bgOverlayOpacity, preview.avatarFrameShape, preview.avatarBorderWidth,
     preview.avatarBorderColor, preview.badgeEnabled, preview.badgeShape, preview.badgeSize,
-    preview.badgeColor, preview.badgeIcon, preview.layoutMode, preview.appearanceConfig, saveProfile,
+    preview.badgeColor, preview.badgeIcon, preview.layoutMode, preview.appearanceConfig,
+    getAppearancePatchPayload, saveProfile,
   ]);
 
   useEffect(() => {
@@ -112,7 +130,9 @@ export function useAppearanceAutosave() {
   const handleProfileChange = (p: ProfileData) => {
     hasUserEditedRef.current = true;
     updateProfile({
-      displayName: p.displayName, bio: p.bio || "", avatarUrl: p.avatarUrl || undefined,
+      displayName: p.displayName, bio: p.bio ?? "",
+      location: p.location !== undefined ? p.location : null,
+      avatarUrl: p.avatarUrl !== undefined ? p.avatarUrl : null,
       themeKey: p.themeKey || "layanDark", accentColor: p.accentColor || "#4edea3",
       buttonStyle: p.buttonStyle || "filled", borderRadius: p.borderRadius || "rounded-xl",
       font: p.font || "Cairo", backgroundType: p.backgroundType || "THEME",

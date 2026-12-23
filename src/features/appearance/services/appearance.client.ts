@@ -13,7 +13,7 @@ export async function patchAppearanceProfile(
   });
 }
 
-export async function uploadAppearanceImage(file: File, purpose?: "background") {
+export async function uploadAppearanceImage(file: File, purpose?: "background" | "avatar") {
   const formData = new FormData();
   formData.append("file", file);
   const query = purpose ? `?purpose=${encodeURIComponent(purpose)}` : "";

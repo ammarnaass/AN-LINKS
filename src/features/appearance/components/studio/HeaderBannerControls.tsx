@@ -1,8 +1,10 @@
 "use client";
 
 import React from "react";
+import { Loader2, Trash2, Upload } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import type { AppearanceConfig, PartialAppearanceConfig } from "@/shared/types/appearance-config.types";
+import { useAvatarUpload } from "../../hooks/useAvatarUpload";
 
 interface StudioControlProps {
   config: AppearanceConfig;
@@ -10,10 +12,15 @@ interface StudioControlProps {
 }
 
 export function HeaderBannerControls({ config, onPatch }: StudioControlProps) {
-  const { locale } = useTranslation();
+  const { locale, t } = useTranslation();
   const isEn = locale === "en";
   const isFr = locale === "fr";
   const l = (ar: string, en: string, fr: string) => (isEn ? en : isFr ? fr : ar);
+  const { isUploading, uploadError, fileInputRef, handleFileChange } = useAvatarUpload(
+    (url) => onPatch({ coverBannerUrl: url }),
+    t,
+    "background"
+  );
 
   const toggleItems: Array<{ key: "showBio" | "showLocation" | "showShareQr" | "showLinksCount" | "avatarGlow"; label: string }> = [
     { key: "showBio", label: l("إظهار النبذة", "Show Bio", "Afficher la bio") },
@@ -27,15 +34,44 @@ export function HeaderBannerControls({ config, onPatch }: StudioControlProps) {
     <div className="space-y-4 pt-3 border-t border-outline-variant/15">
       <div className="space-y-2">
         <label className="text-xs font-bold text-on-surface block">
-          {l("رابط صورة الغلاف العلوي (Banner)", "Cover Banner Image URL", "URL de la bannière")}
+          {l("صورة الغلاف العلوي (Banner)", "Cover Banner Image", "Image de bannière")}
         </label>
-        <input
-          type="url"
-          value={config.coverBannerUrl || ""}
-          onChange={(e) => onPatch({ coverBannerUrl: e.target.value.trim() || null })}
-          placeholder="https://..."
-          className="w-full px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/30 text-xs text-on-surface focus:outline-none focus:border-primary"
-        />
+        <div className="flex flex-wrap gap-2">
+          <input
+            type="url"
+            value={config.coverBannerUrl || ""}
+            onChange={(e) => onPatch({ coverBannerUrl: e.target.value.trim() || null })}
+            placeholder="https://..."
+            className="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-surface-container border border-outline-variant/30 text-xs text-on-surface focus:outline-none focus:border-primary"
+          />
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            onChange={handleFileChange}
+            className="hidden"
+          />
+          <button
+            type="button"
+            disabled={isUploading}
+            onClick={() => fileInputRef.current?.click()}
+            className="px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs font-bold text-on-surface flex items-center gap-1.5 hover:border-primary cursor-pointer disabled:opacity-50"
+          >
+            {isUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5 text-primary" />}
+            <span>{t("appearance.uploadFromDevice")}</span>
+          </button>
+          {config.coverBannerUrl && (
+            <button
+              type="button"
+              onClick={() => onPatch({ coverBannerUrl: null })}
+              className="px-2.5 py-2 rounded-xl bg-error/10 border border-error/25 text-error text-xs font-bold cursor-pointer"
+              title={t("appearance.remove")}
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+        {uploadError && <p className="text-[11px] text-error font-semibold">{uploadError}</p>}
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

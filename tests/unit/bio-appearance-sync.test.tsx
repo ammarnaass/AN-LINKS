@@ -2,7 +2,10 @@ import { describe, it, expect } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BioPageContent, ProfileCard, LinkButton } from "@/features/bio";
+import { ProfileActionBar } from "@/features/bio/components/profile/ProfileActionBar";
+import { BioFooter } from "@/features/bio/components/BioFooter";
 import { THEMES } from "@/features/appearance";
+import { PhoneScreenContent } from "@/shared/ui/phone/PhoneScreenContent";
 
 describe("Task 5: Bio Page & Appearance Synchronization Suite", () => {
   const sampleProfile = {
@@ -220,6 +223,63 @@ describe("Task 5: Bio Page & Appearance Synchronization Suite", () => {
       );
 
       expect(html).toContain("border-color:#10b981");
+    });
+  });
+
+  describe("Bidirectional Bio & Phone Simulator Parity", () => {
+    it("applies appearanceConfig typography, alignment, social brand colors, and hides disabled QR/Report buttons on both surfaces", () => {
+      const configuredProfile = {
+        ...sampleProfile,
+        appearanceConfig: {
+          textPrimaryColor: "#f8fafc",
+          displayNameSize: 28,
+          headerAlign: "start" as const,
+          showShareQr: false,
+          showFooterReport: false,
+          showStore: true,
+          showNewsletter: true,
+          socialIconShape: "square" as const,
+          socialIconColorMode: "brand" as const,
+        },
+      };
+
+      const bioHtml = renderToStaticMarkup(
+        <BioPageContent
+          profile={configuredProfile}
+          username="tariq_dev"
+          links={sampleLinks}
+          socials={sampleSocials}
+          isPreview={true}
+        />
+      );
+      expect(bioHtml).toContain("font-size:28px");
+      expect(bioHtml).toContain("items-start text-start");
+      expect(bioHtml).toContain("rounded-none");
+
+      const actionHtml = renderToStaticMarkup(<ProfileActionBar username="tariq_dev" showQr={false} />);
+      expect(actionHtml).not.toContain("qr-code");
+
+      const footerHtml = renderToStaticMarkup(
+        <BioFooter isPreview={false} onOpenReport={() => {}} allowRemoveBranding={false} showReport={false} />
+      );
+      expect(footerHtml).not.toContain("إبلاغ عن محتوى غير لائق");
+
+      const phoneHtml = renderToStaticMarkup(
+        <PhoneScreenContent
+          displayName={configuredProfile.displayName}
+          username="tariq_dev"
+          bio={configuredProfile.bio}
+          links={sampleLinks}
+          socials={sampleSocials}
+          appearanceConfig={configuredProfile.appearanceConfig}
+          productsCount={0}
+          newsletterEnabled={false}
+        />
+      );
+      expect(phoneHtml).toContain("font-size:28px");
+      expect(phoneHtml).toContain("items-start text-start");
+      expect(phoneHtml).toContain("rounded-none");
+      expect(phoneHtml).toContain("معاينة تجريبية");
     });
   });
 });

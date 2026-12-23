@@ -3,6 +3,7 @@
 import React from "react";
 import Image from "next/image";
 import { getAvatarFrameStyles } from "@/features/appearance";
+import { hexToRgba } from "@/shared/utils/appearance-contrast.utils";
 
 /** Styled avatar frame with gradient glow and active presence ring. */
 export function ProfileAvatar({
@@ -13,6 +14,9 @@ export function ProfileAvatar({
   avatarBorderWidth,
   avatarBorderColor,
   accentColor,
+  avatarSize = 96,
+  avatarShadowClass = "shadow-2xl",
+  avatarGlow = false,
 }: {
   avatarUrl?: string | null;
   displayName: string;
@@ -21,6 +25,9 @@ export function ProfileAvatar({
   avatarBorderWidth?: string | null;
   avatarBorderColor?: string | null;
   accentColor?: string | null;
+  avatarSize?: number;
+  avatarShadowClass?: string;
+  avatarGlow?: boolean;
 }) {
   const { containerClass, containerStyle } = getAvatarFrameStyles(
     avatarFrameShape || "circle",
@@ -28,13 +35,24 @@ export function ProfileAvatar({
     avatarBorderColor,
     accentColor || "#4edea3"
   );
+  const glowColor = accentColor || "#4edea3";
 
   return (
     <div className="relative mb-4 group">
-      <div className="absolute -inset-1 rounded-full bg-gradient-to-r from-primary via-tertiary to-secondary opacity-60 blur-md group-hover:opacity-100 group-hover:blur-lg transition duration-500" />
+      {avatarGlow && (
+        <div
+          className="absolute -inset-1.5 rounded-full opacity-70 blur-md group-hover:opacity-100 transition duration-500"
+          style={{ backgroundColor: hexToRgba(glowColor, 35) }}
+        />
+      )}
       <div
-        className={`w-24 h-24 sm:w-28 sm:h-28 bg-surface-container-high shadow-2xl flex items-center justify-center ${containerClass}`}
-        style={containerStyle}
+        className={`relative bg-surface-container-high ${avatarShadowClass} flex items-center justify-center ${containerClass}`}
+        style={{
+          ...containerStyle,
+          width: `${avatarSize}px`,
+          height: `${avatarSize}px`,
+          ...(avatarGlow ? { boxShadow: `0 0 28px ${hexToRgba(glowColor, 42)}` } : {}),
+        }}
       >
         {avatarUrl ? (
           <Image

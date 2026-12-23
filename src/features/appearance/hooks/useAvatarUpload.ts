@@ -8,7 +8,8 @@ import { uploadAppearanceImage } from "../services/appearance.client";
 /** Handle avatar file validation, drag/drop events, and upload state. */
 export function useAvatarUpload(
   onAvatarChange: (url: string | null) => void,
-  t: (key: string, vars?: Record<string, string | number>) => string
+  t: (key: string, vars?: Record<string, string | number>) => string,
+  purpose: "background" | "avatar" = "avatar"
 ) {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -29,7 +30,7 @@ export function useAvatarUpload(
 
     try {
       setIsUploading(true);
-      const { ok, data } = await uploadAppearanceImage(file);
+      const { ok, data } = await uploadAppearanceImage(file, purpose);
       if (!ok || !data.success || !data.url) {
         throw new Error(data.error || t("appearance.avatarUploadFailed"));
       }

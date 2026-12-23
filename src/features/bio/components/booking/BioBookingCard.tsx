@@ -15,6 +15,7 @@ interface BioBookingCardProps {
   creatorTimezone?: string;
   accentColor?: string | null;
   isPreview?: boolean;
+  styleMode?: "full" | "compact";
 }
 
 export function BioBookingCard({
@@ -23,6 +24,7 @@ export function BioBookingCard({
   creatorTimezone = "Asia/Riyadh",
   accentColor = "#4edea3",
   isPreview = false,
+  styleMode = "full",
 }: BioBookingCardProps) {
   const { t } = useTranslation();
   const {
@@ -43,10 +45,11 @@ export function BioBookingCard({
 
   if (!services || services.length === 0) return null;
   const effectiveAccent = accentColor || "#4edea3";
+  const isCompact = styleMode === "compact";
 
   return (
-    <div className="w-full my-3 p-4 sm:p-5 rounded-2xl bg-surface-container/50 border border-outline-variant/30 backdrop-blur-md shadow-lg text-start text-on-surface">
-      <div className="flex items-center gap-2 mb-3">
+    <div className={`w-full my-3 ${isCompact ? "p-3" : "p-4 sm:p-5"} rounded-2xl bg-surface-container/50 border border-outline-variant/30 backdrop-blur-md shadow-lg text-start text-on-surface`}>
+      <div className={`flex items-center gap-2 ${isCompact ? "mb-2" : "mb-3"}`}>
         <div
           className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
           style={{ backgroundColor: `${effectiveAccent}25`, color: effectiveAccent }}
@@ -55,7 +58,7 @@ export function BioBookingCard({
         </div>
         <div>
           <h3 className="text-xs sm:text-sm font-black text-on-surface">{t("bio.bookingTitle")}</h3>
-          <p className="text-[11px] text-on-surface-variant">{t("bio.bookingSubtitle")}</p>
+          {!isCompact && <p className="text-[11px] text-on-surface-variant">{t("bio.bookingSubtitle")}</p>}
         </div>
       </div>
 

@@ -79,9 +79,9 @@ export function PhoneInteractiveLink({
         data-testid="interactive-link-btn"
         onClick={handleLinkClick}
         style={customStyle}
-        className={`interactive-link-btn w-full p-2.5 ${buttonClass} ${shadowClass} flex items-center justify-between transition-all duration-200 active:scale-[0.98] active:brightness-95 cursor-pointer text-xs font-semibold group`}
+        className={`interactive-link-btn w-full px-3 ${buttonClass} ${shadowClass} flex items-center justify-between transition-all duration-200 active:scale-[0.98] active:brightness-95 cursor-pointer text-xs font-semibold group`}
       >
-        <div className="flex items-center gap-2.5 truncate pr-1">
+        <div className={`flex items-center gap-2.5 truncate flex-1 ${buttonClass.includes("text-center") ? "justify-center text-center" : "text-start"}`}>
           {link.thumbnailUrl ? (
             <Image
               unoptimized
