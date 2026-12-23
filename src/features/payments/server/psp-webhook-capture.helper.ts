@@ -96,5 +96,15 @@ export async function releasePendingCheckoutOnFailure(
         data: { status: "FAILED" },
       });
     }
+
+    if (typeof tx.nfcCardOrder?.updateMany === "function") {
+      await tx.nfcCardOrder.updateMany({
+        where: {
+          OR: [{ paymentTxId: { in: refs } }, { clientReferenceId: { in: refs } }],
+          status: "PENDING_PAYMENT",
+        },
+        data: { status: "CANCELLED" },
+      });
+    }
   });
 }

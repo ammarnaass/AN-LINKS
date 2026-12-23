@@ -3,10 +3,17 @@
 import React from "react";
 import { Package, RotateCw } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import type { NfcOrderDTO } from "../types/nfc-orders.types";
 import { useNfcOrdersTracker } from "../hooks/useNfcOrdersTracker";
 import { NfcOrderTrackingRow } from "./NfcOrderTrackingRow";
 
-export function NfcOrdersTrackerCard() {
+export function NfcOrdersTrackerCard({
+  highlightOrderId,
+  onReorder,
+}: {
+  highlightOrderId?: string | null;
+  onReorder?: (order: NfcOrderDTO) => void;
+}) {
   const { t, locale, direction } = useTranslation();
   const { orders, isLoading, cancellingId, error, fetchOrders, handleCancelPending } =
     useNfcOrdersTracker(t);
@@ -51,8 +58,10 @@ export function NfcOrdersTrackerCard() {
             key={order.id}
             order={order}
             locale={locale}
+            highlighted={highlightOrderId === order.id}
             cancellingId={cancellingId}
             onCancelPending={handleCancelPending}
+            onReorder={onReorder}
             t={t}
           />
         ))}

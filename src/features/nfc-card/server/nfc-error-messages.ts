@@ -89,6 +89,30 @@ export const NFC_ORDER_ERRORS = {
       fr: "Impossible de repasser la commande en attente de paiement",
     },
   },
+  TRACKING_REQUIRED: {
+    status: 400,
+    messages: {
+      ar: "يجب إدخال رقم التتبع قبل تحويل الطلب إلى قيد الشحن",
+      en: "A tracking number is required before marking the order in transit",
+      fr: "Un numéro de suivi est requis avant d'expédier la commande",
+    },
+  },
+  INVALID_TRANSITION: {
+    status: 400,
+    messages: {
+      ar: "لا يمكن تخطي مراحل التجهيز والشحن أو الرجوع للخلف",
+      en: "Invalid order status transition order",
+      fr: "Transition de statut non autorisée",
+    },
+  },
+  CONCURRENT_CONFLICT: {
+    status: 409,
+    messages: {
+      ar: "تغيّرت حالة الطلب أثناء التنفيذ؛ حدّث الصفحة وأعد المحاولة",
+      en: "Order state changed concurrently; please refresh and retry",
+      fr: "Le statut de la commande a changé entre-temps ; veuillez actualiser",
+    },
+  },
 } as const satisfies Record<string, { status: number; messages: LocalizedMessageMap }>;
 
 export function nfcOrderError(key: keyof typeof NFC_ORDER_ERRORS): ServiceError {

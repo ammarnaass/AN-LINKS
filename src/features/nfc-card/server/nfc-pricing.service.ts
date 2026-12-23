@@ -1,28 +1,31 @@
 import { prisma } from "@/shared/db";
 import { roundMoney } from "@/shared/lib/money";
-import { convertWithCatalog, getActiveCurrencyCatalog } from "@/shared/server/currency-catalog.server";
+import {
+  convertWithCatalog,
+  getActiveCurrencyCatalog,
+} from "@/shared/server/currency-catalog.server";
+
+type CurrencyCatalogResult = Awaited<ReturnType<typeof getActiveCurrencyCatalog>>;
+import type { Locale } from "@/shared/i18n/types/i18n.types";
+import type { NfcCardMaterial } from "../types/nfc.types";
 import type { NfcCarrier, NfcOrderQuote } from "../types/nfc-orders.types";
 import { BASE_CARD_PRICE, resolveCarrierInfo, resolveCountryCode } from "./nfc-fulfillment.helper";
 
-/** Additional unit surcharge (in SAR base reference) per luxury card material. */
-export const MATERIAL_SURCHARGE_SAR: Record<string, number> = {
+/** Additional unit surcharge (in SAR base reference) keyed strictly by NfcCardMaterial. */
+export const MATERIAL_SURCHARGE_SAR: Record<NfcCardMaterial, number> = {
   matte_black: 0,
-  ivory_white: 0,
-  obsidian_glass: 25,
-  carbon_fiber: 30,
-  brushed_silver: 45,
-  metallic_gold: 60,
-  rose_gold: 60,
+  pearl_minimal: 15,
+  brushed_metal: 35,
+  emerald_glass: 45,
+  royal_gold: 60,
+  custom: 25,
 };
 
-/** Shipping multiplier by destination region relative to domestic SA rates. */
 export function getRegionShippingMultiplier(countryCode: string): number {
   const code = resolveCountryCode(countryCode);
-  if (code === "SA") return 1;
-  return 1.65; // GCC international air express
+  return code === "SA" ? 1 : 1.65;
 }
 
-/** Automatic transparent bulk quantity discount percent (1-50 cards). */
 export function getBulkDiscountPercent(quantity: number): number {
   if (quantity >= 10) return 20;
   if (quantity >= 5) return 10;
@@ -44,36 +47,74 @@ export function resolveProgrammedUrl(card: {
   customTargetUrl?: string | null;
   nfcTapUrl: string;
 }): string {
-  if (card.targetMode === "DIRECT_URL" && card.customTargetUrl && /^https?:\/\//i.test(card.customTargetUrl.trim())) {
-    return card.customTargetUrl.trim();
+  if (card.targetMode === "DIRECT_URL" && card.customTargetUrl) {
+    const trimmed = card.customTargetUrl.trim();
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    if (trimmed.startsWith("/")) {
+      const origin = new URL(card.nfcTapUrl).origin;
+      return `${origin}${trimmed}`;
+    }
   }
   return card.nfcTapUrl;
 }
 
-async function resolveCouponDiscountPercent(couponCode?: string | null): Promise<{
-  code: string | null;
-  percent: number;
-  error?: string;
-}> {
-  const normalized = typeof couponCode === "string" ? couponCode.trim().toUpperCase() : "";
+const COUPON_MESSAGES: Record<
+  "invalid" | "notYet" | "expired" | "maxed" | "userMaxed" | "scope" | "fixedNotSupported",
+  Record<Locale, string>
+> = {
+  invalid: { ar: "كود الخصم غير صالح أو غير مفعّل", en: "Invalid or inactive coupon code", fr: "Code promo invalide ou inactif" },
+  notYet: { ar: "كود الخصم لم يبدأ سريانه بعد", en: "Coupon is not active yet", fr: "Ce code promo n'est pas encore actif" },
+  expired: { ar: "انتهت صلاحية كود الخصم", en: "Coupon has expired", fr: "Ce code promo a expiré" },
+  maxed: { ar: "تم استنفاد الحد الأقصى لاستخدام الكوبون", en: "Coupon usage limit reached", fr: "Limite d'utilisation du code atteinte" },
+  userMaxed: { ar: "استهلكت الحد الأقصى المسموح لهذا الكوبون", en: "You already used this coupon", fr: "Vous avez déjà utilisé ce code" },
+  scope: { ar: "هذا الكوبون مخصص للاشتراكات فقط", en: "Coupon applies only to subscription plans", fr: "Ce code s'applique uniquement aux abonnements" },
+  fixedNotSupported: { ar: "الخصم المئوي فقط مدعوم لبطاقات NFC", en: "Only percentage coupons apply to NFC cards", fr: "Seules les remises en % sont acceptées" },
+};
+
+async function resolveCouponDiscountPercent(params: {
+  couponCode?: string | null;
+  userId?: string;
+  locale?: Locale;
+}): Promise<{ code: string | null; percent: number; error?: string }> {
+  const loc: Locale = params.locale === "en" ? "en" : params.locale === "fr" ? "fr" : "ar";
+  const normalized = typeof params.couponCode === "string" ? params.couponCode.trim().toUpperCase() : "";
   if (!normalized) return { code: null, percent: 0 };
 
-  const coupon = await prisma.promotionCoupon.findUnique({
-    where: { code: normalized },
+  const coupon = await prisma.promotionCoupon.findUnique({ where: { code: normalized } });
+  if (!coupon || !coupon.isActive) return { code: null, percent: 0, error: COUPON_MESSAGES.invalid[loc] };
+
+  const now = Date.now();
+  if (coupon.validFrom && coupon.validFrom.getTime() > now) return { code: null, percent: 0, error: COUPON_MESSAGES.notYet[loc] };
+  if (coupon.validUntil && coupon.validUntil.getTime() < now) return { code: null, percent: 0, error: COUPON_MESSAGES.expired[loc] };
+
+  const pendingHolds = await prisma.nfcCardOrder.count({
+    where: { couponCode: normalized, status: "PENDING_PAYMENT" },
   });
-  if (!coupon || !coupon.isActive) {
-    return { code: null, percent: 0, error: "Invalid or inactive coupon code" };
+  if (coupon.maxUses !== null && coupon.usedCount + pendingHolds >= coupon.maxUses) {
+    return { code: null, percent: 0, error: COUPON_MESSAGES.maxed[loc] };
   }
-  if (coupon.validUntil && coupon.validUntil.getTime() < Date.now()) {
-    return { code: null, percent: 0, error: "Coupon has expired" };
+
+  if (params.userId && coupon.maxUsesPerUser > 0) {
+    const userUses = await prisma.nfcCardOrder.count({
+      where: {
+        userId: params.userId,
+        couponCode: normalized,
+        status: { notIn: ["CANCELLED", "REFUNDED"] },
+      },
+    });
+    if (userUses >= coupon.maxUsesPerUser) {
+      return { code: null, percent: 0, error: COUPON_MESSAGES.userMaxed[loc] };
+    }
   }
-  if (coupon.maxUses !== null && coupon.usedCount >= coupon.maxUses) {
-    return { code: null, percent: 0, error: "Coupon usage limit reached" };
+
+  if (coupon.applicablePlanSlugs.length > 0 && !coupon.applicablePlanSlugs.includes("nfc")) {
+    return { code: null, percent: 0, error: COUPON_MESSAGES.scope[loc] };
   }
+
   if (coupon.discountType === "PERCENTAGE" && coupon.discountValue > 0) {
     return { code: normalized, percent: Math.min(90, coupon.discountValue) };
   }
-  return { code: null, percent: 0, error: "Coupon type is not applicable to NFC cards" };
+  return { code: null, percent: 0, error: COUPON_MESSAGES.fixedNotSupported[loc] };
 }
 
 export async function computeNfcOrderQuote(params: {
@@ -83,8 +124,11 @@ export async function computeNfcOrderQuote(params: {
   carrier?: string | null;
   couponCode?: string | null;
   requestedCurrency?: string | null;
+  userId?: string;
+  locale?: Locale;
+  catalog?: CurrencyCatalogResult;
 }): Promise<NfcOrderQuote> {
-  const material = (params.material || "matte_black").toLowerCase();
+  const material = ((params.material || "matte_black").toLowerCase() as NfcCardMaterial);
   const quantity = clampOrderQuantity(params.quantity);
   const country = resolveCountryCode(params.country);
   const carrierInfo = resolveCarrierInfo(params.carrier as NfcCarrier | undefined);
@@ -94,26 +138,41 @@ export async function computeNfcOrderQuote(params: {
   const subtotalSar = unitPriceSar * quantity;
 
   const bulkDiscountPercent = getBulkDiscountPercent(quantity);
-  const couponResult = await resolveCouponDiscountPercent(params.couponCode);
-  const combinedDiscountPercent = Math.min(
-    90,
-    bulkDiscountPercent + couponResult.percent
-  );
-  const discountSar = (subtotalSar * combinedDiscountPercent) / 100;
-  const shippingMultiplier = getRegionShippingMultiplier(country);
-  const shippingSar = carrierInfo.cost * shippingMultiplier;
+  const couponResult = await resolveCouponDiscountPercent({
+    couponCode: params.couponCode,
+    userId: params.userId,
+    locale: params.locale,
+  });
+  const effectiveDiscountPercent = Math.min(90, Math.max(bulkDiscountPercent, couponResult.percent));
+  const appliedDiscountSource: NfcOrderQuote["appliedDiscountSource"] =
+    effectiveDiscountPercent <= 0
+      ? "none"
+      : couponResult.percent >= bulkDiscountPercent && couponResult.code
+        ? "coupon"
+        : "bulk";
+
+  const discountSar = (subtotalSar * effectiveDiscountPercent) / 100;
+  const regionShippingMultiplier = getRegionShippingMultiplier(country);
+  const shippingSar = carrierInfo.cost * regionShippingMultiplier;
   const totalSar = Math.max(0, subtotalSar - discountSar + shippingSar);
 
-  const catalog = await getActiveCurrencyCatalog();
+  const catalog = params.catalog ?? (await getActiveCurrencyCatalog());
   const reqCurr = (params.requestedCurrency || "").trim().toUpperCase();
   const currency = reqCurr && catalog.rateMap[reqCurr] ? reqCurr : catalog.baseCurrency;
 
   const convert = (sar: number) =>
     roundMoney(convertWithCatalog(sar, "SAR", currency, catalog), currency);
 
+  const unitPrice = convert(unitPriceSar);
+  const materialSurcharge = convert(surchargeSar);
+  const subtotal = roundMoney(unitPrice * quantity, currency);
+  const discountAmount = roundMoney((subtotal * effectiveDiscountPercent) / 100, currency);
+  const shippingCost = convert(shippingSar);
+  const totalAmount = roundMoney(Math.max(0, subtotal - discountAmount + shippingCost), currency);
+
   const liveGateway = await prisma.paymentGateway.findFirst({
     where: { isEnabled: true, isTestMode: false },
-    select: { id: true, code: true },
+    select: { id: true },
   });
 
   return {
@@ -122,16 +181,18 @@ export async function computeNfcOrderQuote(params: {
     country,
     carrier: carrierInfo.code,
     currency,
-    unitPrice: convert(unitPriceSar),
-    materialSurcharge: convert(surchargeSar),
-    subtotal: convert(subtotalSar),
+    unitPrice,
+    materialSurcharge,
+    subtotal,
     bulkDiscountPercent,
     couponCode: couponResult.code,
     couponDiscountPercent: couponResult.percent,
     couponError: couponResult.error,
-    discountAmount: convert(discountSar),
-    shippingCost: convert(shippingSar),
-    totalAmount: convert(totalSar),
+    appliedDiscountSource,
+    discountAmount,
+    shippingCost,
+    regionShippingMultiplier,
+    totalAmount,
     unitPriceSar,
     shippingSar,
     discountSar,

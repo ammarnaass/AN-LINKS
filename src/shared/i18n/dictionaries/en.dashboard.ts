@@ -16,7 +16,7 @@ export const enDashboardPageExtra = {
   nfcOrderPaid: "Your NFC card order payment is confirmed and printing is underway.",
   nfcOrderCancelled: "Payment for the physical NFC card order was cancelled.",
   orderPhysicalCard: "Order Physical Card",
-  orderPhysicalCardWithPrice: "Order Physical Card ({price} SAR)",
+  orderPhysicalCardWithPrice: "Order Physical Card ({price})",
   pushGrantedError: "Browser notification permission was denied.",
   pushSaveError: "Unable to save push subscription on the server.",
   pushEnableError: "Unable to enable browser notifications on this device.",

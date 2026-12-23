@@ -4,6 +4,7 @@ import type {
   NfcCardPattern,
   NfcCardShape,
   NfcDesignConfig,
+  NfcTargetMode,
 } from "./nfc.types";
 
 export type NfcCarrier = "SMSA" | "ARAMEX" | "SPL";
@@ -22,10 +23,18 @@ export interface NfcCarrierOption {
   code: NfcCarrier;
   nameAr: string;
   nameEn: string;
+  nameFr?: string;
   cost: number;
   currency: string;
   estimatedDays: string;
   trackingBaseUrl: string;
+}
+
+export interface NfcShippingCountryOption {
+  code: string;
+  labelAr: string;
+  labelEn: string;
+  labelFr: string;
 }
 
 export interface NfcDesignSnapshot {
@@ -43,6 +52,8 @@ export interface NfcDesignSnapshot {
   customTextColor: string;
   cardShape: NfcCardShape;
   cardPattern: NfcCardPattern;
+  targetMode?: NfcTargetMode;
+  customTargetUrl?: string | null;
   showAvatar: boolean;
   showNfcIcon: boolean;
   showQrOnBack: boolean;
@@ -67,6 +78,7 @@ export interface CreateNfcOrderInput {
   couponCode?: string;
   orderNotes?: string;
   currency?: string;
+  idempotencyKey?: string;
 }
 
 export interface NfcOrderQuote {
@@ -82,8 +94,10 @@ export interface NfcOrderQuote {
   couponCode: string | null;
   couponDiscountPercent: number;
   couponError?: string;
+  appliedDiscountSource: "bulk" | "coupon" | "none";
   discountAmount: number;
   shippingCost: number;
+  regionShippingMultiplier: number;
   totalAmount: number;
   unitPriceSar: number;
   shippingSar: number;

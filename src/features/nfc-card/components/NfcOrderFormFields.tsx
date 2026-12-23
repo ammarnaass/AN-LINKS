@@ -2,7 +2,7 @@
 
 import React from "react";
 import { useTranslation } from "@/shared/i18n";
-import { NfcCarrier, NfcCarrierOption } from "../types/nfc-orders.types";
+import { NfcCarrier, NfcCarrierOption, NfcOrderQuote } from "../types/nfc-orders.types";
 import {
   DEFAULT_CARRIERS,
   DEFAULT_COUNTRIES,
@@ -32,9 +32,19 @@ interface NfcOrderFormFieldsProps {
   carriers: NfcCarrierOption[];
   countries: CountryOption[];
   selectedCarrier: NfcCarrierOption;
-  cardPrice: number;
-  total: number;
+  cardPrice?: number;
+  total?: number;
+  quote?: NfcOrderQuote | null;
 }
+
+const PHONE_PLACEHOLDERS: Record<string, string> = {
+  SA: "+966 5X XXX XXXX",
+  AE: "+971 5X XXX XXXX",
+  KW: "+965 XXXX XXXX",
+  BH: "+973 XXXX XXXX",
+  QA: "+974 XXXX XXXX",
+  OM: "+968 XXXX XXXX",
+};
 
 /** Shipping address, carrier selector, and price breakdown fields for NFC card ordering. */
 export function NfcOrderFormFields({
@@ -57,14 +67,13 @@ export function NfcOrderFormFields({
   carriers,
   countries,
   selectedCarrier,
-  cardPrice,
-  total,
+  quote,
 }: NfcOrderFormFieldsProps) {
   const { locale, t } = useTranslation();
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1">
           <label className="text-[11px] font-semibold text-on-surface-variant">{t("portals.nfcModal.recipientName")}</label>
           <input
@@ -81,7 +90,7 @@ export function NfcOrderFormFields({
             required
             value={phoneNumber}
             onChange={(e) => setPhoneNumber(e.target.value)}
-            placeholder="05XXXXXXXX"
+            placeholder={PHONE_PLACEHOLDERS[country] || "+966 5X XXX XXXX"}
             className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs text-on-surface"
             dir="ltr"
           />
@@ -100,7 +109,7 @@ export function NfcOrderFormFields({
             {countries.map((c) => {
               const translated = t(`portals.nfcModal.countries.${c.code}`);
               const label = translated.startsWith("portals.")
-                ? (locale === "ar" ? c.labelAr : c.labelEn || c.labelAr)
+                ? (locale === "ar" ? c.labelAr : locale === "fr" ? (c.labelFr || c.labelEn || c.labelAr) : (c.labelEn || c.labelAr))
                 : translated;
               return (
                 <option key={c.code} value={c.code}>
@@ -147,7 +156,7 @@ export function NfcOrderFormFields({
           <input
             value={postalCode}
             onChange={(e) => setPostalCode(e.target.value)}
-            placeholder="12345"
+            placeholder={t("portals.nfcModal.postalLabel")}
             dir="ltr"
             className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs text-on-surface"
           />
@@ -159,8 +168,8 @@ export function NfcOrderFormFields({
         setCarrier={setCarrier}
         carriers={carriers}
         selectedCarrier={selectedCarrier}
-        cardPrice={cardPrice}
-        total={total}
+        country={country}
+        quote={quote}
       />
     </>
   );

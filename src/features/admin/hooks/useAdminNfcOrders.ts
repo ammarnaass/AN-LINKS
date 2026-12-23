@@ -21,6 +21,7 @@ export function useAdminNfcOrders(t: (key: string) => string) {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [trackingDrafts, setTrackingDrafts] = useState<Record<string, string>>({});
+  const [trackingUrlDrafts, setTrackingUrlDrafts] = useState<Record<string, string>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [refundTarget, setRefundTarget] = useState<AdminNfcOrderRow | null>(null);
 
@@ -42,6 +43,13 @@ export function useAdminNfcOrders(t: (key: string) => string) {
           }
           return next;
         });
+        setTrackingUrlDrafts((prev) => {
+          const next = { ...prev };
+          for (const row of rows) {
+            if (next[row.id] === undefined) next[row.id] = row.trackingUrl || "";
+          }
+          return next;
+        });
       })
       .catch(() => setError(tRef.current("admin.nfc.networkError")))
       .finally(() => setLoading(false));
@@ -51,7 +59,10 @@ export function useAdminNfcOrders(t: (key: string) => string) {
     loadOrders(statusFilter);
   }, [loadOrders, statusFilter]);
 
-  const handlePatchOrder = async (id: string, payload: { status?: string; trackingNumber?: string }) => {
+  const handlePatchOrder = async (
+    id: string,
+    payload: { status?: string; trackingNumber?: string; trackingUrl?: string }
+  ) => {
     setUpdatingId(id);
     setError(null);
     try {
@@ -62,10 +73,18 @@ export function useAdminNfcOrders(t: (key: string) => string) {
       }
       setOrders((prev) =>
         prev.map((o) =>
-          o.id === id ? { ...o, status: d.order!.status, trackingNumber: d.order!.trackingNumber ?? o.trackingNumber } : o
+          o.id === id
+            ? {
+                ...o,
+                status: d.order!.status,
+                trackingNumber: d.order!.trackingNumber ?? o.trackingNumber,
+                trackingUrl: d.order!.trackingUrl ?? o.trackingUrl,
+              }
+            : o
         )
       );
       if (d.order.trackingNumber) setTrackingDrafts((prev) => ({ ...prev, [id]: d.order!.trackingNumber! }));
+      if (d.order.trackingUrl) setTrackingUrlDrafts((prev) => ({ ...prev, [id]: d.order!.trackingUrl! }));
     } catch {
       setError(t("admin.nfc.updateNetworkError"));
     } finally {
@@ -120,7 +139,7 @@ export function useAdminNfcOrders(t: (key: string) => string) {
 
   return {
     orders, statusFilter, setStatusFilter, loading, error, updatingId,
-    expandedId, setExpandedId, trackingDrafts, setTrackingDrafts, copiedKey,
+    expandedId, setExpandedId, trackingDrafts, setTrackingDrafts, trackingUrlDrafts, setTrackingUrlDrafts, copiedKey,
     refundTarget, setRefundTarget, loadOrders, handlePatchOrder, handleRefundOrder,
     handleCopy, handleExportSnapshot,
   };

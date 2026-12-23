@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
-import { Truck, ExternalLink, XCircle, CheckCircle2, Link2 } from "lucide-react";
+import React, { useState } from "react";
+import { Truck, ExternalLink, XCircle, CheckCircle2, Link2, Copy, Check, RotateCw } from "lucide-react";
+import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
 import type { NfcOrderDTO } from "../types/nfc-orders.types";
 
 const STATUS_STYLE_MAP: Record<string, string> = {
@@ -20,18 +21,24 @@ const TIMELINE_STEPS = ["PAID_PENDING_PRINT", "PRINTED", "IN_TRANSIT", "DELIVERE
 interface NfcOrderTrackingRowProps {
   order: NfcOrderDTO;
   locale: string;
+  highlighted?: boolean;
   cancellingId: string | null;
   onCancelPending: (orderId: string) => void;
+  onReorder?: (order: NfcOrderDTO) => void;
   t: (key: string) => string;
 }
 
 export function NfcOrderTrackingRow({
   order,
   locale,
+  highlighted = false,
   cancellingId,
   onCancelPending,
+  onReorder,
   t,
 }: NfcOrderTrackingRowProps) {
+  const { formatPrice } = useUserCurrency();
+  const [copiedTrack, setCopiedTrack] = useState(false);
   const badgeStyle =
     STATUS_STYLE_MAP[order.status] || "text-on-surface-variant bg-surface-container-high border-outline-variant/20";
   const statusKey = `nfcStudio.orderStatus.${order.status}`;
@@ -49,8 +56,16 @@ export function NfcOrderTrackingRow({
     DELIVERED: l("تم التوصيل", "Delivered", "Livrée"),
   };
 
+  const snapMaterial = order.designSnapshot?.material;
+  const snapMaterialLabel = snapMaterial ? t(`nfcStudio.materials.${snapMaterial}`) : null;
+
   return (
-    <div className="p-4 rounded-xl bg-surface-container-high/60 border border-outline-variant/20 space-y-3">
+    <div
+      id={`nfc-order-${order.id}`}
+      className={`p-4 rounded-xl bg-surface-container-high/60 border space-y-3 transition-all ${
+        highlighted ? "border-primary ring-2 ring-primary/30" : "border-outline-variant/20"
+      }`}
+    >
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
@@ -63,6 +78,11 @@ export function NfcOrderTrackingRow({
             <span className="text-[10px] text-on-surface-variant font-mono">
               ({order.country} · {order.city})
             </span>
+            {snapMaterialLabel && !snapMaterialLabel.startsWith("nfcStudio.") && (
+              <span className="px-1.5 py-0.5 rounded bg-surface-container text-[10px] font-semibold text-on-surface-variant border border-outline-variant/20">
+                {snapMaterialLabel}
+              </span>
+            )}
             {order.couponCode && (
               <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px] font-mono font-bold">
                 {order.couponCode}
@@ -85,7 +105,7 @@ export function NfcOrderTrackingRow({
             {statusLabel}
           </span>
           <span className="font-mono text-xs font-bold text-primary">
-            {order.amountTotal} {order.currency}
+            {formatPrice(order.amountTotal, order.currency, order.currency)}
           </span>
         </div>
       </div>
@@ -120,7 +140,7 @@ export function NfcOrderTrackingRow({
           <span>{t("nfcStudio.ordersCarrier")} <strong>{carrierLabel}</strong></span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {order.status === "PENDING_PAYMENT" && (
             <button
               type="button"
@@ -133,6 +153,17 @@ export function NfcOrderTrackingRow({
             </button>
           )}
 
+          {onReorder && (
+            <button
+              type="button"
+              onClick={() => onReorder(order)}
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline cursor-pointer"
+            >
+              <RotateCw className="w-3 h-3" />
+              <span>{l("إعادة الطلب", "Reorder", "Commander à nouveau")}</span>
+            </button>
+          )}
+
           {order.trackingNumber ? (
             <div className="flex items-center gap-1.5 font-mono">
               <span>{t("nfcStudio.ordersTrackingPrefix")}</span>
@@ -141,13 +172,26 @@ export function NfcOrderTrackingRow({
                   href={order.trackingUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  dir="ltr"
                   className="text-primary hover:underline font-bold flex items-center gap-1"
                 >
                   <span>{order.trackingNumber}</span>
                   <ExternalLink className="w-3 h-3" />
                 </a>
               ) : (
-                <span className="font-bold text-on-surface">{order.trackingNumber}</span>
+                <button
+                  type="button"
+                  dir="ltr"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(order.trackingNumber || "").catch(() => {});
+                    setCopiedTrack(true);
+                    setTimeout(() => setCopiedTrack(false), 1600);
+                  }}
+                  className="font-bold text-on-surface inline-flex items-center gap-1 hover:text-primary cursor-pointer"
+                >
+                  <span>{order.trackingNumber}</span>
+                  {copiedTrack ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3 opacity-70" />}
+                </button>
               )}
             </div>
           ) : (

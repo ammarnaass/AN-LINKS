@@ -976,6 +976,9 @@ model NfcCardOrder {
   postalCode      String?
   carrier         String         @default("SMSA") // SMSA | ARAMEX | SPL
   trackingNumber  String?
+  trackingUrl     String?
+  clientReferenceId String?      @unique
+  idempotencyKey  String?
   status          NfcOrderStatus @default(PENDING_PAYMENT)
   amountTotal     Float          @default(99.0)
   shippingCost    Float          @default(25.0)
@@ -1001,6 +1004,7 @@ model NfcCardOrder {
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
+  @@unique([userId, idempotencyKey])
   @@index([userId, createdAt])
   @@index([status])
   @@index([trackingNumber])

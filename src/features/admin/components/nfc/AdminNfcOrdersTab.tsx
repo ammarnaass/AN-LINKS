@@ -69,11 +69,13 @@ export function AdminNfcOrdersTab() {
           expandedId={s.expandedId}
           updatingId={s.updatingId}
           trackingDrafts={s.trackingDrafts}
+          trackingUrlDrafts={s.trackingUrlDrafts}
           copiedKey={s.copiedKey}
           onToggleExpand={(id) => s.setExpandedId((prev) => (prev === id ? null : id))}
           onPatchOrder={(id, payload) => void s.handlePatchOrder(id, payload)}
           onRefundOrder={(ord) => s.setRefundTarget(ord)}
           onDraftChange={(id, val) => s.setTrackingDrafts((prev) => ({ ...prev, [id]: val }))}
+          onTrackingUrlChange={(id, val) => s.setTrackingUrlDrafts((prev) => ({ ...prev, [id]: val }))}
           onCopy={s.handleCopy}
           onExportSnapshot={(o, side, fmt) => void s.handleExportSnapshot(o, side, fmt)}
         />

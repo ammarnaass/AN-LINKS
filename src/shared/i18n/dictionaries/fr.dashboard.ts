@@ -16,7 +16,7 @@ export const frDashboardPageExtra = {
   nfcOrderPaid: "Le paiement de votre carte NFC est confirmé et l'impression est en cours.",
   nfcOrderCancelled: "Le paiement de la carte NFC physique a été annulé.",
   orderPhysicalCard: "Commander une carte",
-  orderPhysicalCardWithPrice: "Commander une carte ({price} SAR)",
+  orderPhysicalCardWithPrice: "Commander une carte ({price})",
   pushGrantedError: "L'autorisation des notifications a été refusée par le navigateur.",
   pushSaveError: "Impossible d'enregistrer l'abonnement aux notifications.",
   pushEnableError: "Impossible d'activer les notifications sur cet appareil.",

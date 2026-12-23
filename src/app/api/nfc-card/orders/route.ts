@@ -56,12 +56,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: t.invalidRequest }, { status: 400 });
     }
     const reqLocale = resolveRequestLocale(req.cookies.get(LOCALE_COOKIE_NAME)?.value, req.headers.get("accept-language"));
+    const headerIdempotencyKey = req.headers.get("idempotency-key")?.trim();
     const result = await submitNfcCardOrder({
       userId: auth.user.id,
       userEmail: auth.user.email,
       reqLocale,
       origin: req.nextUrl.origin || "",
-      body,
+      body: headerIdempotencyKey && !body.idempotencyKey ? { ...body, idempotencyKey: headerIdempotencyKey } : body,
       t,
     });
     return NextResponse.json(result.payload, { status: result.status });

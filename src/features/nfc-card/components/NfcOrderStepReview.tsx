@@ -3,43 +3,59 @@
 import React from "react";
 import { AlertTriangle, Minus, Plus, Tag, Loader2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
+import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
+import type { NfcCardConfigDTO } from "../types/nfc.types";
 import type { NfcOrderQuote } from "../types/nfc-orders.types";
+import { NfcOrderMiniPreview } from "./NfcOrderMiniPreview";
 
 interface NfcOrderStepReviewProps {
+  card?: NfcCardConfigDTO | null;
+  liveQrSvg?: string;
   quantity: number;
   setQuantity: (q: number) => void;
   couponCode: string;
   setCouponCode: (v: string) => void;
   onApplyCoupon: () => void;
   quote: NfcOrderQuote | null;
+  quoteError?: string | null;
   isQuoting: boolean;
 }
 
 export function NfcOrderStepReview({
+  card,
+  liveQrSvg,
   quantity,
   setQuantity,
   couponCode,
   setCouponCode,
   onApplyCoupon,
   quote,
+  quoteError,
   isQuoting,
 }: NfcOrderStepReviewProps) {
-  const { locale } = useTranslation();
+  const { locale, t } = useTranslation();
+  const { formatPrice } = useUserCurrency();
   const l = (ar: string, en: string, fr: string) =>
     locale === "en" ? en : locale === "fr" ? fr : ar;
 
   const isProdNoGateway = quote && quote.liveGatewayAvailable === false;
+  const fmt = (amount: number, curr: string) => formatPrice(amount, curr, curr);
+  const materialKey = quote?.material || card?.material || "matte_black";
+  const materialLabel = t(`nfcStudio.materials.${materialKey}`);
+  const displayMaterial = materialLabel.startsWith("nfcStudio.") ? materialKey : materialLabel;
 
   return (
     <div className="space-y-4">
+      {card && <NfcOrderMiniPreview card={card} liveQrSvg={liveQrSvg} />}
+
       {isProdNoGateway && (
         <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-xs text-amber-300">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
             {l(
-              "ملاحظة: لا توجد بوابة دفع حية مفعّلة حالياً في إعدادات النظام؛ سيتم التحقق من توفر الدفع عند إرسال الطلب.",
-              "Note: No live payment gateway is currently enabled in system settings.",
-              "Remarque : aucune passerelle de paiement active n'est configurée actuellement."
+              "تنبيه: لا توجد بوابة دفع حية مفعّلة في إعدادات النظام حالياً. قد يُرفض الدفع الحي في الإنتاج حتى تفعيل بوابة دفع.",
+              "Notice: No live payment gateway is currently enabled; production checkout requires an active payment gateway.",
+              "Avis : aucune passerelle de paiement active n'est activée ; le paiement en production en nécessite une."
             )}
           </span>
         </div>
@@ -55,7 +71,7 @@ export function NfcOrderStepReview({
               type="button"
               onClick={() => setQuantity(Math.max(1, quantity - 1))}
               className="w-7 h-7 rounded-lg border border-outline-variant/30 bg-surface-container flex items-center justify-center text-on-surface hover:border-primary cursor-pointer"
-              aria-label="Decrease quantity"
+              aria-label={l("إنقاص الكمية", "Decrease quantity", "Diminuer la quantité")}
             >
               <Minus className="w-3.5 h-3.5" />
             </button>
@@ -64,7 +80,7 @@ export function NfcOrderStepReview({
               type="button"
               onClick={() => setQuantity(Math.min(50, quantity + 1))}
               className="w-7 h-7 rounded-lg border border-outline-variant/30 bg-surface-container flex items-center justify-center text-on-surface hover:border-primary cursor-pointer"
-              aria-label="Increase quantity"
+              aria-label={l("زيادة الكمية", "Increase quantity", "Augmenter la quantité")}
             >
               <Plus className="w-3.5 h-3.5" />
             </button>
@@ -90,7 +106,13 @@ export function NfcOrderStepReview({
             type="text"
             value={couponCode}
             onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-            placeholder="CODE10"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                onApplyCoupon();
+              }
+            }}
+            placeholder={l("أدخل كود الخصم", "Enter promo code", "Entrer le code")}
             className="flex-1 px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs font-mono text-on-surface focus:outline-none focus:border-primary"
           />
           <button
@@ -102,43 +124,51 @@ export function NfcOrderStepReview({
             {isQuoting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : l("تطبيق", "Apply", "Appliquer")}
           </button>
         </div>
-        {quote?.couponError && (
-          <p className="text-[11px] text-rose-400 font-medium">{quote.couponError}</p>
-        )}
+        {quote?.couponError && <p className="text-[11px] text-rose-400 font-medium">{quote.couponError}</p>}
         {quote?.couponCode && !quote.couponError && (
           <p className="text-[11px] text-emerald-400 font-medium">
             {l(
-              `تم تطبيق الكود ${quote.couponCode} (خصم ${quote.couponDiscountPercent}%)`,
-              `Applied ${quote.couponCode} (${quote.couponDiscountPercent}% off)`,
-              `Code ${quote.couponCode} appliqué (-${quote.couponDiscountPercent}%)`
+              `تم التحقق من الكود ${quote.couponCode} (${quote.couponDiscountPercent}%)`,
+              `Verified ${quote.couponCode} (${quote.couponDiscountPercent}%)`,
+              `Code ${quote.couponCode} validé (${quote.couponDiscountPercent}%)`
             )}
           </p>
         )}
       </div>
 
+      {quoteError && (
+        <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-[11px] text-rose-400 font-medium">
+          {quoteError}
+        </div>
+      )}
+
       {quote && (
         <div className="p-3.5 rounded-xl bg-surface-container-high border border-outline-variant/25 space-y-1.5 text-xs">
           <div className="flex justify-between text-on-surface-variant">
-            <span>{l("سعر البطاقة الواحدة", "Unit price", "Prix unitaire")} ({quote.material})</span>
-            <span className="font-mono">{quote.unitPrice} {quote.currency}</span>
+            <span>{l("الخامة وسعر البطاقة:", "Material & unit:", "Matériau & unité :")} ({displayMaterial})</span>
+            <span className="font-mono">{fmt(quote.unitPrice, quote.currency)}</span>
           </div>
           <div className="flex justify-between text-on-surface-variant">
-            <span>{l(`المجموع الفرعي (×${quote.quantity})`, `Subtotal (×${quote.quantity})`, `Sous-total (×${quote.quantity})`)}</span>
-            <span className="font-mono">{quote.subtotal} {quote.currency}</span>
+            <span>{l(`المجموع الفرعي (×${quote.quantity}):`, `Subtotal (×${quote.quantity}):`, `Sous-total (×${quote.quantity}) :`)}</span>
+            <span className="font-mono">{fmt(quote.subtotal, quote.currency)}</span>
           </div>
           {quote.discountAmount > 0 && (
             <div className="flex justify-between text-emerald-400 font-semibold">
-              <span>{l("إجمالي الخصم", "Total discount", "Remise totale")}</span>
-              <span className="font-mono">-{quote.discountAmount} {quote.currency}</span>
+              <span>
+                {quote.appliedDiscountSource === "coupon"
+                  ? l(`خصم الكوبون (${quote.couponDiscountPercent}%):`, `Coupon (${quote.couponDiscountPercent}%):`, `Code (${quote.couponDiscountPercent}%) :`)
+                  : l(`خصم الكمية (${quote.bulkDiscountPercent}%):`, `Bulk (${quote.bulkDiscountPercent}%):`, `Volume (${quote.bulkDiscountPercent}%) :`)}
+              </span>
+              <span className="font-mono">-{fmt(quote.discountAmount, quote.currency)}</span>
             </div>
           )}
           <div className="flex justify-between text-on-surface-variant">
-            <span>{l("الشحن التقديري", "Estimated shipping", "Livraison estimée")}</span>
-            <span className="font-mono">{quote.shippingCost} {quote.currency}</span>
+            <span>{l("الشحن التقديري:", "Estimated shipping:", "Livraison estimée :")}</span>
+            <span className="font-mono">{fmt(quote.shippingCost, quote.currency)}</span>
           </div>
           <div className="pt-2 border-t border-outline-variant/20 flex justify-between font-bold text-on-surface">
-            <span>{l("الإجمالي", "Total", "Total")}</span>
-            <span className="font-mono text-primary text-sm">{quote.totalAmount} {quote.currency}</span>
+            <span>{l("الإجمالي:", "Total:", "Total :")}</span>
+            <span className="font-mono text-primary text-sm">{fmt(quote.totalAmount, quote.currency)}</span>
           </div>
         </div>
       )}

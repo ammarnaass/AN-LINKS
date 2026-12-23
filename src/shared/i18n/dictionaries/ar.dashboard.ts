@@ -16,7 +16,7 @@ export const arDashboardPageExtra = {
   nfcOrderPaid: "تم تأكيد دفع طلب بطاقة NFC بنجاح وجارٍ تجهيز الطباعة.",
   nfcOrderCancelled: "تم إلغاء عملية الدفع الخاصة بطلب البطاقة الفيزيائية.",
   orderPhysicalCard: "طلب بطاقة مطبوعة",
-  orderPhysicalCardWithPrice: "طلب بطاقة مطبوعة ({price} ر.س)",
+  orderPhysicalCardWithPrice: "طلب بطاقة مطبوعة ({price})",
   pushGrantedError: "تم رفض إذن الإشعارات من المتصفح.",
   pushSaveError: "تعذر حفظ اشتراك الإشعارات على الخادم.",
   pushEnableError: "تعذر تفعيل إشعارات المتصفح على هذا الجهاز.",

@@ -16,14 +16,18 @@ type StudioTab = "design" | "settings" | "barcode";
 
 interface NfcCardStudioProps {
   headerActionSlot?: React.ReactNode;
+  mobileBottomSlot?: React.ReactNode;
   onCardLoaded?: (card: NfcCardConfigDTO) => void;
+  onLiveQrChange?: (qrSvg: string) => void;
   onDirtyChange?: (dirty: boolean) => void;
   registerSaveHandler?: (fn: () => Promise<boolean>) => void;
 }
 
 export function NfcCardStudio({
   headerActionSlot,
+  mobileBottomSlot,
   onCardLoaded,
+  onLiveQrChange,
   onDirtyChange,
   registerSaveHandler,
 }: NfcCardStudioProps = {}) {
@@ -42,7 +46,7 @@ export function NfcCardStudio({
     liveQrPng,
     handlePatch,
     handleSave,
-  } = useNfcCardStudio({ onCardLoaded, onDirtyChange, registerSaveHandler });
+  } = useNfcCardStudio({ onCardLoaded, onLiveQrChange, onDirtyChange, registerSaveHandler });
 
   if (isLoading) {
     return (
@@ -140,8 +144,9 @@ export function NfcCardStudio({
           )}
         </div>
 
-        <div className="xl:col-span-5 xl:sticky xl:top-24">
+        <div className="xl:col-span-5 xl:sticky xl:top-24 space-y-4">
           <NfcCardPreview card={card} liveQrSvg={liveQrSvg} />
+          {mobileBottomSlot && <div className="xl:hidden">{mobileBottomSlot}</div>}
         </div>
       </div>
 

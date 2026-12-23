@@ -2,21 +2,34 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Truck, CheckCircle2, AlertCircle } from "lucide-react";
-import { NfcCardStudio, fetchNfcCardOrders, NfcCarrierOption } from "@/features/nfc-card";
-import { NfcOrderModal } from "@/features/nfc-card";
-import { NfcOrdersTrackerCard } from "@/features/nfc-card";
+import {
+  NfcCardStudio,
+  NfcOrderModal,
+  NfcOrdersTrackerCard,
+  fetchNfcCardOrders,
+  type NfcCardConfigDTO,
+  type NfcCarrierOption,
+  type NfcOrderDTO,
+  type NfcShippingCountryOption,
+} from "@/features/nfc-card";
 import { useTranslation } from "@/shared/i18n";
+import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
 
 export default function DashboardNfcCardPage() {
   const { t } = useTranslation();
+  const { activeCurrency, formatPrice } = useUserCurrency();
   const tRef = useRef(t);
   tRef.current = t;
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
+  const [loadedCard, setLoadedCard] = useState<NfcCardConfigDTO | null>(null);
+  const [liveQrSvg, setLiveQrSvg] = useState<string>("");
+  const [reorderTarget, setReorderTarget] = useState<NfcOrderDTO | null>(null);
+  const [paidOrderId, setPaidOrderId] = useState<string | null>(null);
   const [cardId, setCardId] = useState<string | undefined>(undefined);
   const [isDirty, setIsDirty] = useState(false);
   const [baseCardPrice, setBaseCardPrice] = useState<number | null>(null);
   const [carrierOptions, setCarrierOptions] = useState<NfcCarrierOption[]>([]);
-  const [shippingCountries, setShippingCountries] = useState<{ code: string; labelAr: string }[]>([]);
+  const [shippingCountries, setShippingCountries] = useState<NfcShippingCountryOption[]>([]);
   const [trackerKey, setTrackerKey] = useState(0);
   const [checkoutBanner, setCheckoutBanner] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const saveCardRef = useRef<(() => Promise<boolean>) | null>(null);
@@ -24,11 +37,16 @@ export default function DashboardNfcCardPage() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
-      if (params.get("order_paid")) {
+      const paidId = params.get("order_paid");
+      if (paidId) {
+        setPaidOrderId(paidId);
         setCheckoutBanner({ type: "success", text: tRef.current("dashboard.nfcOrderPaid") });
         params.delete("order_paid");
         const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}`;
         window.history.replaceState({}, "", nextUrl);
+        setTimeout(() => {
+          document.getElementById(`nfc-order-${paidId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 400);
       } else if (params.get("order_cancelled")) {
         setCheckoutBanner({ type: "error", text: tRef.current("dashboard.nfcOrderCancelled") });
         params.delete("order_cancelled");
@@ -50,7 +68,7 @@ export default function DashboardNfcCardPage() {
           setCarrierOptions(ordersRes.carrierOptions as NfcCarrierOption[]);
         }
         if (Array.isArray(ordersRes.shippingCountries)) {
-          setShippingCountries(ordersRes.shippingCountries as unknown as { code: string; labelAr: string }[]);
+          setShippingCountries(ordersRes.shippingCountries);
         }
       });
 
@@ -62,6 +80,32 @@ export default function DashboardNfcCardPage() {
   const registerSaveHandler = useCallback((fn: () => Promise<boolean>) => {
     saveCardRef.current = fn;
   }, []);
+
+  const handleCardLoaded = useCallback((loaded: NfcCardConfigDTO) => {
+    setCardId(loaded.id);
+    setLoadedCard(loaded);
+  }, []);
+
+  const formattedBasePrice =
+    baseCardPrice !== null ? formatPrice(baseCardPrice, "SAR", activeCurrency.code) : null;
+
+  const orderCtaButton = (fullWidth = false) => (
+    <button
+      type="button"
+      onClick={() => {
+        setReorderTarget(null);
+        setIsOrderModalOpen(true);
+      }}
+      className={`${fullWidth ? "w-full justify-center" : ""} px-4 py-2.5 rounded-xl bg-surface-container-high hover:bg-surface-container border border-outline-variant/30 text-on-surface font-bold text-xs flex items-center gap-2 shadow-sm transition cursor-pointer`}
+    >
+      <Truck className="w-4 h-4 text-primary" />
+      <span>
+        {formattedBasePrice
+          ? t("dashboard.orderPhysicalCardWithPrice", { price: formattedBasePrice })
+          : t("dashboard.orderPhysicalCard")}
+      </span>
+    </button>
+  );
 
   return (
     <div className="space-y-6">
@@ -79,34 +123,32 @@ export default function DashboardNfcCardPage() {
       )}
 
       <NfcCardStudio
-        onCardLoaded={(loaded) => setCardId(loaded.id)}
+        onCardLoaded={handleCardLoaded}
+        onLiveQrChange={setLiveQrSvg}
         onDirtyChange={setIsDirty}
         registerSaveHandler={registerSaveHandler}
-        headerActionSlot={
-          <button
-            type="button"
-            onClick={() => setIsOrderModalOpen(true)}
-            className="px-4 py-2.5 rounded-xl bg-surface-container-high hover:bg-surface-container border border-outline-variant/30 text-on-surface font-bold text-xs flex items-center gap-2 shadow-sm transition cursor-pointer"
-          >
-            <Truck className="w-4 h-4 text-primary" />
-            <span>
-              {baseCardPrice !== null
-                ? t("dashboard.orderPhysicalCardWithPrice", { price: baseCardPrice })
-                : t("dashboard.orderPhysicalCard")}
-            </span>
-          </button>
-        }
+        headerActionSlot={orderCtaButton(false)}
+        mobileBottomSlot={orderCtaButton(true)}
       />
 
-      <NfcOrdersTrackerCard key={trackerKey} />
+      <NfcOrdersTrackerCard
+        key={trackerKey}
+        highlightOrderId={paidOrderId}
+        onReorder={(order) => {
+          setReorderTarget(order);
+          setIsOrderModalOpen(true);
+        }}
+      />
 
       <NfcOrderModal
         isOpen={isOrderModalOpen}
         onClose={() => setIsOrderModalOpen(false)}
+        card={loadedCard}
+        liveQrSvg={liveQrSvg}
         cardId={cardId}
-        baseCardPrice={baseCardPrice ?? undefined}
         carrierOptions={carrierOptions}
         shippingCountries={shippingCountries}
+        initialReorder={reorderTarget}
         isDirty={isDirty}
         onSaveBeforeOrder={async () => (saveCardRef.current ? saveCardRef.current() : true)}
         onOrderSuccess={() => setTrackerKey((k) => k + 1)}

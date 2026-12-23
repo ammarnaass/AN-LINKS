@@ -28,6 +28,7 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
     const order = await updateNfcOrderStatusByAdmin(id, {
       status: body.status as NfcOrderStatus | undefined,
       trackingNumber: typeof body.trackingNumber === "string" ? body.trackingNumber : undefined,
+      trackingUrl: typeof body.trackingUrl === "string" ? body.trackingUrl : undefined,
     });
 
     await logFinancialAudit(guard.user.id, "UPDATE_NFC_ORDER", "NfcCardOrder", id, {

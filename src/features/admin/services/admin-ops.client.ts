@@ -50,7 +50,7 @@ export function fetchAdminNfcOrders(statusFilter?: string) {
 export function updateAdminNfcOrder(id: string, payload: Record<string, unknown>) {
   return postJson<{
     success?: boolean;
-    order?: { status: string; trackingNumber?: string | null };
+    order?: { status: string; trackingNumber?: string | null; trackingUrl?: string | null };
     error?: string;
   }>(`/api/admin/nfc-orders/${encodeURIComponent(id)}`, payload, "PATCH");
 }

@@ -10,6 +10,7 @@ import { ensurePublicNfcUrl } from "../utils/nfc-origin.utils";
 
 interface UseNfcCardStudioOptions {
   onCardLoaded?: (card: NfcCardConfigDTO) => void;
+  onLiveQrChange?: (qrSvg: string) => void;
   onDirtyChange?: (dirty: boolean) => void;
   registerSaveHandler?: (fn: () => Promise<boolean>) => void;
 }
@@ -17,6 +18,7 @@ interface UseNfcCardStudioOptions {
 /** Manages NFC card studio fetch, dirty state, live QR generation, and saving. */
 export function useNfcCardStudio({
   onCardLoaded,
+  onLiveQrChange,
   onDirtyChange,
   registerSaveHandler,
 }: UseNfcCardStudioOptions) {
@@ -34,6 +36,12 @@ export function useNfcCardStudio({
   tRef.current = t;
   const onCardLoadedRef = useRef(onCardLoaded);
   onCardLoadedRef.current = onCardLoaded;
+  const onLiveQrRef = useRef(onLiveQrChange);
+  onLiveQrRef.current = onLiveQrChange;
+
+  useEffect(() => {
+    onLiveQrRef.current?.(liveQrSvg);
+  }, [liveQrSvg]);
 
   useEffect(() => {
     onDirtyChange?.(isDirty);
@@ -98,7 +106,9 @@ export function useNfcCardStudio({
       const nextDesign = patch.designConfig
         ? mergeNfcDesignConfig(prev.designConfig, patch.designConfig, prev)
         : prev.designConfig;
-      return { ...prev, ...patch, designConfig: nextDesign };
+      const next = { ...prev, ...patch, designConfig: nextDesign };
+      onCardLoadedRef.current?.(next);
+      return next;
     });
   };
 

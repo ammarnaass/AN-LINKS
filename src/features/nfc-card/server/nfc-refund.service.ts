@@ -1,5 +1,6 @@
 import { prisma } from "@/shared/db";
 import { refundLivePspPayment } from "@/features/payments/server";
+import { isSyntheticLocalTxId } from "@/features/payments/server/psp-refund-guard.helper";
 import { formatNfcOrderDTO } from "./nfc-fulfillment.helper";
 import { NfcOrderDTO } from "../types/nfc-orders.types";
 
@@ -30,6 +31,7 @@ export async function refundNfcOrderByAdmin(
 
   let gatewayCode = "";
   let secretKeyEncrypted: string | null | undefined;
+  let gatewayIsTestMode = false;
   let rawTx = existing.paymentTxId || "";
 
   if (!existing.isSandbox && existing.amountTotal > 0) {
@@ -49,8 +51,9 @@ export async function refundNfcOrderByAdmin(
 
     const pg = await prisma.paymentGateway?.findUnique?.({
       where: { code: gatewayCode },
-      select: { secretKeyEncrypted: true },
+      select: { isTestMode: true, secretKeyEncrypted: true },
     });
+    gatewayIsTestMode = Boolean(pg?.isTestMode);
     secretKeyEncrypted = pg?.secretKeyEncrypted;
     rawTx = rawTx || invoice?.gatewayTxId || "";
   }
@@ -63,7 +66,17 @@ export async function refundNfcOrderByAdmin(
     throw new NfcRefundError("الطلب قيد التحديث حالياً؛ أعد المحاولة", 409);
   }
 
-  if (!existing.isSandbox && existing.amountTotal > 0) {
+  const shouldSkipLivePsp =
+    existing.isSandbox ||
+    existing.amountTotal <= 0 ||
+    gatewayIsTestMode ||
+    isSyntheticLocalTxId({
+      gatewayCode,
+      gatewayTxId: rawTx,
+      clientReferenceId: existing.clientReferenceId,
+    });
+
+  if (!shouldSkipLivePsp) {
     const refundRes = await refundLivePspPayment({
       gatewayCode,
       secretKeyEncrypted,

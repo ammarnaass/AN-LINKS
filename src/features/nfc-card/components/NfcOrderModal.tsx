@@ -1,9 +1,10 @@
 "use client";
 
 import React from "react";
-import { X, Loader2, ArrowLeft, ArrowRight } from "lucide-react";
+import { X, Loader2, ArrowLeft, ArrowRight, AlertCircle } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { useEscapeKey } from "@/shared/ui/modal-a11y";
+import type { NfcCardConfigDTO } from "../types/nfc.types";
 import { NfcCarrierOption, NfcOrderDTO } from "../types/nfc-orders.types";
 import { useNfcOrderModal } from "../hooks/useNfcOrderModal";
 import { NfcOrderSuccessView } from "./NfcOrderSuccessView";
@@ -19,10 +20,12 @@ import {
 interface NfcOrderModalProps {
   isOpen: boolean;
   onClose: () => void;
+  card?: NfcCardConfigDTO | null;
+  liveQrSvg?: string;
   cardId?: string;
-  baseCardPrice?: number;
   carrierOptions?: NfcCarrierOption[];
   shippingCountries?: CountryOption[];
+  initialReorder?: NfcOrderDTO | null;
   isDirty?: boolean;
   onSaveBeforeOrder?: () => Promise<boolean>;
   onOrderSuccess?: (order: NfcOrderDTO) => void;
@@ -31,10 +34,12 @@ interface NfcOrderModalProps {
 export function NfcOrderModal({
   isOpen,
   onClose,
+  card,
+  liveQrSvg,
   cardId,
-  baseCardPrice,
   carrierOptions,
   shippingCountries,
+  initialReorder,
   isDirty = false,
   onSaveBeforeOrder,
   onOrderSuccess,
@@ -48,7 +53,7 @@ export function NfcOrderModal({
     quantity, setQuantity,
     couponCode, setCouponCode,
     orderNotes, setOrderNotes,
-    quote, isQuoting,
+    quote, quoteError, isQuoting,
     applyCoupon,
     recipientName, setRecipientName,
     phoneNumber, setPhoneNumber,
@@ -64,21 +69,20 @@ export function NfcOrderModal({
     handleSubmit,
   } = useNfcOrderModal({
     isOpen,
-    cardId,
+    cardId: card?.id ?? cardId,
+    cardMaterial: card?.material,
+    initialReorder,
     isDirty,
     onSaveBeforeOrder,
     onOrderSuccess,
   });
 
   useEscapeKey(isOpen, onClose);
-
   if (!isOpen) return null;
 
   const carriers = carrierOptions && carrierOptions.length > 0 ? carrierOptions : DEFAULT_CARRIERS;
   const countries = shippingCountries && shippingCountries.length > 0 ? shippingCountries : DEFAULT_COUNTRIES;
   const selectedCarrier = carriers.find((c) => c.code === carrier) || carriers[0];
-  const cardPrice = quote ? quote.unitPrice : typeof baseCardPrice === "number" && Number.isFinite(baseCardPrice) ? baseCardPrice : 99;
-  const total = quote ? quote.totalAmount : cardPrice * quantity + selectedCarrier.cost;
 
   return (
     <div
@@ -92,7 +96,7 @@ export function NfcOrderModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="nfc-order-modal-title"
-        className="bg-surface-container rounded-2xl max-w-lg w-full p-6 border border-outline-variant/30 shadow-2xl relative text-on-surface max-h-[92vh] overflow-y-auto"
+        className="bg-surface-container rounded-2xl max-w-lg w-full p-5 sm:p-6 pb-0 border border-outline-variant/30 shadow-2xl relative text-on-surface max-h-[92vh] overflow-y-auto"
       >
         <button
           onClick={onClose}
@@ -104,7 +108,9 @@ export function NfcOrderModal({
         </button>
 
         {successOrder ? (
-          <NfcOrderSuccessView order={successOrder} selectedCarrier={selectedCarrier} onClose={onClose} />
+          <div className="pb-6">
+            <NfcOrderSuccessView order={successOrder} selectedCarrier={selectedCarrier} onClose={onClose} />
+          </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <NfcOrderFormHeader
@@ -126,12 +132,15 @@ export function NfcOrderModal({
 
             {step === 1 ? (
               <NfcOrderStepReview
+                card={card}
+                liveQrSvg={liveQrSvg}
                 quantity={quantity}
                 setQuantity={setQuantity}
                 couponCode={couponCode}
                 setCouponCode={setCouponCode}
                 onApplyCoupon={() => void applyCoupon()}
                 quote={quote}
+                quoteError={quoteError}
                 isQuoting={isQuoting}
               />
             ) : (
@@ -156,8 +165,7 @@ export function NfcOrderModal({
                   carriers={carriers}
                   countries={countries}
                   selectedCarrier={selectedCarrier}
-                  cardPrice={cardPrice}
-                  total={total}
+                  quote={quote}
                 />
                 <div className="space-y-1">
                   <label className="text-[11px] font-semibold text-on-surface-variant block">
@@ -168,37 +176,45 @@ export function NfcOrderModal({
                     maxLength={400}
                     value={orderNotes}
                     onChange={(e) => setOrderNotes(e.target.value)}
-                    placeholder={l("مثال: وقت التوصيل المفضل أو ملاحظة نقش...", "Preferred delivery time or engraving note...", "Heure préférée ou note...")}
+                    placeholder={l("تفضيلات التوصيل أو تعليمات إضافية...", "Delivery instructions or special note...", "Instructions de livraison...")}
                     className="w-full px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs text-on-surface focus:outline-none focus:border-primary resize-none"
                   />
                 </div>
               </>
             )}
 
-            <div className="flex gap-2">
-              {step === 2 && (
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="px-4 py-2.5 rounded-xl border border-outline-variant/30 bg-surface-container-high text-xs font-bold text-on-surface flex items-center gap-1 cursor-pointer"
-                >
-                  {direction === "rtl" ? <ArrowRight className="w-3.5 h-3.5" /> : <ArrowLeft className="w-3.5 h-3.5" />}
-                  <span>{l("رجوع", "Back", "Retour")}</span>
-                </button>
+            <div className="sticky bottom-0 -mx-5 sm:-mx-6 px-5 sm:px-6 py-4 bg-surface-container/95 backdrop-blur border-t border-outline-variant/20 space-y-2">
+              {error && (
+                <div className="p-2 rounded-lg bg-error/15 border border-error/30 text-error text-[11px] font-semibold flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{error}</span>
+                </div>
               )}
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="flex-1 py-2.5 rounded-xl bg-primary text-on-primary font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                {isLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : step === 1 ? (
-                  <span>{l("متابعة إلى بيانات الشحن", "Continue to Shipping", "Continuer vers la livraison")}</span>
-                ) : (
-                  <span>{t("portals.nfcModal.submitBtn")}</span>
+              <div className="flex gap-2">
+                {step === 2 && (
+                  <button
+                    type="button"
+                    onClick={() => setStep(1)}
+                    className="px-4 py-2.5 rounded-xl border border-outline-variant/30 bg-surface-container-high text-xs font-bold text-on-surface flex items-center gap-1 cursor-pointer"
+                  >
+                    {direction === "rtl" ? <ArrowRight className="w-3.5 h-3.5" /> : <ArrowLeft className="w-3.5 h-3.5" />}
+                    <span>{l("رجوع", "Back", "Retour")}</span>
+                  </button>
                 )}
-              </button>
+                <button
+                  type="submit"
+                  disabled={isLoading || isQuoting}
+                  className="flex-1 py-2.5 rounded-xl bg-primary text-on-primary font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  {isLoading || isQuoting ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : step === 1 ? (
+                    <span>{l("متابعة إلى بيانات الشحن", "Continue to Shipping", "Continuer vers la livraison")}</span>
+                  ) : (
+                    <span>{t("portals.nfcModal.submitBtn")}</span>
+                  )}
+                </button>
+              </div>
             </div>
           </form>
         )}

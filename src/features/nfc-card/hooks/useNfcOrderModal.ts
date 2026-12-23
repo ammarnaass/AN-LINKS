@@ -4,21 +4,26 @@ import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "@/shared/i18n";
 import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
+import { fetchJson } from "@/shared/lib/api-client";
 import { NfcCarrier, NfcOrderDTO, NfcOrderQuote } from "../types/nfc-orders.types";
 import { createNfcCardOrderRequest, fetchNfcOrderQuote } from "../services/nfc-card.client";
 
 interface UseNfcOrderModalParams {
   isOpen: boolean;
   cardId?: string;
+  cardMaterial?: string;
+  initialReorder?: NfcOrderDTO | null;
   isDirty?: boolean;
   onSaveBeforeOrder?: () => Promise<boolean>;
   onOrderSuccess?: (order: NfcOrderDTO) => void;
 }
 
-/** Manages 2-step NFC order modal state, live server quotes, coupons, and submission. */
+/** Manages 2-step NFC order modal state, idempotency, reorder prefill, quotes, and submission. */
 export function useNfcOrderModal({
   isOpen,
   cardId,
+  cardMaterial,
+  initialReorder,
   isDirty = false,
   onSaveBeforeOrder,
   onOrderSuccess,
@@ -26,17 +31,19 @@ export function useNfcOrderModal({
   const { t } = useTranslation();
   const { activeCurrency } = useUserCurrency();
   const [step, setStep] = useState<1 | 2>(1);
+  const [idempotencyKey, setIdempotencyKey] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [couponCode, setCouponCode] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState("");
   const [orderNotes, setOrderNotes] = useState("");
   const [quote, setQuote] = useState<NfcOrderQuote | null>(null);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
   const [isQuoting, setIsQuoting] = useState(false);
 
   const [recipientName, setRecipientName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [country, setCountry] = useState("SA");
-  const [city, setCity] = useState(() => t("portals.nfcModal.defaultCity"));
+  const [city, setCity] = useState("");
   const [district, setDistrict] = useState("");
   const [streetAddress, setStreetAddress] = useState("");
   const [postalCode, setPostalCode] = useState("");
@@ -46,11 +53,13 @@ export function useNfcOrderModal({
   const [successOrder, setSuccessOrder] = useState<NfcOrderDTO | null>(null);
 
   const refreshQuote = useCallback(
-    async (overrideCoupon?: string) => {
-      if (!isOpen) return;
+    async (overrideCoupon?: string): Promise<NfcOrderQuote | null> => {
+      if (!isOpen) return null;
       setIsQuoting(true);
+      setQuoteError(null);
       try {
         const res = await fetchNfcOrderQuote({
+          material: cardMaterial,
           quantity,
           country,
           carrier,
@@ -59,23 +68,68 @@ export function useNfcOrderModal({
         });
         if (res.ok && res.data.success && res.data.quote) {
           setQuote(res.data.quote);
+          return res.data.quote;
         }
+        setQuoteError(res.data.error || t("portals.nfcModal.serverError"));
+        return null;
+      } catch {
+        setQuoteError(t("portals.nfcModal.serverError"));
+        return null;
       } finally {
         setIsQuoting(false);
       }
     },
-    [isOpen, quantity, country, carrier, appliedCoupon, activeCurrency.code]
+    [isOpen, cardMaterial, quantity, country, carrier, appliedCoupon, activeCurrency.code, t]
   );
 
   useEffect(() => {
     if (!isOpen) {
       setStep(1);
+      setQuantity(1);
+      setCouponCode("");
+      setAppliedCoupon("");
+      setOrderNotes("");
       setSuccessOrder(null);
       setError(null);
+      setQuoteError(null);
+      setIdempotencyKey("");
       return;
     }
-    void refreshQuote();
+    setIdempotencyKey(
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `nfc_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
+    );
+    if (initialReorder) {
+      setQuantity(initialReorder.quantity ?? 1);
+      setRecipientName(initialReorder.recipientName || "");
+      setPhoneNumber(initialReorder.phoneNumber || "");
+      setCountry(initialReorder.country || "SA");
+      setCity(initialReorder.city || "");
+      setDistrict(initialReorder.district || "");
+      setStreetAddress(initialReorder.streetAddress || "");
+      setPostalCode(initialReorder.postalCode || "");
+      setCarrier((initialReorder.carrier as NfcCarrier) || "SMSA");
+      setOrderNotes(initialReorder.orderNotes || "");
+    }
+  }, [isOpen, initialReorder]);
+
+  useEffect(() => {
+    if (isOpen) void refreshQuote();
   }, [isOpen, refreshQuote]);
+
+  useEffect(() => {
+    if (!isOpen || initialReorder) return;
+    if (recipientName.trim() && phoneNumber.trim()) return;
+    fetchJson<{ success?: boolean; profile?: { displayName?: string; phone?: string | null } }>("/api/profile")
+      .then((res) => {
+        const p = res.ok && res.data.success ? res.data.profile : null;
+        if (!p) return;
+        if (!recipientName.trim() && p.displayName) setRecipientName(p.displayName);
+        if (!phoneNumber.trim() && p.phone) setPhoneNumber(p.phone);
+      })
+      .catch(() => {});
+  }, [isOpen, initialReorder, recipientName, phoneNumber]);
 
   const applyCoupon = async () => {
     const cleaned = couponCode.trim().toUpperCase();
@@ -85,13 +139,29 @@ export function useNfcOrderModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isQuoting) return;
+
     if (step === 1) {
+      const pendingTyped = couponCode.trim().toUpperCase();
+      if (pendingTyped !== appliedCoupon) {
+        setAppliedCoupon(pendingTyped);
+        const latest = await refreshQuote(pendingTyped);
+        if (pendingTyped && latest?.couponError) return;
+      }
+      if (isDirty && onSaveBeforeOrder) {
+        setIsLoading(true);
+        const savedOk = await onSaveBeforeOrder().finally(() => setIsLoading(false));
+        if (!savedOk) {
+          setError(t("portals.nfcModal.saveFirstError"));
+          return;
+        }
+      }
       setStep(2);
       return;
     }
+
     setIsLoading(true);
     setError(null);
-
     try {
       if (isDirty && onSaveBeforeOrder) {
         const savedOk = await onSaveBeforeOrder();
@@ -115,6 +185,9 @@ export function useNfcOrderModal({
         couponCode: appliedCoupon || undefined,
         orderNotes: orderNotes.trim() || undefined,
         currency: activeCurrency.code,
+        idempotencyKey: idempotencyKey || undefined,
+        expectedMaterial: cardMaterial,
+        expectedTotalAmount: quote?.totalAmount,
       });
       if (!ok || !data.success) {
         setError(data.error || t("portals.nfcModal.orderFailed"));
@@ -139,7 +212,7 @@ export function useNfcOrderModal({
     couponCode, setCouponCode,
     appliedCoupon,
     orderNotes, setOrderNotes,
-    quote, isQuoting,
+    quote, quoteError, isQuoting,
     applyCoupon,
     recipientName, setRecipientName,
     phoneNumber, setPhoneNumber,

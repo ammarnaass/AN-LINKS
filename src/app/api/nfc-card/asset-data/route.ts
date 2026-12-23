@@ -17,8 +17,16 @@ const EXT_TO_MIME: Record<string, string> = {
   ".avif": "image/avif",
 };
 
+const TRUSTED_OAUTH_AVATAR_HOSTS = new Set([
+  "lh3.googleusercontent.com",
+  "avatars.githubusercontent.com",
+  "pbs.twimg.com",
+  "cdn.discordapp.com",
+]);
+
 function isAllowedRemoteHost(hostname: string, requestHost: string): boolean {
   const cleanHost = hostname.toLowerCase();
+  if (TRUSTED_OAUTH_AVATAR_HOSTS.has(cleanHost)) return true;
   const s3 = getS3Config();
   const candidates = [s3?.publicBaseUrl, s3?.endpoint].filter(Boolean) as string[];
   for (const base of candidates) {
@@ -39,7 +47,7 @@ export async function GET(request: NextRequest) {
   }
 
   const rawUrl = (request.nextUrl.searchParams.get("url") || "").trim();
-  if (!rawUrl || rawUrl.length > 500) {
+  if (!rawUrl || rawUrl.length > 1000) {
     return NextResponse.json({ error: "Invalid url" }, { status: 400 });
   }
 

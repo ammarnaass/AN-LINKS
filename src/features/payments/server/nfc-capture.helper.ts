@@ -86,13 +86,13 @@ async function handleLateCancelledNfcPayment(
   return { kind: "NFC_ORDER" as const, alreadyClosed: true, lateRefunded, order: nfcOrder };
 }
 
-/** Captures a pending NFC card order atomically and records its financial invoice. */
+/** Captures a pending NFC card order atomically, increments coupon usage, and records invoice. */
 export async function captureNfcCardOrder(
   gatewayTxId: string,
   expected?: CaptureExpectedAmounts
 ) {
   const nfcOrder = await prisma.nfcCardOrder?.findFirst?.({
-    where: { OR: [{ paymentTxId: gatewayTxId }, { id: gatewayTxId }] },
+    where: { OR: [{ paymentTxId: gatewayTxId }, { clientReferenceId: gatewayTxId }, { id: gatewayTxId }] },
   });
   if (!nfcOrder) return null;
   if (nfcOrder.status === "CANCELLED") {
@@ -122,6 +122,12 @@ export async function captureNfcCardOrder(
     if (claimed.count === 0) {
       return { kind: "NFC_ORDER" as const, alreadyPaid: true, order: nfcOrder };
     }
+    if (nfcOrder.couponCode && typeof prisma.promotionCoupon?.updateMany === "function") {
+      await prisma.promotionCoupon.updateMany({
+        where: { code: nfcOrder.couponCode, isActive: true },
+        data: { usedCount: { increment: 1 } },
+      }).catch(() => {});
+    }
     const updatedNfc = await prisma.nfcCardOrder.findUnique({ where: { id: nfcOrder.id } });
     await recordNfcFinancialInvoice(
       { ...(updatedNfc ?? nfcOrder), gatewayCode: resolvedGateway },
@@ -148,6 +154,7 @@ export async function recordNfcFinancialInvoice(
     userId: string;
     amountTotal: number;
     currency: string;
+    country?: string | null;
     gatewayCode?: string | null;
     paymentTxId: string | null;
   },
@@ -156,7 +163,8 @@ export async function recordNfcFinancialInvoice(
   if (!prisma.financialInvoice?.upsert || nfcOrder.amountTotal <= 0) return;
   const taxCfg = resolvePlatformTaxConfig();
   const safeCurrency = (nfcOrder.currency || "SAR").toUpperCase();
-  const vatRate = safeCurrency === "SAR" && Boolean(taxCfg.vatNumber) ? taxCfg.vatRate : 0.0;
+  const isSaudiTaxable = nfcOrder.country ? nfcOrder.country.toUpperCase() === "SA" : safeCurrency === "SAR";
+  const vatRate = isSaudiTaxable && Boolean(taxCfg.vatNumber) ? taxCfg.vatRate : 0.0;
   const subtotal =
     vatRate > 0
       ? roundMoney(nfcOrder.amountTotal / (1 + vatRate), safeCurrency)
@@ -187,7 +195,7 @@ export async function recordNfcFinancialInvoice(
       where: { clientReferenceId: `nfc:${nfcOrder.id}` },
       update: { status: "PAID", paidAt, gatewayCode: safeGateway },
       create: {
-        invoiceNumber: `INV-NFC-${nfcOrder.id.slice(-8).toUpperCase()}`,
+        invoiceNumber: `INV-NFC-${nfcOrder.id}`,
         userId: nfcOrder.userId,
         amountSubtotal: subtotal,
         vatRate,
