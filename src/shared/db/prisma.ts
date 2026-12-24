@@ -49,10 +49,10 @@ export const prisma =
   new PrismaClient({
     datasources: resolvedDbUrl
       ? {
-          db: {
-            url: resolvedDbUrl,
-          },
-        }
+        db: {
+          url: resolvedDbUrl,
+        },
+      }
       : undefined,
     log: process.env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
   });
