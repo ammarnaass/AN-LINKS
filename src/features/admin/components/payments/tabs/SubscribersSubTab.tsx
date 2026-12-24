@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { AppButton, AppCard } from "@/shared/ui";
 import { getFontClass, toIntlLocale, useTranslation } from "@/shared/i18n";
-import { Search, Crown, RefreshCw } from "lucide-react";
+import { Search, Crown, RefreshCw, AlertCircle } from "lucide-react";
 import type {
   AdminCurrencyItem,
   AdminSubscriptionPlanItem,
@@ -24,6 +24,7 @@ export function SubscribersSubTab({ plans, currencies = [] }: SubscribersSubTabP
   const {
     items,
     isLoading,
+    error,
     search,
     setSearch,
     planSlug,
@@ -84,7 +85,21 @@ export function SubscribersSubTab({ plans, currencies = [] }: SubscribersSubTabP
               {items.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-8 text-center text-on-surface-variant">
-                    {isLoading ? (isAr ? "جاري التحميل..." : "Loading...") : (isAr ? "لا توجد نتائج مطابقة" : "No matching subscribers")}
+                    {isLoading ? (
+                      isAr ? "جاري التحميل..." : "Loading..."
+                    ) : error ? (
+                      <div className="inline-flex flex-col items-center gap-2 text-error">
+                        <div className="inline-flex items-center gap-1.5 font-semibold">
+                          <AlertCircle className="w-4 h-4 shrink-0" />
+                          <span>{isAr ? `تعذر تحميل قائمة المشتركين (${error})` : `Failed to load subscribers (${error})`}</span>
+                        </div>
+                        <AppButton variant="outline" size="sm" onClick={() => void reload()}>
+                          {isAr ? "إعادة المحاولة" : "Retry"}
+                        </AppButton>
+                      </div>
+                    ) : (
+                      isAr ? "لا توجد نتائج مطابقة" : "No matching subscribers"
+                    )}
                   </td>
                 </tr>
               ) : (

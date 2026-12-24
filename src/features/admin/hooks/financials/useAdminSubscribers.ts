@@ -22,21 +22,32 @@ import {
 export function useAdminSubscribers() {
   const [items, setItems] = useState<AdminUserSubscriptionItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [planSlug, setPlanSlug] = useState("");
   const [source, setSource] = useState("");
 
   const reload = useCallback(async () => {
     setIsLoading(true);
+    setError(null);
+    const query = {
+      search: search || undefined,
+      planSlug: planSlug || undefined,
+      source: source || undefined,
+    };
     try {
-      const res = await fetchAdminSubscribers({
-        search: search || undefined,
-        planSlug: planSlug || undefined,
-        source: source || undefined,
-      });
+      const res = await fetchAdminSubscribers(query);
       setItems(res.items || []);
-    } catch {
-      setItems([]);
+    } catch (firstErr) {
+      try {
+        await new Promise((r) => setTimeout(r, 900));
+        const retryRes = await fetchAdminSubscribers(query);
+        setItems(retryRes.items || []);
+      } catch (err) {
+        setItems([]);
+        const msg = err instanceof Error ? err.message : firstErr instanceof Error ? firstErr.message : "Failed to load subscribers";
+        setError(msg);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -54,6 +65,7 @@ export function useAdminSubscribers() {
   return {
     items,
     isLoading,
+    error,
     search,
     setSearch,
     planSlug,

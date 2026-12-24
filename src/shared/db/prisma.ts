@@ -13,7 +13,8 @@ function buildResilientDbUrl(url: string | undefined): string | undefined {
     const isLocal = ["localhost", "127.0.0.1", "::1", "0.0.0.0"].includes(parsed.hostname.toLowerCase());
     if (!isLocal) {
       if (!parsed.searchParams.has("connect_timeout")) parsed.searchParams.set("connect_timeout", "15");
-      if (!parsed.searchParams.has("pool_timeout")) parsed.searchParams.set("pool_timeout", "20");
+      if (!parsed.searchParams.has("pool_timeout")) parsed.searchParams.set("pool_timeout", "30");
+      if (!parsed.searchParams.has("connection_limit")) parsed.searchParams.set("connection_limit", "15");
     }
     return parsed.toString();
   } catch {
