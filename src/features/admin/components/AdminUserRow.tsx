@@ -4,7 +4,8 @@ import React from "react";
 import { AdminUserItem } from "../types/admin.types";
 import { AppBadge, AppButton } from "@/shared/ui";
 import { useTranslation } from "@/shared/i18n";
-import { Shield, UserCheck, UserX, ExternalLink, ShieldCheck, MapPin, Trash2 } from "lucide-react";
+import { Shield, UserCheck, UserX, ExternalLink, ShieldCheck, MapPin, Trash2, Crown } from "lucide-react";
+import { SubscriptionStatusBadge } from "./payments/tabs/SubscriptionStatusBadge";
 
 interface AdminUserRowProps {
   user: AdminUserItem;
@@ -13,6 +14,7 @@ interface AdminUserRowProps {
   onToggleRole: (userId: string, currentRole: string) => void;
   onDeleteUser?: (userId: string) => void;
   onEditLocation?: (user: AdminUserItem) => void;
+  onManageSubscription?: (user: AdminUserItem) => void;
 }
 
 /** Single row inside the AdminUsersTab table with role, status, location, and moderation controls. */
@@ -23,8 +25,9 @@ export function AdminUserRow({
   onToggleRole,
   onDeleteUser,
   onEditLocation,
+  onManageSubscription,
 }: AdminUserRowProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const isAdmin = u.role === "ADMIN";
 
   return (
@@ -89,6 +92,9 @@ export function AdminUserRow({
       </td>
       <td className="py-3 px-4 font-bold text-on-surface">{u.linksCount}</td>
       <td className="py-3 px-4">
+        <SubscriptionStatusBadge subscription={u.subscription} />
+      </td>
+      <td className="py-3 px-4">
         <div className="flex items-center gap-1.5 flex-wrap">
           {u.isSuspended ? (
             <AppBadge variant="error" size="sm" dot>{t("admin.users.statusSuspended")}</AppBadge>
@@ -102,6 +108,17 @@ export function AdminUserRow({
       </td>
       <td className="py-3 px-4 text-end">
         <div className="inline-flex items-center gap-2">
+          {onManageSubscription && (
+            <AppButton
+              variant="outline"
+              size="sm"
+              isLoading={isUpdating}
+              onClick={() => onManageSubscription(u)}
+              leftIcon={<Crown className="w-3.5 h-3.5 text-primary" />}
+            >
+              {locale === "ar" ? "الباقة" : "Plan"}
+            </AppButton>
+          )}
           <AppButton
             variant={isAdmin ? "outline" : "secondary"}
             size="sm"

@@ -135,6 +135,7 @@ export async function fetchActiveSubscriptionMrrRows(
     ...(includeSandbox ? {} : { isSandbox: false }),
     user: { isDeleted: false, ...(includeSeeded ? {} : { isSeeded: false }) },
     billingCycle: { not: "LIFETIME" },
+    amountPaid: { gt: 0 },
     plan: { slug: { not: "free" } },
   };
   if (typeof prisma.userSubscription?.groupBy === "function") {

@@ -28,7 +28,7 @@ export function PricingBannerSection(_props: PricingBannerSectionProps) {
 
         <BillingToggle isYearly={isYearly} onToggle={toggleYearly} />
 
-        <div className="w-full grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 items-stretch">
+        <div className="w-full max-w-6xl grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
           {resolvedTiers.map(({ tier, yearlyTotal }) => (
             <PricingTierCard
               key={tier.id}

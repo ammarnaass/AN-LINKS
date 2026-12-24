@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
 import { CURRENCY_METADATA_DEFAULTS, currencyDecimals } from "@/shared/lib/money";
+import { invalidateSubscriptionPlansCache } from "@/features/subscriptions/server";
 import type {
   AdminCurrencyItem,
   UpdateCurrencyInput,
@@ -145,6 +146,7 @@ export async function updateAdminCurrency(
       code,
       { ...input, previousBase: existing.isBaseCurrency }
     );
+    invalidateSubscriptionPlansCache();
     return formatCurrency(updated);
   } catch (err) {
     if (isUniqueViolation(err)) {
@@ -212,6 +214,7 @@ export async function createAdminCurrency(
         : await runCreate(prisma);
 
     await logFinancialAudit(adminId, "CREATE_CURRENCY", "CurrencyConfig", code, input);
+    invalidateSubscriptionPlansCache();
     return formatCurrency(created);
   } catch (err) {
     if (isUniqueViolation(err)) {

@@ -25,9 +25,8 @@ export class UnavailableBillingCycleError extends Error {
 
 const FALLBACK_USD_MAP: Record<string, number> = {
   free: 0,
-  creator: 8,
   pro: 14,
-  agency: 39,
+  business: 39,
 };
 
 /** Normalizes any subscription billing cycle string to MONTHLY, YEARLY, or LIFETIME. */
@@ -113,7 +112,11 @@ export async function resolveSubscriptionSubtotal(opts: {
     if (opts.cycle === "LIFETIME") {
       throw new UnavailableBillingCycleError("خطة الدفع مدى الحياة غير متاحة لهذه الباقة");
     }
-    const baseUsd = FALLBACK_USD_MAP[opts.planSlug.toLowerCase()] ?? 14;
+    const normalizedSlug = opts.planSlug.toLowerCase();
+    if (!(normalizedSlug in FALLBACK_USD_MAP)) {
+      console.warn(`[subscription-checkout] Missing PlanPrice row and unknown fallback slug: ${opts.planSlug}`);
+    }
+    const baseUsd = FALLBACK_USD_MAP[normalizedSlug] ?? 14;
     const mult = opts.cycle === "YEARLY" ? 10 : 1;
     return roundMoney(baseUsd * mult * opts.usdToTarget, targetCurrency);
   }

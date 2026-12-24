@@ -36,6 +36,7 @@ export interface AdminGatewayConfig {
 }
 
 import type { AdminPlatformSettings } from "@/shared/types/platform.types";
+import type { AdminUserSubscriptionSummary } from "./financial.types";
 
 export type { AdminPlatformSettings };
 
@@ -46,6 +47,9 @@ export interface ReportUpdateInput { status: "RESOLVED" | "DISMISSED"; }
 export interface AdminUsersQuery {
   search?: string;
   status?: "all" | "active" | "suspended" | "admin" | "pro" | "deletion_requested" | "deleted";
+  planSlug?: string;
+  subStatus?: string;
+  source?: string;
   page?: number;
   pageSize?: number;
 }
@@ -62,6 +66,7 @@ export interface AdminUserItem {
   linksCount: number;
   reportsCount: number;
   deletionRequestedAt?: string | null;
+  subscription?: AdminUserSubscriptionSummary | null;
 }
 
 export interface AdminUsersPagination {

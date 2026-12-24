@@ -9,9 +9,8 @@ export interface PlanSlugItem {
 }
 
 export const DEFAULT_PLAN_SLUGS: PlanSlugItem[] = [
-  { slug: "creator", nameAr: "صانع المحتوى" },
   { slug: "pro", nameAr: "المحترف" },
-  { slug: "agency", nameAr: "الوكالات" },
+  { slug: "business", nameAr: "الأعمال" },
 ];
 
 export interface CouponPlanSelectorProps {

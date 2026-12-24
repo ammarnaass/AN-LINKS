@@ -78,12 +78,26 @@ export function mergeLiveBannerTiers(opts: {
       targetCurrency: currencyCode,
       currencies: currencyList,
     });
+    const baseName = (locale === "ar" ? lp.nameAr : lp.nameEn) || lp.nameAr || staticTier?.name || lp.slug;
+    const baseDesc =
+      (locale === "ar"
+        ? lp.descriptionAr
+        : ((lp as { descriptionEn?: string | null }).descriptionEn || lp.descriptionAr)) ||
+      staticTier?.subtitle ||
+      "";
     const tier: LandingPricingTier = staticTier
-      ? { ...staticTier, priceMonthly: monthly, priceYearlyMonthlyEquiv: Math.round(yearlyTotal / 12) }
+      ? {
+          ...staticTier,
+          name: baseName,
+          subtitle: baseDesc,
+          isPopular: Boolean((lp as { isPopular?: boolean }).isPopular ?? staticTier.isPopular),
+          priceMonthly: monthly,
+          priceYearlyMonthlyEquiv: Math.round(yearlyTotal / 12),
+        }
       : {
           id: lp.slug,
-          name: (locale === "ar" ? lp.nameAr : lp.nameEn) || lp.nameAr || lp.slug,
-          subtitle: lp.descriptionAr || "",
+          name: baseName,
+          subtitle: baseDesc,
           priceMonthly: monthly,
           priceYearlyMonthlyEquiv: Math.round(yearlyTotal / 12),
           periodMonthly: currencySymbol,

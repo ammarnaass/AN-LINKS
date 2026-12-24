@@ -28,6 +28,7 @@ model User {
   socials       SocialLink[]
   sessions      UserSession[]
   subscriptions UserSubscription[]
+  adminGrants   AdminSubscriptionGrant[]
   invoices      FinancialInvoice[]
   auditLogs     FinancialAuditLog[]
   payoutProfile     CreatorPayoutProfile?
@@ -309,19 +310,24 @@ model PaymentGateway {
 }
 
 model SubscriptionPlan {
-  id             String              @id @default(cuid())
-  slug           String              @unique // free, creator, pro, agency
+  id             String                   @id @default(cuid())
+  slug           String                   @unique // free, pro, business
   nameAr         String
   nameEn         String
   descriptionAr  String?
-  badgeAr        String?             // "الأكثر شعبية", "عرض خاص"
-  isActive       Boolean             @default(true)
-  sortOrder      Int                 @default(0)
+  descriptionEn  String?
+  badgeAr        String?                  // "الأكثر شعبية", "عرض خاص"
+  badgeEn        String?
+  isPopular      Boolean                  @default(false)
+  featuresJson   Json?
+  isActive       Boolean                  @default(true)
+  sortOrder      Int                      @default(0)
   prices         PlanPrice[]
   quotas         PlanQuota?
   subscriptions  UserSubscription[]
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
+  adminGrants    AdminSubscriptionGrant[]
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
 }
 
 model PlanPrice {
@@ -342,7 +348,8 @@ model PlanQuota {
   id                     String           @id @default(cuid())
   planId                 String           @unique
   plan                   SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
-  maxLinks               Int              @default(10) // عدد الروابط المسموحة
+  maxLinks               Int              @default(15) // عدد الروابط المسموحة
+  maxSocials             Int              @default(4) // عدد روابط التواصل الاجتماعي المسموحة
   allowCustomDomain      Boolean          @default(false) // ربط دومين خاص
   allowRemoveBranding    Boolean          @default(false) // إخفاء شعار المنصة
   allowAdvancedThemes    Boolean          @default(false) // قوالب CSS وخلفيات الفيديو
@@ -395,12 +402,12 @@ model UserSubscription {
   user                  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   planId                String
   plan                  SubscriptionPlan @relation(fields: [planId], references: [id])
-  status                String           @default("ACTIVE") // ACTIVE, PAST_DUE, CANCELED, EXPIRED
+  status                String           @default("ACTIVE") // ACTIVE, TRIAL, PAST_DUE, CANCELED, EXPIRED
   billingCycle          String           // MONTHLY, YEARLY, LIFETIME
   currency              String
   amountPaid            Float
   couponCode            String?
-  gatewayCode           String           // mada, stripe, tamara
+  gatewayCode           String           // mada, stripe, tamara, MANUAL_ADMIN
   gatewaySubscriptionId String?
   isSandbox             Boolean          @default(false)
   currentPeriodStart    DateTime         @default(now())
@@ -410,6 +417,30 @@ model UserSubscription {
   updatedAt             DateTime         @updatedAt
 
   @@index([userId, status])
+  @@index([planId, status])
+  @@index([status, currentPeriodEnd])
+}
+
+model AdminSubscriptionGrant {
+  id               String           @id @default(cuid())
+  userId           String
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId           String
+  plan             SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+  status           String           @default("ACTIVE") // ACTIVE, EXPIRED, REVOKED
+  billingCycle     String           // MONTHLY, YEARLY, LIFETIME, CUSTOM
+  startsAt         DateTime         @default(now())
+  expiresAt        DateTime?
+  grantedByAdminId String
+  reason           String
+  revokedByAdminId String?
+  revokedAt        DateTime?
+  revokeReason     String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([userId, status, expiresAt])
+  @@index([planId, status])
 }
 
 model FinancialInvoice {

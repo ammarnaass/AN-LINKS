@@ -139,7 +139,7 @@ export const frPlan = {
   free: "Gratuit",
   billingCycle: "Cycle de facturation :",
   nextRenewal: "Prochain renouvellement :",
-  freePlanHint: "Vous utilisez l'offre gratuite. Passez à une offre supérieure pour débloquer les fonctions VIP.",
+  freePlanHint: "Vous utilisez l'offre gratuite. Passez à Pro ou Business pour débloquer les fonctionnalités avancées.",
   linksUsage: "Utilisation des liens :",
   manageBilling: "Gérer l'abonnement et la facturation",
 };

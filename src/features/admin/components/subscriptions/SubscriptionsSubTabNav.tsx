@@ -1,10 +1,10 @@
 "use client";
 
 import React from "react";
-import { Package, Sliders, Tag } from "lucide-react";
+import { Package, Sliders, Tag, Users } from "lucide-react";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 
-export type SubscriptionSubTab = "plans" | "quotas" | "coupons";
+export type SubscriptionSubTab = "plans" | "quotas" | "coupons" | "subscribers";
 
 export interface SubscriptionsSubTabNavProps {
   activeSubTab: SubscriptionSubTab;
@@ -38,6 +38,11 @@ export function SubscriptionsSubTabNav({
       label: t("admin.financials.subs.tabCoupons"),
       icon: <Tag className="w-4 h-4 shrink-0" />,
       badge: activeCoupons > 0 ? activeCoupons : undefined,
+    },
+    {
+      key: "subscribers" as const,
+      label: locale === "ar" ? "اشتراكات المستخدمين والمنح" : "User Subscriptions",
+      icon: <Users className="w-4 h-4 shrink-0" />,
     },
   ];
 

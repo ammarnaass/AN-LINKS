@@ -19,3 +19,14 @@ export const ACTIVE_SUBSCRIPTION_WHERE = {
     return [{ billingCycle: "LIFETIME" }, { currentPeriodEnd: { gt: new Date() } }];
   },
 };
+
+/**
+ * Builds a Prisma `where` filter matching active complimentary admin grants
+ * that have not passed their expiration date (`expiresAt === null` for LIFETIME).
+ */
+export function getActiveAdminGrantWhere(now: Date = new Date()) {
+  return {
+    status: "ACTIVE",
+    OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+  };
+}

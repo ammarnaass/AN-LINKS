@@ -37,7 +37,7 @@ describe("Plan 6 Task 4: Multi-Currency Normalized Analytics, Booking Revenue & 
   beforeEach(() => {
     vi.clearAllMocks();
     mockPrisma.currencyConfig.findMany.mockResolvedValue([
-      { code: "SAR", exchangeRateToUSD: 3.75 },
+      { code: "SAR", exchangeRateToUSD: 3.75, isBaseCurrency: true },
       { code: "USD", exchangeRateToUSD: 1.0 },
     ]);
   });

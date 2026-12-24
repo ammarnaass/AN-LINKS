@@ -139,7 +139,7 @@ export const enPlan = {
   free: "Free",
   billingCycle: "Billing & renewal cycle:",
   nextRenewal: "Next renewal date:",
-  freePlanHint: "You are currently on the Free plan. Upgrade to unlock VIP features.",
+  freePlanHint: "You are currently on the Free plan. Upgrade to Pro or Business to unlock premium features.",
   linksUsage: "Links usage:",
   manageBilling: "Manage Subscription & Billing",
 };

@@ -12,7 +12,7 @@ export async function DELETE(
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
 
-  const guard = await requireAdminSession();
+  const guard = await requireAdminSession(request);
   if (!guard.authorized) return guard.response;
   const t = getAdminApiCopy(resolveApiLocale(request));
 

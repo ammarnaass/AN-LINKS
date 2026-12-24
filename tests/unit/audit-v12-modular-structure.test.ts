@@ -64,7 +64,7 @@ describe("Audit v12 Batch 1 — Modular Structure & Barrel Guards", () => {
     expect(PLATFORMS_SEED_DATA).toHaveLength(20);
     expect(PAYMENT_GATEWAYS_SEED.length).toBeGreaterThanOrEqual(8);
     expect(CURRENCIES_SEED.length).toBeGreaterThanOrEqual(6);
-    expect(SUBSCRIPTION_PLANS_SEED).toHaveLength(4);
+    expect(SUBSCRIPTION_PLANS_SEED).toHaveLength(3);
   });
 
   it("enforces zero direct fetch() calls inside UI components, hooks, context, utils, and Next.js pages", () => {

@@ -64,22 +64,22 @@ describe("Dashboard Plan Badge Suite", () => {
     expect(html).toContain("PRO");
   });
 
-  it("renders the VIP plan badge with gold accent", () => {
+  it("renders the BUSINESS plan badge with gold accent", () => {
     setCachedDashboardPlan({
-      planName: "باقة كبار الشخصيات",
-      planSlug: "vip",
+      planName: "باقة الأعمال",
+      planSlug: "business",
       isSubscribed: true,
       billingCycle: "ANNUAL",
-      badgeAr: "VIP",
+      badgeAr: "BUSINESS",
       currentPeriodEnd: "2027-11-26T00:00:00.000Z",
-      amountPaid: 999,
-      currency: "SAR",
-      quotas: { linksUsed: 40, linksMax: 999, customDomain: true, removeBranding: true },
+      amountPaid: 390,
+      currency: "USD",
+      quotas: { linksUsed: 40, linksMax: 99999, customDomain: true, removeBranding: true },
     });
 
     const html = renderToStaticMarkup(<DashboardPlanBadge />);
-    expect(html).toContain("باقة كبار الشخصيات");
-    expect(html).toContain("VIP");
+    expect(html).toContain("باقة الأعمال");
+    expect(html).toContain("BUSINESS");
   });
 
   it("renders the DashboardPlanPopover with monthly subscription details and link to settings", () => {

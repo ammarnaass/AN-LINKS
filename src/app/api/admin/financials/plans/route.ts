@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminSession } from "@/features/admin/server";
-import { safeApiErrorResponse } from "@/shared/lib/safe-api-error";
-import { enforceSameOrigin } from "@/shared/lib/request-security";
 import {
   getAdminPlans,
+  PlanMutationError,
+  requireAdminSession,
   upsertAdminPlan,
 } from "@/features/admin/server";
-import { UpsertPlanInput } from "@/features/admin";
+import { safeApiErrorResponse, safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
+import type { UpsertPlanInput } from "@/features/admin";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
 
@@ -29,22 +30,21 @@ export async function POST(request: NextRequest) {
 
   const guard = await requireAdminSession(request);
   if (!guard.authorized) return guard.response;
-  const t = getAdminApiCopy(resolveApiLocale(request));
+  const locale = resolveApiLocale(request);
+  const t = getAdminApiCopy(locale);
 
   try {
-    const body: UpsertPlanInput = await request.json();
+    const body = (await request.json().catch(() => null)) as UpsertPlanInput | null;
     if (!body || !body.slug || !body.nameAr || !body.nameEn) {
-      return NextResponse.json(
-        { success: false, error: t.planFieldsReq },
-        { status: 400 }
-      );
+      return NextResponse.json({ success: false, error: t.planFieldsReq }, { status: 400 });
     }
 
     const plan = await upsertAdminPlan(body, guard.user.id);
     return NextResponse.json({ success: true, data: plan }, { status: 201 });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : t.adminOpErr;
-    return NextResponse.json({ success: false, error: message }, { status: 400 });
+    if (error instanceof PlanMutationError) {
+      return NextResponse.json({ success: false, error: error.message }, { status: error.status });
+    }
+    return safeCaughtErrorResponse(error, t.adminOpErr, 400, "Admin plans POST error", locale);
   }
 }

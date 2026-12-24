@@ -373,7 +373,7 @@ describe("Fix Wave C2: Subscriptions, Cron, Analytics & Newsletter Remediation",
     mocks.prisma.dailyProfileStat.aggregate.mockResolvedValue({ _sum: { views: 200 } });
     mocks.prisma.userSubscription.count.mockResolvedValue(3);
     mocks.prisma.currencyConfig.findMany.mockResolvedValue([
-      { code: "SAR", exchangeRateToUSD: 3.75 },
+      { code: "SAR", exchangeRateToUSD: 3.75, isBaseCurrency: true },
       { code: "USD", exchangeRateToUSD: 1.0 },
     ]);
     mocks.prisma.userSubscription.groupBy.mockResolvedValueOnce([

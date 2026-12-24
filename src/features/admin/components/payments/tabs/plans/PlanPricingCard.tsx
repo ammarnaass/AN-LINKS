@@ -2,10 +2,11 @@
 
 import React from "react";
 import { AdminSubscriptionPlanItem } from "../../../../types/admin.types";
+import { isUnlimitedQuota } from "@/shared/types/subscription.types";
 import { AppCard, AppBadge } from "@/shared/ui";
 import { useTranslation } from "@/shared/i18n";
 import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
-import { resolveCurrencySymbol } from "@/shared/lib/money";
+import { convertMoney, resolveCurrencySymbol } from "@/shared/lib/money";
 import { localizePlanBadge } from "@/shared/i18n/utils/accent-contrast";
 import { Sparkles, Link as LinkIcon, Check, X as XIcon, Percent, Edit2, Trash2 } from "lucide-react";
 
@@ -21,24 +22,35 @@ export function PlanPricingCard({ plan, cycle, isDeleting, onEdit, onDelete }: P
   const { t, locale } = useTranslation();
   const { baseCurrency, currencies } = useUserCurrency();
   const baseCode = baseCurrency.code;
-  const cyclePrices = (plan.prices || []).filter((p) => p.billingCycle === cycle);
-  const primaryEntry =
-    cyclePrices.find((p) => p.currency === baseCode) ||
-    cyclePrices[0];
-  const primaryCode = primaryEntry?.currency || baseCode;
-  const primaryAmount = primaryEntry?.amount ?? 0;
+  const cyclePrices = (plan.prices || []).filter((p) => p.billingCycle === cycle && p.isActive !== false);
+  const rateMap: Record<string, number> = { USD: 1 };
+  for (const c of currencies) {
+    if (c.exchangeRateToUSD > 0) rateMap[c.code.toUpperCase()] = c.exchangeRateToUSD;
+  }
+  const usdAmount = cyclePrices.find((p) => p.currency === "USD")?.amount ?? cyclePrices[0]?.amount ?? 0;
+  const primaryEntry = cyclePrices.find((p) => p.currency === baseCode);
+  const primaryCode = baseCode;
+  const primaryAmount = primaryEntry
+    ? primaryEntry.amount
+    : convertMoney({ amount: usdAmount, fromCurrency: "USD", toCurrency: baseCode, rates: rateMap });
   const primarySpec = currencies.find((c) => c.code === primaryCode);
   const primaryCurrencyLabel = primarySpec ? resolveCurrencySymbol(primarySpec, locale) : primaryCode;
   const secondaryCode = primaryCode === "USD" ? "SAR" : "USD";
-  const secondaryPrice = cyclePrices.find((p) => p.currency === secondaryCode)?.amount ?? 0;
+  const secondaryExplicit = cyclePrices.find((p) => p.currency === secondaryCode)?.amount;
+  const secondaryPrice =
+    secondaryExplicit !== undefined
+      ? secondaryExplicit
+      : convertMoney({ amount: primaryAmount, fromCurrency: primaryCode, toCurrency: secondaryCode, rates: rateMap });
   const quotas = plan.quotas || {
-    maxLinks: 15, allowCustomDomain: false, allowRemoveBranding: false,
+    maxLinks: 15, maxSocials: 4, allowCustomDomain: false, allowRemoveBranding: false,
     allowAdvancedThemes: false, allowDetailedAnalytics: false,
     allowPrioritySupport: false, customCssAllowed: false, storeCommissionRate: 5,
   };
   const displayName = locale === "ar" ? plan.nameAr : plan.nameEn || plan.nameAr;
-  const localizedBadge = localizePlanBadge(plan.badgeAr, locale);
-  const localizedDescription = locale === "ar" ? plan.descriptionAr : "";
+  const localizedBadge = locale === "ar"
+    ? localizePlanBadge(plan.badgeAr, locale)
+    : (plan.badgeEn || localizePlanBadge(plan.badgeAr, locale));
+  const localizedDescription = locale === "ar" ? (plan.descriptionAr || "") : (plan.descriptionEn || "");
 
   return (
     <AppCard className={`p-5 bg-surface-container-low border flex flex-col justify-between hover:shadow-md transition-all ${localizedBadge ? "border-primary/40 shadow-xs" : "border-outline-variant/30"}`}>
@@ -82,7 +94,7 @@ export function PlanPricingCard({ plan, cycle, isDeleting, onEdit, onDelete }: P
           <div className="flex items-center gap-2 text-on-surface">
             <LinkIcon className="w-3.5 h-3.5 text-primary flex-shrink-0" />
             <span>
-              {quotas.maxLinks <= 0 || quotas.maxLinks >= 9999
+              {isUnlimitedQuota(quotas.maxLinks)
                 ? t("admin.financials.plans.unlimitedLinks")
                 : t("admin.financials.plans.upToLinks").replace("{count}", String(quotas.maxLinks))}
             </span>

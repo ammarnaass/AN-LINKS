@@ -131,6 +131,6 @@ describe("Audit v9 P1-1 — Structured ServiceErrors & Localized Residuals", () 
 
     const domainErr = new CustomDomainQuotaError();
     expect(domainErr.httpStatus).toBe(403);
-    expect(domainErr.localize("en")).toContain("Pro and Agency");
+    expect(domainErr.localize("en")).toContain("Pro and Business");
   });
 });

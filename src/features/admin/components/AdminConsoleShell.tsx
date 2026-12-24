@@ -17,6 +17,7 @@ import { AdminAnalyticsTab } from "./AdminAnalyticsTab";
 import { AdminUsersTab } from "./AdminUsersTab";
 import { AdminSessionsTab } from "./AdminSessionsTab";
 import { AdminFinancialsContainer } from "./payments/AdminFinancialsContainer";
+import { AdminSubscriptionsContainer } from "./subscriptions/AdminSubscriptionsContainer";
 import { AdminBookingsTab } from "./bookings/AdminBookingsTab";
 import { AdminNfcOrdersTab } from "./nfc/AdminNfcOrdersTab";
 import { AdminLinksContainer } from "./links/AdminLinksContainer";
@@ -35,12 +36,13 @@ export function AdminConsoleShell() {
     userSearch, setUserSearch, userStatus, setUserStatus, loadUsersPage, sessions, settings,
     reports, linksCount, includeDemoAnalytics, toggleIncludeDemoAnalytics,
     handleToggleRole, handleToggleSuspend, handleDeleteUser,
-    handleUpdateUserLocation, handleSaveSettings, handleRevokeSession, handleUpdateReport, reload,
+    handleUpdateUserLocation, handleSaveSettings, handleRevokeSession, handleUpdateReport,
+    updateUserSubscriptionInState, reload,
   } = useAdminConsole();
 
   const currentSettings = settings || DEFAULT_PLATFORM_SETTINGS;
   const pendingReportsCount = reports.filter((r) => r.status === "PENDING").length;
-  const financialSlice = ADMIN_FINANCIAL_SLICE_CONFIG[activeTab];
+  const financialSlice = activeTab !== "subscriptions" ? ADMIN_FINANCIAL_SLICE_CONFIG[activeTab] : undefined;
   const sliceTitle = financialSlice ? t(`admin.financials.slices.${activeTab}.title`) : undefined;
   const sliceSubtitle = financialSlice ? t(`admin.financials.slices.${activeTab}.subtitle`) : undefined;
 
@@ -129,6 +131,7 @@ export function AdminConsoleShell() {
             <AdminUsersTab
               users={users} onToggleSuspend={handleToggleSuspend} onToggleRole={handleToggleRole}
               onDeleteUser={handleDeleteUser} onUpdateLocation={handleUpdateUserLocation}
+              onSubscriptionUpdated={updateUserSubscriptionInState}
               pagination={usersPagination} isLoadingPage={isLoadingUsers} onPageChange={loadUsersPage}
               searchQuery={userSearch} onSearchChange={setUserSearch} statusFilter={userStatus} onStatusFilterChange={setUserStatus}
             />
@@ -136,6 +139,14 @@ export function AdminConsoleShell() {
 
           {activeTab === "sessions" && (
             <AdminSessionsTab sessions={sessions} onRevokeSession={handleRevokeSession} isLoading={isLoading} />
+          )}
+
+          {activeTab === "subscriptions" && (
+            <AdminSubscriptionsContainer
+              initialSubTab="plans"
+              title={t("admin.financials.slices.subscriptions.title")}
+              subtitle={t("admin.financials.slices.subscriptions.subtitle")}
+            />
           )}
 
           {financialSlice && (

@@ -6,6 +6,7 @@ import {
   cancelSettingsSubscription,
   fetchSettingsSubscription,
 } from "../services/settings-billing.client";
+import { clearCachedDashboardPlan } from "@/features/dashboard";
 import type { InvoiceDTO, SubscriptionDTO } from "../types/settings-billing.types";
 
 export function useSettingsSubscription() {
@@ -51,6 +52,7 @@ export function useSettingsSubscription() {
         return;
       }
       setStatusMessage({ type: "success", text: t("settings.cancelSubSuccess") });
+      clearCachedDashboardPlan();
       loadData();
     } catch {
       setStatusMessage({ type: "error", text: t("settings.cancelSubNetworkError") });

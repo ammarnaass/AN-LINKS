@@ -1,12 +1,11 @@
-import type React from "react";
 import { BORDER_RADIUS_MAP, BUTTON_SHADOWS, BUTTON_STYLES, THEMES } from "@/features/appearance";
 import type { LinkItem } from "../types/bio.types";
 
-export interface BioLinkCustomInlineStyle extends React.CSSProperties {
+export interface BioLinkCustomInlineStyle {
   borderColor?: string;
   backgroundColor?: string;
   color?: string;
-  borderWidth?: string;
+  borderWidth?: string | number;
 }
 
 const CUSTOM_SHADOW_MAP: Record<string, string> = {
@@ -17,7 +16,7 @@ const CUSTOM_SHADOW_MAP: Record<string, string> = {
 };
 
 /** Resolves combined theme, button variant, shadow, radius, and custom inline styles for bio link cards. */
-export function resolveBioLinkCardAppearance(params: {
+export function resolveBioLinkCardAppearance<TBase extends object = BioLinkCustomInlineStyle>(params: {
   link: LinkItem;
   themeKey?: string;
   buttonStyle?: string | null;
@@ -25,7 +24,7 @@ export function resolveBioLinkCardAppearance(params: {
   accentColor?: string | null;
   buttonShadow?: string | null;
   buttonClass?: string;
-  baseStyleProps?: React.CSSProperties;
+  baseStyleProps?: TBase;
 }) {
   const { link, themeKey, buttonStyle, borderRadius, accentColor, buttonShadow, buttonClass, baseStyleProps } = params;
   const effectiveButtonStyle = buttonStyle || "filled";
@@ -37,13 +36,13 @@ export function resolveBioLinkCardAppearance(params: {
   const resolvedButtonClass = (buttonClass || `${theme.buttonClass} ${styleModifier} ${shadowModifier}`).trim();
   const shadowClass = (link.customShadow && CUSTOM_SHADOW_MAP[link.customShadow]) || "";
 
-  const customStyle: React.CSSProperties = {
+  const customStyle = {
     ...(accentColor && effectiveButtonStyle === "filled" ? { borderColor: accentColor } : {}),
     ...(baseStyleProps || {}),
     ...(link.customBgColor ? { backgroundColor: link.customBgColor } : {}),
     ...(link.customTextColor ? { color: link.customTextColor } : {}),
     ...(link.customBorderColor ? { borderColor: link.customBorderColor, borderWidth: "2px" } : {}),
-  };
+  } as TBase & BioLinkCustomInlineStyle;
 
   return { resolvedRadius, resolvedButtonClass, shadowClass, customStyle };
 }

@@ -131,9 +131,9 @@ async function runTests() {
   const pricingRes = await fetch(`${BASE_URL}/pricing`);
   assert.strictEqual(pricingRes.status, 200, "Pricing page should return 200 OK");
   const pricingHtml = await pricingRes.text();
-  assert(pricingHtml.includes("البداية المجانية"), "Pricing should include free tier");
-  assert(pricingHtml.includes("صانع المحتوى المحترف"), "Pricing should include pro tier");
-  assert(pricingHtml.includes("الأعمال والوكالات"), "Pricing should include agency tier");
+  assert(pricingHtml.includes("الباقة المجانية"), "Pricing should include free tier");
+  assert(pricingHtml.includes("باقة المحترفين"), "Pricing should include pro tier");
+  assert(pricingHtml.includes("باقة الأعمال"), "Pricing should include business tier");
   console.log("   ✅ Pricing Page: 200 OK, 3 tiers rendered.");
 
   // 11. Features Deep Dive Page

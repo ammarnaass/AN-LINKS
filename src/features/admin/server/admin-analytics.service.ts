@@ -48,7 +48,7 @@ export async function getPlatformAnalyticsData(
     safeCall(prisma.dailyProfileStat?.aggregate ? () => prisma.dailyProfileStat.aggregate({ where: seededWhere, _sum: { views: true } }) : undefined, { _sum: { views: 0 } }),
     safeCall(prisma.userSubscription?.count ? () => prisma.userSubscription.count({
       where: {
-        status: "ACTIVE",
+        status: { in: ["ACTIVE", "TRIAL"] },
         ...sandboxWhere,
         user: { isDeleted: false, ...seededWhere },
         OR: [{ billingCycle: "LIFETIME" }, { currentPeriodEnd: { gt: now } }],

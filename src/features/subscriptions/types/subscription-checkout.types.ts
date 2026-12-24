@@ -21,6 +21,7 @@ export interface UseSubscriptionCheckoutResult {
   selectedGateway: string;
   setSelectedGateway: (gw: string) => void;
   liveGateways?: PublicGatewayOption[];
+  livePlans?: LiveSubscriptionPlan[];
   selectedCurrencyCode: string;
   setSelectedCurrencyCode: (code: string) => void;
   liveCurrencies: CurrencyOption[];

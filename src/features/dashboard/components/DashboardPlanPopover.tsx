@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Sparkles, Crown, Zap, ArrowUpRight, Calendar, Sliders } from "lucide-react";
 import { useTranslation, getDictionary, getFontClass, toIntlLocale } from "@/shared/i18n";
+import { isUnlimitedQuota } from "@/shared/types/subscription.types";
 import { DashboardPlanData } from "../hooks/useDashboardPlan";
 
 export interface DashboardPlanPopoverProps {
@@ -13,17 +14,20 @@ export interface DashboardPlanPopoverProps {
 
 export function DashboardPlanPopover({ planData, onClose }: DashboardPlanPopoverProps) {
   const { t, direction, locale } = useTranslation();
+  const isAr = locale === "ar";
   const fontClass = getFontClass(locale);
-  const isVip = planData.planSlug === "vip";
-  const isPro = planData.planSlug === "pro" || (planData.isSubscribed && !isVip);
+  const isBusiness = planData.planSlug === "business";
+  const isPro = planData.planSlug === "pro" || (planData.isSubscribed && !isBusiness);
+  const isAdminGrant = planData.effectiveSource === "ADMIN_GRANT";
+  const isLifetime = String(planData.billingCycle || "").toUpperCase() === "LIFETIME";
 
-  const usagePercent = Math.min(
-    100,
-    Math.round((planData.quotas.linksUsed / Math.max(1, planData.quotas.linksMax)) * 100)
-  );
+  const unlimited = isUnlimitedQuota(planData.quotas.linksMax);
+  const usagePercent = unlimited
+    ? 12
+    : Math.min(100, Math.round((planData.quotas.linksUsed / Math.max(1, planData.quotas.linksMax)) * 100));
 
   const dateLocale = toIntlLocale(locale);
-  const formattedPeriodEnd = planData.currentPeriodEnd
+  const formattedPeriodEnd = !isLifetime && planData.currentPeriodEnd
     ? new Date(planData.currentPeriodEnd).toLocaleDateString(dateLocale, {
         year: "numeric",
         month: "long",
@@ -32,15 +36,31 @@ export function DashboardPlanPopover({ planData, onClose }: DashboardPlanPopover
     : null;
 
   const isAnnual = planData.billingCycle === "ANNUAL" || planData.billingCycle === "YEARLY";
-  const cycleLabel = isAnnual ? t("plan.yearly") : t("plan.monthly");
+  const cycleLabel = isLifetime
+    ? (isAr ? "مدى الحياة" : "Lifetime")
+    : planData.billingCycle === "CUSTOM"
+    ? (isAr ? "مخصص" : "Custom")
+    : isAnnual
+    ? t("plan.yearly")
+    : t("plan.monthly");
 
   const dictPlans = getDictionary(locale).pricingPage.plans as Record<string, { name?: string }>;
   const displayPlanName =
     planData.planSlug === "free"
       ? t("plan.freePlanName")
-      : locale === "ar"
+      : isAr
         ? planData.planName
-        : dictPlans[planData.planSlug]?.name || planData.planNameEn || planData.planName;
+        : planData.planNameEn || dictPlans[planData.planSlug]?.name || planData.planName;
+
+  const statusBadgeText = isAdminGrant
+    ? (isAr ? "منحة إدارية" : "Admin Grant")
+    : planData.status === "TRIAL"
+    ? (isAr ? "فترة تجريبية" : "Trial")
+    : planData.cancelAtPeriodEnd
+    ? (isAr ? "ينتهي بنهاية الفترة" : "Cancels at end")
+    : planData.isSubscribed
+    ? t("plan.activeSub")
+    : t("plan.currentPlan");
 
   return (
     <div
@@ -54,26 +74,24 @@ export function DashboardPlanPopover({ planData, onClose }: DashboardPlanPopover
         <div className="flex items-center gap-2.5">
           <div
             className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
-              isVip
+              isBusiness
                 ? "bg-amber-500/15 border-amber-500/35 text-amber-500"
                 : isPro
                   ? "bg-primary/15 border-primary/35 text-primary"
                   : "bg-surface-container-high border-outline-variant/30 text-primary"
             }`}
           >
-            {isVip ? <Crown className="w-5 h-5" /> : isPro ? <Zap className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
+            {isBusiness ? <Crown className="w-5 h-5" /> : isPro ? <Zap className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
           </div>
           <div>
             <h4 className="font-black text-sm text-on-surface">{displayPlanName}</h4>
-            <span className="text-[11px] text-on-surface-variant">
-              {planData.isSubscribed ? t("plan.activeSub") : t("plan.currentPlan")}
-            </span>
+            <span className="text-[11px] text-on-surface-variant">{statusBadgeText}</span>
           </div>
         </div>
 
         <span
           className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-            isVip
+            isBusiness
               ? "bg-amber-500/20 text-amber-700 dark:text-amber-300"
               : isPro
                 ? "bg-primary/20 text-primary"
@@ -95,9 +113,13 @@ export function DashboardPlanPopover({ planData, onClose }: DashboardPlanPopover
             <span className="font-bold text-on-surface">{cycleLabel}</span>
           </div>
 
-          {formattedPeriodEnd ? (
+          {isLifetime && planData.isSubscribed ? (
+            <p className="text-[11px] text-primary font-semibold">
+              {isAr ? "تفعيل دائم بدون تجديد" : "Lifetime access — no renewal"}
+            </p>
+          ) : formattedPeriodEnd ? (
             <p className="text-[11px] text-on-surface-variant flex items-center justify-between">
-              <span>{t("plan.nextRenewal")}</span>
+              <span>{isAdminGrant || planData.cancelAtPeriodEnd ? (isAr ? "تنتهي الصلاحية في" : "Expires on") : t("plan.nextRenewal")}</span>
               <span className="font-bold text-primary">{formattedPeriodEnd}</span>
             </p>
           ) : (
@@ -115,13 +137,13 @@ export function DashboardPlanPopover({ planData, onClose }: DashboardPlanPopover
               <span>{t("plan.linksUsage")}</span>
             </span>
             <span className="font-bold text-on-surface font-mono">
-              {planData.quotas.linksUsed} / {planData.quotas.linksMax >= 9999 ? "∞" : planData.quotas.linksMax}
+              {planData.quotas.linksUsed} / {unlimited ? "∞" : planData.quotas.linksMax}
             </span>
           </div>
           <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-300 ${
-                usagePercent >= 90 ? "bg-error" : "bg-primary"
+                !unlimited && usagePercent >= 90 ? "bg-error" : "bg-primary"
               }`}
               style={{ width: `${usagePercent}%` }}
             />

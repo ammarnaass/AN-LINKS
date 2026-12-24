@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminSession } from "@/features/admin/server";
+import {
+  PlanMutationError,
+  requireAdminSession,
+  updateAdminPlanQuotas,
+} from "@/features/admin/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
-import { updateAdminPlanQuotas } from "@/features/admin/server";
-import { UpsertQuotaInput } from "@/features/admin";
+import type { UpsertQuotaInput } from "@/features/admin";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
@@ -13,20 +16,21 @@ export async function PUT(request: NextRequest) {
 
   const guard = await requireAdminSession(request);
   if (!guard.authorized) return guard.response;
-  const t = getAdminApiCopy(resolveApiLocale(request));
+  const locale = resolveApiLocale(request);
+  const t = getAdminApiCopy(locale);
 
   try {
-    const body: UpsertQuotaInput = await request.json();
+    const body = (await request.json().catch(() => null)) as UpsertQuotaInput | null;
     if (!body || !body.planId) {
-      return NextResponse.json(
-        { success: false, error: t.quotaPlanIdReq },
-        { status: 400 }
-      );
+      return NextResponse.json({ success: false, error: t.quotaPlanIdReq }, { status: 400 });
     }
 
     const updated = await updateAdminPlanQuotas(body.planId, body, guard.user.id);
     return NextResponse.json({ success: true, data: updated });
   } catch (error) {
-    return safeCaughtErrorResponse(error, t.adminOpErr, 400, "Admin quotas PUT error", resolveApiLocale(request));
+    if (error instanceof PlanMutationError) {
+      return NextResponse.json({ success: false, error: error.message }, { status: error.status });
+    }
+    return safeCaughtErrorResponse(error, t.adminOpErr, 400, "Admin quotas PUT error", locale);
   }
 }

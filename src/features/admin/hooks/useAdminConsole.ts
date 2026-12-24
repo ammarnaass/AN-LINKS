@@ -143,9 +143,19 @@ export function useAdminConsole() {
 
   const actions = createAdminConsoleActions({ setUsers, setUsersPagination, setSettings, setSessions, setReports });
 
+  const updateUserSubscriptionInState = useCallback(
+    (userId: string, subscription: AdminUserItem["subscription"]) => {
+      setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, subscription } : u)));
+    },
+    []
+  );
+
   return {
     activeTab, setActiveTab, isLoading, isLoadingUsers, analytics, users, usersPagination,
     userSearch, setUserSearch, userStatus, setUserStatus, loadUsersPage,
-    sessions, settings, reports, linksCount, includeDemoAnalytics, toggleIncludeDemoAnalytics, ...actions, reload: () => loadAllData(),
+    sessions, settings, reports, linksCount, includeDemoAnalytics, toggleIncludeDemoAnalytics,
+    updateUserSubscriptionInState,
+    ...actions,
+    reload: () => loadAllData(),
   };
 }

@@ -110,32 +110,33 @@ describe("Unified Subscription Pricing Calculator & Tier Parity", () => {
     expect(fixedCoupon.totalWithVat).toBe(44.85);
   });
 
-  it("keeps PRICING_PLANS aligned with seeded SAR/USD prices and landing tiers", () => {
+  it("keeps PRICING_PLANS aligned with seeded USD prices and landing tiers", () => {
     const pro = PRICING_PLANS.find((p) => p.id === "pro")!;
-    const agency = PRICING_PLANS.find((p) => p.id === "agency")!;
+    const business = PRICING_PLANS.find((p) => p.id === "business")!;
     const arPro = pricingTiersAr.find((t) => t.id === "pro")!;
     const enPro = pricingTiersEn.find((t) => t.id === "pro")!;
 
     expect(pro.priceMonthly).toBe(enPro.priceMonthly);
     expect(pro.priceYearly).toBe(enPro.priceYearlyMonthlyEquiv);
+    expect(arPro.priceMonthly).toBe(14);
     expect(
       resolvePlanPriceAmount({
         planSlug: "pro",
         prices: pro.prices,
         cycle: "MONTHLY",
-        targetCurrency: "SAR",
+        targetCurrency: "USD",
         currencies: DEFAULT_CHECKOUT_CURRENCIES,
       })
-    ).toBe(arPro.priceMonthly);
+    ).toBe(14);
     expect(
       resolvePlanPriceAmount({
-        planSlug: "agency",
-        prices: agency.prices,
+        planSlug: "business",
+        prices: business.prices,
         cycle: "YEARLY",
-        targetCurrency: "SAR",
+        targetCurrency: "USD",
         currencies: DEFAULT_CHECKOUT_CURRENCIES,
       })
-    ).toBe(1490);
+    ).toBe(390);
   });
 
   describe("Client/Server VAT & Unseeded Currency Parity", () => {

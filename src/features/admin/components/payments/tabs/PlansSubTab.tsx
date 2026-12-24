@@ -3,13 +3,14 @@
 import React, { useState } from "react";
 import { ConfirmActionModal } from "@/shared/ui";
 import { getFontClass, useTranslation } from "@/shared/i18n";
-import { AdminSubscriptionPlanItem, UpsertPlanInput } from "../../../types/admin.types";
+import { AdminCurrencyItem, AdminSubscriptionPlanItem, UpsertPlanInput } from "../../../types/admin.types";
 import { PlanEditorModal } from "../modals/PlanEditorModal";
 import { PlanPricingCard } from "./plans/PlanPricingCard";
 import { PlansCycleHeader } from "./plans/PlansCycleHeader";
 
 export interface PlansSubTabProps {
   plans: AdminSubscriptionPlanItem[];
+  currencies?: AdminCurrencyItem[];
   onSavePlan: (input: UpsertPlanInput) => Promise<boolean>;
   onDeletePlan: (id: string) => Promise<boolean>;
   isSaving?: boolean;
@@ -18,7 +19,7 @@ export interface PlansSubTabProps {
 }
 
 export function PlansSubTab({
-  plans, onSavePlan, onDeletePlan, isSaving = false, onOpenCreatePlan, onOpenEditPlan,
+  plans, currencies = [], onSavePlan, onDeletePlan, isSaving = false, onOpenCreatePlan, onOpenEditPlan,
 }: PlansSubTabProps) {
   const { t, locale, direction } = useTranslation();
   const [cycle, setCycle] = useState<"MONTHLY" | "YEARLY">("MONTHLY");
@@ -53,7 +54,7 @@ export function PlansSubTab({
     <div className={`space-y-6 ${getFontClass(locale)}`} dir={direction}>
       <PlansCycleHeader cycle={cycle} onCycleChange={setCycle} onCreateNew={handleCreateNew} />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {plans.map((plan) => (
           <PlanPricingCard
             key={plan.id}
@@ -70,6 +71,7 @@ export function PlansSubTab({
         <PlanEditorModal
           isOpen={isModalOpen}
           plan={selectedPlan}
+          currencies={currencies}
           onClose={() => { setIsModalOpen(false); setSelectedPlan(null); }}
           onSave={onSavePlan}
           isSaving={isSaving}

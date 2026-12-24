@@ -64,6 +64,7 @@ vi.mock("@/shared/db", () => ({
     digitalOrder: { groupBy: mockDigitalOrderGroupBy },
     report: { groupBy: mockReportGroupBy },
     securityAuditLog: { findMany: mockSecurityAuditFindMany },
+    currencyConfig: { findMany: vi.fn().mockResolvedValue([{ code: "SAR", exchangeRateToUSD: 3.75, isBaseCurrency: true }, { code: "USD", exchangeRateToUSD: 1.0 }]) },
   },
 }));
 

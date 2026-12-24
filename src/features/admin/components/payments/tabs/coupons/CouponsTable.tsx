@@ -64,7 +64,11 @@ export function CouponsTable({
                     </span>
                   ) : (
                     <span className="text-primary font-mono text-sm">
-                      {t("admin.financials.coupons.fixedOff").replace("{value}", String(coupon.discountValue))}
+                      {!coupon.currency || coupon.currency === "SAR"
+                        ? t("admin.financials.coupons.fixedOff").replace("{value}", String(coupon.discountValue))
+                        : t("admin.financials.coupons.fixedOff")
+                            .replace("{value}", String(coupon.discountValue))
+                            .replace(/ر\.س|SAR/g, coupon.currency)}
                     </span>
                   )}
                 </td>

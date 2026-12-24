@@ -1,27 +1,12 @@
 import { prisma } from "@/shared/db";
+import type { EntitlementSource, SubscriptionStatus } from "../types/subscription.types";
+import {
+  hasValidSubscriptionPeriod,
+  resolveEffectiveEntitlement,
+  type SubscriptionPeriodCandidate,
+} from "./effective-entitlement.helper";
 
-export interface SubscriptionPeriodCandidate {
-  status?: string | null;
-  billingCycle?: string | null;
-  currentPeriodEnd?: Date | string | null;
-}
-
-/** Returns true if a subscription row is ACTIVE/TRIAL and not past its validity window. */
-export function hasValidSubscriptionPeriod(
-  sub: SubscriptionPeriodCandidate | null | undefined,
-  now: Date = new Date()
-): boolean {
-  if (!sub) return false;
-  const status = String(sub.status || "").toUpperCase();
-  if (status !== "ACTIVE" && status !== "TRIAL") return false;
-  if (String(sub.billingCycle || "").toUpperCase() === "LIFETIME") return true;
-  if (!sub.currentPeriodEnd) return false;
-  const end =
-    sub.currentPeriodEnd instanceof Date
-      ? sub.currentPeriodEnd
-      : new Date(sub.currentPeriodEnd);
-  return !Number.isNaN(end.getTime()) && end.getTime() > now.getTime();
-}
+export { hasValidSubscriptionPeriod, type SubscriptionPeriodCandidate };
 
 export const FREE_THEME_KEYS = new Set([
   "layanDark",
@@ -33,6 +18,7 @@ export const FREE_THEME_KEYS = new Set([
 
 export interface CreatorQuotaEntitlements {
   isSubscribed: boolean;
+  effectiveSource: EntitlementSource;
   maxLinks: number;
   maxSocials: number;
   allowCustomDomain: boolean;
@@ -40,57 +26,33 @@ export interface CreatorQuotaEntitlements {
   customCssAllowed: boolean;
   allowRemoveBranding: boolean;
   allowDetailedAnalytics: boolean;
+  allowPrioritySupport: boolean;
+  allowAppointments: boolean;
+  allowOutgoingWebhooks: boolean;
   allowAiCopilot: boolean;
   storeCommissionRate: number;
 }
 
-/** Loads active subscription quotas with free-tier fallback safely without assuming extra fields. */
+/** Loads effective subscription quotas (UserSubscription + AdminSubscriptionGrant) with free fallback. */
 export async function getCreatorQuotaEntitlements(
   userId: string
 ): Promise<CreatorQuotaEntitlements> {
-  const [sub, freePlan] = await Promise.all([
-    typeof prisma.userSubscription?.findUnique === "function"
-      ? prisma.userSubscription.findUnique({
-          where: { userId },
-          include: { plan: { include: { quotas: true } } },
-        })
-      : Promise.resolve(null),
-    typeof prisma.subscriptionPlan?.findFirst === "function"
-      ? prisma.subscriptionPlan.findFirst({
-          where: { slug: "free" },
-          include: { quotas: true },
-        })
-      : Promise.resolve(null),
-  ]);
-
-  if (sub && hasValidSubscriptionPeriod(sub)) {
-    const q = sub.plan?.quotas;
-    return {
-      isSubscribed: true,
-      maxLinks: q?.maxLinks ?? 50,
-      maxSocials: 20,
-      allowCustomDomain: Boolean(q?.allowCustomDomain),
-      allowAdvancedThemes: Boolean(q?.allowAdvancedThemes),
-      customCssAllowed: Boolean(q?.customCssAllowed),
-      allowRemoveBranding: Boolean(q?.allowRemoveBranding),
-      allowDetailedAnalytics: Boolean(q?.allowDetailedAnalytics),
-      allowAiCopilot: Boolean(q?.allowAiCopilot),
-      storeCommissionRate: q?.storeCommissionRate ?? 5.0,
-    };
-  }
-
-  const fq = freePlan?.quotas;
+  const entitlement = await resolveEffectiveEntitlement(prisma, userId);
   return {
-    isSubscribed: false,
-    maxLinks: fq?.maxLinks ?? 15,
-    maxSocials: 4,
-    allowCustomDomain: Boolean(fq?.allowCustomDomain ?? false),
-    allowAdvancedThemes: Boolean(fq?.allowAdvancedThemes ?? false),
-    customCssAllowed: Boolean(fq?.customCssAllowed ?? false),
-    allowRemoveBranding: Boolean(fq?.allowRemoveBranding ?? false),
-    allowDetailedAnalytics: Boolean(fq?.allowDetailedAnalytics ?? false),
-    allowAiCopilot: Boolean(fq?.allowAiCopilot ?? false),
-    storeCommissionRate: fq?.storeCommissionRate ?? 5.0,
+    isSubscribed: entitlement.isSubscribed,
+    effectiveSource: entitlement.effectiveSource,
+    maxLinks: entitlement.quotas.maxLinks,
+    maxSocials: entitlement.quotas.maxSocials,
+    allowCustomDomain: entitlement.quotas.allowCustomDomain,
+    allowAdvancedThemes: entitlement.quotas.allowAdvancedThemes,
+    customCssAllowed: entitlement.quotas.customCssAllowed,
+    allowRemoveBranding: entitlement.quotas.allowRemoveBranding,
+    allowDetailedAnalytics: entitlement.quotas.allowDetailedAnalytics,
+    allowPrioritySupport: entitlement.quotas.allowPrioritySupport,
+    allowAppointments: entitlement.quotas.allowAppointments,
+    allowOutgoingWebhooks: entitlement.quotas.allowOutgoingWebhooks,
+    allowAiCopilot: entitlement.quotas.allowAiCopilot,
+    storeCommissionRate: entitlement.quotas.storeCommissionRate,
   };
 }
 
@@ -105,72 +67,76 @@ export function isAdvancedProfilePatch(body: Record<string, unknown>): boolean {
   return false;
 }
 
+export interface ActiveSubscriptionSummary {
+  isSubscribed: boolean;
+  effectiveSource: EntitlementSource;
+  plan: { id: string; slug: string; nameAr: string; nameEn: string; badgeAr: string | null; badgeEn?: string | null };
+  status: SubscriptionStatus;
+  billingCycle: string;
+  currency: string;
+  amountPaid: number;
+  currentPeriodEnd: Date | null;
+  cancelAtPeriodEnd: boolean;
+  grantReason?: string | null;
+  quotas: {
+    links: { used: number; max: number };
+    socials: { used: number; max: number };
+    customDomain: boolean;
+    advancedThemes: boolean;
+    removeBranding: boolean;
+    detailedAnalytics: boolean;
+    allowAppointments: boolean;
+    allowAiCopilot: boolean;
+    allowOutgoingWebhooks: boolean;
+    allowPrioritySupport: boolean;
+    customCssAllowed: boolean;
+    storeCommissionRate: number;
+  };
+}
+
 /** Loads active user subscription summary and usage counts with free-tier fallback. */
-export async function getActiveSubscription(userId: string) {
-  const [sub, linksCount, socialsCount] = await Promise.all([
-    prisma.userSubscription.findUnique({
-      where: { userId },
-      include: { plan: { include: { quotas: true } } },
-    }),
-    prisma.link.count({ where: { userId, isArchived: false } }),
-    prisma.socialLink.count({ where: { userId } }),
+export async function getActiveSubscription(userId: string): Promise<ActiveSubscriptionSummary> {
+  const [entitlement, linksCount, socialsCount] = await Promise.all([
+    resolveEffectiveEntitlement(prisma, userId),
+    typeof prisma.link?.count === "function"
+      ? prisma.link.count({ where: { userId, isArchived: false } })
+      : Promise.resolve(0),
+    typeof prisma.socialLink?.count === "function"
+      ? prisma.socialLink.count({ where: { userId } })
+      : Promise.resolve(0),
   ]);
 
-  const isPeriodValid = Boolean(
-    sub &&
-      (sub.billingCycle === "LIFETIME" ||
-        !sub.currentPeriodEnd ||
-        new Date(sub.currentPeriodEnd).getTime() > Date.now())
-  );
-
-  if (sub && (sub.status === "ACTIVE" || sub.status === "TRIAL") && isPeriodValid) {
-    const quota = sub.plan.quotas;
-    return {
-      isSubscribed: true,
-      plan: { id: sub.plan.id, slug: sub.plan.slug, nameAr: sub.plan.nameAr, nameEn: sub.plan.nameEn, badgeAr: sub.plan.badgeAr },
-      status: sub.status,
-      billingCycle: sub.billingCycle,
-      currency: sub.currency,
-      amountPaid: sub.amountPaid,
-      currentPeriodEnd: sub.currentPeriodEnd,
-      cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
-      quotas: {
-        links: { used: linksCount, max: quota?.maxLinks ?? 50 },
-        socials: { used: socialsCount, max: 20 },
-        customDomain: quota?.allowCustomDomain ?? false,
-        advancedThemes: quota?.allowAdvancedThemes ?? false,
-        removeBranding: quota?.allowRemoveBranding ?? false,
-        detailedAnalytics: quota?.allowDetailedAnalytics ?? false,
-        allowAppointments: quota?.allowAppointments ?? true,
-        allowAiCopilot: quota?.allowAiCopilot ?? false,
-        allowOutgoingWebhooks: quota?.allowOutgoingWebhooks ?? false,
-        storeCommissionRate: quota?.storeCommissionRate ?? 5.0,
-      },
-    };
-  }
-
-  const freePlan = await prisma.subscriptionPlan.findFirst({ where: { slug: "free" }, include: { quotas: true } });
-  const quota = freePlan?.quotas;
   return {
-    isSubscribed: false,
-    plan: { id: freePlan?.id ?? "free", slug: "free", nameAr: freePlan?.nameAr ?? "الباقة المجانية", nameEn: freePlan?.nameEn ?? "Free Tier", badgeAr: null },
-    status: "ACTIVE",
-    billingCycle: "MONTHLY",
-    currency: "SAR",
-    amountPaid: 0,
-    currentPeriodEnd: null,
-    cancelAtPeriodEnd: false,
+    isSubscribed: entitlement.isSubscribed,
+    effectiveSource: entitlement.effectiveSource,
+    plan: {
+      id: entitlement.plan.id,
+      slug: entitlement.plan.slug,
+      nameAr: entitlement.plan.nameAr,
+      nameEn: entitlement.plan.nameEn,
+      badgeAr: entitlement.plan.badgeAr,
+      badgeEn: entitlement.plan.badgeEn ?? null,
+    },
+    status: entitlement.status,
+    billingCycle: entitlement.billingCycle,
+    currency: entitlement.currency,
+    amountPaid: entitlement.amountPaid,
+    currentPeriodEnd: entitlement.currentPeriodEnd,
+    cancelAtPeriodEnd: entitlement.cancelAtPeriodEnd,
+    grantReason: entitlement.grantReason ?? null,
     quotas: {
-      links: { used: linksCount, max: quota?.maxLinks ?? 15 },
-      socials: { used: socialsCount, max: 4 },
-      customDomain: quota?.allowCustomDomain ?? false,
-      advancedThemes: quota?.allowAdvancedThemes ?? false,
-      removeBranding: quota?.allowRemoveBranding ?? false,
-      detailedAnalytics: quota?.allowDetailedAnalytics ?? false,
-      allowAppointments: quota?.allowAppointments ?? false,
-      allowAiCopilot: quota?.allowAiCopilot ?? false,
-      allowOutgoingWebhooks: quota?.allowOutgoingWebhooks ?? false,
-      storeCommissionRate: quota?.storeCommissionRate ?? 5.0,
+      links: { used: linksCount, max: entitlement.quotas.maxLinks },
+      socials: { used: socialsCount, max: entitlement.quotas.maxSocials },
+      customDomain: entitlement.quotas.allowCustomDomain,
+      advancedThemes: entitlement.quotas.allowAdvancedThemes,
+      removeBranding: entitlement.quotas.allowRemoveBranding,
+      detailedAnalytics: entitlement.quotas.allowDetailedAnalytics,
+      allowAppointments: entitlement.quotas.allowAppointments,
+      allowAiCopilot: entitlement.quotas.allowAiCopilot,
+      allowOutgoingWebhooks: entitlement.quotas.allowOutgoingWebhooks,
+      allowPrioritySupport: entitlement.quotas.allowPrioritySupport,
+      customCssAllowed: entitlement.quotas.customCssAllowed,
+      storeCommissionRate: entitlement.quotas.storeCommissionRate,
     },
   };
 }

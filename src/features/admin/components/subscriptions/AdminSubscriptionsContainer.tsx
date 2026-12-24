@@ -9,6 +9,7 @@ import { Package, RotateCcw } from "lucide-react";
 import { PlansSubTab } from "../payments/tabs/PlansSubTab";
 import { PlanQuotasSubTab } from "../payments/tabs/PlanQuotasSubTab";
 import { CouponsSubTab } from "../payments/tabs/CouponsSubTab";
+import { SubscribersSubTab } from "../payments/tabs/SubscribersSubTab";
 import { PlanEditorModal } from "../payments/modals/PlanEditorModal";
 import { CouponEditorModal } from "../payments/modals/CouponEditorModal";
 import { SubscriptionsSubTabNav, SubscriptionSubTab } from "./SubscriptionsSubTabNav";
@@ -37,13 +38,13 @@ export function AdminSubscriptionsContainer({
   icon,
 }: AdminSubscriptionsContainerProps) {
   const { t, locale, direction } = useTranslation();
-  const defaultHook = useAdminFinancials(initialSubTab, {
+  const defaultHook = useAdminFinancials(initialSubTab === "subscribers" ? "plans" : initialSubTab, {
     sliceOnly: hideSubNav,
     skipOverview: hideOverviewStats,
     skipInitialFetch: Boolean(customHook),
   });
   const financials = customHook || defaultHook;
-  const { overview, plans, coupons, isSaving, savePlan, deletePlan, saveQuotas, createCoupon, toggleCoupon, deleteCoupon } = financials;
+  const { overview, plans, currencies, coupons, isSaving, savePlan, deletePlan, saveQuotas, createCoupon, toggleCoupon, deleteCoupon } = financials;
 
   const [activeSubTab, setActiveSubTab] = useState<SubscriptionSubTab>(initialSubTab);
   const [planModalState, setPlanModalState] = useState<{ isOpen: boolean; plan: AdminSubscriptionPlanItem | null }>({
@@ -111,6 +112,7 @@ export function AdminSubscriptionsContainer({
         {activeSubTab === "plans" && (
           <PlansSubTab
             plans={plans}
+            currencies={currencies}
             onSavePlan={savePlan}
             onDeletePlan={deletePlan}
             isSaving={isSaving}
@@ -124,6 +126,7 @@ export function AdminSubscriptionsContainer({
         {activeSubTab === "coupons" && (
           <CouponsSubTab
             coupons={coupons}
+            availablePlanSlugs={plans.map((p) => ({ slug: p.slug, nameAr: locale === "ar" ? p.nameAr : (p.nameEn || p.nameAr) }))}
             onCreateCoupon={createCoupon}
             onToggleCoupon={toggleCoupon}
             onDeleteCoupon={deleteCoupon}
@@ -131,11 +134,15 @@ export function AdminSubscriptionsContainer({
             onOpenCreateCoupon={() => setCouponModalOpen(true)}
           />
         )}
+        {activeSubTab === "subscribers" && (
+          <SubscribersSubTab plans={plans} currencies={currencies} />
+        )}
       </div>
 
       <PlanEditorModal
         isOpen={planModalState.isOpen}
         plan={planModalState.plan}
+        currencies={currencies}
         onClose={() => setPlanModalState({ isOpen: false, plan: null })}
         onSave={async (data) => {
           const res = await savePlan(data);
@@ -147,6 +154,8 @@ export function AdminSubscriptionsContainer({
       <CouponEditorModal
         isOpen={couponModalOpen}
         onClose={() => setCouponModalOpen(false)}
+        availablePlanSlugs={plans.map((p) => ({ slug: p.slug, nameAr: locale === "ar" ? p.nameAr : (p.nameEn || p.nameAr) }))}
+        currencyCodes={currencies.filter((c) => c.isActive).map((c) => c.code)}
         onSave={async (data) => {
           const res = await createCoupon(data);
           if (res) setCouponModalOpen(false);

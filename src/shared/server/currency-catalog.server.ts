@@ -86,20 +86,20 @@ function resolveDefaultCatalog(rows: CurrencySpec[]): CurrencyCatalog {
   const baseSpec =
     rows.find((c) => c.isBaseCurrency && c.isActive) ||
     rows.find((c) => c.isBaseCurrency) ||
-    rows.find((c) => c.code === "SAR") || {
-      code: "SAR",
-      nameAr: "ريال سعودي",
-      nameEn: "Saudi Riyal",
-      symbol: "ر.س",
-      symbolEn: "SAR",
+    rows.find((c) => c.code === "USD") || {
+      code: "USD",
+      nameAr: "دولار أمريكي",
+      nameEn: "US Dollar",
+      symbol: "$",
+      symbolEn: "USD",
       decimals: 2,
-      exchangeRateToUSD: BASELINE_RATES_TO_USD.SAR,
+      exchangeRateToUSD: 1,
       isBaseCurrency: true,
       isActive: true,
-      isRateLocked: false,
+      isRateLocked: true,
       fxRateSource: "SEED",
       fxRateUpdatedAt: null,
-      autoDetectCountries: ["SA"],
+      autoDetectCountries: ["US"],
     };
 
   if (!rateMap[baseSpec.code]) {

@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdminSession } from "@/features/admin/server";
-import { enforceSameOrigin } from "@/shared/lib/request-security";
 import {
-  upsertAdminPlan,
   deleteAdminPlan,
+  PlanMutationError,
+  requireAdminSession,
+  upsertAdminPlan,
 } from "@/features/admin/server";
-import { UpsertPlanInput } from "@/features/admin";
+import { enforceSameOrigin } from "@/shared/lib/request-security";
+import type { UpsertPlanInput } from "@/features/admin";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
@@ -20,17 +21,28 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
   const guard = await requireAdminSession(request);
   if (!guard.authorized) return guard.response;
-  const t = getAdminApiCopy(resolveApiLocale(request));
+  const locale = resolveApiLocale(request);
+  const t = getAdminApiCopy(locale);
 
   const { id } = await params;
+  if (!id || !id.trim()) {
+    return NextResponse.json({ success: false, error: t.invalidRequest }, { status: 400 });
+  }
+
   try {
-    const body: UpsertPlanInput = await request.json();
+    const body = (await request.json().catch(() => null)) as UpsertPlanInput | null;
+    if (!body) {
+      return NextResponse.json({ success: false, error: t.invalidRequest }, { status: 400 });
+    }
     body.id = id;
 
     const plan = await upsertAdminPlan(body, guard.user.id);
     return NextResponse.json({ success: true, data: plan });
   } catch (error) {
-    return safeCaughtErrorResponse(error, t.adminOpErr, 400, "Admin plan PUT error", resolveApiLocale(request));
+    if (error instanceof PlanMutationError) {
+      return NextResponse.json({ success: false, error: error.message }, { status: error.status });
+    }
+    return safeCaughtErrorResponse(error, t.adminOpErr, 400, "Admin plan PUT error", locale);
   }
 }
 
@@ -40,13 +52,21 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
 
   const guard = await requireAdminSession(request);
   if (!guard.authorized) return guard.response;
-  const t = getAdminApiCopy(resolveApiLocale(request));
+  const locale = resolveApiLocale(request);
+  const t = getAdminApiCopy(locale);
 
   const { id } = await params;
+  if (!id || !id.trim()) {
+    return NextResponse.json({ success: false, error: t.invalidRequest }, { status: 400 });
+  }
+
   try {
     const result = await deleteAdminPlan(id, guard.user.id);
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
-    return safeCaughtErrorResponse(error, t.adminOpErr, 400, "Admin plan DELETE error", resolveApiLocale(request));
+    if (error instanceof PlanMutationError) {
+      return NextResponse.json({ success: false, error: error.message }, { status: error.status });
+    }
+    return safeCaughtErrorResponse(error, t.adminOpErr, 400, "Admin plan DELETE error", locale);
   }
 }

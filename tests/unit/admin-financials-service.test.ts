@@ -133,7 +133,7 @@ describe("Admin Financials Service", () => {
         totalCoupons: 12,
         totalInvoices: 150,
         totalRevenue: 28500.5,
-        reportingCurrency: "SAR",
+        reportingCurrency: "USD",
       });
 
       expect(prisma.paymentGateway.count).toHaveBeenCalledTimes(2);
@@ -517,7 +517,7 @@ describe("Admin Financials Service", () => {
         sortOrder: 3,
         createdAt: now,
         updatedAt: now,
-      });
+      } as any);
 
       const plan = await upsertAdminPlan(
         {
@@ -571,7 +571,7 @@ describe("Admin Financials Service", () => {
         sortOrder: 2,
         createdAt: now,
         updatedAt: now,
-      });
+      } as any);
 
       vi.mocked(prisma.subscriptionPlan.findUnique).mockResolvedValueOnce({
         id: "plan_existing_123",
@@ -700,7 +700,7 @@ describe("Admin Financials Service", () => {
         sortOrder: 2,
         createdAt: now,
         updatedAt: now,
-      });
+      } as any);
 
       vi.mocked(prisma.planQuota.upsert).mockResolvedValueOnce({
         id: "quota_123",
@@ -716,7 +716,7 @@ describe("Admin Financials Service", () => {
         allowAppointments: false,
         allowOutgoingWebhooks: false,
         allowAiCopilot: false,
-      });
+      } as any);
 
       const updated = await updateAdminPlanQuotas(
         "plan_pro",
@@ -1298,7 +1298,7 @@ describe("Admin Financials Service", () => {
         sortOrder: 1,
         createdAt: now,
         updatedAt: now,
-      });
+      } as any);
 
       const postRes = await plansRoute.POST(postReq);
       expect(postRes.status).toBe(201);
@@ -1320,10 +1320,10 @@ describe("Admin Financials Service", () => {
         sortOrder: 2,
         createdAt: now,
         updatedAt: now,
-      });
+      } as any);
       vi.mocked(prisma.subscriptionPlan.findUnique).mockResolvedValueOnce({
         id: "plan_1",
-        slug: "pro",
+        slug: "custom_temp",
         nameAr: "برو",
         nameEn: "Pro",
         descriptionAr: null,
@@ -1351,7 +1351,7 @@ describe("Admin Financials Service", () => {
       // DELETE
       vi.mocked(prisma.subscriptionPlan.findUnique).mockResolvedValueOnce({
         id: "plan_1",
-        slug: "pro",
+        slug: "custom_temp",
         nameAr: "برو",
         nameEn: "Pro",
         descriptionAr: null,
@@ -1373,11 +1373,37 @@ describe("Admin Financials Service", () => {
         sortOrder: 2,
         createdAt: now,
         updatedAt: now,
-      });
+      } as any);
 
       const delReq = new NextRequest("http://localhost:3000/api/admin/financials/plans/plan_1", {
         method: "DELETE",
       });
+      // Non-protected custom tier slug in delete test
+      vi.mocked(prisma.subscriptionPlan.findUnique).mockReset().mockResolvedValueOnce({
+        id: "plan_1",
+        slug: "custom_tier",
+        nameAr: "مخصصة",
+        nameEn: "Custom",
+        descriptionAr: null,
+        badgeAr: null,
+        isActive: true,
+        sortOrder: 5,
+        createdAt: now,
+        updatedAt: now,
+        _count: { subscriptions: 0 },
+      } as any);
+      vi.mocked(prisma.subscriptionPlan.delete).mockResolvedValueOnce({
+        id: "plan_1",
+        slug: "custom_tier",
+        nameAr: "مخصصة",
+        nameEn: "Custom",
+        descriptionAr: null,
+        badgeAr: null,
+        isActive: true,
+        sortOrder: 5,
+        createdAt: now,
+        updatedAt: now,
+      } as any);
       const delRes = await planIdRoute.DELETE(delReq, { params: Promise.resolve({ id: "plan_1" }) });
       expect(delRes.status).toBe(200);
       const delJson = await delRes.json();
@@ -1398,7 +1424,7 @@ describe("Admin Financials Service", () => {
         sortOrder: 2,
         createdAt: now,
         updatedAt: now,
-      });
+      } as any);
       vi.mocked(prisma.planQuota.upsert).mockResolvedValueOnce({
         id: "quota_pro",
         planId: "plan_pro",
@@ -1413,7 +1439,7 @@ describe("Admin Financials Service", () => {
         allowAppointments: false,
         allowOutgoingWebhooks: false,
         allowAiCopilot: false,
-      });
+      } as any);
 
       const req = new NextRequest("http://localhost:3000/api/admin/financials/quotas", {
         method: "PUT",

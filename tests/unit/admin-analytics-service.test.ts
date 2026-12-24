@@ -43,7 +43,7 @@ describe("Admin Analytics Service — Multi-Currency SAR & Top Creators Ranking"
     mocks.financialInvoiceFindMany.mockResolvedValue([]);
     mocks.userSubscriptionCount.mockResolvedValue(7);
     mocks.currencyConfigFindMany.mockResolvedValue([
-      { code: "SAR", exchangeRateToUSD: 3.75 },
+      { code: "SAR", exchangeRateToUSD: 3.75, isBaseCurrency: true },
       { code: "USD", exchangeRateToUSD: 1.0 },
     ]);
   });
@@ -76,7 +76,7 @@ describe("Admin Analytics Service — Multi-Currency SAR & Top Creators Ranking"
     expect(data.topCreators[0].viewsCount).toBe(900);
     expect(mocks.userSubscriptionCount).toHaveBeenCalledWith({
       where: expect.objectContaining({
-        status: "ACTIVE",
+        status: { in: ["ACTIVE", "TRIAL"] },
         plan: { slug: { not: "free" } },
       }),
     });

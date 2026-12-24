@@ -115,7 +115,7 @@ describe("Subscription Checkout Flow & Header Plan Badge Suite", () => {
       const sarHtml = renderToStaticMarkup(
         <PricingCard plan={proPlan} isYearly={false} currencyCode="SAR" currencySymbol="ر.س" />
       );
-      expect(sarHtml).toContain("49");
+      expect(sarHtml).toContain("52.51");
       expect(sarHtml).toContain("ر.س");
     });
 
@@ -174,11 +174,11 @@ describe("Subscription Checkout Flow & Header Plan Badge Suite", () => {
       expect(html).toContain("تمارا");
       expect(html).toContain("تابي");
       expect(html).toContain("دفع مشفر وآمن 100%");
-      // 15% VAT breakdown & coupon apply control must match /checkout
+      // 15% VAT breakdown & coupon apply control must match /checkout ($14 USD converted to 52.51 SAR)
       expect(html).toContain("15% VAT");
-      expect(html).toContain("49");
-      expect(html).toContain("7.35");
-      expect(html).toContain("56.35");
+      expect(html).toContain("52.51");
+      expect(html).toContain("7.88");
+      expect(html).toContain("60.39");
       expect(html).toContain("تطبيق");
     });
 
@@ -217,22 +217,22 @@ describe("Subscription Checkout Flow & Header Plan Badge Suite", () => {
         </UserCurrencyProvider>
       );
       expect(html).toContain("15% VAT");
-      expect(html).toContain("49");
-      expect(html).toContain("7.35");
-      expect(html).toContain("56.35");
+      expect(html).toContain("52.51");
+      expect(html).toContain("7.88");
+      expect(html).toContain("60.39");
       expect(html).toContain("تطبيق");
     });
 
-    it("matches the 5-link Free plan limit in AR, EN, and FR FAQs", () => {
+    it("matches the 15-link Free plan limit in AR, EN, and FR FAQs", () => {
       const arFaq = getLandingContent("ar").faq.items[0].answer;
       const enFaq = getLandingContent("en").faq.items[0].answer;
       const frFaq = getLandingContent("fr").faq.items[0].answer;
 
-      expect(arFaq).toContain("5");
+      expect(arFaq).toContain("15");
       expect(arFaq).not.toContain("روابط غير محدودة");
-      expect(enFaq).toContain("5");
+      expect(enFaq).toContain("15");
       expect(enFaq.toLowerCase()).not.toContain("unlimited links");
-      expect(frFaq).toContain("5");
+      expect(frFaq).toContain("15");
       expect(frFaq.toLowerCase()).not.toContain("liens illimités");
     });
   });

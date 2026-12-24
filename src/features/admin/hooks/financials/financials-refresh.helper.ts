@@ -26,10 +26,12 @@ export async function runFinancialSliceRefresh(opts: {
   const tasks: Array<{ key: FinancialRefreshTaskKey; promise: Promise<unknown> }> = [];
   if (!skipOverview) tasks.push({ key: "overview", promise: fetchFinancialOverview() });
   if (!sliceOnly || activeSubTab === "gateways") tasks.push({ key: "gateways", promise: fetchAdminGateways() });
-  if (!sliceOnly || activeSubTab === "plans" || activeSubTab === "quotas" || activeSubTab === "coupons") {
+  if (!sliceOnly || activeSubTab === "plans" || activeSubTab === "quotas" || activeSubTab === "coupons" || activeSubTab === "subscribers") {
     tasks.push({ key: "plans", promise: fetchAdminPlans() });
   }
-  if (!sliceOnly || activeSubTab === "currencies") tasks.push({ key: "currencies", promise: fetchAdminCurrencies() });
+  if (!sliceOnly || activeSubTab === "currencies" || activeSubTab === "plans" || activeSubTab === "coupons" || activeSubTab === "subscribers") {
+    tasks.push({ key: "currencies", promise: fetchAdminCurrencies() });
+  }
   if (!sliceOnly || activeSubTab === "coupons") tasks.push({ key: "coupons", promise: fetchAdminCoupons() });
   if (!sliceOnly || activeSubTab === "transactions") tasks.push({ key: "transactions", promise: fetchAdminTransactions() });
 

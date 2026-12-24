@@ -1,4 +1,5 @@
 import type { GatewayId } from "./system.types";
+import type { LocalizedFeaturesJson } from "@/shared/types/subscription.types";
 
 export interface AdminPlanPriceItem {
   id?: string;
@@ -11,6 +12,7 @@ export interface AdminPlanPriceItem {
 
 export interface AdminPlanQuotaConfig {
   maxLinks: number;
+  maxSocials?: number;
   allowCustomDomain: boolean;
   allowRemoveBranding: boolean;
   allowAdvancedThemes: boolean;
@@ -29,7 +31,11 @@ export interface AdminSubscriptionPlanItem {
   nameAr: string;
   nameEn: string;
   descriptionAr?: string | null;
+  descriptionEn?: string | null;
   badgeAr?: string | null;
+  badgeEn?: string | null;
+  isPopular?: boolean;
+  featuresJson?: LocalizedFeaturesJson | null;
   isActive: boolean;
   sortOrder: number;
   prices: AdminPlanPriceItem[];
@@ -109,10 +115,15 @@ export interface UpsertPlanInput {
   nameAr: string;
   nameEn: string;
   descriptionAr?: string;
+  descriptionEn?: string;
   badgeAr?: string;
+  badgeEn?: string;
+  isPopular?: boolean;
+  featuresJson?: LocalizedFeaturesJson;
   isActive?: boolean;
   sortOrder?: number;
   prices?: AdminPlanPriceItem[];
+  replacePriceOverrides?: boolean;
   quotas?: Partial<AdminPlanQuotaConfig>;
 }
 
@@ -216,3 +227,5 @@ export interface PlanPricingTier {
   id: string; name: string; price: number; currency: string;
   billingCycle: "MONTHLY" | "YEARLY" | "LIFETIME"; features?: string[];
 }
+
+export * from "./subscription-mgmt.types";

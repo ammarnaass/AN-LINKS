@@ -105,8 +105,8 @@ describe("Plan 6 Task 3: Account Anonymization & Financial/ZATCA Ledger Retentio
     );
     expect(mockPrisma.userSubscription.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { userId: "user_fin_1", status: "ACTIVE" },
-        data: { status: "CANCELLED" },
+        where: { userId: "user_fin_1", status: { in: ["ACTIVE", "TRIAL", "PAST_DUE"] } },
+        data: { status: "CANCELED", cancelAtPeriodEnd: false },
       })
     );
     expect(mockPrisma.nfcCard.updateMany).toHaveBeenCalledWith(

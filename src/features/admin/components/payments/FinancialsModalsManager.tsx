@@ -28,6 +28,7 @@ export interface FinancialsModalsManagerProps {
   onCloseCouponModal: () => void;
   onCreateCoupon: (input: CreateCouponInput) => Promise<boolean>;
   availablePlanSlugs: Array<{ slug: string; nameAr: string }>;
+  currencies?: AdminCurrencyItem[];
 
   currencyModalState: { isOpen: boolean; currency: AdminCurrencyItem | null };
   onCloseCurrencyModal: () => void;
@@ -47,6 +48,7 @@ export function FinancialsModalsManager({
   onCloseCouponModal,
   onCreateCoupon,
   availablePlanSlugs,
+  currencies = [],
   currencyModalState,
   onCloseCurrencyModal,
   onSaveCurrency,
@@ -64,6 +66,7 @@ export function FinancialsModalsManager({
       <PlanEditorModal
         isOpen={planModalState.isOpen}
         plan={planModalState.plan}
+        currencies={currencies}
         onClose={onClosePlanModal}
         onSave={onSavePlan}
         isSaving={isSaving}
@@ -73,6 +76,7 @@ export function FinancialsModalsManager({
         onClose={onCloseCouponModal}
         onSave={onCreateCoupon}
         availablePlanSlugs={availablePlanSlugs}
+        currencyCodes={currencies.filter((c) => c.isActive).map((c) => c.code)}
         isSaving={isSaving}
       />
       <CurrencyRateModal

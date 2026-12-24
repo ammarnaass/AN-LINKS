@@ -1,7 +1,12 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { PAID_ORDER_STATUSES } from "@/shared/lib/revenue-aggregation";
 import { BASELINE_RATES_TO_USD, convertMoney, roundMoney } from "@/shared/lib/money";
-import { fetchCurrencyRatesRows, type CurrencyConfigClientLike } from "@/shared/server";
+import {
+  fetchCurrencyRatesRows,
+  getActiveAdminGrantWhere,
+  getActiveSubscriptionWhere,
+  type CurrencyConfigClientLike,
+} from "@/shared/server";
 import { getActiveCurrencyCatalog, type CurrencyCatalogDbLike } from "@/shared/server/currency-catalog.server";
 import {
   aggregateBookingsSar,
@@ -22,7 +27,7 @@ export async function computeBalanceWithDb(
   const hasOrderFindMany = typeof db.digitalOrder?.findMany === "function";
   const hasAffiliateFindMany = typeof db.affiliateCommissionLog?.findMany === "function";
 
-  const [ordersList, ordersAgg, bookings, userSub, requests, affiliateLogs, affiliateAgg, ledgerRows, currencies, catalog] =
+  const [ordersList, ordersAgg, bookings, userSub, activeGrant, requests, affiliateLogs, affiliateAgg, ledgerRows, currencies, catalog] =
     await Promise.all([
       hasOrderFindMany
         ? db.digitalOrder.findMany({
@@ -41,9 +46,20 @@ export async function computeBalanceWithDb(
         select: { amountPaid: true, creatorNetAmount: true, currency: true, isSandbox: true, service: { select: { price: true, currency: true } } },
       }),
       db.userSubscription.findFirst({
-        where: { userId, status: { in: ["ACTIVE", "TRIAL"] } },
+        where: { userId, ...getActiveSubscriptionWhere() },
         include: { plan: { include: { quotas: true } } },
       }),
+      typeof (db as unknown as { adminSubscriptionGrant?: { findFirst?: unknown } }).adminSubscriptionGrant?.findFirst === "function"
+        ? (db as unknown as {
+            adminSubscriptionGrant: {
+              findFirst: (args: unknown) => Promise<{ plan?: { quotas?: { storeCommissionRate?: number | null } | null } | null } | null>;
+            };
+          }).adminSubscriptionGrant.findFirst({
+            where: { userId, ...getActiveAdminGrantWhere() },
+            orderBy: { createdAt: "desc" },
+            include: { plan: { include: { quotas: true } } },
+          })
+        : Promise.resolve(null),
       db.payoutRequest.findMany({
         where: { userId, status: { in: ["PENDING", "APPROVED", "PROCESSING", "TRANSFERRED"] } },
         select: { id: true, amount: true, currency: true, status: true },
@@ -82,7 +98,10 @@ export async function computeBalanceWithDb(
     }
   }
 
-  const commissionRate = userSub?.plan?.quotas?.storeCommissionRate ?? 5.0;
+  const commissionRate =
+    activeGrant?.plan?.quotas?.storeCommissionRate ??
+    userSub?.plan?.quotas?.storeCommissionRate ??
+    5.0;
   const { ordersGross, ordersNet } = aggregateDigitalOrdersSar(ordersList, ordersAgg, commissionRate, toTarget);
   const { bookingsGross, bookingsNet } = aggregateBookingsSar(bookings, toTarget);
 

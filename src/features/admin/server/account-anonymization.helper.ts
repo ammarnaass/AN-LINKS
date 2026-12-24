@@ -47,8 +47,19 @@ export async function anonymizeDeletedAccountTx(
 
   await tx.userSession?.updateMany?.({ where: { userId: targetUserId }, data: { isActive: false } });
   await tx.userSubscription?.updateMany?.({
+    where: { userId: targetUserId, status: { in: ["ACTIVE", "TRIAL", "PAST_DUE"] } },
+    data: { status: "CANCELED", cancelAtPeriodEnd: false },
+  });
+  await (tx as unknown as {
+    adminSubscriptionGrant?: { updateMany?: (args: unknown) => Promise<unknown> };
+  }).adminSubscriptionGrant?.updateMany?.({
     where: { userId: targetUserId, status: "ACTIVE" },
-    data: { status: "CANCELLED" },
+    data: {
+      status: "REVOKED",
+      revokedByAdminId: currentAdminId,
+      revokedAt: new Date(),
+      revokeReason: "ACCOUNT_DELETED",
+    },
   });
   await tx.userTwoFactorAuth?.deleteMany?.({ where: { userId: targetUserId } });
   await tx.link?.deleteMany?.({ where: { userId: targetUserId } });

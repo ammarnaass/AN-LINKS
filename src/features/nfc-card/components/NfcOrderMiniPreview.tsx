@@ -20,7 +20,7 @@ export function NfcOrderMiniPreview({
   card: NfcCardConfigDTO;
   liveQrSvg?: string;
 }) {
-  const { locale, t } = useTranslation();
+  const { locale, direction, t } = useTranslation();
   const [face, setFace] = useState<"front" | "back">("front");
   const l = (ar: string, en: string, fr: string) =>
     locale === "en" ? en : locale === "fr" ? fr : ar;
@@ -108,9 +108,9 @@ export function NfcOrderMiniPreview({
               width: `${naturalW}px`,
               height: `${naturalH}px`,
               transform: `scale(${scale})`,
-              transformOrigin: "top left",
+              transformOrigin: direction === "rtl" ? "top right" : "top left",
             }}
-            className={`absolute top-0 left-0 ${shape.radiusClass} border shadow-lg overflow-hidden flex flex-col justify-between ${
+            className={`absolute top-0 start-0 ${shape.radiusClass} border shadow-lg overflow-hidden flex flex-col justify-between ${
               activeFace.isOverridden ? "" : `${material.bgClass} ${material.textClass}`
             } ${material.borderClass}`}
           >

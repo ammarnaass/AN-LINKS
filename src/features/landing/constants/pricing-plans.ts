@@ -4,23 +4,23 @@ import { PRICING_PLANS } from "@/shared/constants/pricing-plans";
 export { PRICING_PLANS };
 
 export const COMPARISON_FEATURES: PricingComparisonRow[] = [
-  { category: "الروابط والمحتوى", feature: "عدد الروابط", free: "حتى 15 رابطاً", creator: "حتى 25 رابطاً", pro: "حتى 100 رابط", agency: "غير محدود" },
-  { category: "الروابط والمحتوى", feature: "فاحص الروابط التلقائي (Link Sentinel)", free: false, creator: false, pro: true, agency: true },
-  { category: "الروابط والمحتوى", feature: "تضمين الوسائط التفاعلية (يوتيوب، سبوتيفاي)", free: true, creator: true, pro: true, agency: true },
-  { category: "التجارة والتحويل", feature: "بيع المنتجات الرقمية والملفات", free: "عمولة 5%", creator: "عمولة منصة 0%", pro: "عمولة منصة 0%", agency: "عمولة منصة 0%" },
-  { category: "التجارة والتحويل", feature: "حجز المواعيد والاستشارات 1:1", free: false, creator: true, pro: true, agency: true },
-  { category: "الهوية والتخصيص", feature: "قوالب بينتو المضيئة", free: "قوالب أساسية", creator: "قوالب متقدمة", pro: "كافة القوالب", agency: "قوالب + CSS مخصص" },
-  { category: "الهوية والتخصيص", feature: "إزالة علامة AN LINKS", free: false, creator: true, pro: true, agency: true },
-  { category: "الهوية والتخصيص", feature: "ربط نطاق خاص (yourdomain.com)", free: false, creator: true, pro: true, agency: true },
-  { category: "التحليلات والأداء", feature: "تصفية روبوتات التواصل الاجتماعي", free: true, creator: true, pro: true, agency: true },
-  { category: "التحليلات والأداء", feature: "تصدير البيانات بصيغة CSV", free: false, creator: false, pro: true, agency: true },
-  { category: "الأتمتة والربط", feature: "خطافات الويب (Webhooks) + AI Copilot", free: false, creator: "AI Copilot", pro: true, agency: true },
+  { category: "الروابط والمحتوى", feature: "عدد الروابط", free: "حتى 15 رابطاً", pro: "حتى 100 رابط", business: "غير محدود" },
+  { category: "الروابط والمحتوى", feature: "شبكات التواصل الاجتماعي", free: "حتى 4 شبكات", pro: "حتى 15 شبكة", business: "غير محدود" },
+  { category: "الروابط والمحتوى", feature: "فاحص الروابط التلقائي (Link Sentinel)", free: false, pro: true, business: true },
+  { category: "التجارة والتحويل", feature: "بيع المنتجات الرقمية والملفات", free: "عمولة 5%", pro: "عمولة منصة 0%", business: "عمولة منصة 0%" },
+  { category: "التجارة والتحويل", feature: "حجز المواعيد والاستشارات 1:1", free: false, pro: true, business: true },
+  { category: "الهوية والتخصيص", feature: "قوالب بينتو المضيئة والخلفيات", free: "قوالب أساسية", pro: "قوالب متقدمة", business: "كافة القوالب + CSS مخصص" },
+  { category: "الهوية والتخصيص", feature: "إزالة علامة AN LINKS", free: false, pro: true, business: true },
+  { category: "الهوية والتخصيص", feature: "ربط نطاق خاص (yourdomain.com)", free: false, pro: true, business: true },
+  { category: "التحليلات والأتمتة", feature: "التحليلات الدقيقة ومساعد AI Copilot", free: false, pro: "100 طلب/يوم", business: "500 طلب/يوم" },
+  { category: "التحليلات والأتمتة", feature: "خطافات الويب الصادرة (Webhooks)", free: false, pro: false, business: true },
+  { category: "الدعم", feature: "دعم فني مخصص ذو أولوية", free: false, pro: false, business: true },
 ];
 
 export const PRICING_FAQS: FaqItem[] = [
   {
     question: "هل يمكنني الترقية أو تغيير الخطة في أي وقت؟",
-    answer: "نعم، يمكنك الترقية أو النزول إلى خطة أخرى في أي وقت من لوحة التحكم، وسيتم احتساب الفارق النسبي تلقائياً.",
+    answer: "نعم، يمكنك الترقية بين Free وPro وBusiness في أي وقت من لوحة التحكم.",
   },
   {
     question: "ما هو فاحص الروابط الذكي (Link Sentinel)؟",
@@ -28,10 +28,10 @@ export const PRICING_FAQS: FaqItem[] = [
   },
   {
     question: "هل هناك خطط مدفوعة سنوية بتوفير مالي؟",
-    answer: "نعم، الاشتراك السنوي يمنحك شهرين مجاناً (~17% توفير) على باقات صناع المحتوى والمحترفين والوكالات.",
+    answer: "نعم، الاشتراك السنوي يمنحك شهرين مجاناً (~17% توفير) على باقتي المحترفين (Pro) والأعمال (Business).",
   },
   {
     question: "كيف أستلم أرباح بيع المنتجات الرقمية والاستشارات؟",
-    answer: "يمكنك طلب سحب أرباحك مباشرة عبر لوحة التحكم إلى حسابك البنكي (IBAN) في السعودية أو دول الخليج، وتتم مراجعة ومعالجة الطلبات وفق معايير الأمان المالي المعتمدة.",
+    answer: "يمكنك طلب سحب أرباحك مباشرة عبر لوحة التحكم إلى حسابك البنكي (IBAN)، وتتم مراجعة ومعالجة الطلبات وفق معايير الأمان المالي المعتمدة.",
   },
 ];

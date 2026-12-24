@@ -1,6 +1,6 @@
 import { prisma } from "@/shared/db";
 import { ServiceError } from "@/shared/lib/service-error";
-import { getActiveSubscriptionWhere } from "@/features/subscriptions/server";
+import { getActiveAdminGrantWhere, getActiveSubscriptionWhere } from "@/shared/server";
 import { syncVercelProjectDomain } from "./vercel-domain-sync.helper";
 import {
   checkDnsRecords,
@@ -22,9 +22,9 @@ export class CustomDomainQuotaError extends ServiceError {
       "DOMAIN_QUOTA_FORBIDDEN",
       403,
       message || {
-        ar: "النطاق المخصص متاح لباقات المحترفين والوكالات فقط. يرجى الترقية للمتابعة.",
-        en: "Custom domains are exclusive to Pro and Agency plans. Upgrade to continue.",
-        fr: "Les domaines personnalisés sont réservés aux offres Pro et Agence.",
+        ar: "النطاق المخصص متاح لباقتي المحترفين والأعمال فقط. يرجى الترقية للمتابعة.",
+        en: "Custom domains are exclusive to Pro and Business plans. Upgrade to continue.",
+        fr: "Les domaines personnalisés sont réservés aux offres Pro et Business.",
       }
     );
   }
@@ -41,11 +41,20 @@ export async function assertCustomDomainQuota(userId: string): Promise<void> {
   if (user?.role === "ADMIN") {
     return;
   }
-  const activeSub = await prisma.userSubscription.findFirst({
-    where: { userId, ...getActiveSubscriptionWhere() },
-    include: { plan: { include: { quotas: true } } },
-  });
-  if (!activeSub?.plan?.quotas?.allowCustomDomain) {
+  const [activeSub, activeGrant] = await Promise.all([
+    prisma.userSubscription.findFirst({
+      where: { userId, ...getActiveSubscriptionWhere() },
+      include: { plan: { include: { quotas: true } } },
+    }),
+    typeof prisma.adminSubscriptionGrant?.findFirst === "function"
+      ? prisma.adminSubscriptionGrant.findFirst({
+          where: { userId, ...getActiveAdminGrantWhere() },
+          orderBy: { createdAt: "desc" },
+          include: { plan: { include: { quotas: true } } },
+        })
+      : Promise.resolve(null),
+  ]);
+  if (!activeSub?.plan?.quotas?.allowCustomDomain && !activeGrant?.plan?.quotas?.allowCustomDomain) {
     throw new CustomDomainQuotaError();
   }
 }

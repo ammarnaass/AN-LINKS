@@ -1,134 +1,96 @@
 import { prisma } from "@/shared/db";
 import { Prisma } from "@prisma/client";
+import { normalizeLocalizedFeaturesJson } from "@/shared/types/subscription.types";
+import { invalidateSubscriptionPlansCache } from "@/features/subscriptions/server";
 import type {
   AdminSubscriptionPlanItem,
   AdminPlanQuotaConfig,
-  AdminPlanPriceItem,
   UpsertPlanInput,
   UpsertQuotaInput,
 } from "../../types/admin.types";
 import { logFinancialAudit } from "./audit.service";
+import {
+  PlanMutationError,
+  PROTECTED_PLAN_SLUGS,
+  validatePlanQuotasPayload,
+  validateUpsertPlanInput,
+} from "./plan-validation.helper";
+import {
+  buildQuotaCreate,
+  buildQuotaUpdate,
+  extractQuotas,
+  formatAdminPlan,
+  syncPlanPrices,
+  type PlanWithRelations,
+} from "./plan-mapper.helper";
 
-const DEFAULT_QUOTAS: AdminPlanQuotaConfig = {
-  maxLinks: 15,
-  allowCustomDomain: false,
-  allowRemoveBranding: false,
-  allowAdvancedThemes: false,
-  allowDetailedAnalytics: false,
-  allowPrioritySupport: false,
-  customCssAllowed: false,
-  storeCommissionRate: 5.0,
-  allowAppointments: true,
-  allowOutgoingWebhooks: false,
-  allowAiCopilot: false,
-};
-
-const QUOTA_FIELDS = [
-  "maxLinks",
-  "allowCustomDomain",
-  "allowRemoveBranding",
-  "allowAdvancedThemes",
-  "allowDetailedAnalytics",
-  "allowPrioritySupport",
-  "customCssAllowed",
-  "storeCommissionRate",
-  "allowAppointments",
-  "allowOutgoingWebhooks",
-  "allowAiCopilot",
-] as const;
-
-function buildQuotaUpdate(q?: Partial<AdminPlanQuotaConfig>): Prisma.PlanQuotaUpdateInput {
-  if (!q) return {};
-  const data: Record<string, unknown> = {};
-  for (const k of QUOTA_FIELDS) if (q[k] !== undefined) data[k] = q[k];
-  return data as Prisma.PlanQuotaUpdateInput;
-}
-
-function buildQuotaCreate(planId: string, q?: Partial<AdminPlanQuotaConfig>): Prisma.PlanQuotaUncheckedCreateInput {
-  const quotas: AdminPlanQuotaConfig = { ...DEFAULT_QUOTAS };
-  for (const k of QUOTA_FIELDS) {
-    const val = q?.[k];
-    if (val !== undefined) {
-      (quotas as unknown as Record<string, unknown>)[k] = val;
-    }
-  }
-  return { planId, ...quotas };
-}
-
-function extractQuotas(q: Prisma.PlanQuotaGetPayload<Record<string, never>> | null): AdminPlanQuotaConfig {
-  if (!q) return DEFAULT_QUOTAS;
-  const {
-    maxLinks,
-    allowCustomDomain,
-    allowRemoveBranding,
-    allowAdvancedThemes,
-    allowDetailedAnalytics,
-    allowPrioritySupport,
-    customCssAllowed,
-    storeCommissionRate,
-    allowAppointments,
-    allowOutgoingWebhooks,
-    allowAiCopilot,
-  } = q;
-  return {
-    maxLinks,
-    allowCustomDomain,
-    allowRemoveBranding,
-    allowAdvancedThemes,
-    allowDetailedAnalytics,
-    allowPrioritySupport,
-    customCssAllowed,
-    storeCommissionRate,
-    allowAppointments: Boolean(allowAppointments ?? true),
-    allowOutgoingWebhooks: Boolean(allowOutgoingWebhooks ?? false),
-    allowAiCopilot: Boolean(allowAiCopilot ?? false),
-  };
-}
-
-async function syncPlanPrices(tx: Prisma.TransactionClient, planId: string, prices: AdminPlanPriceItem[]) {
-  for (const { currency, billingCycle, amount, originalAmount = null, isActive = true } of prices) {
-    await tx.planPrice.upsert({
-      where: { planId_currency_billingCycle: { planId, currency, billingCycle } },
-      create: { planId, currency, billingCycle, amount, originalAmount, isActive },
-      update: { amount, originalAmount, isActive },
-    });
-  }
-}
+export { PlanMutationError, formatAdminPlan };
 
 export async function getAdminPlans(): Promise<AdminSubscriptionPlanItem[]> {
   const plans = await prisma.subscriptionPlan.findMany({
     include: { prices: { orderBy: { amount: "asc" } }, quotas: true, _count: { select: { subscriptions: true } } },
     orderBy: { sortOrder: "asc" },
   });
-
-  return plans.map((p) => ({
-    id: p.id, slug: p.slug, nameAr: p.nameAr, nameEn: p.nameEn, descriptionAr: p.descriptionAr,
-    badgeAr: p.badgeAr, isActive: p.isActive, sortOrder: p.sortOrder,
-    prices: p.prices.map((pr) => ({
-      id: pr.id, currency: pr.currency, billingCycle: pr.billingCycle as "MONTHLY" | "YEARLY" | "LIFETIME",
-      amount: pr.amount, originalAmount: pr.originalAmount, isActive: pr.isActive,
-    })),
-    quotas: extractQuotas(p.quotas),
-    subscribersCount: p._count.subscriptions,
-  }));
+  return plans.map(formatAdminPlan);
 }
 
-export async function upsertAdminPlan(input: UpsertPlanInput, adminId: string) {
-  return await prisma.$transaction(async (tx) => {
-    const slug = input.slug.trim().toLowerCase();
-    const data = {
-      slug, nameAr: input.nameAr, nameEn: input.nameEn, descriptionAr: input.descriptionAr,
-      badgeAr: input.badgeAr, ...(input.isActive !== undefined && { isActive: input.isActive }),
-      ...(input.sortOrder !== undefined && { sortOrder: input.sortOrder }),
+export async function upsertAdminPlan(
+  input: UpsertPlanInput,
+  adminId: string
+): Promise<AdminSubscriptionPlanItem> {
+  const { slug, prices } = validateUpsertPlanInput(input);
+
+  const featuresPayload =
+    input.featuresJson !== undefined
+      ? (normalizeLocalizedFeaturesJson(input.featuresJson) as unknown as Prisma.InputJsonValue)
+      : undefined;
+
+  const saved = await prisma.$transaction(async (tx) => {
+    const data: Prisma.SubscriptionPlanUpdateInput = {
+      slug,
+      nameAr: input.nameAr.trim(),
+      nameEn: input.nameEn.trim(),
+      descriptionAr: input.descriptionAr?.trim() || null,
+      descriptionEn: input.descriptionEn?.trim() || null,
+      badgeAr: input.badgeAr?.trim() || null,
+      badgeEn: input.badgeEn?.trim() || null,
+      ...(input.isPopular !== undefined && { isPopular: Boolean(input.isPopular) }),
+      ...(featuresPayload !== undefined && { featuresJson: featuresPayload }),
+      ...(input.isActive !== undefined && { isActive: Boolean(input.isActive) }),
+      ...(input.sortOrder !== undefined && { sortOrder: Number(input.sortOrder) }),
     };
 
-    let plan = input.id ? await tx.subscriptionPlan.update({ where: { id: input.id }, data }) : null;
+    let plan: Awaited<ReturnType<typeof tx.subscriptionPlan.update>> | null = null;
+    if (input.id) {
+      try {
+        plan = await tx.subscriptionPlan.update({ where: { id: input.id }, data });
+      } catch (err) {
+        const code = (err as { code?: string })?.code;
+        if (code === "P2025") {
+          throw new PlanMutationError("الباقة المطلوب تعديلها غير موجودة", 404);
+        }
+        throw err;
+      }
+    }
+
     if (!plan) {
       const existing = await tx.subscriptionPlan.findUnique({ where: { slug } });
       plan = existing
         ? await tx.subscriptionPlan.update({ where: { id: existing.id }, data })
         : await tx.subscriptionPlan.create({
-            data: { ...data, isActive: input.isActive ?? true, sortOrder: input.sortOrder ?? 0 },
+            data: {
+              slug,
+              nameAr: input.nameAr.trim(),
+              nameEn: input.nameEn.trim(),
+              descriptionAr: input.descriptionAr?.trim() || null,
+              descriptionEn: input.descriptionEn?.trim() || null,
+              badgeAr: input.badgeAr?.trim() || null,
+              badgeEn: input.badgeEn?.trim() || null,
+              isPopular: Boolean(input.isPopular ?? false),
+              ...(featuresPayload !== undefined && { featuresJson: featuresPayload }),
+              isActive: input.isActive ?? true,
+              sortOrder: input.sortOrder ?? 0,
+            },
           });
     }
 
@@ -140,36 +102,61 @@ export async function upsertAdminPlan(input: UpsertPlanInput, adminId: string) {
       });
     }
 
-    if (input.prices?.length) await syncPlanPrices(tx, plan.id, input.prices);
+    if (prices !== undefined && (prices.length > 0 || input.replacePriceOverrides)) {
+      await syncPlanPrices(tx, plan.id, prices, Boolean(input.replacePriceOverrides));
+    }
 
     await logFinancialAudit(
-      adminId, input.id ? "UPDATE_PLAN" : "CREATE_PLAN", "SubscriptionPlan",
-      plan.id, { slug: plan.slug, nameAr: plan.nameAr }, tx
+      adminId,
+      input.id ? "UPDATE_PLAN" : "CREATE_PLAN",
+      "SubscriptionPlan",
+      plan.id,
+      { slug: plan.slug, nameAr: plan.nameAr },
+      tx
     );
 
-    return await tx.subscriptionPlan.findUnique({
+    const reloaded = await tx.subscriptionPlan.findUnique({
       where: { id: plan.id },
-      include: { prices: true, quotas: true, _count: { select: { subscriptions: true } } },
+      include: { prices: { orderBy: { amount: "asc" } }, quotas: true, _count: { select: { subscriptions: true } } },
     });
-  });
+    return (reloaded ?? {
+      ...plan,
+      prices: [],
+      quotas: null,
+      _count: { subscriptions: 0 },
+    }) as PlanWithRelations;
+  }, { timeout: 15000, maxWait: 5000 });
+
+  invalidateSubscriptionPlansCache();
+  return formatAdminPlan(saved);
 }
 
 export async function deleteAdminPlan(id: string, adminId: string) {
   const plan = await prisma.subscriptionPlan.findUnique({
-    where: { id }, include: { _count: { select: { subscriptions: true } } },
+    where: { id },
+    include: { _count: { select: { subscriptions: true, adminGrants: true } } },
   });
-  if (!plan) throw new Error("الباقة غير موجودة");
+  if (!plan) throw new PlanMutationError("الباقة غير موجودة", 404);
 
-  if (plan._count.subscriptions > 0) {
+  const grantsCount = (plan._count as { adminGrants?: number }).adminGrants ?? 0;
+  if (plan._count.subscriptions > 0 || grantsCount > 0) {
     await prisma.subscriptionPlan.update({ where: { id }, data: { isActive: false } });
     await logFinancialAudit(adminId, "DEACTIVATE_PLAN", "SubscriptionPlan", id, {
-      reason: "Has active subscribers", slug: plan.slug, subscriptionsCount: plan._count.subscriptions,
+      reason: "Has active subscribers",
+      slug: plan.slug,
+      subscriptionsCount: plan._count.subscriptions,
     });
-    return { deleted: false, deactivated: true, message: "تم تعطيل الباقة بدلاً من الحذف لوجود مشتركين مرتبطين بها" };
+    invalidateSubscriptionPlansCache();
+    return { deleted: false, deactivated: true, message: "تم تعطيل الباقة بدلاً من الحذف لوجود مشتركين أو منح مرتبطة بها" };
+  }
+
+  if (PROTECTED_PLAN_SLUGS.has(plan.slug)) {
+    throw new PlanMutationError(`لا يمكن حذف الباقة الرسمية للمنصة (${plan.slug})`, 400);
   }
 
   await prisma.subscriptionPlan.delete({ where: { id } });
   await logFinancialAudit(adminId, "DELETE_PLAN", "SubscriptionPlan", id, { slug: plan.slug });
+  invalidateSubscriptionPlansCache();
   return { deleted: true, deactivated: false, message: "تم حذف الباقة بنجاح" };
 }
 
@@ -177,9 +164,10 @@ export async function updateAdminPlanQuotas(
   planId: string,
   quotas: Partial<AdminPlanQuotaConfig> | UpsertQuotaInput,
   adminId: string
-) {
+): Promise<AdminPlanQuotaConfig> {
+  validatePlanQuotasPayload(quotas);
   const plan = await prisma.subscriptionPlan.findUnique({ where: { id: planId } });
-  if (!plan) throw new Error("الباقة غير موجودة");
+  if (!plan) throw new PlanMutationError("الباقة غير موجودة", 404);
 
   const updated = await prisma.planQuota.upsert({
     where: { planId },
@@ -188,5 +176,6 @@ export async function updateAdminPlanQuotas(
   });
 
   await logFinancialAudit(adminId, "UPDATE_QUOTAS", "PlanQuota", planId, quotas);
-  return updated;
+  invalidateSubscriptionPlansCache();
+  return extractQuotas(updated);
 }

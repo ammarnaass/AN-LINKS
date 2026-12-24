@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 import { NextRequest } from "next/server";
 import { prisma } from "@/shared/db";
 import * as nextAuth from "next-auth";
@@ -25,6 +25,12 @@ describe("Custom Domains Verification & Routing Engine", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterAll(async () => {
+    await prisma.userSubscription.deleteMany({ where: { userId: mockUser.id } });
+    await prisma.subscriptionPlan.deleteMany({ where: { slug: "test-custom-domain-pro" } });
+    await prisma.user.deleteMany({ where: { id: mockUser.id } });
   });
 
   describe("Domain Validation & Token Generation", () => {

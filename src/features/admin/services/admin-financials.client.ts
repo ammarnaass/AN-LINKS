@@ -7,6 +7,12 @@ import type {
   AdminPlanQuotaConfig,
   AdminTransactionsQuery,
   AdminTransactionsResult,
+  AdminSubscribersQuery,
+  AdminSubscribersResult,
+  AdminGrantSubscriptionPayload,
+  AdminManualPaymentPayload,
+  AdminPatchSubscriptionPayload,
+  AdminUserSubscriptionSummary,
 } from "../types/admin.types";
 import { adminFinancialsRequest } from "./admin-financials-catalog.client";
 
@@ -78,11 +84,51 @@ export async function deleteAdminPlan(
 export async function updateAdminPlanQuotas(
   planId: string,
   quotas: Partial<AdminPlanQuotaConfig>
-): Promise<unknown> {
-  return adminFinancialsRequest("/api/admin/financials/quotas", {
+): Promise<AdminPlanQuotaConfig> {
+  return adminFinancialsRequest<AdminPlanQuotaConfig>("/api/admin/financials/quotas", {
     method: "PUT",
     body: JSON.stringify({ planId, ...quotas }),
   });
+}
+
+/** Fetch paginated subscribers and active grants directory. */
+export async function fetchAdminSubscribers(
+  query: AdminSubscribersQuery = {}
+): Promise<AdminSubscribersResult> {
+  const params = new URLSearchParams();
+  if (query.search) params.set("search", query.search);
+  if (query.planSlug) params.set("planSlug", query.planSlug);
+  if (query.status) params.set("status", query.status);
+  if (query.source) params.set("source", query.source);
+  if (query.page !== undefined) params.set("page", String(query.page));
+  if (query.pageSize !== undefined) params.set("pageSize", String(query.pageSize));
+  const qs = params.toString();
+  return adminFinancialsRequest<AdminSubscribersResult>(
+    qs ? `/api/admin/subscriptions/subscribers?${qs}` : "/api/admin/subscriptions/subscribers",
+    { method: "GET" }
+  );
+}
+
+/** Grant a free admin subscription or record a paid manual external payment invoice. */
+export async function assignOrPayUserSubscription(
+  userId: string,
+  payload: AdminGrantSubscriptionPayload | AdminManualPaymentPayload
+): Promise<AdminUserSubscriptionSummary> {
+  return adminFinancialsRequest<AdminUserSubscriptionSummary>(
+    `/api/admin/users/${encodeURIComponent(userId)}/subscription`,
+    { method: "POST", body: JSON.stringify(payload) }
+  );
+}
+
+/** Extend, schedule cancellation, or revoke/cancel a user's active subscription or grant. */
+export async function patchUserSubscription(
+  userId: string,
+  payload: AdminPatchSubscriptionPayload
+): Promise<AdminUserSubscriptionSummary> {
+  return adminFinancialsRequest<AdminUserSubscriptionSummary>(
+    `/api/admin/users/${encodeURIComponent(userId)}/subscription`,
+    { method: "PATCH", body: JSON.stringify(payload) }
+  );
 }
 
 /** Fetch paginated admin transactions and invoices. */

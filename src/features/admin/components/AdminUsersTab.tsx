@@ -1,14 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
-import { AdminUserItem, AdminUsersPagination } from "../types/admin.types";
+import { AdminUserItem, AdminUsersPagination, AdminUserSubscriptionSummary } from "../types/admin.types";
 import type { AdminUserStatusFilter } from "../hooks/useAdminConsole";
+import { useAdminSubscriptionCatalog } from "../hooks/financials/useAdminSubscribers";
 import { ConfirmActionModal } from "@/shared/ui";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { AdminEditLocationModal } from "./AdminEditLocationModal";
 import { AdminUserRow } from "./AdminUserRow";
 import { AdminUsersPaginationBar } from "./AdminUsersPaginationBar";
 import { AdminUsersFilterBar } from "./AdminUsersFilterBar";
+import { UserSubscriptionEditorModal } from "./payments/modals/UserSubscriptionEditorModal";
 
 export interface AdminUsersTabProps {
   users: AdminUserItem[];
@@ -16,6 +18,7 @@ export interface AdminUsersTabProps {
   onToggleRole: (userId: string, currentRole: string) => Promise<void> | void;
   onDeleteUser?: (userId: string) => Promise<void> | void;
   onUpdateLocation?: (userId: string, location: string | null) => Promise<void> | void;
+  onSubscriptionUpdated?: (userId: string, nextSub: AdminUserSubscriptionSummary) => void;
   isUpdatingId?: string | null;
   pagination?: AdminUsersPagination | null;
   isLoadingPage?: boolean;
@@ -32,6 +35,7 @@ export function AdminUsersTab({
   onToggleRole,
   onDeleteUser,
   onUpdateLocation,
+  onSubscriptionUpdated,
   isUpdatingId,
   pagination,
   isLoadingPage,
@@ -46,8 +50,15 @@ export function AdminUsersTab({
   const [localFilter, setLocalFilter] = useState<AdminUserStatusFilter>("all");
   const [editingLocationUser, setEditingLocationUser] = useState<AdminUserItem | null>(null);
   const [deleteTargetUser, setDeleteTargetUser] = useState<AdminUserItem | null>(null);
+  const [subTargetUser, setSubTargetUser] = useState<AdminUserItem | null>(null);
+  const { plans: catalogPlans, currencies: catalogCurrencies, ensureLoaded } = useAdminSubscriptionCatalog();
   const [localUpdatingId, setLocalUpdatingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  const openManageSubscription = async (user: AdminUserItem) => {
+    setSubTargetUser(user);
+    await ensureLoaded();
+  };
 
   const search = searchQuery ?? localSearch;
   const filter = statusFilter ?? localFilter;
@@ -85,6 +96,7 @@ export function AdminUsersTab({
               <th className="py-3.5 px-4 font-bold">{t("admin.users.colLocation")}</th>
               <th className="py-3.5 px-4 font-bold">{t("admin.users.colRole")}</th>
               <th className="py-3.5 px-4 font-bold">{t("admin.users.colLinks")}</th>
+              <th className="py-3.5 px-4 font-bold">{locale === "ar" ? "الباقة" : "Plan"}</th>
               <th className="py-3.5 px-4 font-bold">{t("admin.users.colStatus")}</th>
               <th className="py-3.5 px-4 font-bold text-end">{t("admin.users.colActions")}</th>
             </tr>
@@ -92,7 +104,7 @@ export function AdminUsersTab({
           <tbody className="divide-y divide-outline-variant/20">
             {users.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-8 text-center text-on-surface-variant text-xs">
+                <td colSpan={8} className="py-8 text-center text-on-surface-variant text-xs">
                   {t("admin.users.emptySearch")}
                 </td>
               </tr>
@@ -106,6 +118,7 @@ export function AdminUsersTab({
                   onToggleSuspend={(id, suspended) => void runAction(id, () => onToggleSuspend(id, suspended))}
                   onDeleteUser={onDeleteUser ? (id) => setDeleteTargetUser(users.find((x) => x.id === id) ?? null) : undefined}
                   onEditLocation={onUpdateLocation ? setEditingLocationUser : undefined}
+                  onManageSubscription={(usr) => void openManageSubscription(usr)}
                 />
               ))
             )}
@@ -140,6 +153,27 @@ export function AdminUsersTab({
           }}
         />
       )}
+      <UserSubscriptionEditorModal
+        isOpen={Boolean(subTargetUser)}
+        target={
+          subTargetUser
+            ? {
+              userId: subTargetUser.id,
+              username: subTargetUser.username,
+              displayName: subTargetUser.displayName,
+              email: subTargetUser.email,
+              subscription: subTargetUser.subscription,
+            }
+            : null
+        }
+        plans={catalogPlans}
+        currencies={catalogCurrencies}
+        onClose={() => setSubTargetUser(null)}
+        onUpdated={(userId, nextSub) => {
+          setSubTargetUser((prev) => (prev && prev.id === userId ? { ...prev, subscription: nextSub } : prev));
+          onSubscriptionUpdated?.(userId, nextSub);
+        }}
+      />
     </div>
   );
 }

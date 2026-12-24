@@ -85,7 +85,7 @@ describe("Pricing Transparency, Live Parity, Footer Targets & Full AR/EN/FR i18n
       expect(pricing.title).not.toContain("دون أي تكاليف خفية");
       expect(pricing.title).not.toContain("sans frais cachés");
       expect(pricing.vatDisclosure).toContain("15");
-      expect(pricing.tiers.map((t) => t.id)).toEqual(["free", "creator", "pro", "agency"]);
+      expect(pricing.tiers.map((t) => t.id)).toEqual(["free", "pro", "business"]);
     }
 
     const frContent = getLandingContent("fr").pricing;
@@ -146,7 +146,7 @@ describe("Pricing Transparency, Live Parity, Footer Targets & Full AR/EN/FR i18n
       </I18nProvider>
     );
     expect(frTable).not.toContain("مقارنة تفصيلية شاملة");
-    expect(frTable).toContain("Créateur");
+    expect(frTable).toContain("Business");
 
     const frFaq = renderToStaticMarkup(
       <I18nProvider initialLocale="fr">
@@ -167,7 +167,7 @@ describe("Pricing Transparency, Live Parity, Footer Targets & Full AR/EN/FR i18n
     expect(frModal).not.toContain("Payment &amp; Invoice Settings");
     expect(frModal).not.toContain("20%");
 
-    mockSearchParams = new URLSearchParams("plan=creator&billing=yearly");
+    mockSearchParams = new URLSearchParams("plan=business&billing=yearly");
     const frCheckoutPage = renderToStaticMarkup(
       <I18nProvider initialLocale="fr">
         <CheckoutPageClient />

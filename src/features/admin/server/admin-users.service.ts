@@ -9,6 +9,11 @@ import {
   toggleUserRole,
   toggleUserSuspension,
 } from "./admin-user-actions.service";
+import {
+  buildUserSubscriptionSummary,
+  type RawGrantRow,
+  type RawSubRow,
+} from "./admin-user-subscription.helper";
 
 export { executeAccountDeletion, toggleUserSuspension, toggleUserRole };
 
@@ -34,14 +39,28 @@ export async function getAdminUsersList(
   if (status === "active") where.isSuspended = false;
   if (status === "suspended") where.isSuspended = true;
   if (status === "admin") where.role = "ADMIN";
+  const now = new Date();
   if (status === "pro") {
-    where.subscriptions = {
-      some: {
-        status: "ACTIVE",
-        OR: [{ billingCycle: "LIFETIME" }, { currentPeriodEnd: { gt: new Date() } }],
-        plan: { slug: { not: "free" } },
+    where.OR = [
+      {
+        subscriptions: {
+          some: {
+            status: { in: ["ACTIVE", "TRIAL"] },
+            OR: [{ billingCycle: "LIFETIME" }, { currentPeriodEnd: { gt: now } }],
+            plan: { slug: { not: "free" } },
+          },
+        },
       },
-    };
+      {
+        adminGrants: {
+          some: {
+            status: "ACTIVE",
+            OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+            plan: { slug: { not: "free" } },
+          },
+        },
+      },
+    ];
   }
 
   const deletionRequestMap = new Map<string, string>();
@@ -75,7 +94,10 @@ export async function getAdminUsersList(
     ];
   }
 
-  const [users, countedUsers] = await Promise.all([
+  const hasGrantsClient = typeof prisma.adminSubscriptionGrant?.findMany === "function";
+  const hasSubsClient = typeof prisma.userSubscription?.findMany === "function";
+
+  const [users, countedUsers, freePlan, grantRows, subRows] = await Promise.all([
     prisma.user.findMany({
       where,
       skip,
@@ -89,9 +111,42 @@ export async function getAdminUsersList(
     typeof prisma.user?.count === "function"
       ? prisma.user.count({ where })
       : Promise.resolve(null),
+    typeof prisma.subscriptionPlan?.findFirst === "function"
+      ? prisma.subscriptionPlan.findFirst({ where: { slug: "free" }, select: { id: true, nameAr: true, nameEn: true } })
+      : Promise.resolve(null),
+    Promise.resolve([] as Array<RawGrantRow & { userId: string }>),
+    Promise.resolve([] as Array<RawSubRow & { userId: string }>),
   ]);
+  void grantRows;
+  void subRows;
 
   const userIds = users.map((u) => u.id).filter(Boolean);
+  const [userSubsList, userGrantsList] = userIds.length > 0
+    ? await Promise.all([
+        hasSubsClient
+          ? prisma.userSubscription.findMany({
+              where: { userId: { in: userIds } },
+              include: { plan: { select: { id: true, slug: true, nameAr: true, nameEn: true, sortOrder: true } } },
+            })
+          : Promise.resolve([]),
+        hasGrantsClient
+          ? prisma.adminSubscriptionGrant.findMany({
+              where: { userId: { in: userIds }, status: "ACTIVE", OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+              orderBy: { createdAt: "desc" },
+              include: { plan: { select: { id: true, slug: true, nameAr: true, nameEn: true, sortOrder: true } } },
+            })
+          : Promise.resolve([]),
+      ])
+    : [[], []];
+
+  const subByUser = new Map<string, RawSubRow>();
+  for (const s of (userSubsList ?? []) as Array<RawSubRow & { userId: string }>) {
+    if (s?.userId && s.plan && !subByUser.has(s.userId)) subByUser.set(s.userId, s);
+  }
+  const grantByUser = new Map<string, RawGrantRow>();
+  for (const g of (userGrantsList ?? []) as Array<RawGrantRow & { userId: string }>) {
+    if (g?.userId && g.plan && !grantByUser.has(g.userId)) grantByUser.set(g.userId, g);
+  }
   if (status !== "deletion_requested" && userIds.length > 0) {
     await loadDeletionLogs(userIds);
   }
@@ -118,6 +173,7 @@ export async function getAdminUsersList(
     linksCount: u._count.links,
     reportsCount: reportCountMap.get(u.username) ?? 0,
     deletionRequestedAt: deletionRequestMap.get(u.id) ?? null,
+    subscription: buildUserSubscriptionSummary(subByUser.get(u.id), grantByUser.get(u.id), freePlan, now),
   }));
 
   const totalCount = typeof countedUsers === "number" ? countedUsers : items.length;

@@ -4,6 +4,7 @@ export * from "./server/oauth-apple-secret.helper";
 export * from "./server/admin.guard";
 export * from "./server/admin-links.service";
 export * from "./server/admin-users.service";
+export * from "./server/admin-user-subscription.service";
 export * from "./server/admin-analytics.service";
 export * from "./server/admin-user-location.service";
 export * from "./server/financials/audit.service";

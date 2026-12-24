@@ -1,8 +1,9 @@
 import { fetchJson } from "./api-client";
 import { CurrencyExponent } from "./currency-units";
 import { convertMoney, roundMoney } from "./money";
+import type { BillingCycle } from "../types/subscription.types";
 
-export type BillingCycle = "MONTHLY" | "YEARLY" | "LIFETIME";
+export type { BillingCycle };
 
 export interface PlanPriceEntry {
   currency: string;
@@ -65,7 +66,7 @@ export const DEFAULT_CHECKOUT_CURRENCIES: CurrencyOption[] = [
   { code: "EUR", symbol: "€", symbolEn: "EUR", decimals: 2, rate: 0.955, flag: "🇪🇺" },
 ];
 
-const FALLBACK_MONTHLY_USD: Record<string, number> = { free: 0, creator: 8, pro: 14, agency: 39 };
+const FALLBACK_MONTHLY_USD: Record<string, number> = { free: 0, pro: 14, business: 39 };
 
 export function roundCurrency(value: number, currencyCode = "USD", decimalsOverride?: number | null): number {
   return roundMoney(value, currencyCode, decimalsOverride);
@@ -108,7 +109,11 @@ export function resolvePlanPriceAmount(opts: {
     });
   }
 
-  const baseUsd = FALLBACK_MONTHLY_USD[opts.planSlug.toLowerCase()] ?? 14;
+  const normalizedSlug = opts.planSlug.toLowerCase();
+  if (!(normalizedSlug in FALLBACK_MONTHLY_USD)) {
+    console.warn(`[pricing-calculator] Missing PlanPrice row and unknown fallback slug: ${opts.planSlug}`);
+  }
+  const baseUsd = FALLBACK_MONTHLY_USD[normalizedSlug] ?? 14;
   const mult = cycleUpper === "YEARLY" ? 10 : 1;
   return convertMoney({
     amount: baseUsd * mult,

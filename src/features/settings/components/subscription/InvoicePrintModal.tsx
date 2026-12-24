@@ -125,10 +125,12 @@ export function InvoicePrintModal({
                 <span className="font-mono">-{invoice.discountAmount.toFixed(2)} {invoice.currency}</span>
               </div>
             )}
-            <div className="flex justify-between py-1 text-neutral-500">
-              <span>{t("settings.printVatLine", { pct: effectiveVatPct })}</span>
-              <span className="font-mono">{invoice.taxAmount.toFixed(2)} {invoice.currency}</span>
-            </div>
+            {(effectiveVatPct > 0 || Boolean(vatNumber)) && (
+              <div className="flex justify-between py-1 text-neutral-500">
+                <span>{t("settings.printVatLine", { pct: effectiveVatPct })}</span>
+                <span className="font-mono">{invoice.taxAmount.toFixed(2)} {invoice.currency}</span>
+              </div>
+            )}
           </div>
 
           <div className="border-t border-neutral-200 pt-3 flex justify-between items-center text-sm font-black">

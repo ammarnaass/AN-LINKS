@@ -6,13 +6,13 @@ export interface PricingComparisonRow {
   category: string;
   feature: string;
   free: boolean | string;
-  creator?: boolean | string;
   pro: boolean | string;
-  agency: boolean | string;
+  business?: boolean | string;
+  agency?: boolean | string;
+  creator?: boolean | string;
 }
 
 export interface FaqItem {
   question: string;
   answer: string;
 }
-

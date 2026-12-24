@@ -10,22 +10,22 @@ describe("free plan quota consistency", () => {
     const free = SUBSCRIPTION_PLANS_SEED.find((p) => p.slug === "free")!;
     expect(free.quotas.maxLinks).toBe(15);
     expect(free.quotas.storeCommissionRate).toBe(5.0);
-    for (const slug of ["creator", "pro", "agency"]) {
+    for (const slug of ["pro", "business"]) {
       expect(SUBSCRIPTION_PLANS_SEED.find((p) => p.slug === slug)!.quotas.storeCommissionRate).toBe(0.0);
     }
   });
 
   it("excludes legacy 5-link/10% free-tier defaults from runtime and admin fallbacks", () => {
     const linkFallbackFiles = [
-      "src/shared/lib/active-subscription-quota.server.ts",
+      "src/shared/lib/effective-entitlement.helper.ts",
       "src/features/dashboard/hooks/dashboard-plan.helper.ts",
       "src/features/settings/components/subscription/SubscriptionQuotasGrid.tsx",
       "src/features/admin/components/payments/tabs/plans/PlanPricingCard.tsx",
       "src/features/admin/components/payments/tabs/PlanQuotasSubTab.tsx",
-      "src/features/admin/server/financials/plans.service.ts",
+      "src/features/admin/server/financials/plan-mapper.helper.ts",
     ];
     const commissionFallbackFiles = [
-      "src/shared/lib/active-subscription-quota.server.ts",
+      "src/shared/lib/effective-entitlement.helper.ts",
       "src/features/dashboard/hooks/dashboard-plan.helper.ts",
       "src/features/settings/server/payout-balance.helper.ts",
       "src/features/appointments/server/services.service.ts",
@@ -69,9 +69,9 @@ describe("free plan quota consistency", () => {
     await syncSubscriptionPlans(fakePrisma as never);
     expect(calls).toContain("quota:15:5");
     expect(calls.filter((c) => c.startsWith("plan:")).sort()).toEqual([
-      "plan:agency", "plan:creator", "plan:free", "plan:pro",
+      "plan:business", "plan:free", "plan:pro",
     ]);
-    expect(calls.filter((c) => c === "price")).toHaveLength(28);
+    expect(calls.filter((c) => c === "price")).toHaveLength(6);
 
     const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
     expect(pkg.scripts["sync:plans"]).toContain("sync-financial-plans");

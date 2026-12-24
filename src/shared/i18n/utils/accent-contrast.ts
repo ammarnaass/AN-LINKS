@@ -38,10 +38,13 @@ export function getAccentContrastTextClass(hex?: string | null): "text-slate-950
 
 const BADGE_TRANSLATIONS: Record<string, { en: string; fr: string }> = {
   "الأكثر شعبية": { en: "Most Popular", fr: "Le plus populaire" },
+  "الأكثر اختياراً": { en: "Most Chosen", fr: "La plus choisie" },
   "عرض خاص": { en: "Special Offer", fr: "Offre spéciale" },
   "موصى به": { en: "Recommended", fr: "Recommandé" },
   "جديد": { en: "New", fr: "Nouveau" },
   "للشركات": { en: "For Teams", fr: "Pour équipes" },
+  "للشركات والعلامات": { en: "For Teams & Brands", fr: "Pour équipes & marques" },
+  "للعلامات التجارية": { en: "For Brands", fr: "Pour les marques" },
 };
 
 /** Translates Arabic DB plan badge strings for EN/FR views. */

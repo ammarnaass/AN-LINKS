@@ -171,7 +171,7 @@ describe("Barrel Client/Server Isolation & Security/Data Hygiene", () => {
     mockPrisma.promotionCoupon.count.mockResolvedValueOnce(1);
     mockPrisma.financialInvoice.count.mockResolvedValueOnce(2);
     mockPrisma.currencyConfig.findMany.mockResolvedValueOnce([
-      { code: "SAR", exchangeRateToUSD: 3.75 },
+      { code: "SAR", exchangeRateToUSD: 3.75, isBaseCurrency: true },
       { code: "USD", exchangeRateToUSD: 1.0 },
     ]);
     mockPrisma.financialInvoice.groupBy.mockResolvedValueOnce([

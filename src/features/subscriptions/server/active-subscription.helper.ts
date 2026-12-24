@@ -69,7 +69,19 @@ export async function expireStaleUserSubscriptions(
     take: 500,
   });
 
-  if (!staleSubs || staleSubs.length === 0) {
+  const staleGrants =
+    typeof prisma.adminSubscriptionGrant?.findMany === "function"
+      ? await prisma.adminSubscriptionGrant.findMany({
+          where: {
+            status: "ACTIVE",
+            expiresAt: { not: null, lte: now },
+          },
+          select: { id: true, userId: true },
+          take: 500,
+        })
+      : [];
+
+  if ((!staleSubs || staleSubs.length === 0) && staleGrants.length === 0) {
     return { expiredCount: 0, canceledCount: 0, downgradedUsersCount: 0 };
   }
 
@@ -103,14 +115,32 @@ export async function expireStaleUserSubscriptions(
     canceledCount = res?.count ?? toCancelIds.length;
   }
 
-  const affectedUserIds = Array.from(new Set(staleSubs.map((s) => s.userId).filter(Boolean)));
+  if (staleGrants.length > 0 && typeof prisma.adminSubscriptionGrant?.updateMany === "function") {
+    const res = await prisma.adminSubscriptionGrant.updateMany({
+      where: {
+        id: { in: staleGrants.map((g) => g.id) },
+        status: "ACTIVE",
+        expiresAt: { not: null, lte: now },
+      },
+      data: { status: "EXPIRED" },
+    });
+    expiredCount += res?.count ?? staleGrants.length;
+  }
+
+  const affectedUserIds = Array.from(
+    new Set([
+      ...staleSubs.map((s) => s.userId),
+      ...staleGrants.map((g) => g.userId),
+    ].filter(Boolean))
+  );
   if (affectedUserIds.length === 0) {
     return { expiredCount, canceledCount, downgradedUsersCount: 0 };
   }
 
   const staleIdSet = new Set(staleSubs.map((s) => s.id));
-  const stillActiveRows =
-    (await prisma.userSubscription.findMany({
+  const staleGrantIdSet = new Set(staleGrants.map((g) => g.id));
+  const [stillActiveRows, stillActiveGrants] = await Promise.all([
+    prisma.userSubscription.findMany({
       where: {
         userId: { in: affectedUserIds },
         ...getActiveSubscriptionWhere(now),
@@ -122,10 +152,21 @@ export async function expireStaleUserSubscriptions(
         billingCycle: true,
         currentPeriodEnd: true,
       },
-    })) ?? [];
+    }),
+    typeof prisma.adminSubscriptionGrant?.findMany === "function"
+      ? prisma.adminSubscriptionGrant.findMany({
+          where: {
+            userId: { in: affectedUserIds },
+            status: "ACTIVE",
+            OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+          },
+          select: { id: true, userId: true },
+        })
+      : Promise.resolve([]),
+  ]);
 
   const stillActiveUserIds = new Set<string>();
-  for (const row of stillActiveRows as Array<SubscriptionPeriodCandidate & { id?: string; userId?: string }>) {
+  for (const row of (stillActiveRows ?? []) as Array<SubscriptionPeriodCandidate & { id?: string; userId?: string }>) {
     if (!row?.userId) continue;
     if (row.id && staleIdSet.has(row.id)) continue;
     const hasPeriodFields =
@@ -133,6 +174,11 @@ export async function expireStaleUserSubscriptions(
     if (!hasPeriodFields || hasValidSubscriptionPeriod(row, now)) {
       stillActiveUserIds.add(row.userId);
     }
+  }
+  for (const grantRow of (stillActiveGrants ?? []) as Array<{ id?: string; userId?: string }>) {
+    if (!grantRow?.userId) continue;
+    if (grantRow.id && staleGrantIdSet.has(grantRow.id)) continue;
+    stillActiveUserIds.add(grantRow.userId);
   }
 
   const usersToDowngrade = affectedUserIds.filter((uid) => !stillActiveUserIds.has(uid));
@@ -147,6 +193,15 @@ export async function expireStaleUserSubscriptions(
       data: { role: "USER" },
     });
     downgradedUsersCount = res?.count ?? 0;
+
+    if (downgradedUsersCount > 0) {
+      const { markUserAuthStateInEdge } = await import("@/shared/server");
+      await Promise.all(
+        usersToDowngrade.map((uid) =>
+          Promise.resolve(markUserAuthStateInEdge(uid, { role: "USER" })).catch(() => {})
+        )
+      );
+    }
   }
 
   return {

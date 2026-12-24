@@ -34,17 +34,17 @@ export function DashboardPlanBadge() {
     };
   }, [isOpen]);
 
-  const isVip = planData.planSlug === "vip";
-  const isPro = planData.planSlug === "pro" || (planData.isSubscribed && !isVip);
+  const isBusiness = planData.planSlug === "business";
+  const isPro = planData.planSlug === "pro" || (planData.isSubscribed && !isBusiness);
   const dictPlans = getDictionary(locale).pricingPage.plans as Record<string, { name?: string }>;
   const displayPlanName =
     planData.planSlug === "free"
       ? t("plan.freePlanName")
       : locale === "ar"
         ? planData.planName
-        : dictPlans[planData.planSlug]?.name || planData.planNameEn || planData.planName;
+        : planData.planNameEn || dictPlans[planData.planSlug]?.name || planData.planName;
 
-  const containerClasses = isVip
+  const containerClasses = isBusiness
     ? "border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/15 hover:border-amber-500/60"
     : isPro
       ? "border-primary/30 bg-primary/10 hover:bg-primary/15 hover:border-primary/50"
@@ -61,7 +61,7 @@ export function DashboardPlanBadge() {
         aria-label={t("plan.badgeAriaLabel")}
         className={`group flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-full sm:rounded-2xl border text-xs font-bold transition-all duration-200 select-none cursor-pointer shadow-xs hover:shadow-sm ${containerClasses}`}
       >
-        {isVip ? (
+        {isBusiness ? (
           <span className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400">
             <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
               <Crown className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-500" />
@@ -70,7 +70,7 @@ export function DashboardPlanBadge() {
               {displayPlanName}
             </span>
             <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-500/25 text-amber-700 dark:text-amber-300 font-extrabold tracking-wide">
-              VIP
+              BUSINESS
             </span>
           </span>
         ) : isPro ? (

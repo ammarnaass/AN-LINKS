@@ -15,7 +15,7 @@ export interface PlanQuotasSubTabProps {
 }
 
 const DEFAULT_QUOTAS: AdminPlanQuotaConfig = {
-  maxLinks: 15, allowCustomDomain: false, allowRemoveBranding: false,
+  maxLinks: 15, maxSocials: 4, allowCustomDomain: false, allowRemoveBranding: false,
   allowAdvancedThemes: false, allowDetailedAnalytics: false,
   allowPrioritySupport: false, customCssAllowed: false,
   allowAppointments: false, allowOutgoingWebhooks: false,

@@ -13,11 +13,12 @@ export interface CouponEditorModalProps {
   onClose: () => void;
   onSave: (input: CreateCouponInput) => Promise<boolean>;
   availablePlanSlugs?: PlanSlugItem[];
+  currencyCodes?: string[];
   isSaving?: boolean;
 }
 
 export function CouponEditorModal({
-  isOpen, onClose, onSave, availablePlanSlugs = DEFAULT_PLAN_SLUGS, isSaving = false,
+  isOpen, onClose, onSave, availablePlanSlugs = DEFAULT_PLAN_SLUGS, currencyCodes, isSaving = false,
 }: CouponEditorModalProps) {
   const { t, locale, direction } = useTranslation();
   const [code, setCode] = useState("");
@@ -54,9 +55,13 @@ export function CouponEditorModal({
       return;
     }
     const success = await onSave({
-      code: cleanCode, descriptionAr: descriptionAr.trim() || undefined,
-      discountType: discount.discountType, discountValue: Number(discount.discountValue),
-      maxUses: discount.maxUses ? Number(discount.maxUses) : undefined, maxUsesPerUser: Number(discount.maxUsesPerUser) || 1,
+      code: cleanCode,
+      descriptionAr: descriptionAr.trim() || undefined,
+      discountType: discount.discountType,
+      discountValue: Number(discount.discountValue),
+      currency: discount.discountType === "FIXED_AMOUNT" ? discount.currency : undefined,
+      maxUses: discount.maxUses ? Number(discount.maxUses) : undefined,
+      maxUsesPerUser: Number(discount.maxUsesPerUser) || 1,
       validFrom: discount.validFrom ? new Date(discount.validFrom).toISOString() : new Date().toISOString(),
       validUntil: discount.validUntil ? new Date(discount.validUntil).toISOString() : undefined,
       applicablePlanSlugs: selectedPlanSlugs.length > 0 ? selectedPlanSlugs : undefined,
@@ -99,7 +104,7 @@ export function CouponEditorModal({
             <AppInput label={t("admin.financials.coupons.codeLabel")} placeholder={t("admin.financials.coupons.codePlaceholder")} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
             <AppInput label={t("admin.financials.coupons.descLabel")} placeholder={t("admin.financials.coupons.descPlaceholder")} value={descriptionAr} onChange={(e) => setDescriptionAr(e.target.value)} />
           </div>
-          <CouponDiscountFields data={discount} onChange={(k, v) => setDiscount((p) => ({ ...p, [k]: v }))} />
+          <CouponDiscountFields data={discount} currencyCodes={currencyCodes} onChange={(k, v) => setDiscount((p) => ({ ...p, [k]: v }))} />
           <CouponPlanSelector availablePlanSlugs={availablePlanSlugs} selectedPlanSlugs={selectedPlanSlugs} onTogglePlanSlug={togglePlanSlug} />
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-outline-variant/20">
             <button type="button" onClick={onClose} disabled={isSaving} className="px-4 py-2 rounded-xl text-xs font-semibold text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer">{t("common.cancel")}</button>

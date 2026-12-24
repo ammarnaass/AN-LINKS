@@ -1,5 +1,5 @@
 import { prisma } from "@/shared/db";
-import { getActiveSubscriptionWhere } from "@/shared/server";
+import { getActiveAdminGrantWhere, getActiveSubscriptionWhere } from "@/shared/server";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 import { getAiCopilotCopy } from "@/shared/i18n/utils/ai-i18n-copy";
 import {
@@ -16,13 +16,23 @@ export interface CopilotExecutionResult {
 /** Check whether a creator's active plan & daily AI quota permit blueprint/product generation. */
 export async function hasAiProductQuotaAllowance(userId: string, role?: string | null): Promise<boolean> {
   if (role === "ADMIN") return true;
-  const sub = await prisma.userSubscription.findFirst({
-    where: { userId, status: { in: ["ACTIVE", "TRIAL"] } },
-    include: { plan: { include: { quotas: true } } },
-  });
-  const planSlug = sub?.plan?.slug || "free";
+  const [sub, grant] = await Promise.all([
+    prisma.userSubscription.findFirst({
+      where: { userId, ...getActiveSubscriptionWhere() },
+      include: { plan: { include: { quotas: true } } },
+    }),
+    typeof prisma.adminSubscriptionGrant?.findFirst === "function"
+      ? prisma.adminSubscriptionGrant.findFirst({
+          where: { userId, ...getActiveAdminGrantWhere() },
+          orderBy: { createdAt: "desc" },
+          include: { plan: { include: { quotas: true } } },
+        })
+      : Promise.resolve(null),
+  ]);
+  const effectivePlan = grant?.plan ?? sub?.plan;
+  const planSlug = effectivePlan?.slug || "free";
   const quota = await readAiPrefsAndCheckQuota(userId, planSlug, role);
-  return sub?.plan?.quotas?.allowAiCopilot !== false && quota.allowed;
+  return effectivePlan?.quotas?.allowAiCopilot !== false && quota.allowed;
 }
 
 /** Check plan entitlement + daily quota, then run `bio_suggest` or `link_suggest` mode. */
@@ -35,17 +45,32 @@ export async function executeAiCopilotAction(params: {
 }): Promise<CopilotExecutionResult> {
   const { userId, userRole, reqLocale, body, resolveLocaleOverride } = params;
   const copy = getAiCopilotCopy(reqLocale);
-  let planSlug = "agency";
+  let planSlug = "business";
 
   if (userRole !== "ADMIN") {
-    const activeSub = await prisma.userSubscription.findFirst({
-      where: { userId, ...getActiveSubscriptionWhere() },
-      include: { plan: { include: { quotas: true } } },
-    });
-    if (!activeSub?.plan?.quotas?.allowAiCopilot) {
+    const [activeSub, activeGrant] = await Promise.all([
+      prisma.userSubscription.findFirst({
+        where: { userId, ...getActiveSubscriptionWhere() },
+        include: { plan: { include: { quotas: true } } },
+      }),
+      typeof prisma.adminSubscriptionGrant?.findFirst === "function"
+        ? prisma.adminSubscriptionGrant.findFirst({
+            where: { userId, ...getActiveAdminGrantWhere() },
+            orderBy: { createdAt: "desc" },
+            include: { plan: { include: { quotas: true } } },
+          })
+        : Promise.resolve(null),
+    ]);
+    const effectivePlan =
+      activeGrant?.plan?.quotas?.allowAiCopilot
+        ? activeGrant.plan
+        : activeSub?.plan?.quotas?.allowAiCopilot
+        ? activeSub.plan
+        : activeGrant?.plan || activeSub?.plan;
+    if (!effectivePlan?.quotas?.allowAiCopilot) {
       return { status: 403, body: { success: false, error: copy.upgradeRequired } };
     }
-    planSlug = activeSub.plan.slug || "pro";
+    planSlug = effectivePlan.slug || "pro";
   }
 
   const quotaCheck = await readAiPrefsAndCheckQuota(userId, planSlug, userRole);

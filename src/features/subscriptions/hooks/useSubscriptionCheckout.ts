@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
 import { getCheckoutCopy } from "../utils/checkout-copy";
+import { clearCachedDashboardPlan } from "@/features/dashboard";
 import { submitSubscriptionCheckoutAction, validateSubscriptionCouponAction } from "./checkout-actions.helper";
 import { resolveSubscriptionPricing } from "./checkout-pricing.helper";
 import {
@@ -179,7 +180,10 @@ export function useSubscriptionCheckout({
         window.location.href = res.redirectUrl;
         return;
       }
-      if (res.activated) setIsSuccess(true);
+      if (res.activated) {
+        clearCachedDashboardPlan();
+        setIsSuccess(true);
+      }
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : getCheckoutCopy(locale).unexpectedError);
     } finally {
@@ -193,6 +197,7 @@ export function useSubscriptionCheckout({
     selectedGateway,
     setSelectedGateway,
     liveGateways,
+    livePlans,
     selectedCurrencyCode,
     setSelectedCurrencyCode,
     liveCurrencies,

@@ -9,7 +9,7 @@ export const arAdminFin = {
   overview: {
     gatewaysTitle: "بوابات الدفع", gatewaysSub: "{count} بوابات نشطة",
     plansTitle: "باقات الاشتراك", plansSub: "{count} إجمالي الباقات",
-    currenciesTitle: "العملات المدعومة", currenciesSub: "SAR العملة الأساسية",
+    currenciesTitle: "العملات المدعومة", currenciesSub: "USD العملة الرسمية",
     couponsTitle: "كوبونات الخصم", couponsSub: "{count} إجمالي الكوبونات",
     revenueTitle: "إجمالي التحصيل", revenueSub: "{count} عملية مسجلة",
   },

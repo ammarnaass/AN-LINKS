@@ -41,12 +41,15 @@ export interface AffiliateSummaryDTO {
   commissionRate: number;
 }
 
+import type { EntitlementSource, SubscriptionStatus } from "@/shared/types/subscription.types";
+
 export interface PlanDTO {
   id: string;
   slug: string;
   nameAr: string;
   nameEn: string;
   badgeAr?: string | null;
+  badgeEn?: string | null;
 }
 
 export interface QuotasDTO {
@@ -56,12 +59,20 @@ export interface QuotasDTO {
   advancedThemes: boolean;
   removeBranding: boolean;
   detailedAnalytics: boolean;
+  allowAppointments?: boolean;
+  allowAiCopilot?: boolean;
+  allowOutgoingWebhooks?: boolean;
+  allowPrioritySupport?: boolean;
+  customCssAllowed?: boolean;
+  storeCommissionRate?: number;
 }
 
 export interface SubscriptionDTO {
   isSubscribed: boolean;
+  effectiveSource?: EntitlementSource;
+  grantReason?: string | null;
   plan: PlanDTO;
-  status: string;
+  status: SubscriptionStatus | string;
   billingCycle: string;
   currency: string;
   amountPaid: number;

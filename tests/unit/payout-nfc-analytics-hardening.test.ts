@@ -342,7 +342,7 @@ describe("Task 5: Payout/NFC Stub Closure & Creator/Admin Analytics Hardening", 
       mockPrisma.dailyProfileStat.aggregate.mockResolvedValue({ _sum: { views: 200 } });
       mockPrisma.userSubscription.count.mockResolvedValue(3);
       mockPrisma.currencyConfig.findMany.mockResolvedValue([
-        { code: "SAR", exchangeRateToUSD: 3.75 },
+        { code: "SAR", exchangeRateToUSD: 3.75, isBaseCurrency: true },
         { code: "USD", exchangeRateToUSD: 1.0 },
       ]);
       mockPrisma.dailyLinkStat.findMany.mockResolvedValue([]);
@@ -392,7 +392,7 @@ describe("Task 5: Payout/NFC Stub Closure & Creator/Admin Analytics Hardening", 
       mockPrisma.dailyProfileStat.aggregate.mockResolvedValue({ _sum: { views: 100 } });
       mockPrisma.userSubscription.count.mockResolvedValue(2);
       mockPrisma.currencyConfig.findMany.mockResolvedValue([
-        { code: "SAR", exchangeRateToUSD: 3.75 },
+        { code: "SAR", exchangeRateToUSD: 3.75, isBaseCurrency: true },
         { code: "USD", exchangeRateToUSD: 1.0 },
       ]);
       mockPrisma.dailyLinkStat.findMany.mockResolvedValue([]);
@@ -524,12 +524,24 @@ describe("Task 5: Payout/NFC Stub Closure & Creator/Admin Analytics Hardening", 
       expect(mockPrisma.user.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            subscriptions: {
-              some: expect.objectContaining({
-                status: "ACTIVE",
-                plan: { slug: { not: "free" } },
+            OR: expect.arrayContaining([
+              expect.objectContaining({
+                subscriptions: {
+                  some: expect.objectContaining({
+                    status: { in: ["ACTIVE", "TRIAL"] },
+                    plan: { slug: { not: "free" } },
+                  }),
+                },
               }),
-            },
+              expect.objectContaining({
+                adminGrants: {
+                  some: expect.objectContaining({
+                    status: "ACTIVE",
+                    plan: { slug: { not: "free" } },
+                  }),
+                },
+              }),
+            ]),
           }),
         })
       );

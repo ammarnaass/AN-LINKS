@@ -1,4 +1,4 @@
-import { prisma } from "@/shared/db";
+import { getCachedPublicSubscriptionPlans } from "./plan-cache.helper";
 import {
   getActiveCurrencyCatalog,
   toPublicCurrencyDTO,
@@ -53,11 +53,7 @@ export async function fetchActivePlansAndCurrenciesForCountry(
   };
 
   const [plans, gateways] = await Promise.all([
-    prisma.subscriptionPlan.findMany({
-      where: { isActive: true },
-      include: { prices: true, quotas: true },
-      orderBy: { sortOrder: "asc" },
-    }),
+    getCachedPublicSubscriptionPlans(),
     typeof prisma.paymentGateway?.findMany === "function"
       ? prisma.paymentGateway.findMany({
           where: { isEnabled: true },
@@ -84,6 +80,7 @@ export async function fetchActivePlansAndCurrenciesForCountry(
   };
 }
 
+import { prisma } from "@/shared/db";
 /** Look up promotion coupon record by normalized uppercase code. */
 export async function findPromotionCouponByCode(code: string) {
   return prisma.promotionCoupon.findUnique({ where: { code } });

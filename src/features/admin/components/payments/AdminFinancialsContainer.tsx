@@ -128,7 +128,7 @@ export function AdminFinancialsContainer({
 
       <div className="w-full" data-testid={`subtab-${activeSubTab}`}>
         {activeSubTab === "gateways" && <GatewaysSubTab gateways={financials.gateways} onToggleGateway={financials.toggleGateway} onSaveConfig={financials.updateGatewayConfig} isSaving={financials.isSaving} onOpenConfig={(gw) => setGatewayModalState({ isOpen: true, gateway: gw })} />}
-        {activeSubTab === "plans" && <PlansSubTab plans={financials.plans} onSavePlan={financials.savePlan} onDeletePlan={financials.deletePlan} isSaving={financials.isSaving} onOpenCreatePlan={() => setPlanModalState({ isOpen: true, plan: null })} onOpenEditPlan={(p) => setPlanModalState({ isOpen: true, plan: p })} />}
+        {activeSubTab === "plans" && <PlansSubTab plans={financials.plans} currencies={financials.currencies} onSavePlan={financials.savePlan} onDeletePlan={financials.deletePlan} isSaving={financials.isSaving} onOpenCreatePlan={() => setPlanModalState({ isOpen: true, plan: null })} onOpenEditPlan={(p) => setPlanModalState({ isOpen: true, plan: p })} />}
         {activeSubTab === "quotas" && <PlanQuotasSubTab plans={financials.plans} onSaveQuotas={financials.saveQuotas} isSaving={financials.isSaving} />}
         {activeSubTab === "currencies" && (
           <CurrenciesSubTab
@@ -148,6 +148,7 @@ export function AdminFinancialsContainer({
         gatewayModalState={gatewayModalState} onCloseGatewayModal={() => setGatewayModalState({ isOpen: false, gateway: null })} onUpdateGatewayConfig={updateGatewayConfig}
         planModalState={planModalState} onClosePlanModal={() => setPlanModalState({ isOpen: false, plan: null })} onSavePlan={savePlan}
         couponModalOpen={couponModalOpen} onCloseCouponModal={() => setCouponModalOpen(false)} onCreateCoupon={createCoupon} availablePlanSlugs={plans.map((p) => ({ slug: p.slug, nameAr: p.nameAr }))}
+        currencies={currencies}
         currencyModalState={currencyModalState} onCloseCurrencyModal={() => setCurrencyModalState({ isOpen: false, currency: null })} onSaveCurrency={saveCurrency}
         isSaving={isSaving}
       />

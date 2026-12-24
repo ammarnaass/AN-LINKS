@@ -44,9 +44,9 @@ describe("Landing Page Multilingual i18n System", () => {
         });
 
         // Pricing
-        expect(content.pricing.tiers).toHaveLength(4);
+        expect(content.pricing.tiers).toHaveLength(3);
         const tierIds = content.pricing.tiers.map((t) => t.id);
-        expect(tierIds).toEqual(["free", "creator", "pro", "agency"]);
+        expect(tierIds).toEqual(["free", "pro", "business"]);
         content.pricing.tiers.forEach((t) => {
           expect(t.name).toBeTruthy();
           expect(t.subtitle).toBeTruthy();

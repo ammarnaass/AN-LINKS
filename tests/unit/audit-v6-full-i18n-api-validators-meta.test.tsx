@@ -201,7 +201,7 @@ describe("Audit v6 Task 5: Full ar/en/fr API, Validator, AI & Metadata Parity", 
       })
     );
     const plansJson = await plansRes.json();
-    expect(plansJson.currency.symbol).toBe("SAR");
+    expect(plansJson.currency.symbol).toBe("USD");
   });
 
   it("produces dynamic locale-aware metadata and localizes PlanPopover & NfcOrderFormFields", async () => {
@@ -230,7 +230,7 @@ describe("Audit v6 Task 5: Full ar/en/fr API, Validator, AI & Metadata Parity", 
         />
       </I18nProvider>
     );
-    expect(popoverFr).toContain("Créateur Pro");
+    expect(popoverFr).toContain("Pro");
     expect(popoverFr).not.toMatch(/[\u0600-\u06FF]/);
 
     const nfcEn = renderToStaticMarkup(

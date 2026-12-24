@@ -3,15 +3,17 @@ import { safePinnedWebhookGet } from "@/features/webhooks/server";
 
 const DAILY_AI_LIMITS: Record<string, number> = {
   free: 0,
-  creator: 30,
   pro: 100,
-  agency: 500,
+  business: 500,
 };
 
 export function resolveDailyAiLimit(planSlug?: string | null, role?: string | null): number {
   if (role === "ADMIN") return 10_000;
   const key = (planSlug || "free").toLowerCase();
-  return DAILY_AI_LIMITS[key] ?? 30;
+  if (!(key in DAILY_AI_LIMITS)) {
+    console.warn(`[ai-copilot] Unknown planSlug for AI limit lookup: ${planSlug}`);
+  }
+  return DAILY_AI_LIMITS[key] ?? 100;
 }
 
 export async function readAiPrefsAndCheckQuota(

@@ -18,26 +18,49 @@ function CheckoutContent() {
   const { isAuthenticated, isLoading } = useCurrentUser();
   const planParam = (searchParams.get("plan") || "pro").trim().toLowerCase();
   const billingParam = (searchParams.get("billing") || searchParams.get("cycle") || "").toLowerCase();
-  const matchedPlan =
+
+  const checkout = useSubscriptionCheckout({
+    planSlug: planParam === "free" ? "pro" : planParam,
+    initialYearly: billingParam === "yearly",
+    locale,
+  });
+
+  const matchedStatic =
     PRICING_PLANS.find((p) => p.id === planParam && p.priceMonthly > 0) ||
     PRICING_PLANS.find((p) => p.id === "pro") ||
     PRICING_PLANS[1];
 
+  const liveMatch = (checkout as unknown as {
+    livePlans?: Array<{
+      slug: string;
+      nameAr?: string;
+      nameEn?: string | null;
+      descriptionAr?: string | null;
+      descriptionEn?: string | null;
+      badgeAr?: string | null;
+      badgeEn?: string | null;
+    }>;
+  }).livePlans?.find((p) => p.slug === planParam);
+
+  const matchedPlanId = liveMatch?.slug || matchedStatic.id;
   const dictPlans = getDictionary(locale).pricingPage.plans as Record<
     string,
     { name: string; tag: string; description: string; features: string[] }
   >;
-  const localizedPlan = locale === "ar" ? null : dictPlans[matchedPlan.id];
-  const displayPlanName = localizedPlan?.name || matchedPlan.name;
-  const displayPlanTag = localizedPlan?.tag || matchedPlan.tag;
-  const displayPlanDesc = localizedPlan?.description || matchedPlan.description;
-  const displayPlanFeatures = localizedPlan?.features || matchedPlan.features;
-
-  const checkout = useSubscriptionCheckout({
-    planSlug: matchedPlan.id,
-    initialYearly: billingParam === "yearly",
-    locale,
-  });
+  const localizedPlan = locale === "ar" ? null : dictPlans[matchedPlanId];
+  const displayPlanName =
+    (locale === "ar" ? liveMatch?.nameAr : (liveMatch?.nameEn || liveMatch?.nameAr)) ||
+    localizedPlan?.name ||
+    matchedStatic.name;
+  const displayPlanTag =
+    (locale === "ar" ? liveMatch?.badgeAr : (liveMatch?.badgeEn || liveMatch?.badgeAr)) ||
+    localizedPlan?.tag ||
+    matchedStatic.tag;
+  const displayPlanDesc =
+    (locale === "ar" ? liveMatch?.descriptionAr : (liveMatch?.descriptionEn || liveMatch?.descriptionAr)) ||
+    localizedPlan?.description ||
+    matchedStatic.description;
+  const displayPlanFeatures = localizedPlan?.features || matchedStatic.features;
 
   if (isLoading) {
     return (
@@ -49,7 +72,7 @@ function CheckoutContent() {
   }
 
   if (!isAuthenticated) {
-    const callback = `/checkout?plan=${matchedPlan.id}&billing=${checkout.isYearly ? "yearly" : "monthly"}`;
+    const callback = `/checkout?plan=${matchedPlanId}&billing=${checkout.isYearly ? "yearly" : "monthly"}`;
     return (
       <div className="max-w-md mx-auto my-16 p-8 rounded-3xl bg-surface-container border border-outline-variant/30 text-center space-y-4 shadow-xl">
         <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary mx-auto flex items-center justify-center">

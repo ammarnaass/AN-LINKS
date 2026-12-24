@@ -31,7 +31,7 @@ export function SubscriptionCheckoutModal({
   const { locale, direction, t } = useTranslation();
   const { activeCurrency } = useUserCurrency();
   const dictPlans = getDictionary(locale).pricingPage.plans as Record<string, { name: string }>;
-  const displayPlanName = plan ? (locale === "ar" ? plan.name : dictPlans[plan.id]?.name || plan.name) : "";
+  const displayPlanName = plan ? (plan.name || dictPlans[plan.id]?.name || plan.id) : "";
 
   const checkout = useSubscriptionCheckout({
     planSlug: plan?.id || "pro",

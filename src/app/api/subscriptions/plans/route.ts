@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
     const searchCountry = request.nextUrl.searchParams.get("country")?.trim().toUpperCase() || null;
     const country = searchCountry || getAuthenticCountryFromHeaders(request.headers);
     const cookieCurrency = request.cookies.get(CURRENCY_COOKIE_NAME)?.value || null;
-    const session = await getServerSession(authOptions).catch(() => null);
+    const session = await Promise.resolve(getServerSession(authOptions)).catch(() => null);
 
     const { baseCurrency, suggestedCurrency, currency, currencies, plans, gateways } =
       await fetchActivePlansAndCurrenciesForCountry(country, reqLocale, {

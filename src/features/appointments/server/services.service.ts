@@ -1,20 +1,29 @@
 import { prisma } from "@/shared/db";
-import { getActiveSubscriptionWhere } from "@/shared/server";
+import { getActiveAdminGrantWhere, getActiveSubscriptionWhere } from "@/shared/server";
 import { ConsultationServiceItem, ServiceInput } from "../types/appointments.types";
 import { validateServiceInput } from "../validators/appointments.validator";
 
 export async function getCreatorAppointmentQuota(creatorId: string) {
-  const [user, sub] = await Promise.all([
+  const [user, sub, grant] = await Promise.all([
     prisma.user.findUnique({ where: { id: creatorId }, select: { role: true } }),
     prisma.userSubscription.findFirst({
       where: { userId: creatorId, ...getActiveSubscriptionWhere() },
       include: { plan: { include: { quotas: true } } },
     }),
+    typeof prisma.adminSubscriptionGrant?.findFirst === "function"
+      ? prisma.adminSubscriptionGrant.findFirst({
+          where: { userId: creatorId, ...getActiveAdminGrantWhere() },
+          orderBy: { createdAt: "desc" },
+          include: { plan: { include: { quotas: true } } },
+        })
+      : Promise.resolve(null),
   ]);
 
   const isAdmin = user?.role === "ADMIN";
-  const allowAppointments = isAdmin || Boolean(sub?.plan?.quotas?.allowAppointments);
-  const storeCommissionRate = sub?.plan?.quotas?.storeCommissionRate ?? 5.0;
+  const allowAppointments =
+    isAdmin || Boolean(grant?.plan?.quotas?.allowAppointments || sub?.plan?.quotas?.allowAppointments);
+  const storeCommissionRate =
+    grant?.plan?.quotas?.storeCommissionRate ?? sub?.plan?.quotas?.storeCommissionRate ?? 5.0;
 
   return {
     allowAppointments,
@@ -57,7 +66,7 @@ export async function createCreatorService(creatorId: string, data: ServiceInput
       throw new Error("QUOTA_SERVICE_LIMIT: الباقة المجانية تسمح بباقة استشارة تجريبية واحدة فقط. قم بالترقية لإضافة المزيد.");
     }
     if (Number(data.price) > 0) {
-      throw new Error("QUOTA_PAID_BLOCKED: الاستشارات المدفوعة متاحة بدءاً من باقة صناع المحتوى وما فوق.");
+      throw new Error("QUOTA_PAID_BLOCKED: الاستشارات المدفوعة متاحة بدءاً من باقة المحترفين (Pro) وما فوق.");
     }
   }
 
