@@ -178,6 +178,27 @@ describe("Appearance API & CSS Sanitizer (Task 1)", () => {
       expect(data.error).toContain("غير صالحة أو غير آمنة");
     });
 
+    it("should allow customBackground: null when reverting to THEME background", async () => {
+      vi.mocked(nextAuth.getServerSession).mockResolvedValue({
+        user: { id: testUser.id, email: testUser.email, name: "مستخدم", username: testUser.username, role: "USER" },
+      });
+
+      const req = new NextRequest("http://localhost:3000/api/profile", {
+        method: "PATCH",
+        body: JSON.stringify({
+          backgroundType: "THEME",
+          customBackground: null,
+        }),
+      });
+
+      const res = await patchProfile(req);
+      const data = await res.json();
+      expect(res.status).toBe(200);
+      expect(data.success).toBe(true);
+      expect(data.profile.backgroundType).toBe("THEME");
+      expect(data.profile.customBackground).toBeNull();
+    });
+
     it("should reject invalid enum values with HTTP 400", async () => {
       vi.mocked(nextAuth.getServerSession).mockResolvedValue({
         user: { id: testUser.id, email: testUser.email, name: "مستخدم", username: testUser.username, role: "USER" },

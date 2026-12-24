@@ -124,7 +124,7 @@ export async function updateCreatorProfileWithValidation(params: {
   }
 
   if (body.customBackground !== undefined) {
-    const bgResult = validateAndExtractCustomBackground(String(body.customBackground), locale);
+    const bgResult = validateAndExtractCustomBackground(body.customBackground, locale);
     if (bgResult.error) return { status: 400, body: { success: false, error: bgResult.error } };
     data.customBackground = bgResult.value;
   }
