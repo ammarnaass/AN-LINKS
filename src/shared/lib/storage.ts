@@ -7,21 +7,33 @@ import {
   uploadToS3,
 } from "./storage-s3.helper";
 
+import {
+  isVercelBlobConfigured,
+  uploadToVercelBlob,
+} from "./storage-blob.helper";
+
 export type { S3StorageConfig };
-export { getS3Config, uploadToS3 };
+export { getS3Config, isVercelBlobConfigured, uploadToS3 };
 
 export interface StorageUploadResult {
   url: string;
-  provider: "s3" | "local";
+  provider: "s3" | "vercel-blob" | "local";
+}
+
+export class StorageNotConfiguredError extends Error {
+  constructor(message = "التخزين السحابي S3/R2 غير مهيأ في بيئة الإنتاج") {
+    super(message);
+    this.name = "StorageNotConfiguredError";
+  }
 }
 
 function assertS3ConfiguredInProduction(): void {
   if (process.env.VERCEL === "1" || process.env.NODE_ENV === "production") {
-    throw new Error("التخزين السحابي S3/R2 غير مهيأ في بيئة الإنتاج");
+    throw new StorageNotConfiguredError("التخزين السحابي S3/R2 غير مهيأ في بيئة الإنتاج");
   }
 }
 
-/** Uploads an image to S3/R2 when configured, or falls back to local `public/uploads` in dev. */
+/** Uploads an image to S3/R2, Vercel Blob, or falls back to local `public/uploads` in dev. */
 export async function uploadProcessedImage(
   buffer: Buffer,
   filename: string,
@@ -31,6 +43,11 @@ export async function uploadProcessedImage(
   if (s3Config) {
     const url = await uploadToS3(buffer, `avatars/${filename}`, contentType, s3Config);
     return { url, provider: "s3" };
+  }
+
+  if (isVercelBlobConfigured()) {
+    const url = await uploadToVercelBlob(buffer, `avatars/${filename}`, contentType);
+    return { url, provider: "vercel-blob" };
   }
 
   assertS3ConfiguredInProduction();

@@ -28,6 +28,7 @@ export type NfcAssetResult =
 function isAllowedRemoteHost(hostname: string, requestHost: string): boolean {
   const cleanHost = hostname.toLowerCase();
   if (TRUSTED_OAUTH_AVATAR_HOSTS.has(cleanHost)) return true;
+  if (cleanHost.endsWith(".public.blob.vercel-storage.com")) return true;
   const s3 = getS3Config();
   const candidates = [s3?.publicBaseUrl, s3?.endpoint].filter(Boolean) as string[];
   for (const base of candidates) {

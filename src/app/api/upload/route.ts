@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
+import { StorageNotConfiguredError } from "@/shared/lib/storage";
 import { LOCALE_COOKIE_NAME } from "@/shared/i18n/constants/locales";
 import { resolveRequestLocale } from "@/shared/i18n/utils/accent-contrast";
 import { processImageUpload, UPLOAD_MSG } from "@/shared/server/image-upload.service";
@@ -36,6 +37,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(outcome.payload, { status: outcome.status });
   } catch (error) {
     console.error("Upload error:", error);
+    if (error instanceof StorageNotConfiguredError) {
+      return NextResponse.json(
+        { success: false, error: msg.storageUnavailable },
+        { status: 503 }
+      );
+    }
     return NextResponse.json({ success: false, error: msg.failed }, { status: 500 });
   }
 }

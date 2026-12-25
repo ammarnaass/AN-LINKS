@@ -7,7 +7,13 @@ import { uploadProcessedImage } from "@/shared/lib/storage";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 
 export const UPLOAD_MSG: Record<Locale, {
-  auth: string; noFile: string; badType: string; tooLarge: string; badImage: string; failed: string;
+  auth: string;
+  noFile: string;
+  badType: string;
+  tooLarge: string;
+  badImage: string;
+  failed: string;
+  storageUnavailable: string;
 }> = {
   ar: {
     auth: "يجب تسجيل الدخول لرفع الصور",
@@ -16,6 +22,7 @@ export const UPLOAD_MSG: Record<Locale, {
     tooLarge: "الحد الأقصى لحجم الصورة هو 2 ميغابايت",
     badImage: "فشل التحقق من الصورة",
     failed: "حدث خطأ أثناء رفع الصورة",
+    storageUnavailable: "خدمة تخزين الصور غير مهيأة حالياً على الخادم",
   },
   en: {
     auth: "Sign in required to upload images",
@@ -24,6 +31,7 @@ export const UPLOAD_MSG: Record<Locale, {
     tooLarge: "Maximum image size is 2 MB",
     badImage: "Image validation failed",
     failed: "Failed to upload image",
+    storageUnavailable: "Image storage service is not configured on the server",
   },
   fr: {
     auth: "Connexion requise pour importer des images",
@@ -32,6 +40,7 @@ export const UPLOAD_MSG: Record<Locale, {
     tooLarge: "La taille maximale de l'image est de 2 Mo",
     badImage: "Échec de validation de l'image",
     failed: "Erreur lors de l'importation de l'image",
+    storageUnavailable: "Le service de stockage d'images n'est pas configuré sur le serveur",
   },
 };
 
