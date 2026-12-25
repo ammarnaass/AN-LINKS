@@ -1,6 +1,6 @@
 # تقرير جرد شامل لكل الملفات الكبيرة الحجم (Exhaustive Large Files Report)
 
-**التاريخ:** 2026-12-25 (النسخة المحدّثة بعد إتمام الموجات 1–5)  
+**التاريخ:** 2026-12-25 (النسخة المحدّثة بعد إتمام الموجات 1–6)  
 **المشروع:** AN LINKS (Next.js 15 + React 19 + TypeScript + Prisma)  
 **المعيار المرجعي:** [`feature-modular-structure`](../../skills/feature-modular-structure/SKILL.md) — الملف المثالي `<= 150` سطراً، الحد الأقصى الصارم `250` سطراً، والدالة المستهدفة `< 40` سطراً.  
 **نطاق الفحص:** كامل شجرة العمل الحالية مع استبعاد المجلدات المولّدة والنسخ الجانبية (`node_modules`, `.next`, `.git`, `coverage`, `dist`, `build`, `.vercel`, `graphify-out`, `.worktrees`, `.superpowers`, `.agents`).
@@ -11,7 +11,7 @@
 
 | النطاق | إجمالي الملفات | `> 250` سطراً | `200–250` سطراً | `180–199` سطراً | `151–179` سطراً | `<= 150` سطراً |
 |---|---:|---:|---:|---:|---:|---:|
-| **`src/`** (`.ts` / `.tsx` / `.css`) | **1,642** | **0** | **24** | **21** | **106** | **1,491** (90.8%) |
+| **`src/`** (`.ts` / `.tsx` / `.css`) | **1,661** | **0** | **24** | **3** | **106** | **1,528** (92.0%) |
 | **`prisma/`** (`.prisma` / `.sql` / `.ts`) | **31** | **2** | — | — | — | *(إجمالي `> 150`: **7**)* |
 | **`tests/`** (`.ts` / `.tsx`) | **267** | **49** | — | — | — | *(إجمالي `> 150`: **122**)* |
 | **`scripts/`** (`.ts` / `.sh`) | **5** | **0** | — | — | — | *(إجمالي `> 150`: **1**)* |
@@ -19,37 +19,37 @@
 | **`public/`** (أصول ثابتة) | **6** | — | — | — | — | *(`>= 100 KB`: **1**)* |
 
 > [!TIP]
-> **تم تصفير جميع الملفات غير القاموسية `>= 192` سطراً في كامل `src/`! ✅** بعد إتمام الموجات **1–5** (**47** ملفاً كبيراً تم تقسيمها)، ارتفعت نسبة الملفات `<= 150` سطراً من **87.4%** إلى **90.8%** (`1,491/1,642`) وانخفضت ملفات `180–199` من **31** إلى **21** ملفاً فقط!
+> **تم تصفير جميع الملفات غير القاموسية `>= 180` سطراً في كامل `src/`! ✅** بعد إتمام الموجات **1–6** (**65** ملفاً كبيراً تم تقسيمها)، ارتفعت نسبة الملفات `<= 150` سطراً من **87.4%** إلى **92.0%** (`1,528/1,661`) وانخفضت ملفات `180–199` إلى **3** قواميس ترجمة فقط (`ar/en/fr.extra.ts` — **188** سطراً)!
 
-### توزيع ملفات `src/` الأكبر من 150 سطراً حسب الفئة (`151` ملفاً)
+### توزيع ملفات `src/` الأكبر من 150 سطراً حسب الفئة (`133` ملفاً)
 
 | الفئة | الإجمالي | `200–250` | `180–199` | `151–179` | إجمالي الأسطر |
 |---|---:|---:|---:|---:|---:|
 | قواميس ترجمة (`i18n-dict`) | 42 | 24 | 3 | 15 | 8,292 |
-| خدمات وسيرفر (`server`) | 46 | 0 | 11 | 35 | 7,707 |
-| مكوّنات واجهة (`ui`) | 39 | 0 | 2 | 37 | 6,385 |
-| أدوات ومخططات (`utils`) | 6 | 0 | 1 | 5 | 1,028 |
-| خطافات (`hooks`) | 5 | 0 | 1 | 4 | 816 |
+| مكوّنات واجهة (`ui`) | 37 | 0 | 0 | 37 | 6,011 |
+| خدمات وسيرفر (`server`) | 35 | 0 | 0 | 35 | 5,687 |
+| أدوات ومخططات (`utils`) | 5 | 0 | 0 | 5 | 843 |
 | ثوابت (`constants`) | 5 | 0 | 0 | 5 | 813 |
-| مكتبات مشتركة (`shared-lib`) | 4 | 0 | 1 | 3 | 682 |
-| أدوات ترجمة (`i18n-util`) | 3 | 0 | 1 | 2 | 519 |
-| أنواع (`types`) | 1 | 0 | 1 | 0 | 185 |
+| خطافات (`hooks`) | 4 | 0 | 0 | 4 | 636 |
+| مكتبات مشتركة (`shared-lib`) | 3 | 0 | 0 | 3 | 491 |
+| أدوات ترجمة (`i18n-util`) | 2 | 0 | 0 | 2 | 338 |
+| أنواع (`types`) | 0 | 0 | 0 | 0 | 0 |
 
 ### توزيع الحجم حسب الميزات والوحدات (`src/features/*` + `shared/` + `app/`)
 
 | الوحدة / الميزة | الملفات | إجمالي الأسطر | `> 250` | `200–250` | `180–199` | `151–179` | أكبر ملف (سطر) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `src/shared` | 244 | 24,247 | 0 | 24 | 8 | 25 | 247 |
-| `appointments` | 67 | 6,718 | 0 | 0 | 2 | 6 | 184 |
-| `products` | 31 | 2,909 | 0 | 0 | 2 | 3 | 186 |
-| `subscriptions` | 34 | 2,575 | 0 | 0 | 2 | 3 | 185 |
-| `nfc-card` | 123 | 10,670 | 0 | 0 | 1 | 8 | 185 |
-| `settings` | 106 | 9,289 | 0 | 0 | 1 | 9 | 180 |
-| `bio` | 79 | 6,646 | 0 | 0 | 1 | 9 | 184 |
-| `links` | 48 | 3,984 | 0 | 0 | 1 | 5 | 185 |
-| `newsletter` | 27 | 2,403 | 0 | 0 | 1 | 3 | 185 |
-| `courses` | 28 | 2,351 | 0 | 0 | 1 | 0 | 183 |
-| `dashboard` | 21 | 1,576 | 0 | 0 | 1 | 1 | 180 |
+| `src/shared` | 250 | 24,182 | 0 | 24 | 3 | 25 | 247 |
+| `appointments` | 69 | 6,706 | 0 | 0 | 0 | 6 | 174 |
+| `products` | 33 | 2,906 | 0 | 0 | 0 | 3 | 175 |
+| `subscriptions` | 36 | 2,643 | 0 | 0 | 0 | 3 | 157 |
+| `nfc-card` | 124 | 10,660 | 0 | 0 | 0 | 8 | 177 |
+| `settings` | 107 | 9,299 | 0 | 0 | 0 | 9 | 167 |
+| `bio` | 80 | 6,628 | 0 | 0 | 0 | 9 | 177 |
+| `links` | 49 | 4,014 | 0 | 0 | 0 | 5 | 164 |
+| `newsletter` | 28 | 2,396 | 0 | 0 | 0 | 3 | 169 |
+| `courses` | 29 | 2,355 | 0 | 0 | 0 | 0 | 141 |
+| `dashboard` | 22 | 1,589 | 0 | 0 | 0 | 1 | 167 |
 | `admin` | 265 | 20,577 | 0 | 0 | 0 | 4 | 168 |
 | `src/app` | 196 | 8,996 | 0 | 0 | 0 | 1 | 161 |
 | `auth` | 69 | 5,591 | 0 | 0 | 0 | 3 | 176 |
@@ -105,31 +105,13 @@
 | 23 | `src/shared/i18n/dictionaries/fr.settings-store.ts` | 201 | 10.7 KB |
 | 24 | `src/shared/i18n/dictionaries/en.settings-store.ts` | 201 | 10.0 KB |
 
-## 4. قائمة المراقبة الكاملة: ملفات `src/` في نطاق `180–199` سطراً (`21` ملفاً)
+## 4. قائمة المراقبة الكاملة: ملفات `src/` في نطاق `180–199` سطراً (`3` قواميس فقط — `0` غير قاموسية ✅)
 
 | # | الملف | الأسطر | الحجم | الفئة |
 |---:|---|---:|---:|---|
-| 1 | `src/shared/lib/rate-limiter.ts` | 191 | 5.7 KB | `shared-lib` |
-| 2 | `src/shared/currency/UserCurrencyProvider.tsx` | 189 | 6.1 KB | `ui` |
-| 3 | `src/shared/i18n/dictionaries/ar.extra.ts` | 188 | 13.3 KB | `i18n-dict` |
-| 4 | `src/shared/i18n/dictionaries/fr.extra.ts` | 188 | 10.5 KB | `i18n-dict` |
-| 5 | `src/shared/i18n/dictionaries/en.extra.ts` | 188 | 9.5 KB | `i18n-dict` |
-| 6 | `src/features/products/server/checkout-fulfillment.service.ts` | 186 | 6.4 KB | `server` |
-| 7 | `src/features/links/server/links-mutation.service.ts` | 185 | 8.4 KB | `server` |
-| 8 | `src/features/subscriptions/components/CheckoutPageClient.tsx` | 185 | 7.2 KB | `ui` |
-| 9 | `src/features/newsletter/server/email-drip.service.ts` | 185 | 6.9 KB | `server` |
-| 10 | `src/features/products/server/creator-coupon.service.ts` | 185 | 6.3 KB | `server` |
-| 11 | `src/shared/utils/url-sanitizer.ts` | 185 | 5.8 KB | `utils` |
-| 12 | `src/shared/server/currency-catalog.server.ts` | 185 | 5.5 KB | `server` |
-| 13 | `src/features/nfc-card/types/nfc.types.ts` | 185 | 4.9 KB | `types` |
-| 14 | `src/features/appointments/server/booking-notifications.service.ts` | 184 | 6.2 KB | `server` |
-| 15 | `src/features/bio/server/profile.service.ts` | 184 | 5.2 KB | `server` |
-| 16 | `src/features/appointments/server/booking-portal.helper.ts` | 183 | 7.1 KB | `server` |
-| 17 | `src/features/courses/server/course-enrollment.service.ts` | 183 | 5.3 KB | `server` |
-| 18 | `src/shared/i18n/utils/public-html-locale.ts` | 181 | 7.2 KB | `i18n-util` |
-| 19 | `src/features/subscriptions/server/subscription-checkout-exec.helper.ts` | 180 | 8.1 KB | `server` |
-| 20 | `src/features/settings/server/payouts.service.ts` | 180 | 6.1 KB | `server` |
-| 21 | `src/features/dashboard/hooks/dashboard-plan.helper.ts` | 180 | 5.7 KB | `hooks` |
+| 1 | `src/shared/i18n/dictionaries/ar.extra.ts` | 188 | 13.3 KB | `i18n-dict` |
+| 2 | `src/shared/i18n/dictionaries/fr.extra.ts` | 188 | 10.5 KB | `i18n-dict` |
+| 3 | `src/shared/i18n/dictionaries/en.extra.ts` | 188 | 9.5 KB | `i18n-dict` |
 
 ## 5. قائمة كاملة بملفات `src/` في نطاق `151–179` سطراً (`106` ملفاً)
 
@@ -262,36 +244,9 @@
 | 14 | `src/shared/i18n/dictionaries/fr.settings-store.ts` | 10.7 KB (10,973 B) | 201 | `i18n-dict` |
 | 15 | `src/shared/i18n/dictionaries/fr.admin.ts` | 10.6 KB (10,895 B) | 247 | `i18n-dict` |
 
-## 7. الدوال التي تتجاوز معيار `< 40` سطراً داخل الملفات غير البيانية `>= 180` سطراً (`26` دالة عبر AST)
+## 7. الدوال التي تتجاوز معيار `< 40` سطراً داخل الملفات غير البيانية `>= 180` سطراً (`0` دوال عبر AST ✅)
 
-| # | الأسطر | الملف والسطر | الدالة / المكوّن | الفئة |
-|---:|---:|---|---|---|
-| 1 | **150** | `src/features/subscriptions/server/subscription-checkout-exec.helper.ts:31` | `executeSubscriptionCheckout()` | `server` |
-| 2 | **149** | `src/shared/currency/UserCurrencyProvider.tsx:34` | `UserCurrencyProvider()` | `ui` |
-| 3 | **147** | `src/features/products/server/checkout-fulfillment.service.ts:40` | `runPaidOrderSideEffects()` | `server` |
-| 4 | **140** | `src/features/links/server/links-mutation.service.ts:20` | `updateLinkById()` | `server` |
-| 5 | **137** | `src/features/bio/server/profile.service.ts:11` | `getPublicProfileData()` | `server` |
-| 6 | **130** | `src/features/subscriptions/components/CheckoutPageClient.tsx:15` | `CheckoutContent()` | `ui` |
-| 7 | **109** | `src/features/settings/server/payouts.service.ts:55` | `requestPayout()` | `server` |
-| 8 | **91** | `src/features/appointments/server/booking-notifications.service.ts:94` | `dispatchBookingSideEffects()` | `server` |
-| 9 | **89** | `src/features/newsletter/server/email-drip.service.ts:51` | `processPendingDripSequences()` | `server` |
-| 10 | **80** | `src/features/appointments/server/booking-portal.helper.ts:78` | `executeBookingPortalMutation()` | `server` |
-| 11 | **78** | `src/features/courses/server/course-enrollment.service.ts:62` | `verifyAndLoadCoursePortal()` | `server` |
-| 12 | **75** | `src/features/products/server/creator-coupon.service.ts:21` | `validateCreatorCoupon()` | `server` |
-| 13 | **74** | `src/features/products/server/creator-coupon.service.ts:104` | `createCreatorCoupon()` | `server` |
-| 14 | **73** | `src/shared/i18n/utils/public-html-locale.ts:109` | `getPublicHtmlCopy()` | `i18n-util` |
-| 15 | **73** | `src/shared/utils/url-sanitizer.ts:22` | `sanitizeUrl()` | `utils` |
-| 16 | **64** | `src/features/appointments/server/booking-portal.helper.ts:12` | `getBookingPortalDetails()` | `server` |
-| 17 | **61** | `src/features/settings/server/payouts.service.ts:97` | `execute()` | `server` |
-| 18 | **52** | `src/features/courses/server/course-enrollment.service.ts:9` | `provisionCourseEnrollment()` | `server` |
-| 19 | **52** | `src/shared/lib/rate-limiter.ts:111` | `checkRateLimitAsync()` | `shared-lib` |
-| 20 | **49** | `src/features/dashboard/hooks/dashboard-plan.helper.ts:132` | `mapSubscriptionToDashboardPlan()` | `hooks` |
-| 21 | **47** | `src/shared/i18n/utils/public-html-locale.ts:61` | `getErrorBoundaryCopy()` | `i18n-util` |
-| 22 | **44** | `src/features/appointments/server/booking-notifications.service.ts:28` | `enqueueBookingWebhookTx()` | `server` |
-| 23 | **44** | `src/features/newsletter/server/email-drip.service.ts:142` | `processAllCreatorsAbandonedRecovery()` | `server` |
-| 24 | **43** | `src/features/courses/server/course-enrollment.service.ts:141` | `toggleLessonCompletion()` | `server` |
-| 25 | **42** | `src/shared/server/currency-catalog.server.ts:61` | `resolveDefaultCatalog()` | `server` |
-| 26 | **40** | `src/features/subscriptions/components/CheckoutPageClient.tsx:146` | `CheckoutPageClient()` | `ui` |
+تم تصفير جميع الدوال `>= 40` سطراً داخل الملفات غير البيانية `>= 180` سطراً (المسار التراكمي عبر الموجات: `73 → 61 → 43 → 39 → 26 → 0`)!
 
 ## 8. الملفات الكبيرة خارج `src/`
 
@@ -406,7 +361,7 @@
 
 ---
 
-## 9. سجل إنجاز الموجات (Waves 1–5 مكتملة 100% ✅)
+## 9. سجل إنجاز الموجات (Waves 1–6 مكتملة 100% ✅)
 
 | الموجة | النطاق | النتيجة | التحقق |
 |---|---|---|---|
@@ -415,3 +370,4 @@
 | **الموجة 3** | واجهات `appearance`/`bio`/`settings` + `auth`/`courses`/`ai`/`domains`/`storage` | 11 ملفاً → 22 | `eslint`: 0 أخطاء · `19/19` (`123/123`) |
 | **الموجة 4** | أدوات `i18n` + المخططات والأنواع + `admin-financials-service.test.ts` + أصل `public/` | 9 ملفات `src` → 22 + اختبار → 6 + توفير `1.17 MB` | `eslint`: 0 أخطاء · `14/14` (`98/98`) |
 | **الموجة 5** | أعلى 10 ملفات في `180–199` (`links`/`nfc`/`i18n`/`orders`/`auth`/`payments`/`products`/`webhooks`) | 10 ملفات → 22 (`<= 150` سطراً) | `tsc` + `eslint`: 0 أخطاء · `16/16` (`92/92`) |
+| **الموجة 6** | آخر 18 ملفاً غير قاموسي في `180–191` + فك الترابط الدائري في `rate-limiter` + إصلاح mock `platformSetting` في `payout-nfc-analytics-hardening.test.ts` | 18 ملفاً → 37 (`50–128` سطراً) · **`0` غير قاموسية `>= 180`** | `tsc` + `eslint`: 0 أخطاء · `21/21` (`113/113`) ✅ |

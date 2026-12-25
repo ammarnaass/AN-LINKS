@@ -1,10 +1,8 @@
 import { prisma } from "@/shared/db";
 import { hasValidSubscriptionPeriod, getCreatorQuotaEntitlements } from "@/shared/server";
 import { isLinkWithinSchedule } from "../utils/link-schedule";
-import {
-  generateProfileMetadata,
-  filterActiveLinks,
-} from "../utils/profile-metadata.utils";
+import { generateProfileMetadata, filterActiveLinks } from "../utils/profile-metadata.utils";
+import { fetchPublicStoreCatalog } from "./profile-catalog.helper";
 
 export { generateProfileMetadata, filterActiveLinks };
 
@@ -19,9 +17,7 @@ export async function getPublicProfileData(username: string) {
         where: { isActive: true, isArchived: false },
         orderBy: [{ isPinned: "desc" }, { position: "asc" }],
       },
-      socials: {
-        orderBy: { position: "asc" },
-      },
+      socials: { orderBy: { position: "asc" } },
     },
   });
 
@@ -51,72 +47,7 @@ export async function getPublicProfileData(username: string) {
       isSensitive: Boolean(l.isSensitive),
     }));
 
-  const [rawProducts, services, rawGateways, subscription] = await Promise.all([
-    prisma.digitalProduct.findMany({
-      where: { creatorId: user.id, isActive: true },
-      orderBy: { createdAt: "desc" },
-      select: {
-        id: true,
-        title: true,
-        description: true,
-        price: true,
-        currency: true,
-        productType: true,
-        salesCount: true,
-        isOrderBumpActive: true,
-        orderBumpProductId: true,
-        bumpPrice: true,
-        bumpHeadline: true,
-        bumpDescription: true,
-        isScarcityActive: true,
-        flashSalePrice: true,
-        flashSaleEndsAt: true,
-        stockLimit: true,
-        pppEnabled: true,
-      },
-    }),
-    prisma.consultationService.findMany({
-      where: { creatorId: user.id, isActive: true },
-      orderBy: { createdAt: "desc" },
-      select: {
-        id: true,
-        title: true,
-        description: true,
-        durationMinutes: true,
-        price: true,
-        currency: true,
-        meetingType: true,
-        bufferMinutes: true,
-        intakePrompt: true,
-        isActive: true,
-      },
-    }),
-    typeof prisma.paymentGateway?.findMany === "function"
-      ? prisma.paymentGateway.findMany({
-          where: {
-            isEnabled: true,
-            ...(process.env.NODE_ENV === "production" && process.env.ALLOW_SANDBOX_CHECKOUT !== "true"
-              ? { isTestMode: false }
-              : {}),
-          },
-          orderBy: { sortOrder: "asc" },
-          select: {
-            code: true,
-            nameAr: true,
-            nameEn: true,
-            isTestMode: true,
-            supportedCurrencies: true,
-          },
-        })
-      : Promise.resolve([]),
-    typeof prisma.userSubscription?.findUnique === "function"
-      ? prisma.userSubscription.findUnique({
-          where: { userId: user.id },
-          include: { plan: { include: { quotas: true } } },
-        })
-      : Promise.resolve(null),
-  ]);
-
+  const [rawProducts, services, rawGateways, subscription] = await fetchPublicStoreCatalog(user.id);
   const isSubValid = hasValidSubscriptionPeriod(subscription);
   const allowRemoveBranding = Boolean(isSubValid && subscription?.plan?.quotas?.allowRemoveBranding);
   const allowAiCopilot = Boolean(
@@ -131,10 +62,7 @@ export async function getPublicProfileData(username: string) {
   }));
 
   return {
-    user: {
-      id: user.id,
-      username: user.username,
-    },
+    user: { id: user.id, username: user.username },
     profile: user.profile,
     links: visibleLinks,
     socials: user.socials,
@@ -148,7 +76,6 @@ export async function getPublicProfileData(username: string) {
 
 export async function getPublicProfileByDomain(domain: string) {
   const cleanDomain = domain.toLowerCase().trim();
-
   const profile = await prisma.profile.findFirst({
     where: {
       customDomain: cleanDomain,
@@ -156,29 +83,15 @@ export async function getPublicProfileByDomain(domain: string) {
       isPublished: true,
       user: { isSuspended: false, isDeleted: false },
     },
-    include: {
-      user: {
-        select: {
-          id: true,
-          username: true,
-          role: true,
-        },
-      },
-    },
+    include: { user: { select: { id: true, username: true, role: true } } },
   });
 
-  if (!profile || !profile.user) {
-    return null;
-  }
+  if (!profile || !profile.user) return null;
 
   if (profile.user.id && profile.user.role !== "ADMIN" && typeof prisma.userSubscription?.findUnique === "function") {
     const quotas = await getCreatorQuotaEntitlements(profile.user.id);
-    if (!quotas.allowCustomDomain) {
-      return null;
-    }
+    if (!quotas.allowCustomDomain) return null;
   }
 
   return getPublicProfileData(profile.user.username);
 }
-
-

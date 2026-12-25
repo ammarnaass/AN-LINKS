@@ -31,6 +31,7 @@ const { mockPrisma, mockGuard, mockAuth, mockGetOrCreateCard, mockCreateLivePsp 
     link: { count: vi.fn() },
     userSubscription: { count: vi.fn() },
     currencyConfig: { findMany: vi.fn() },
+    platformSetting: { findUnique: vi.fn() },
     securityAuditLog: { findMany: vi.fn() },
     report: { groupBy: vi.fn() },
     $transaction: vi.fn(),
@@ -255,6 +256,7 @@ describe("Task 5: Payout/NFC Stub Closure & Creator/Admin Analytics Hardening", 
         qrBackground: "#fff",
         barcodeValue: "AN-U1",
       });
+      mockPrisma.platformSetting.findUnique.mockResolvedValue(null);
       mockPrisma.paymentGateway.findFirst.mockResolvedValue({
         code: "mada",
         isEnabled: true,

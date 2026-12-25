@@ -1,24 +1,16 @@
 import { prisma } from "@/shared/db";
+import { convertMoney } from "@/shared/lib/money";
+import type { CurrencyCatalogDbLike } from "./currency-catalog.types";
 import {
-  BASELINE_RATES_TO_USD,
-  CURRENCY_METADATA_DEFAULTS,
-  CurrencySpec,
-  PublicCurrencyDTO,
-  convertMoney,
-  currencyDecimals,
-  normalizeCurrencyCode,
-} from "@/shared/lib/money";
+  type CurrencyCatalog,
+  resolveDefaultCatalog,
+  toCurrencySpec,
+  toPublicCurrencyDTO,
+} from "./currency-catalog.mappers";
 
-import type {
-  CurrencyCatalogDbLike,
-  CurrencyConfigRowLike,
-} from "./currency-catalog.types";
-
-export type {
-  CurrencyCatalogDbLike,
-  CurrencyConfigRowLike,
-} from "./currency-catalog.types";
-
+export type { CurrencyCatalogDbLike, CurrencyConfigRowLike } from "./currency-catalog.types";
+export type { CurrencyCatalog };
+export { toPublicCurrencyDTO };
 export {
   fetchLiveExchangeRatesFromProvider,
   syncLiveExchangeRates,
@@ -27,83 +19,7 @@ export {
   type SyncLiveExchangeRatesResult,
 } from "./currency-sync.server";
 
-export interface CurrencyCatalog {
-  currencies: CurrencySpec[];
-  baseCurrency: string;
-  baseSpec: CurrencySpec;
-  rateMap: Record<string, CurrencySpec>;
-  numericRateMap: Record<string, number>;
-}
-
-function toCurrencySpec(row: CurrencyConfigRowLike): CurrencySpec {
-  const code = normalizeCurrencyCode(row.code);
-  const meta = CURRENCY_METADATA_DEFAULTS[code];
-  return {
-    code,
-    nameAr: row.nameAr || meta?.nameAr || code,
-    nameEn: row.nameEn || meta?.nameEn || code,
-    symbol: row.symbol || meta?.symbol || code,
-    symbolEn: row.symbolEn || meta?.symbolEn || (code === "SAR" ? "SAR" : row.symbol || code),
-    decimals: currencyDecimals(code, row.decimals),
-    exchangeRateToUSD:
-      Number.isFinite(Number(row.exchangeRateToUSD)) && Number(row.exchangeRateToUSD) > 0
-        ? Number(row.exchangeRateToUSD)
-        : BASELINE_RATES_TO_USD[code] ?? 1.0,
-    isBaseCurrency: Boolean(row.isBaseCurrency),
-    isActive: row.isActive ?? true,
-    isRateLocked: row.isRateLocked ?? code === "USD",
-    fxRateSource: row.fxRateSource || "SEED",
-    fxRateUpdatedAt: row.fxRateUpdatedAt ?? null,
-    autoDetectCountries: Array.isArray(row.autoDetectCountries) ? row.autoDetectCountries : [],
-  };
-}
-
-function resolveDefaultCatalog(rows: CurrencySpec[]): CurrencyCatalog {
-  const rateMap: Record<string, CurrencySpec> = {};
-  const numericRateMap: Record<string, number> = { ...BASELINE_RATES_TO_USD };
-
-  for (const spec of rows) {
-    rateMap[spec.code] = spec;
-    if (spec.exchangeRateToUSD > 0) {
-      numericRateMap[spec.code] = spec.exchangeRateToUSD;
-    }
-  }
-
-  const baseSpec =
-    rows.find((c) => c.isBaseCurrency && c.isActive) ||
-    rows.find((c) => c.isBaseCurrency) ||
-    rows.find((c) => c.code === "USD") || {
-      code: "USD",
-      nameAr: "دولار أمريكي",
-      nameEn: "US Dollar",
-      symbol: "$",
-      symbolEn: "USD",
-      decimals: 2,
-      exchangeRateToUSD: 1,
-      isBaseCurrency: true,
-      isActive: true,
-      isRateLocked: true,
-      fxRateSource: "SEED",
-      fxRateUpdatedAt: null,
-      autoDetectCountries: ["US"],
-    };
-
-  if (!rateMap[baseSpec.code]) {
-    rateMap[baseSpec.code] = baseSpec;
-  }
-
-  return {
-    currencies: rows,
-    baseCurrency: baseSpec.code,
-    baseSpec,
-    rateMap,
-    numericRateMap,
-  };
-}
-
-/**
- * Request-scoped currency catalog loader accepting optional `db` for transactional and mock safety.
- */
+/** Request-scoped currency catalog loader accepting optional `db` for transactional and mock safety. */
 export async function getCurrencyCatalog(options?: {
   activeOnly?: boolean;
   db?: CurrencyCatalogDbLike;
@@ -122,7 +38,6 @@ export async function getCurrencyCatalog(options?: {
     const specs = list
       .map(toCurrencySpec)
       .filter((spec) => (options?.activeOnly ? spec.isActive : true));
-
     return resolveDefaultCatalog(specs);
   } catch (err) {
     if (options?.throwOnError) throw err;
@@ -141,31 +56,6 @@ export async function getActiveCurrencyCatalog(
     });
   }
   return getCurrencyCatalog({ activeOnly: true, db: dbOrOptions as CurrencyCatalogDbLike | undefined });
-}
-
-/** Maps a catalog CurrencySpec to the public DTO exposed by `/api/currencies`. */
-export function toPublicCurrencyDTO(spec: CurrencySpec): PublicCurrencyDTO {
-  const updatedIso =
-    spec.fxRateUpdatedAt instanceof Date
-      ? spec.fxRateUpdatedAt.toISOString()
-      : typeof spec.fxRateUpdatedAt === "string"
-        ? spec.fxRateUpdatedAt
-        : null;
-
-  return {
-    code: spec.code,
-    nameAr: spec.nameAr,
-    nameEn: spec.nameEn || CURRENCY_METADATA_DEFAULTS[spec.code]?.nameEn || spec.code,
-    symbol: spec.symbol,
-    symbolEn: spec.symbolEn || CURRENCY_METADATA_DEFAULTS[spec.code]?.symbolEn || spec.code,
-    decimals: spec.decimals,
-    rate: spec.exchangeRateToUSD,
-    isBase: spec.isBaseCurrency,
-    isRateLocked: Boolean(spec.isRateLocked),
-    fxRateSource: spec.fxRateSource || "SEED",
-    fxRateUpdatedAt: updatedIso,
-    countries: spec.autoDetectCountries ?? [],
-  };
 }
 
 /** Converts monetary amounts using a loaded CurrencyCatalog. */

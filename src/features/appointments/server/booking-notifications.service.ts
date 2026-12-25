@@ -1,74 +1,13 @@
-import { Prisma } from "@prisma/client";
 import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { processPendingOutboxBatch } from "@/features/webhooks/server";
-import { WebhookEventType } from "@/features/webhooks";
 import { sendWhatsAppMessage } from "@/features/notifications/server";
-import { getActiveSubscriptionWhere } from "@/shared/server";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
 import { toIntlLocale } from "@/shared/i18n/utils/direction";
 import { getMailerStrings, resolveMailLocale, wrapMailCard } from "@/shared/i18n/utils/mailer-i18n";
-import {
-  generateGoogleCalendarUrl,
-  generateOutlookCalendarUrl,
-} from "../utils/calendar-export.utils";
+import { generateGoogleCalendarUrl, generateOutlookCalendarUrl } from "../utils/calendar-export.utils";
+import { enqueueBookingWebhookTx, escapeHtml } from "./booking-webhook.helper";
 
-export function escapeHtml(str?: string | null): string {
-  if (!str) return "";
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-/**
- * Persists WebhookOutbox rows inside the caller's Prisma transaction for durability.
- */
-export async function enqueueBookingWebhookTx(
-  tx: Prisma.TransactionClient,
-  creatorId: string,
-  event: WebhookEventType,
-  payload: Record<string, unknown>
-) {
-  if (!tx?.creatorWebhookEndpoint?.findMany || !tx?.webhookOutbox?.create) {
-    return;
-  }
-
-  if (typeof tx.userSubscription?.findFirst === "function") {
-    const activeSub = await tx.userSubscription.findFirst({
-      where: { userId: creatorId, ...getActiveSubscriptionWhere() },
-      include: { plan: { include: { quotas: true } } },
-    });
-    if (!activeSub?.plan?.quotas?.allowOutgoingWebhooks) {
-      return;
-    }
-  }
-
-  const endpoints = await tx.creatorWebhookEndpoint.findMany({
-    where: {
-      creatorId,
-      isActive: true,
-      events: { has: event },
-    },
-    select: { id: true },
-  });
-
-  if (!endpoints || endpoints.length === 0) return;
-
-  await Promise.all(
-    endpoints.map((ep: { id: string }) =>
-      tx.webhookOutbox.create({
-        data: {
-          endpointId: ep.id,
-          event,
-          payload: payload as Prisma.InputJsonValue,
-          status: "PENDING",
-        },
-      })
-    )
-  );
-}
+export { enqueueBookingWebhookTx, escapeHtml };
 
 export interface BookingEmailDispatchParams {
   kind: "confirmed" | "rescheduled" | "cancelled";
@@ -156,21 +95,11 @@ export async function dispatchBookingSideEffects(params: BookingEmailDispatchPar
 
   const tasks: Promise<unknown>[] = [
     processPendingOutboxBatch(5),
-    sendTransactionalEmail({
-      to: params.clientEmail,
-      subject: `${titles[params.kind]} | AN LINKS`,
-      html: clientHtml,
-    }),
+    sendTransactionalEmail({ to: params.clientEmail, subject: `${titles[params.kind]} | AN LINKS`, html: clientHtml }),
   ];
 
   if (params.creatorEmail) {
-    tasks.push(
-      sendTransactionalEmail({
-        to: params.creatorEmail,
-        subject: `${titles[params.kind]} - ${params.clientName}`,
-        html: creatorHtml,
-      })
-    );
+    tasks.push(sendTransactionalEmail({ to: params.creatorEmail, subject: `${titles[params.kind]} - ${params.clientName}`, html: creatorHtml }));
   }
 
   if (params.whatsappEnabled && params.clientPhone && params.kind !== "cancelled") {

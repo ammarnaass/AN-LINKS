@@ -1,19 +1,13 @@
 import { prisma } from "@/shared/db";
 import { enqueueWebhookEvent } from "@/features/webhooks/server";
-import { recordAffiliateConversionIfAttributed } from "@/features/affiliate/server";
-import { notifyNewSale, sendWhatsAppMessage } from "@/features/notifications/server";
 import { provisionCourseEnrollment } from "@/features/courses/server";
-import { upsertAudienceCustomer } from "@/features/crm/server";
 import { fulfillBundleDeliverables, type BundleDeliverableItem } from "./bundle-fulfillment.service";
 import { sendCourseOrBundleAccessEmail } from "./order-access-email.helper";
 import { runInBackground } from "@/shared/lib/background-task";
 import type { Locale } from "@/shared/i18n/types/i18n.types";
-import { getMailerStrings, resolveMailLocale } from "@/shared/i18n/utils/mailer-i18n";
+import { dispatchPaidOrderNotifications } from "./checkout-notifications.helper";
 
-export {
-  applyImmediateOrderPaidEffectsTx,
-  buildCheckoutResponseMessage,
-} from "./checkout-tx-effects.helper";
+export { applyImmediateOrderPaidEffectsTx, buildCheckoutResponseMessage } from "./checkout-tx-effects.helper";
 
 export interface CompletedOrderFulfillmentParams {
   orderId: string;
@@ -118,69 +112,7 @@ export async function runPaidOrderSideEffects(
     );
   }
 
-  await runInBackground(() =>
-    upsertAudienceCustomer({
-      creatorId: params.creatorId,
-      email: params.buyerEmail,
-      phone: params.buyerPhone,
-      tag: params.productType === "COURSE" || params.productType === "MEMBERSHIP" ? "طالب-دورة" : "مشتري-منتج",
-      orderAmount: params.isSandbox ? 0 : params.amount,
-      currency: params.currency,
-    })
-  );
-
-  await runInBackground(() =>
-    notifyNewSale(params.creatorId, {
-      productTitle: params.productTitle,
-      amount: params.amount,
-      orderId: params.orderId,
-    })
-  );
-
-  if (params.whatsappEnabled && params.buyerPhone) {
-    const waCopy = getMailerStrings(resolveMailLocale(params.locale));
-    const finalLink = coursePortalUrl || params.deliveryUrl || "";
-    const msg = finalLink
-      ? waCopy.orderWaWithUrl(params.productTitle, finalLink)
-      : waCopy.orderWaPaid(params.productTitle, params.amount, params.currency);
-    const buyerPhone = params.buyerPhone;
-    await runInBackground(() => sendWhatsAppMessage({ to: buyerPhone, text: msg }));
-  }
-
-  outboxTasks.push(
-    enqueueWebhookEvent({
-      creatorId: params.creatorId,
-      event: "order.completed",
-      payload: {
-        orderId: params.orderId,
-        productId: params.productId,
-        productTitle: params.productTitle,
-        productType: params.productType,
-        buyerEmail: params.buyerEmail,
-        amount: params.amount,
-        currency: params.currency,
-        gatewayCode: params.gatewayCode,
-        isSandbox: params.isSandbox,
-        createdAt: params.createdAt,
-        hasOrderBump: params.hasOrderBump,
-      },
-    }).catch((err) => console.error("Webhook order.completed failed:", err))
-  );
-
-  if (params.affiliateCode && !params.isSandbox && params.amount > 0) {
-    const refCode = params.affiliateCode;
-    await runInBackground(() =>
-      recordAffiliateConversionIfAttributed({
-        orderId: params.orderId,
-        creatorId: params.creatorId,
-        grossAmount: params.amount,
-        currency: params.currency,
-        refCode,
-        buyerEmail: params.buyerEmail,
-      })
-    );
-  }
-
+  await dispatchPaidOrderNotifications(params, coursePortalUrl, outboxTasks);
   await Promise.allSettled(outboxTasks);
   return { coursePortalUrl, bundleDeliverables };
 }
