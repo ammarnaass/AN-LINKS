@@ -14,90 +14,31 @@ import {
   type RawGrantRow,
   type RawSubRow,
 } from "./admin-user-subscription.helper";
+import {
+  buildAdminUsersWhere,
+  loadDeletionRequestMap,
+  resolveAdminUsersPagination,
+} from "./admin-users.query.helper";
 
 export { executeAccountDeletion, toggleUserSuspension, toggleUserRole };
-
-const DEFAULT_PAGE_SIZE = 50;
-const MAX_PAGE_SIZE = 200;
 
 export async function getAdminUsersList(
   query: AdminUsersQuery = {}
 ): Promise<AdminUsersListResult> {
-  const { search, status } = query;
-  const rawPage = Number(query.page);
-  const rawPageSize = Number(query.pageSize);
-  const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
-  const pageSize =
-    Number.isFinite(rawPageSize) && rawPageSize >= 1
-      ? Math.min(MAX_PAGE_SIZE, Math.floor(rawPageSize))
-      : DEFAULT_PAGE_SIZE;
-  const skip = (page - 1) * pageSize;
-
-  const where: Record<string, unknown> = {
-    isDeleted: (status as string | undefined) === "deleted",
-  };
-  if (status === "active") where.isSuspended = false;
-  if (status === "suspended") where.isSuspended = true;
-  if (status === "admin") where.role = "ADMIN";
+  const { page, pageSize, skip } = resolveAdminUsersPagination(query);
   const now = new Date();
-  if (status === "pro") {
-    where.OR = [
-      {
-        subscriptions: {
-          some: {
-            status: { in: ["ACTIVE", "TRIAL"] },
-            OR: [{ billingCycle: "LIFETIME" }, { currentPeriodEnd: { gt: now } }],
-            plan: { slug: { not: "free" } },
-          },
-        },
-      },
-      {
-        adminGrants: {
-          some: {
-            status: "ACTIVE",
-            OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-            plan: { slug: { not: "free" } },
-          },
-        },
-      },
-    ];
-  }
+  const where = buildAdminUsersWhere(query, now);
 
-  const deletionRequestMap = new Map<string, string>();
-  const auditClient = prisma.securityAuditLog as unknown as {
-    findMany?: (args: unknown) => Promise<Array<{ userId: string; createdAt: Date }>>;
-  };
-  const loadDeletionLogs = async (userIds?: string[]) => {
-    if (typeof auditClient?.findMany !== "function") return;
-    const logs = await auditClient.findMany({
-      where: { eventType: "ACCOUNT_DELETION_REQUESTED", ...(userIds ? { userId: { in: userIds } } : {}) },
-      orderBy: { createdAt: "desc" },
-      take: userIds ? Math.max(userIds.length * 2, 50) : 500,
-      select: { userId: true, createdAt: true },
-    });
-    for (const log of logs) {
-      if (!deletionRequestMap.has(log.userId)) deletionRequestMap.set(log.userId, log.createdAt.toISOString());
-    }
-  };
-  if (status === "deletion_requested") {
-    await loadDeletionLogs();
+  let deletionRequestMap = new Map<string, string>();
+  if (query.status === "deletion_requested") {
+    deletionRequestMap = await loadDeletionRequestMap();
     where.id = { in: Array.from(deletionRequestMap.keys()) };
-  }
-
-  if (search?.trim()) {
-    const s = search.trim();
-    where.OR = [
-      { username: { contains: s, mode: "insensitive" } },
-      { email: { contains: s, mode: "insensitive" } },
-      { profile: { displayName: { contains: s, mode: "insensitive" } } },
-      { profile: { location: { contains: s, mode: "insensitive" } } },
-    ];
   }
 
   const hasGrantsClient = typeof prisma.adminSubscriptionGrant?.findMany === "function";
   const hasSubsClient = typeof prisma.userSubscription?.findMany === "function";
 
-  const [users, countedUsers, freePlan, grantRows, subRows] = await Promise.all([
+  const [users, countedUsers, freePlan] = await Promise.all([
     prisma.user.findMany({
       where,
       skip,
@@ -114,11 +55,7 @@ export async function getAdminUsersList(
     typeof prisma.subscriptionPlan?.findFirst === "function"
       ? prisma.subscriptionPlan.findFirst({ where: { slug: "free" }, select: { id: true, nameAr: true, nameEn: true } })
       : Promise.resolve(null),
-    Promise.resolve([] as Array<RawGrantRow & { userId: string }>),
-    Promise.resolve([] as Array<RawSubRow & { userId: string }>),
   ]);
-  void grantRows;
-  void subRows;
 
   const userIds = users.map((u) => u.id).filter(Boolean);
   const [userSubsList, userGrantsList] = userIds.length > 0
@@ -147,8 +84,11 @@ export async function getAdminUsersList(
   for (const g of (userGrantsList ?? []) as Array<RawGrantRow & { userId: string }>) {
     if (g?.userId && g.plan && !grantByUser.has(g.userId)) grantByUser.set(g.userId, g);
   }
-  if (status !== "deletion_requested" && userIds.length > 0) {
-    await loadDeletionLogs(userIds);
+  if (query.status !== "deletion_requested" && userIds.length > 0) {
+    const userDeletionMap = await loadDeletionRequestMap(userIds);
+    for (const [userId, requestedAt] of userDeletionMap) {
+      if (!deletionRequestMap.has(userId)) deletionRequestMap.set(userId, requestedAt);
+    }
   }
   const usernames = users.map((u) => u.username).filter(Boolean);
   const reports =

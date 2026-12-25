@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { isLinkWithinSchedule } from "@/features/bio";
-import { createSignedLinkUnlockToken, findPublicLinkForPinVerification } from "@/features/links/server";
+import { verifyPublicLinkPin } from "@/features/bio/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
@@ -11,7 +10,7 @@ import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 export async function POST(request: NextRequest) {
   const t = getPublicApiCopy(resolveApiLocale(request));
   try {
-    const body = await request.json().catch(() => ({}));
+    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const linkId = typeof body.linkId === "string" ? body.linkId.trim() : "";
     const pin = typeof body.pin === "string" ? body.pin.trim() : "";
 
@@ -26,33 +25,8 @@ export async function POST(request: NextRequest) {
     );
     if (limited) return limited;
 
-    const link = await findPublicLinkForPinVerification(linkId);
-
-    if (
-      !link ||
-      !link.isActive ||
-      link.isArchived ||
-      link.user?.isSuspended ||
-      link.user?.isDeleted ||
-      link.user?.profile?.isPublished === false ||
-      !isLinkWithinSchedule(link)
-    ) {
-      return NextResponse.json({ success: false, error: t.linkUnavailable }, { status: 404 });
-    }
-
-    if (link.pinCode && link.pinCode !== pin) {
-      return NextResponse.json(
-        { success: false, error: t.pinInvalid },
-        { status: 403 }
-      );
-    }
-
-    return NextResponse.json({
-      success: true,
-      redirectUrl: link.pinCode
-        ? `/go/${link.id}?unlock=${encodeURIComponent(createSignedLinkUnlockToken(link.id))}`
-        : `/go/${link.id}`,
-    });
+    const outcome = await verifyPublicLinkPin({ linkId, pin, t });
+    return NextResponse.json(outcome.payload, { status: outcome.status });
   } catch (error) {
     console.error("Verify link PIN error:", error);
     return NextResponse.json(

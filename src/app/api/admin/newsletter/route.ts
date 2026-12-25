@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  deleteSubscriberAsAdmin,
-  dispatchAdminNewsletterBroadcast,
+  handleAdminNewsletterAction,
   listAdminNewsletterOverview,
   requireAdminSession,
-  toggleSubscriberStatusAsAdmin,
 } from "@/features/admin/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
@@ -40,41 +38,13 @@ export async function POST(req: NextRequest) {
     const limited = await enforceRateLimitAsync(req, "admin_newsletter", { maxAttempts: 15, windowMs: 60 * 1000 }, guard.user.id);
     if (limited) return limited;
 
-    const body = await req.json().catch(() => ({}));
-    const { action } = body;
-
-    if (action === "broadcast") {
-      const { subject, content, targetAudience = "ALL_SUBSCRIBERS", resumeBroadcastId } = body;
-      if (!subject || !String(subject).trim() || !content || !String(content).trim()) {
-        return NextResponse.json({ success: false, error: t.campaignFieldsReq }, { status: 400 });
-      }
-      const result = await dispatchAdminNewsletterBroadcast({
-        adminUserId: guard.user.id,
-        subject: String(subject),
-        content: String(content),
-        targetAudience: typeof targetAudience === "string" ? targetAudience : "ALL_SUBSCRIBERS",
-        resumeBroadcastId: typeof resumeBroadcastId === "string" ? resumeBroadcastId : undefined,
-      });
-      return NextResponse.json(result.body, { status: result.status });
-    }
-
-    if (action === "delete-subscriber") {
-      if (!body.subscriberId) return NextResponse.json({ success: false, error: t.subscriberIdReq }, { status: 400 });
-      await deleteSubscriberAsAdmin(body.subscriberId);
-      return NextResponse.json({ success: true, message: t.subscriberDeleted });
-    }
-
-    if (action === "toggle-status") {
-      if (!body.subscriberId) return NextResponse.json({ success: false, error: t.subscriberIdReq }, { status: 400 });
-      const { nextStatus, subscriber } = await toggleSubscriberStatusAsAdmin(body.subscriberId, body.currentStatus);
-      return NextResponse.json({
-        success: true,
-        message: t.subscriberStatusUpdated(nextStatus === "ACTIVE" ? t.subscriberActiveStatus : t.subscriberUnsubStatus),
-        subscriber,
-      });
-    }
-
-    return NextResponse.json({ success: false, error: t.invalidAdminAction }, { status: 400 });
+    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const outcome = await handleAdminNewsletterAction({
+      adminUserId: guard.user.id,
+      body,
+      t,
+    });
+    return NextResponse.json(outcome.payload, { status: outcome.status });
   } catch (error) {
     return safeApiErrorResponse(error, t.adminOpErr, 500, "Admin newsletter POST error");
   }

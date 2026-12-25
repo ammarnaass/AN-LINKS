@@ -4,13 +4,11 @@ import React, { useState } from "react";
 import { AdminUserItem, AdminUsersPagination, AdminUserSubscriptionSummary } from "../types/admin.types";
 import type { AdminUserStatusFilter } from "../hooks/useAdminConsole";
 import { useAdminSubscriptionCatalog } from "../hooks/financials/useAdminSubscribers";
-import { ConfirmActionModal } from "@/shared/ui";
 import { getFontClass, useTranslation } from "@/shared/i18n";
-import { AdminEditLocationModal } from "./AdminEditLocationModal";
 import { AdminUserRow } from "./AdminUserRow";
 import { AdminUsersPaginationBar } from "./AdminUsersPaginationBar";
 import { AdminUsersFilterBar } from "./AdminUsersFilterBar";
-import { UserSubscriptionEditorModal } from "./payments/modals/UserSubscriptionEditorModal";
+import { AdminUsersTabModals } from "./AdminUsersTabModals";
 
 export interface AdminUsersTabProps {
   users: AdminUserItem[];
@@ -128,51 +126,21 @@ export function AdminUsersTab({
 
       {pagination && <AdminUsersPaginationBar pagination={pagination} isLoading={isLoadingPage} onPageChange={onPageChange} />}
 
-      {onUpdateLocation && (
-        <AdminEditLocationModal
-          isOpen={!!editingLocationUser}
-          onClose={() => setEditingLocationUser(null)}
-          user={editingLocationUser}
-          onSave={onUpdateLocation}
-        />
-      )}
-
-      {onDeleteUser && (
-        <ConfirmActionModal
-          isOpen={!!deleteTargetUser}
-          title={t("admin.users.deleteConfirmTitle").replace("{username}", deleteTargetUser?.username || "")}
-          description={t("admin.users.deleteConfirmDesc")}
-          confirmLabel={t("admin.users.deleteForeverBtn")}
-          isLoading={Boolean(deleteTargetUser && localUpdatingId === deleteTargetUser.id)}
-          onClose={() => setDeleteTargetUser(null)}
-          onConfirm={async () => {
-            if (!deleteTargetUser) return;
-            const targetId = deleteTargetUser.id;
-            await runAction(targetId, () => onDeleteUser(targetId));
-            setDeleteTargetUser(null);
-          }}
-        />
-      )}
-      <UserSubscriptionEditorModal
-        isOpen={Boolean(subTargetUser)}
-        target={
-          subTargetUser
-            ? {
-              userId: subTargetUser.id,
-              username: subTargetUser.username,
-              displayName: subTargetUser.displayName,
-              email: subTargetUser.email,
-              subscription: subTargetUser.subscription,
-            }
-            : null
-        }
-        plans={catalogPlans}
-        currencies={catalogCurrencies}
-        onClose={() => setSubTargetUser(null)}
-        onUpdated={(userId, nextSub) => {
-          setSubTargetUser((prev) => (prev && prev.id === userId ? { ...prev, subscription: nextSub } : prev));
-          onSubscriptionUpdated?.(userId, nextSub);
-        }}
+      <AdminUsersTabModals
+        t={t}
+        editingLocationUser={editingLocationUser}
+        setEditingLocationUser={setEditingLocationUser}
+        deleteTargetUser={deleteTargetUser}
+        setDeleteTargetUser={setDeleteTargetUser}
+        subTargetUser={subTargetUser}
+        setSubTargetUser={setSubTargetUser}
+        localUpdatingId={localUpdatingId}
+        runAction={runAction}
+        onUpdateLocation={onUpdateLocation}
+        onDeleteUser={onDeleteUser}
+        onSubscriptionUpdated={onSubscriptionUpdated}
+        catalogPlans={catalogPlans}
+        catalogCurrencies={catalogCurrencies}
       />
     </div>
   );

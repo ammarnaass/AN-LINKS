@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { enforceApiMutationCsrf, isPublicTokenOrVisitorApiRoute } from "@/shared/lib/edge-api-csrf";
+import { enforceApiMutationCsrf, isPublicTokenOrVisitorApiRoute } from "./edge-api-csrf";
 import { isSecureCookieEnvironment } from "./auth-constants";
 import { resolvePostAuthDestination } from "../utils/auth-ui.utils";
 import { getEdgeAuthErrorCopy, resolveEdgeLocale } from "./edge-locale.helper";

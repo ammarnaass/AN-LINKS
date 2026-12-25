@@ -13,8 +13,12 @@ import {
   PricesMatrixState,
   DEFAULT_PLAN_PRICES,
   extractPlanPrices,
-  formatPricesState,
 } from "./plans/PlanPricingMatrix";
+import {
+  buildPlanSaveInput,
+  isFreePlanSlug,
+  validatePlanEditorForm,
+} from "./plan-editor.helper";
 
 export interface PlanEditorModalProps {
   isOpen: boolean;
@@ -63,7 +67,7 @@ export function PlanEditorModal({
   useEscapeKey(isOpen && !isSaving, onClose);
   if (!isOpen) return null;
 
-  const isFreePlan = general.slug.trim().toLowerCase() === "free";
+  const isFreePlan = isFreePlanSlug(general.slug);
   const displayName = isAr
     ? (general.nameAr || plan?.nameAr || "")
     : (general.nameEn || plan?.nameEn || general.nameAr || "");
@@ -71,38 +75,21 @@ export function PlanEditorModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatusMessage(null);
-    const cleanSlug = general.slug.trim().toLowerCase();
-    if (!cleanSlug || !general.nameAr.trim()) {
-      setStatusMessage({ type: "error", text: t("admin.financials.plans.errRequired") });
-      return;
-    }
-    if (!isFreePlan && ((pricesState.USD?.monthly ?? 0) <= 0 || (pricesState.USD?.yearly ?? 0) <= 0)) {
-      setStatusMessage({
-        type: "error",
-        text: isAr
-          ? "السعر الشهري والسنوي بعملة USD يجب أن يكون أكبر من الصفر للباقات المدفوعة."
-          : "Monthly and yearly USD prices must be greater than zero for paid plans.",
-      });
+    const validationError = validatePlanEditorForm({
+      general,
+      pricesState,
+      isFreePlan,
+      isAr,
+      requiredMessage: t("admin.financials.plans.errRequired"),
+    });
+    if (validationError) {
+      setStatusMessage({ type: "error", text: validationError });
       return;
     }
 
-    const success = await onSave({
-      id: plan?.id,
-      slug: cleanSlug,
-      nameAr: general.nameAr.trim(),
-      nameEn: general.nameEn.trim() || cleanSlug,
-      descriptionAr: general.descriptionAr.trim(),
-      descriptionEn: general.descriptionEn.trim(),
-      badgeAr: general.badgeAr.trim() || undefined,
-      badgeEn: general.badgeEn.trim() || undefined,
-      isPopular: general.isPopular,
-      featuresJson: features,
-      sortOrder: Number(general.sortOrder),
-      isActive: general.isActive,
-      prices: formatPricesState(pricesState, isFreePlan),
-      replacePriceOverrides: true,
-      quotas: plan?.quotas,
-    });
+    const success = await onSave(
+      buildPlanSaveInput({ plan, general, features, pricesState, isFreePlan })
+    );
     if (success) {
       setStatusMessage({ type: "success", text: t("admin.financials.plans.saveSuccess") });
       setTimeout(() => onClose(), 800);

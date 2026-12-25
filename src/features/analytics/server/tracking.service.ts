@@ -1,6 +1,6 @@
 import { prisma } from "@/shared/db";
 import { isBotOrPrefetch } from "@/shared/utils";
-import { parseUserAgent } from "@/shared/utils/device-detector";
+import { parseUserAgent } from "../utils/device-detector";
 
 export function getNormalizedDate(date: Date = new Date()): Date {
   const normalized = new Date(date);

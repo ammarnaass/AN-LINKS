@@ -2,16 +2,13 @@ import { prisma } from "@/shared/db";
 import { encryptSecret, decryptSecret } from "@/shared/lib/crypto";
 import {
   getEnvCredentials,
-  buildAppleClientSecret,
   isValidOAuthProvider,
   invalidateOAuthProviderCache,
   getActiveRuntimeOAuthConfigs,
-  getRuntimeOAuthVisibilityMap,
 } from "@/shared/server";
 import {
   AdminOAuthProviderDTO,
   UpdateOAuthProviderInput,
-  PublicOAuthProviderStatus,
 } from "../types/oauth.types";
 import {
   PROVIDER_META,
@@ -22,12 +19,17 @@ import {
   getCallbackUrl,
   parseExtraConfig,
 } from "../utils/oauth-provider.utils";
+import {
+  assertOAuthProviderUpdateValid,
+  buildOAuthExtraPayload,
+} from "./oauth-provider.validation.helper";
 
 export {
   isValidOAuthProvider,
   invalidateOAuthProviderCache,
   getActiveRuntimeOAuthConfigs,
 };
+export { getPublicOAuthStatuses, recordAdminOAuthUpdateAuditLog } from "./oauth-public.service";
 
 /**
  * Returns masked OAuth provider settings for the System Admin console.
@@ -88,11 +90,8 @@ export async function updateOAuthProviderConfig(
 
   const nextClientId = (input.clientId ?? existing?.clientId ?? envCreds?.clientId ?? "").trim();
   const incomingSecret = input.clientSecret?.trim() || "";
-  const hasExistingSecret = Boolean(existing?.clientSecretEncrypted || envCreds?.clientSecret);
 
-  if (input.isEnabled && (!nextClientId || (!incomingSecret && !hasExistingSecret))) {
-    throw new Error(`يجب إدخال Client ID و Client Secret قبل تفعيل ${meta.displayNameAr}`);
-  }
+  assertOAuthProviderUpdateValid({ input, existing, envCreds, nextClientId, incomingSecret });
 
   let nextEncryptedSecret = existing?.clientSecretEncrypted || null;
   if (incomingSecret) {
@@ -101,39 +100,7 @@ export async function updateOAuthProviderConfig(
     nextEncryptedSecret = encryptSecret(envCreds.clientSecret);
   }
 
-  const prevExtra = parseExtraConfig(existing?.extraConfig);
-  const nextShowWhenDisabled =
-    typeof input.showWhenDisabled === "boolean"
-      ? input.showWhenDisabled
-      : typeof input.extraConfig?.showWhenDisabled === "boolean"
-        ? input.extraConfig.showWhenDisabled
-        : prevExtra.showWhenDisabled !== false;
-
-  const extraPayload = {
-    teamId: input.extraConfig?.teamId !== undefined ? input.extraConfig.teamId.trim() : prevExtra.teamId || "",
-    keyId: input.extraConfig?.keyId !== undefined ? input.extraConfig.keyId.trim() : prevExtra.keyId || "",
-    showWhenDisabled: nextShowWhenDisabled,
-  };
-
-  if (input.isEnabled && input.provider === "apple") {
-    if (!extraPayload.teamId || !extraPayload.keyId) {
-      throw new Error("يجب إدخال Team ID و Key ID قبل تفعيل تسجيل الدخول عبر أبل (Apple)");
-    }
-    let effectiveRaw = incomingSecret;
-    if (!effectiveRaw && existing?.clientSecretEncrypted) {
-      try {
-        effectiveRaw = decryptSecret(existing.clientSecretEncrypted);
-      } catch {
-        effectiveRaw = "";
-      }
-    }
-    if (!effectiveRaw && envCreds?.clientSecret) effectiveRaw = envCreds.clientSecret;
-    const normalizedSecret = effectiveRaw.replace(/\\n/g, "\n").trim();
-    const isPreSignedJwt = !normalizedSecret.includes("BEGIN ") && normalizedSecret.split(".").length === 3;
-    if (!isPreSignedJwt && !normalizedSecret.includes("BEGIN PRIVATE KEY")) {
-      throw new Error("مفتاح Apple (.p8) غير صالح: يجب أن يكون بصيغة PKCS#8 (BEGIN PRIVATE KEY)");
-    }
-  }
+  const extraPayload = buildOAuthExtraPayload(input, existing);
 
   await prisma.oAuthProviderConfig.upsert({
     where: { provider: input.provider },
@@ -155,46 +122,4 @@ export async function updateOAuthProviderConfig(
 
   invalidateOAuthProviderCache();
   return getAdminOAuthProviders();
-}
-
-/**
- * Returns public-safe activation & visibility flags for Google, Facebook, and Apple
- * without exposing any credentials or secrets.
- */
-export async function getPublicOAuthStatuses(): Promise<PublicOAuthProviderStatus[]> {
-  const active = await getActiveRuntimeOAuthConfigs();
-  const activeSet = new Set(
-    active
-      .filter(
-        (cfg) =>
-          cfg.provider !== "apple" ||
-          Boolean(buildAppleClientSecret(cfg.clientId, cfg.clientSecret, cfg.extraConfig))
-      )
-      .map((a) => a.provider)
-  );
-  const visibilityMap = getRuntimeOAuthVisibilityMap();
-
-  return SUPPORTED_PROVIDERS.map((provider) => ({
-    provider,
-    label: PROVIDER_META[provider].label,
-    isEnabled: activeSet.has(provider),
-    showWhenDisabled: visibilityMap.get(provider) ?? true,
-  }));
-}
-
-/** Persist non-blocking security audit trail entry after admin updates an OAuth provider. */
-export async function recordAdminOAuthUpdateAuditLog(params: {
-  adminUserId: string;
-  provider: string;
-  isEnabled: boolean;
-}) {
-  await prisma.securityAuditLog
-    .create({
-      data: {
-        userId: params.adminUserId,
-        eventType: "ADMIN_OAUTH_PROVIDER_UPDATE",
-        details: { provider: params.provider, isEnabled: params.isEnabled },
-      },
-    })
-    .catch(() => {});
 }

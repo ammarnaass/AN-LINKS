@@ -5,6 +5,11 @@ import { Download, Search, Trash2, ToggleLeft, ToggleRight } from "lucide-react"
 import { AppCard, AppButton, AppBadge } from "@/shared/ui";
 import { toIntlLocale, useTranslation } from "@/shared/i18n";
 import type { AdminSubscriberItem } from "../../types/admin-ops.types";
+import {
+  exportAdminSubscribersCsv,
+  filterAdminSubscribers,
+  type SubscriberStatusFilter,
+} from "./admin-subscribers-export.helper";
 
 export function AdminSubscribersDirectory({
   subscribers,
@@ -24,36 +29,10 @@ export function AdminSubscribersDirectory({
   const { t, locale } = useTranslation();
   const intlLocale = toIntlLocale(locale);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "UNSUBSCRIBED">("ALL");
+  const [statusFilter, setStatusFilter] = useState<SubscriberStatusFilter>("ALL");
 
-  const filtered = subscribers.filter((s) => {
-    const matchSearch =
-      s.email.toLowerCase().includes(search.toLowerCase()) ||
-      (s.name && s.name.toLowerCase().includes(search.toLowerCase()));
-    const matchStatus = statusFilter === "ALL" ? true : s.status === statusFilter;
-    return matchSearch && matchStatus;
-  });
-
-  const exportCsv = () => {
-    const safeCell = (val: unknown) => {
-      const s = String(val ?? "");
-      const guarded = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
-      return `"${guarded.replace(/"/g, '""')}"`;
-    };
-    const headers = "ID,Email,Name,CreatorId,Status,CreatedAt\n";
-    const rows = filtered
-      .map((s) => [s.id, s.email, s.name || "", s.creatorId, s.status, s.createdAt].map(safeCell).join(","))
-      .join("\n");
-    const blob = new Blob(["\uFEFF" + headers + rows], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `platform_subscribers_${Date.now()}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
+  const filtered = filterAdminSubscribers(subscribers, search, statusFilter);
+  const exportCsv = () => exportAdminSubscribersCsv(filtered);
 
   return (
     <AppCard className="p-6 space-y-4 border-outline-variant/30 bg-surface-container-low">
@@ -80,7 +59,7 @@ export function AdminSubscribersDirectory({
         </div>
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as "ALL" | "ACTIVE" | "UNSUBSCRIBED")}
+          onChange={(e) => setStatusFilter(e.target.value as SubscriberStatusFilter)}
           className="bg-surface-container px-3 py-1.5 rounded-xl border border-outline-variant/30 text-xs text-on-surface outline-none"
         >
           <option value="ALL">{t("admin.newsletter.filterAll")}</option>

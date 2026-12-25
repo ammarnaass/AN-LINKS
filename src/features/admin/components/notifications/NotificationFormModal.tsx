@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useId, useState } from "react";
-import { X, Sparkles, AlertCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { useEscapeKey } from "@/shared/ui";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import {
@@ -12,6 +12,8 @@ import {
 } from "@/features/notifications";
 import { NotificationPreviewCard } from "./NotificationPreviewCard";
 import { NotificationFormFields } from "./NotificationFormFields";
+import { NotificationFormModalHeader } from "./NotificationFormModalHeader";
+import { NotificationFormModalFooter } from "./NotificationFormModalFooter";
 
 interface NotificationFormModalProps {
   initialData?: SystemNotificationItem | null;
@@ -87,27 +89,11 @@ export function NotificationFormModal({
       className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 ${getFontClass(locale)}`}
     >
       <div className="relative w-full max-w-4xl max-h-[90vh] bg-surface-container-lowest rounded-3xl border border-outline-variant/30 shadow-2xl flex flex-col overflow-hidden">
-        <div className="px-6 py-4 border-b border-outline-variant/20 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 id={titleId} className="text-base font-bold text-on-surface">
-                {initialData ? t("admin.notifications.modalEditTitle") : t("admin.notifications.modalCreateTitle")}
-              </h3>
-              <p className="text-xs text-on-surface-variant">{t("admin.notifications.modalSubtitle")}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("common.close")}
-            className="p-1.5 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+        <NotificationFormModalHeader
+          titleId={titleId}
+          isEditing={Boolean(initialData)}
+          onClose={onClose}
+        />
 
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-6">
           {error && (
@@ -127,38 +113,13 @@ export function NotificationFormModal({
             </div>
           </div>
 
-          <div className="pt-4 border-t border-outline-variant/20 flex items-center justify-between">
-            <label className="flex items-center gap-2 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={formData.isActive}
-                onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-                className="w-4 h-4 rounded text-primary focus:ring-primary"
-              />
-              <span className="text-xs font-bold text-on-surface">{t("admin.notifications.activateNowLabel")}</span>
-            </label>
-
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 rounded-xl border border-outline-variant/30 text-xs font-bold text-on-surface hover:bg-surface-container transition-colors cursor-pointer"
-              >
-                {t("common.cancel")}
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="px-5 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold shadow-md hover:brightness-110 active:scale-95 transition-all disabled:opacity-50 cursor-pointer"
-              >
-                {isSubmitting
-                  ? t("common.saving")
-                  : initialData
-                    ? t("admin.notifications.saveEditBtn")
-                    : t("admin.notifications.publishNowBtn")}
-              </button>
-            </div>
-          </div>
+          <NotificationFormModalFooter
+            isActive={formData.isActive}
+            isSubmitting={isSubmitting}
+            isEditing={Boolean(initialData)}
+            onToggleActive={(checked) => setFormData({ ...formData, isActive: checked })}
+            onClose={onClose}
+          />
         </form>
       </div>
     </div>

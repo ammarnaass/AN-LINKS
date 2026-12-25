@@ -21,6 +21,8 @@ export * from "./components/LandingFooter";
 export * from "./components/LandingPageClient";
 export * from "./components/PricingHeader";
 export * from "./components/PricingCard";
+export * from "./components/PricingTiersSection";
+export * from "./components/PricingPageContent";
 export * from "./components/PricingComparisonTable";
 export * from "./components/PricingFaq";
 export * from "./components/SubscriptionCheckoutModal";

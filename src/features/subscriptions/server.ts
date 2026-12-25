@@ -8,4 +8,6 @@ export * from "./server/subscription-coupon.helper";
 export * from "./server/subscription-checkout-exec.helper";
 export * from "./server/subscription-webhook-exec.helper";
 export * from "./server/public-plans.service";
+export * from "./server/coupon-validation.service";
 export * from "./server/plan-cache.helper";
+export * from "./server/subscription-webhook-http.service";

@@ -3,9 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { FinancialSubTab, useAdminFinancials } from "../../hooks/useAdminFinancials";
 import { AdminGatewayDetails, AdminSubscriptionPlanItem, AdminCurrencyItem } from "../../types/admin.types";
-import { AppButton } from "@/shared/ui";
 import { getFontClass, useTranslation } from "@/shared/i18n";
-import { CreditCard, RotateCcw, CheckCircle2, AlertCircle, X } from "lucide-react";
 import { GatewaysSubTab } from "./tabs/GatewaysSubTab";
 import { PlansSubTab } from "./tabs/PlansSubTab";
 import { PlanQuotasSubTab } from "./tabs/PlanQuotasSubTab";
@@ -15,6 +13,7 @@ import { InvoicesTransactionsSubTab } from "./tabs/InvoicesTransactionsSubTab";
 import { FinancialsSubTabNav } from "./FinancialsSubTabNav";
 import { FinancialsStatsOverview } from "./FinancialsStatsOverview";
 import { FinancialsModalsManager } from "./FinancialsModalsManager";
+import { FinancialsContainerHeader } from "./FinancialsContainerHeader";
 
 export interface AdminFinancialsContainerProps {
   initialSubTab?: FinancialSubTab;
@@ -43,7 +42,7 @@ export function AdminFinancialsContainer({
   subtitle,
   icon,
 }: AdminFinancialsContainerProps) {
-  const { t, locale, direction } = useTranslation();
+  const { locale, direction } = useTranslation();
   const defaultHook = useAdminFinancials(initialSubTab, {
     sliceOnly: sliceOnly ?? hideSubNav,
     skipOverview: hideOverviewStats,
@@ -83,41 +82,17 @@ export function AdminFinancialsContainer({
 
   return (
     <div className={`space-y-6 ${getFontClass(locale)} ${className}`} dir={direction} data-testid="admin-financials-container">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-surface-container-low border border-outline-variant/30">
-        <div>
-          <div className="flex items-center gap-2.5 mb-1">
-            <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-              {icon || <CreditCard className="w-4 h-4" />}
-            </div>
-            <h2 className="text-base sm:text-lg font-bold text-on-surface">
-              {title || t("admin.financials.defaultTitle")}
-            </h2>
-          </div>
-          <p className="text-xs text-on-surface-variant">
-            {subtitle || t("admin.financials.defaultSubtitle")}
-          </p>
-        </div>
-        <AppButton variant="outline" size="sm" onClick={financials.refreshData} isLoading={financials.isLoading} leftIcon={<RotateCcw className="w-3.5 h-3.5" />}>
-          {t("admin.shell.refreshData")}
-        </AppButton>
-      </div>
-
-      {financials.feedback && (
-        <div role="status" aria-live="polite" className={`p-4 rounded-xl flex items-center justify-between text-xs font-semibold ${financials.feedback.type === "success" ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30" : "bg-error/10 text-error border border-error/30"}`}>
-          <div className="flex items-center gap-2">
-            {financials.feedback.type === "success" ? <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" /> : <AlertCircle className="w-4 h-4 shrink-0 text-error" />}
-            <span>{financials.feedback.message}</span>
-          </div>
-          <button type="button" onClick={financials.clearFeedback} className="p-1 rounded-lg hover:bg-surface-container/50 text-on-surface-variant hover:text-on-surface cursor-pointer" aria-label={t("admin.shell.closeNotice")}><X className="w-3.5 h-3.5" /></button>
-        </div>
-      )}
-
-      {financials.error && !financials.feedback && (
-        <div role="alert" className="p-4 rounded-xl flex items-center justify-between bg-error/10 text-error border border-error/30 text-xs font-semibold">
-          <div className="flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0 text-error" /><span>{financials.error}</span></div>
-          <button type="button" onClick={() => financials.setError(null)} className="p-1 rounded-lg hover:bg-surface-container/50 text-on-surface-variant hover:text-on-surface cursor-pointer" aria-label={t("admin.shell.closeAlert")}><X className="w-3.5 h-3.5" /></button>
-        </div>
-      )}
+      <FinancialsContainerHeader
+        title={title}
+        subtitle={subtitle}
+        icon={icon}
+        isLoading={financials.isLoading}
+        onRefresh={financials.refreshData}
+        feedback={financials.feedback}
+        onClearFeedback={financials.clearFeedback}
+        error={financials.error}
+        onClearError={() => financials.setError(null)}
+      />
 
       {!hideOverviewStats && (
         <FinancialsStatsOverview activeGateways={activeGateways} totalGateways={totalGateways} activePlans={activePlans} totalPlans={totalPlans} totalCurrencies={totalCurrencies} activeCoupons={activeCoupons} totalCoupons={totalCoupons} totalRevenue={totalRevenue} totalInvoices={totalInvoices} reportingCurrency={reportingCurrency} />

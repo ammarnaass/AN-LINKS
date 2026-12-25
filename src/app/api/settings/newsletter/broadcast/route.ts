@@ -1,16 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server";
-import { sendTransactionalEmail } from "@/shared/lib/mailer";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import {
-  buildBroadcastHtml,
-  dispatchCreatorNewsletterBroadcast,
-  getCreatorBroadcastSenderInfo,
-  listCreatorNewsletterBroadcasts,
-} from "@/features/newsletter/server";
-import { getMailerStrings } from "@/shared/i18n/utils/mailer-i18n";
+import { dispatchCreatorBroadcastFromRequest, listCreatorNewsletterBroadcasts } from "@/features/newsletter/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getSettingsApiCopy } from "@/shared/i18n/utils/settings-api-i18n";
 
@@ -46,41 +39,16 @@ export async function POST(request: NextRequest) {
     );
     if (limited) return limited;
 
-    const body = await request.json().catch(() => ({}));
-    const subject = typeof body.subject === "string" ? body.subject.trim() : "";
-    const content = typeof body.content === "string" ? body.content.trim() : "";
-    const testOnly = Boolean(body.testOnly);
-    const resumeBroadcastId = typeof body.resumeBroadcastId === "string" ? body.resumeBroadcastId.trim() : "";
-
-    if (!subject) return NextResponse.json({ success: false, error: t.campaignTitleReq }, { status: 400 });
-    if (!content) return NextResponse.json({ success: false, error: t.campaignBodyReq }, { status: 400 });
-
-    const creator = await getCreatorBroadcastSenderInfo(session.user.id);
-    const creatorName = creator?.profile?.displayName || creator?.username || "Creator";
-    const resolvedMailLocale = resolveApiLocale(request, typeof body.locale === "string" ? body.locale : creator?.preferredLocale);
-    const tMail = getSettingsApiCopy(resolvedMailLocale);
-
-    if (testOnly) {
-      const recipient = creator?.email || session.user.email;
-      if (!recipient) return NextResponse.json({ success: false, error: tMail.noTestEmail }, { status: 400 });
-      const mailCopy = getMailerStrings(resolvedMailLocale);
-      const html = buildBroadcastHtml({ creatorName, subject, content, isTest: true, locale: resolvedMailLocale });
-      await sendTransactionalEmail({ to: recipient, subject: `[${mailCopy.broadcastTestLabel}] ${subject}`, html, text: content });
-      return NextResponse.json({ success: true, message: tMail.testSentOk(recipient) });
-    }
-
-    const baseUrl = (process.env.NEXTAUTH_URL || request.nextUrl.origin || "").replace(/\/$/, "");
-    const result = await dispatchCreatorNewsletterBroadcast({
+    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const outcome = await dispatchCreatorBroadcastFromRequest({
+      request,
       creatorId: session.user.id,
-      creatorName,
-      creatorSlug: creator?.username || session.user.id,
-      baseUrl,
-      subject,
-      content,
-      resumeBroadcastId,
-      locale: resolvedMailLocale,
+      creatorEmail: session.user.email,
+      body,
+      reqLocale,
+      t,
     });
-    return NextResponse.json(result.body, { status: result.status });
+    return NextResponse.json(outcome.payload, { status: outcome.status });
   } catch (error) {
     console.error("Broadcast dispatch error:", error);
     return NextResponse.json({ success: false, error: t.broadcastSendErr }, { status: 500 });

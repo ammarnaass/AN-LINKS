@@ -1,13 +1,15 @@
 "use client";
 
 import React from "react";
-import { AlertTriangle, Minus, Plus, Tag, Loader2 } from "lucide-react";
+import { AlertTriangle, Minus, Plus } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import { useUserCurrency } from "@/shared/currency/UserCurrencyProvider";
 import type { NfcProductConfig } from "@/shared/types/nfc-product-config.types";
 import type { NfcCardConfigDTO } from "../types/nfc.types";
 import type { NfcOrderQuote } from "../types/nfc-orders.types";
 import { NfcOrderMiniPreview } from "./NfcOrderMiniPreview";
+import { NfcOrderCouponBox } from "./NfcOrderCouponBox";
+import { NfcOrderQuoteSummary } from "./NfcOrderQuoteSummary";
 
 interface NfcOrderStepReviewProps {
   card?: NfcCardConfigDTO | null;
@@ -23,6 +25,7 @@ interface NfcOrderStepReviewProps {
   isQuoting: boolean;
 }
 
+/** Order review step combining live preview, quantity tiers, coupon box, and quote breakdown. */
 export function NfcOrderStepReview({
   card,
   productConfig,
@@ -121,45 +124,14 @@ export function NfcOrderStepReview({
         )}
       </div>
 
-      <div className="space-y-1.5">
-        <label className="text-[11px] font-semibold text-on-surface-variant flex items-center gap-1">
-          <Tag className="w-3.5 h-3.5 text-primary" />
-          <span>{l("كود الخصم (اختياري)", "Discount Coupon (optional)", "Code promo (optionnel)")}</span>
-        </label>
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={couponCode}
-            onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                onApplyCoupon();
-              }
-            }}
-            placeholder={l("أدخل كود الخصم", "Enter promo code", "Entrer le code")}
-            className="flex-1 px-3 py-2 rounded-xl bg-surface-container-high border border-outline-variant/30 text-xs font-mono text-on-surface focus:outline-none focus:border-primary"
-          />
-          <button
-            type="button"
-            onClick={onApplyCoupon}
-            disabled={isQuoting}
-            className="px-4 py-2 rounded-xl bg-surface-container-highest border border-outline-variant/30 text-xs font-bold text-on-surface hover:border-primary cursor-pointer disabled:opacity-50"
-          >
-            {isQuoting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : l("تطبيق", "Apply", "Appliquer")}
-          </button>
-        </div>
-        {quote?.couponError && <p className="text-[11px] text-rose-400 font-medium">{quote.couponError}</p>}
-        {quote?.couponCode && !quote.couponError && (
-          <p className="text-[11px] text-emerald-400 font-medium">
-            {l(
-              `تم التحقق من الكود ${quote.couponCode} (${quote.couponDiscountPercent}%)`,
-              `Verified ${quote.couponCode} (${quote.couponDiscountPercent}%)`,
-              `Code ${quote.couponCode} validé (${quote.couponDiscountPercent}%)`
-            )}
-          </p>
-        )}
-      </div>
+      <NfcOrderCouponBox
+        couponCode={couponCode}
+        setCouponCode={setCouponCode}
+        onApplyCoupon={onApplyCoupon}
+        quote={quote}
+        isQuoting={isQuoting}
+        l={l}
+      />
 
       {quoteError && (
         <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-[11px] text-rose-400 font-medium">
@@ -168,34 +140,7 @@ export function NfcOrderStepReview({
       )}
 
       {quote && (
-        <div className="p-3.5 rounded-xl bg-surface-container-high border border-outline-variant/25 space-y-1.5 text-xs">
-          <div className="flex justify-between text-on-surface-variant">
-            <span>{l("الخامة وسعر البطاقة:", "Material & unit:", "Matériau & unité :")} ({displayMaterial})</span>
-            <span className="font-mono">{fmt(quote.unitPrice, quote.currency)}</span>
-          </div>
-          <div className="flex justify-between text-on-surface-variant">
-            <span>{l(`المجموع الفرعي (×${quote.quantity}):`, `Subtotal (×${quote.quantity}):`, `Sous-total (×${quote.quantity}) :`)}</span>
-            <span className="font-mono">{fmt(quote.subtotal, quote.currency)}</span>
-          </div>
-          {quote.discountAmount > 0 && (
-            <div className="flex justify-between text-emerald-400 font-semibold">
-              <span>
-                {quote.appliedDiscountSource === "coupon"
-                  ? l(`خصم الكوبون (${quote.couponDiscountPercent}%):`, `Coupon (${quote.couponDiscountPercent}%):`, `Code (${quote.couponDiscountPercent}%) :`)
-                  : l(`خصم الكمية (${quote.bulkDiscountPercent}%):`, `Bulk (${quote.bulkDiscountPercent}%):`, `Volume (${quote.bulkDiscountPercent}%) :`)}
-              </span>
-              <span className="font-mono">-{fmt(quote.discountAmount, quote.currency)}</span>
-            </div>
-          )}
-          <div className="flex justify-between text-on-surface-variant">
-            <span>{l("الشحن التقديري:", "Estimated shipping:", "Livraison estimée :")}</span>
-            <span className="font-mono">{fmt(quote.shippingCost, quote.currency)}</span>
-          </div>
-          <div className="pt-2 border-t border-outline-variant/20 flex justify-between font-bold text-on-surface">
-            <span>{l("الإجمالي:", "Total:", "Total :")}</span>
-            <span className="font-mono text-primary text-sm">{fmt(quote.totalAmount, quote.currency)}</span>
-          </div>
-        </div>
+        <NfcOrderQuoteSummary quote={quote} displayMaterial={displayMaterial} fmt={fmt} l={l} />
       )}
     </div>
   );

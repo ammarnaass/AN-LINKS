@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server";
-import { escapeCsvCell } from "@/shared/utils/csv";
-import { fetchCreatorAnalyticsCsvRows, getNormalizedDate } from "@/features/analytics/server";
+import { buildAnalyticsCsvExport } from "@/features/analytics/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getCsvExportCopy } from "@/shared/i18n/utils/api-messages";
 
@@ -18,38 +17,15 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: copy.unauthorized }, { status: 401 });
     }
 
-    const rawRange = Number(request.nextUrl.searchParams.get("range"));
-    const rangeDays = rawRange === 7 || rawRange === 14 ? rawRange : 30;
-    const sinceDate = getNormalizedDate(new Date());
-    sinceDate.setUTCDate(sinceDate.getUTCDate() - rangeDays);
-
-    const exportData = await fetchCreatorAnalyticsCsvRows(session.user.id, sinceDate);
-    if (!exportData) {
-      return NextResponse.json({ success: false, error: copy.userNotFound }, { status: 404 });
+    const outcome = await buildAnalyticsCsvExport({
+      userId: session.user.id,
+      rawRange: request.nextUrl.searchParams.get("range"),
+      copy,
+    });
+    if (outcome.kind === "json") {
+      return NextResponse.json(outcome.payload, { status: outcome.status });
     }
-    const { dailyViews, userLinks } = exportData;
-
-    const lines: string[] = [];
-    lines.push(copy.viewsHeader);
-    for (const v of dailyViews) {
-      lines.push([escapeCsvCell(v.date.toISOString().split("T")[0]), escapeCsvCell(v.views)].join(","));
-    }
-
-    lines.push("");
-    lines.push(copy.linksHeader);
-    for (const l of userLinks) {
-      lines.push(
-        [
-          escapeCsvCell(l.title),
-          escapeCsvCell(l.url),
-          escapeCsvCell(l.clicksCount),
-          escapeCsvCell(l.isActive ? copy.active : copy.hidden),
-        ].join(",")
-      );
-    }
-
-    const csvContent = `\uFEFF${lines.join("\n")}`;
-    return new NextResponse(csvContent, {
+    return new NextResponse(outcome.content, {
       status: 200,
       headers: {
         "Content-Type": "text/csv; charset=utf-8",

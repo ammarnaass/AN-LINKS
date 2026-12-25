@@ -1,4 +1,4 @@
-import type { LocalizedTemplateGallery } from "./landing-templates-data";
+import type { LocalizedTemplateGallery } from "../../types/landing-templates.types";
 
 export const templatesFr: LocalizedTemplateGallery = {
   tag: "Aperçu interactif des modèles",

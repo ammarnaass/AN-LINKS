@@ -17,6 +17,12 @@ export async function saveNfcStudioCard(payload: UpdateNfcCardInput) {
   );
 }
 
+export async function fetchNfcProfileContact() {
+  return fetchJson<{ success?: boolean; profile?: { displayName?: string; phone?: string | null } }>(
+    "/api/profile"
+  );
+}
+
 export async function fetchCorsImageBlob(url: string, signal?: AbortSignal): Promise<Blob | null> {
   if (!url) return null;
   if (url.startsWith("/uploads/")) {

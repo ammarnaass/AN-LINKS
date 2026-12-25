@@ -25,15 +25,42 @@ vi.mock("@/shared/lib/rate-limiter", () => ({
   enforceRateLimitAsync: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock("@/features/appointments/server", async () => {
-  const actual = await vi.importActual<typeof import("@/features/appointments/server")>(
-    "@/features/appointments/server"
+vi.mock("@/features/appointments/server/calendar-busy.helper", async () => {
+  const actual = await vi.importActual<typeof import("@/features/appointments/server/calendar-busy.helper")>(
+    "@/features/appointments/server/calendar-busy.helper"
   );
   return {
     ...actual,
     assertNoGoogleCalendarConflict: vi.fn().mockResolvedValue(undefined),
+  };
+});
+
+vi.mock("@/features/appointments/server/booking-notifications.service", async () => {
+  const actual = await vi.importActual<typeof import("@/features/appointments/server/booking-notifications.service")>(
+    "@/features/appointments/server/booking-notifications.service"
+  );
+  return {
+    ...actual,
     dispatchBookingSideEffects: vi.fn().mockResolvedValue(undefined),
+  };
+});
+
+vi.mock("@/features/appointments/server/services.service", async () => {
+  const actual = await vi.importActual<typeof import("@/features/appointments/server/services.service")>(
+    "@/features/appointments/server/services.service"
+  );
+  return {
+    ...actual,
     getCreatorAppointmentQuota: vi.fn().mockResolvedValue({ allowPaidServices: true }),
+  };
+});
+
+vi.mock("@/features/appointments/server/slot-locker.service", async () => {
+  const actual = await vi.importActual<typeof import("@/features/appointments/server/slot-locker.service")>(
+    "@/features/appointments/server/slot-locker.service"
+  );
+  return {
+    ...actual,
     reserveSlotAtomic: vi.fn().mockResolvedValue({
       booking: {
         id: "book_1",

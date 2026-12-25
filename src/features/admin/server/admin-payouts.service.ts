@@ -1,13 +1,11 @@
 import { prisma } from "@/shared/db";
 import { toleranceForCurrency } from "@/shared/lib/money";
 import { convertWithCatalog, getActiveCurrencyCatalog } from "@/shared/server/currency-catalog.server";
-import {
-  computeBalanceWithDb,
-  dispatchInstantSariePayout,
-  processAutomatedPayout,
-  settleAffiliateRowsOnPayoutTx,
-} from "@/features/settings/server";
+import { computeBalanceWithDb } from "@/features/settings/server";
 import type { getAdminApiCopy } from "@/shared/i18n/utils/admin-api-i18n";
+import { handleAdminSarieDispatch } from "./admin-payouts.sarie.helper";
+import { runAdminAutoPayout } from "./admin-payouts.auto.helper";
+import { applyAdminPayoutTransaction } from "./admin-payouts.tx.helper";
 
 /** Returns the latest 100 payout requests along with Sarie runtime capability flag. */
 export async function listAdminPayoutRequests() {
@@ -48,24 +46,7 @@ export async function executeAdminPayoutAction(params: {
   }
 
   if (action === "SARIE_DISPATCH") {
-    try {
-      const result = await dispatchInstantSariePayout(payoutId);
-      await prisma.financialAuditLog
-        .create({
-          data: {
-            adminId: adminUserId,
-            action: "PAYOUT_SARIE_DISPATCH",
-            entity: "PayoutRequest",
-            entityId: payoutId,
-            details: { txRef: result.sarieTxRef, amount: result.amount },
-          },
-        })
-        .catch(() => {});
-      return { status: 200, payload: { success: true, payout: result } };
-    } catch (sarieErr) {
-      const msg = sarieErr instanceof Error ? sarieErr.message : t.sarieExecErr;
-      return { status: 400, payload: { success: false, error: msg } };
-    }
+    return handleAdminSarieDispatch({ payoutId, adminUserId, t });
   }
 
   const existing = await prisma.payoutRequest.findUnique({
@@ -103,32 +84,11 @@ export async function executeAdminPayoutAction(params: {
   let claimedForAuto = false;
 
   if (action === "AUTO_PAYOUT") {
-    const claim = await prisma.payoutRequest.updateMany({
-      where: { id: payoutId, status: { in: ["PENDING", "APPROVED"] } },
-      data: { status: "PROCESSING" },
-    });
-    if (claim.count === 0) return { status: 409, payload: { success: false, error: t.payoutClosedOrBusy } };
+    const autoResult = await runAdminAutoPayout({ existing, payoutId, t });
+    if (!autoResult.ok) return { status: autoResult.status, payload: autoResult.payload };
+    nextStatus = autoResult.nextStatus;
+    automatedRef = autoResult.automatedRef;
     claimedForAuto = true;
-    try {
-      const autoRes = await processAutomatedPayout(existing, {
-        iban: existing.user?.payoutProfile?.iban,
-        beneficiaryName: existing.user?.payoutProfile?.beneficiaryName,
-        bankName: existing.user?.payoutProfile?.bankName,
-      });
-      if (!autoRes.success || autoRes.status === "FAILED") {
-        await prisma.payoutRequest
-          .updateMany({ where: { id: payoutId, status: "PROCESSING" }, data: { status: existing.status } })
-          .catch(() => {});
-        return { status: 400, payload: { success: false, error: autoRes.error || t.autoPayoutErr } };
-      }
-      nextStatus = autoRes.status;
-      automatedRef = autoRes.externalPayoutRef || null;
-    } catch (autoErr) {
-      await prisma.payoutRequest
-        .updateMany({ where: { id: payoutId, status: "PROCESSING" }, data: { status: existing.status } })
-        .catch(() => {});
-      throw autoErr;
-    }
   }
 
   const catalog = nextStatus === "TRANSFERRED" ? await getActiveCurrencyCatalog() : null;
@@ -136,58 +96,18 @@ export async function executeAdminPayoutAction(params: {
     ? convertWithCatalog(existing.amount, payoutCurr, catalog.baseCurrency, catalog)
     : undefined;
 
-  const updated = await prisma.$transaction(async (tx) => {
-    const row = await tx.payoutRequest.update({
-      where: { id: payoutId, status: claimedForAuto ? "PROCESSING" : { in: ["PENDING", "APPROVED"] } },
-      data: {
-        status: nextStatus,
-        processedAt: nextStatus !== "APPROVED" ? new Date() : existing.processedAt,
-        transferReference: transferReference?.trim() || existing.transferReference,
-        externalPayoutRef: automatedRef || existing.externalPayoutRef,
-        rejectionReason: nextStatus === "REJECTED" ? rejectionReason?.trim() || "مرفوض إدارياً" : null,
-        ...(nextStatus === "TRANSFERRED" && catalog
-          ? {
-              settlementCurrency: payoutCurr,
-              settlementAmount: existing.amount,
-              baseCurrency: catalog.baseCurrency,
-              baseAmount: settledBaseAmount,
-              fxRateApplied: catalog.numericRateMap[payoutCurr] || 1.0,
-            }
-          : {}),
-      },
-    });
-    if (nextStatus === "TRANSFERRED") {
-      await settleAffiliateRowsOnPayoutTx(tx, {
-        userId: existing.userId,
-        amount: existing.amount,
-        payoutCurrency: payoutCurr,
-        payoutRef: row.transferReference || row.externalPayoutRef,
-      });
-    }
-    if (nextStatus === "REJECTED" && tx.creatorLedgerEntry?.create) {
-      await tx.creatorLedgerEntry.create({
-        data: {
-          userId: existing.userId,
-          type: "CREDIT",
-          sourceType: "ADJUSTMENT",
-          sourceId: existing.id,
-          amount: existing.amount,
-          currency: existing.currency,
-          description: `إعادة رصيد طلب صرف مرفوض (${row.rejectionReason || "مرفوض إدارياً"})`,
-          idempotencyKey: `payout_reject:${existing.id}`,
-        },
-      });
-    }
-    await tx.financialAuditLog.create({
-      data: {
-        adminId: adminUserId,
-        action: `PAYOUT_${nextStatus}`,
-        entity: "PayoutRequest",
-        entityId: payoutId,
-        details: { amount: existing.amount, transferReference: row.transferReference },
-      },
-    });
-    return row;
+  const updated = await applyAdminPayoutTransaction({
+    existing,
+    payoutId,
+    adminUserId,
+    nextStatus,
+    claimedForAuto,
+    transferReference,
+    rejectionReason,
+    automatedRef,
+    catalog,
+    settledBaseAmount,
+    payoutCurr,
   });
 
   return { status: 200, payload: { success: true, request: updated } };

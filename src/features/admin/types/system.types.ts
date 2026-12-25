@@ -1,3 +1,7 @@
+import type { GatewayId } from "./gateway.types";
+
+export type { GatewayId };
+
 export type AdminTabKey =
   | "analytics"
   | "users"
@@ -18,9 +22,6 @@ export type AdminTabKey =
   | "notifications"
   | "newsletter"
   | "reports";
-
-export type GatewayId =
-  | "mada" | "apple_pay" | "visa_mastercard" | "stc_pay" | "tamara" | "tabby" | "fawry" | "stripe" | "paypal";
 
 export interface AdminGatewayConfig {
   id: GatewayId;

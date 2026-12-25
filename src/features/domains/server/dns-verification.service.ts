@@ -1,12 +1,12 @@
 import { prisma } from "@/shared/db";
 import { ServiceError } from "@/shared/lib/service-error";
-import { getActiveAdminGrantWhere, getActiveSubscriptionWhere } from "@/shared/server";
 import { syncVercelProjectDomain } from "./vercel-domain-sync.helper";
 import {
   checkDnsRecords,
   generateVerificationToken,
   validateDomainFormat,
 } from "./dns-record-check.helper";
+import { CustomDomainQuotaError, assertCustomDomainQuota } from "./domain-quota.helper";
 
 export {
   checkDnsRecords,
@@ -14,53 +14,10 @@ export {
   validateDomainFormat,
 } from "./dns-record-check.helper";
 export type { DomainValidationResult } from "./dns-record-check.helper";
-
-export class CustomDomainQuotaError extends ServiceError {
-  status = 403;
-  constructor(message?: string) {
-    super(
-      "DOMAIN_QUOTA_FORBIDDEN",
-      403,
-      message || {
-        ar: "النطاق المخصص متاح لباقتي المحترفين والأعمال فقط. يرجى الترقية للمتابعة.",
-        en: "Custom domains are exclusive to Pro and Business plans. Upgrade to continue.",
-        fr: "Les domaines personnalisés sont réservés aux offres Pro et Business.",
-      }
-    );
-  }
-}
-
-export async function assertCustomDomainQuota(userId: string): Promise<void> {
-  if (typeof prisma.userSubscription?.findFirst !== "function") {
-    return;
-  }
-  const user = await prisma.user?.findUnique?.({
-    where: { id: userId },
-    select: { role: true },
-  });
-  if (user?.role === "ADMIN") {
-    return;
-  }
-  const [activeSub, activeGrant] = await Promise.all([
-    prisma.userSubscription.findFirst({
-      where: { userId, ...getActiveSubscriptionWhere() },
-      include: { plan: { include: { quotas: true } } },
-    }),
-    typeof prisma.adminSubscriptionGrant?.findFirst === "function"
-      ? prisma.adminSubscriptionGrant.findFirst({
-          where: { userId, ...getActiveAdminGrantWhere() },
-          orderBy: { createdAt: "desc" },
-          include: { plan: { include: { quotas: true } } },
-        })
-      : Promise.resolve(null),
-  ]);
-  if (!activeSub?.plan?.quotas?.allowCustomDomain && !activeGrant?.plan?.quotas?.allowCustomDomain) {
-    throw new CustomDomainQuotaError();
-  }
-}
+export { CustomDomainQuotaError, assertCustomDomainQuota };
 
 export async function getUserCustomDomain(userId: string) {
-  const profile = await prisma.profile.findUnique({
+  return prisma.profile.findUnique({
     where: { userId },
     select: {
       customDomain: true,
@@ -69,8 +26,6 @@ export async function getUserCustomDomain(userId: string) {
       domainVerifiedAt: true,
     },
   });
-
-  return profile;
 }
 
 export async function setCustomDomain(userId: string, rawDomain: string) {
@@ -86,12 +41,8 @@ export async function setCustomDomain(userId: string, rawDomain: string) {
   }
 
   const domain = validation.cleanDomain;
-
   const existing = await prisma.profile.findFirst({
-    where: {
-      customDomain: domain,
-      userId: { not: userId },
-    },
+    where: { customDomain: domain, userId: { not: userId } },
   });
 
   if (existing) {
@@ -104,7 +55,7 @@ export async function setCustomDomain(userId: string, rawDomain: string) {
 
   const token = generateVerificationToken();
 
-  const updated = await prisma.profile.update({
+  return prisma.profile.update({
     where: { userId },
     data: {
       customDomain: domain,
@@ -118,8 +69,6 @@ export async function setCustomDomain(userId: string, rawDomain: string) {
       domainVerificationToken: true,
     },
   });
-
-  return updated;
 }
 
 export async function verifyCustomDomain(userId: string) {
@@ -151,14 +100,10 @@ export async function verifyCustomDomain(userId: string) {
   if (check.verified) {
     await prisma.profile.update({
       where: { userId },
-      data: {
-        domainVerified: true,
-        domainVerifiedAt: new Date(),
-      },
+      data: { domainVerified: true, domainVerifiedAt: new Date() },
     });
 
     const hostingSync = await syncVercelProjectDomain(profile.customDomain, "add");
-
     return {
       verified: true,
       domain: profile.customDomain,
@@ -176,10 +121,7 @@ export async function verifyCustomDomain(userId: string) {
 
 export async function removeCustomDomain(userId: string) {
   const existing = await prisma.profile
-    .findUnique({
-      where: { userId },
-      select: { customDomain: true },
-    })
+    .findUnique({ where: { userId }, select: { customDomain: true } })
     .catch(() => null);
 
   await prisma.profile.update({

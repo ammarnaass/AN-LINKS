@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyEmailToken } from "@/features/auth/server";
+import { verifyEmailForRequest } from "@/features/auth/server";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAuthApiCopy } from "@/shared/i18n/utils/auth-api-i18n";
@@ -30,41 +30,10 @@ export async function POST(request: NextRequest) {
     if (limited) return limited;
 
     const body = await request.json().catch(() => null);
-    if (!body || typeof body !== "object") {
-      return NextResponse.json(
-        { success: false, error: t.invalidPayload },
-        { status: 400 }
-      );
-    }
-
-    const token = typeof body.token === "string" ? body.token : "";
-    if (!token.trim()) {
-      return NextResponse.json(
-        { success: false, error: t.verifyTokenReq },
-        { status: 400 }
-      );
-    }
-
-    const result = await verifyEmailToken(token);
-    if (!result.ok) {
-      return NextResponse.json(
-        { success: false, error: result.error || t.verifyEmailErr },
-        { status: 400 }
-      );
-    }
-
-    return NextResponse.json(
-      {
-        success: true,
-        message: t.verifyEmailOk,
-      },
-      { status: 200 }
-    );
+    const outcome = await verifyEmailForRequest({ body, t });
+    return NextResponse.json(outcome.payload, { status: outcome.status });
   } catch (error) {
     console.error("Verify email API error:", error);
-    return NextResponse.json(
-      { success: false, error: t.unexpectedErr },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: t.unexpectedErr }, { status: 500 });
   }
 }

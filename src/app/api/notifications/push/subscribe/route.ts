@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerAuthStatus } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
-import { assertSafeWebhookUrl } from "@/features/webhooks/server";
 import {
   getUserPushSubscriptionCount,
-  registerPushSubscription,
+  registerPushSubscriptionForRequest,
   removePushSubscription,
 } from "@/features/notifications/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
@@ -49,39 +48,13 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json().catch(() => null);
-    if (!body || typeof body !== "object") {
-      return NextResponse.json({ success: false, error: t.invalidPayload }, { status: 400 });
-    }
-    if (!body.endpoint || !body.keys) {
-      return NextResponse.json(
-        { success: false, error: t.pushSubIncomplete },
-        { status: 400 }
-      );
-    }
-
-    const endpoint = typeof body.endpoint === "string" ? body.endpoint.trim() : "";
-    if (!endpoint.startsWith("https://")) {
-      return NextResponse.json(
-        { success: false, error: t.pushHttpsReq },
-        { status: 400 }
-      );
-    }
-    const ssrfCheck = await assertSafeWebhookUrl(endpoint);
-    if (!ssrfCheck.ok) {
-      return NextResponse.json(
-        { success: false, error: ssrfCheck.error || t.pushBlocked },
-        { status: 400 }
-      );
-    }
-
-    const sub = await registerPushSubscription({
+    const outcome = await registerPushSubscriptionForRequest({
       userId: auth.user.id,
-      endpoint,
-      keys: body.keys,
+      body,
       userAgent: req.headers.get("user-agent") || undefined,
+      t,
     });
-
-    return NextResponse.json({ success: true, subscriptionId: sub.id });
+    return NextResponse.json(outcome.payload, { status: outcome.status });
   } catch (err: unknown) {
     return safeCaughtErrorResponse(err, t.invalidRequest, 400, "Push subscribe error", resolveApiLocale(req));
   }

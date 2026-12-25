@@ -5,6 +5,13 @@ import { CreateCurrencyInput } from "../../../types/admin.types";
 import { AppButton, useEscapeKey } from "@/shared/ui";
 import { getFontClass, useTranslation } from "@/shared/i18n";
 import { X, Plus, AlertCircle, Coins } from "lucide-react";
+import { NewCurrencyFields } from "./NewCurrencyFields";
+import {
+  INITIAL_NEW_CURRENCY_FORM,
+  buildCreateCurrencyInput,
+  validateNewCurrencyForm,
+  type NewCurrencyFormState,
+} from "./new-currency.helper";
 
 export interface NewCurrencyModalProps {
   isOpen: boolean;
@@ -18,23 +25,13 @@ export function NewCurrencyModal({
 }: NewCurrencyModalProps) {
   const { t, locale, direction } = useTranslation();
   const titleId = useId();
-  const [code, setCode] = useState("");
-  const [nameAr, setNameAr] = useState("");
-  const [nameEn, setNameEn] = useState("");
-  const [symbol, setSymbol] = useState("");
-  const [symbolEn, setSymbolEn] = useState("");
-  const [decimals, setDecimals] = useState<number>(2);
-  const [exchangeRateToUSD, setExchangeRateToUSD] = useState<number>(1.0);
-  const [autoDetectCountries, setAutoDetectCountries] = useState("");
-  const [isActive, setIsActive] = useState(true);
-  const [isRateLocked, setIsRateLocked] = useState(false);
-  const [isBaseCurrency, setIsBaseCurrency] = useState(false);
+  const [form, setForm] = useState<NewCurrencyFormState>(INITIAL_NEW_CURRENCY_FORM);
   const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
     if (isOpen) {
-      setCode(""); setNameAr(""); setNameEn(""); setSymbol(""); setSymbolEn(""); setDecimals(2);
-      setExchangeRateToUSD(1.0); setAutoDetectCountries(""); setIsActive(true); setIsRateLocked(false); setIsBaseCurrency(false); setStatusMessage(null);
+      setForm(INITIAL_NEW_CURRENCY_FORM);
+      setStatusMessage(null);
     }
   }, [isOpen]);
 
@@ -45,30 +42,17 @@ export function NewCurrencyModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setStatusMessage(null);
-    const cleanCode = code.trim().toUpperCase();
-    if (!cleanCode || cleanCode.length < 2 || cleanCode.length > 5) {
+    const validationError = validateNewCurrencyForm(form);
+    if (validationError === "iso") {
       setStatusMessage({ type: "error", text: t("admin.financials.currencies.newErrIso") });
       return;
     }
-    if (!nameAr.trim() || !symbol.trim() || exchangeRateToUSD <= 0) {
+    if (validationError === "fields") {
       setStatusMessage({ type: "error", text: t("admin.financials.currencies.newErrFields") });
       return;
     }
 
-    const countries = autoDetectCountries.split(",").map((c) => c.trim().toUpperCase()).filter(Boolean);
-    const success = await onAdd({
-      code: cleanCode,
-      nameAr: nameAr.trim(),
-      nameEn: nameEn.trim() || undefined,
-      symbol: symbol.trim(),
-      symbolEn: symbolEn.trim() || undefined,
-      decimals,
-      exchangeRateToUSD: Number(exchangeRateToUSD),
-      isActive: isBaseCurrency ? true : isActive,
-      isRateLocked,
-      isBaseCurrency,
-      autoDetectCountries: countries,
-    });
+    const success = await onAdd(buildCreateCurrencyInput(form));
     if (success) {
       setStatusMessage({ type: "success", text: t("admin.financials.currencies.newOk") });
       setTimeout(() => onClose(), 800);
@@ -102,62 +86,11 @@ export function NewCurrencyModal({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          <div>
-            <label className="font-bold text-on-surface block mb-1">{t("admin.financials.currencies.newIsoLabel")}</label>
-            <input type="text" placeholder={t("admin.financials.currencies.newIsoPlaceholder")} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} dir="ltr" className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface font-mono text-sm focus:outline-none focus:border-primary uppercase" maxLength={5} required />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="font-bold text-on-surface block mb-1">{t("admin.financials.currencies.colName")}</label>
-              <input type="text" placeholder="ريال قطري" value={nameAr} onChange={(e) => setNameAr(e.target.value)} className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface text-xs focus:outline-none focus:border-primary" required />
-            </div>
-            <div>
-              <label className="font-bold text-on-surface block mb-1">{t("admin.financials.plans.nameEnLabel")}</label>
-              <input type="text" placeholder="Qatari Riyal" value={nameEn} onChange={(e) => setNameEn(e.target.value)} dir="ltr" className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface text-xs focus:outline-none focus:border-primary" />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3">
-            <div>
-              <label className="font-bold text-on-surface block mb-1">{t("admin.financials.currencies.colSymbol")}</label>
-              <input type="text" placeholder="ر.ق" value={symbol} onChange={(e) => setSymbol(e.target.value)} className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface font-mono text-xs focus:outline-none focus:border-primary" required />
-            </div>
-            <div>
-              <label className="font-bold text-on-surface block mb-1">Symbol (EN)</label>
-              <input type="text" placeholder="QAR" value={symbolEn} onChange={(e) => setSymbolEn(e.target.value)} dir="ltr" className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface font-mono text-xs focus:outline-none focus:border-primary" />
-            </div>
-            <div>
-              <label className="font-bold text-on-surface block mb-1">Decimals</label>
-              <select value={decimals} onChange={(e) => setDecimals(Number(e.target.value))} className="w-full px-3 py-2 rounded-xl border border-outline-variant/30 bg-surface font-mono text-xs focus:outline-none focus:border-primary">
-                <option value={0}>0</option>
-                <option value={2}>2</option>
-                <option value={3}>3</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="font-bold text-on-surface block mb-1">{t("admin.financials.currencies.newRateLabel")}</label>
-            <input type="number" step="0.0001" min="0.0001" placeholder="3.64" value={exchangeRateToUSD} onChange={(e) => setExchangeRateToUSD(parseFloat(e.target.value) || 0)} className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface font-mono text-xs focus:outline-none focus:border-primary" required />
-            <span className="text-[10px] text-on-surface-variant mt-1 block">{t("admin.financials.currencies.newRateHint")}</span>
-          </div>
-
-          <div>
-            <label className="font-bold text-on-surface block mb-1">{t("admin.financials.currencies.countriesLabel")}</label>
-            <input type="text" placeholder="QA, QA-DOH" value={autoDetectCountries} onChange={(e) => setAutoDetectCountries(e.target.value.toUpperCase())} dir="ltr" className="w-full px-3.5 py-2 rounded-xl border border-outline-variant/30 bg-surface font-mono text-xs focus:outline-none focus:border-primary uppercase" />
-          </div>
-
-          <div className="flex items-center gap-4 pt-1">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="w-4 h-4 rounded text-primary focus:ring-primary" />
-              <span className="font-bold text-on-surface text-xs">{t("admin.financials.currencies.enablePayLabel")}</span>
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={isBaseCurrency} onChange={(e) => setIsBaseCurrency(e.target.checked)} className="w-4 h-4 rounded text-primary focus:ring-primary" />
-              <span className="font-bold text-on-surface text-xs">{t("admin.financials.currencies.setBaseTitle")}</span>
-            </label>
-          </div>
+          <NewCurrencyFields
+            form={form}
+            onChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
+            t={t}
+          />
 
           {statusMessage && (
             <div className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 ${statusMessage.type === "success" ? "bg-primary/10 text-primary border border-primary/20" : "bg-error/10 text-error border border-error/20"}`}>

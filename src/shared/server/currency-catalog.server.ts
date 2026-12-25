@@ -9,6 +9,16 @@ import {
   normalizeCurrencyCode,
 } from "@/shared/lib/money";
 
+import type {
+  CurrencyCatalogDbLike,
+  CurrencyConfigRowLike,
+} from "./currency-catalog.types";
+
+export type {
+  CurrencyCatalogDbLike,
+  CurrencyConfigRowLike,
+} from "./currency-catalog.types";
+
 export {
   fetchLiveExchangeRatesFromProvider,
   syncLiveExchangeRates,
@@ -17,36 +27,12 @@ export {
   type SyncLiveExchangeRatesResult,
 } from "./currency-sync.server";
 
-export interface CurrencyConfigRowLike {
-  code: string;
-  nameAr?: string | null;
-  nameEn?: string | null;
-  symbol?: string | null;
-  symbolEn?: string | null;
-  decimals?: number | null;
-  exchangeRateToUSD: number;
-  isBaseCurrency?: boolean | null;
-  isActive?: boolean | null;
-  isRateLocked?: boolean | null;
-  fxRateSource?: string | null;
-  fxRateUpdatedAt?: Date | string | null;
-  autoDetectCountries?: string[] | null;
-}
-
 export interface CurrencyCatalog {
   currencies: CurrencySpec[];
   baseCurrency: string;
   baseSpec: CurrencySpec;
   rateMap: Record<string, CurrencySpec>;
   numericRateMap: Record<string, number>;
-}
-
-export interface CurrencyCatalogDbLike {
-  currencyConfig?: {
-    findMany?: (args?: Record<string, unknown>) => PromiseLike<CurrencyConfigRowLike[]>;
-    update?: (args: Record<string, unknown>) => PromiseLike<unknown>;
-  };
-  $transaction?: <T>(fn: (tx: unknown) => Promise<T>) => Promise<T>;
 }
 
 function toCurrencySpec(row: CurrencyConfigRowLike): CurrencySpec {

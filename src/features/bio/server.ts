@@ -6,4 +6,8 @@ export * from "./server/og-card.service";
 export * from "./server/og-card-jsx";
 export * from "./server/welcome-email.helper";
 export * from "./server/report.service";
+export * from "./server/report-api.service";
+export * from "./server/sponsor-inquiry.service";
+export * from "./server/verify-link.service";
+export * from "./server/newsletter-subscription.service";
 export * from "./server/sitemap.service";

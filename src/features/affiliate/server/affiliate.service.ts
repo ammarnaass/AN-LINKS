@@ -1,10 +1,13 @@
 import { prisma } from "@/shared/db";
 import { normalizeCommissionToSar } from "./creator-affiliate-conversion.helper";
+import { settleEscrowCommissions } from "./affiliate-settlement.helper";
 import {
   AffiliateAttributionResult,
   SubscriptionCommissionInput,
   CreatorAffiliateSummary,
 } from "../types/affiliate.types";
+
+export { settleEscrowCommissions };
 
 const DEFAULT_COMMISSION_RATE = 20.0; // 20% recurring creator commission
 const ESCROW_DAYS = 30; // 30-day anti-chargeback safety hold
@@ -30,7 +33,6 @@ export async function recordReferralAttribution(
     return { attributed: false, reason: "REFERRER_NOT_FOUND" };
   }
 
-  // Anti-self-referral prevention guard
   if (referrer.id === referredUserId) {
     return { attributed: false, reason: "SELF_REFERRAL_BLOCKED" };
   }
@@ -69,12 +71,11 @@ export async function processSubscriptionCommission(input: SubscriptionCommissio
   });
 
   if (!buyer || !buyer.referredById) {
-    return null; // Organic subscriber without referral
+    return null;
   }
 
-  const commissionAmount = Math.round(
-    input.invoiceAmount * (DEFAULT_COMMISSION_RATE / 100) * 100
-  ) / 100;
+  const commissionAmount =
+    Math.round(input.invoiceAmount * (DEFAULT_COMMISSION_RATE / 100) * 100) / 100;
 
   const now = new Date();
   const escrowUntil = new Date(now.getTime() + ESCROW_DAYS * 24 * 60 * 60 * 1000);
@@ -95,76 +96,6 @@ export async function processSubscriptionCommission(input: SubscriptionCommissio
       escrowUntil,
     },
   });
-}
-
-export async function settleEscrowCommissions(): Promise<number> {
-  const now = new Date();
-  const readyRows =
-    (typeof prisma.affiliateCommissionLog.findMany === "function"
-      ? await prisma.affiliateCommissionLog.findMany({
-          where: {
-            status: "ESCROW",
-            escrowUntil: { lte: now },
-          },
-          select: {
-            id: true,
-            referrerId: true,
-            invoiceId: true,
-            planSlug: true,
-            commissionAmount: true,
-            currency: true,
-          },
-        })
-      : null) || [];
-
-  if (readyRows.length === 0) {
-    const fallback = await prisma.affiliateCommissionLog.updateMany({
-      where: {
-        status: "ESCROW",
-        escrowUntil: { lte: now },
-      },
-      data: {
-        status: "CLEARED",
-        clearedAt: now,
-      },
-    });
-    return fallback?.count || 0;
-  }
-
-  const runSettle = async (tx: typeof prisma) => {
-    const result = await tx.affiliateCommissionLog.updateMany({
-      where: {
-        id: { in: readyRows.map((r) => r.id) },
-        status: "ESCROW",
-      },
-      data: {
-        status: "CLEARED",
-        clearedAt: now,
-      },
-    });
-
-    if (result.count > 0 && typeof tx.creatorLedgerEntry?.createMany === "function") {
-      await tx.creatorLedgerEntry.createMany({
-        data: readyRows.map((row) => ({
-          userId: row.referrerId,
-          type: "CREDIT",
-          sourceType: "AFFILIATE",
-          sourceId: row.id,
-          amount: row.commissionAmount,
-          currency: (row.currency || "SAR").toUpperCase(),
-          description: `عمولة إحالة محررة (${row.planSlug})`,
-          idempotencyKey: `affiliate:${row.id}`,
-        })),
-        skipDuplicates: true,
-      });
-    }
-
-    return result.count;
-  };
-
-  return typeof (prisma as { $transaction?: unknown }).$transaction === "function"
-    ? prisma.$transaction((tx) => runSettle(tx as typeof prisma))
-    : runSettle(prisma);
 }
 
 export async function getCreatorAffiliateSummary(userId: string): Promise<CreatorAffiliateSummary> {

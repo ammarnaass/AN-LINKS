@@ -1,116 +1,45 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
-import type {
-  EntitlementSource,
-  PlanQuotaConfig,
-  SubscriptionStatus,
-} from "../types/subscription.types";
+import {
+  type EffectiveEntitlementPlan,
+  type EffectiveEntitlementResult,
+  type SubscriptionPeriodCandidate,
+  hasValidSubscriptionPeriod,
+  isGrantValid,
+  mapPlanQuotaConfig,
+  normalizeEntitlementStatus,
+} from "./effective-entitlement.types";
 
-export interface SubscriptionPeriodCandidate {
-  status?: string | null;
-  billingCycle?: string | null;
-  currentPeriodEnd?: Date | string | null;
-}
+export type {
+  EffectiveEntitlementPlan,
+  EffectiveEntitlementResult,
+  SubscriptionPeriodCandidate,
+};
+export { hasValidSubscriptionPeriod, mapPlanQuotaConfig };
 
-/** Returns true if a subscription row is ACTIVE/TRIAL and not past its validity window. */
-export function hasValidSubscriptionPeriod(
-  sub: SubscriptionPeriodCandidate | null | undefined,
-  now: Date = new Date()
-): boolean {
-  if (!sub) return false;
-  const status = String(sub.status || "").toUpperCase();
-  if (status !== "ACTIVE" && status !== "TRIAL") return false;
-  if (String(sub.billingCycle || "").toUpperCase() === "LIFETIME") return true;
-  if (!sub.currentPeriodEnd) return false;
-  const end =
-    sub.currentPeriodEnd instanceof Date
-      ? sub.currentPeriodEnd
-      : new Date(sub.currentPeriodEnd);
-  return !Number.isNaN(end.getTime()) && end.getTime() > now.getTime();
-}
+const PAID_QUOTA_DEFAULTS = {
+  maxLinks: 50,
+  maxSocials: 15,
+  allowAppointments: true,
+};
 
-export interface EffectiveEntitlementPlan {
+function mapPlanMeta(plan: {
   id: string;
   slug: string;
   nameAr: string;
   nameEn: string;
   badgeAr: string | null;
-  badgeEn?: string | null;
   sortOrder?: number;
-}
-
-export interface EffectiveEntitlementResult {
-  isSubscribed: boolean;
-  effectiveSource: EntitlementSource;
-  status: SubscriptionStatus;
-  billingCycle: string;
-  currency: string;
-  amountPaid: number;
-  currentPeriodEnd: Date | null;
-  cancelAtPeriodEnd: boolean;
-  plan: EffectiveEntitlementPlan;
-  quotas: PlanQuotaConfig;
-  grantId?: string | null;
-  grantReason?: string | null;
-  gatewayCode?: string | null;
-  gatewaySubscriptionId?: string | null;
-}
-
-const DEFAULT_FREE_QUOTAS: PlanQuotaConfig = {
-  maxLinks: 15,
-  maxSocials: 4,
-  allowCustomDomain: false,
-  allowRemoveBranding: false,
-  allowAdvancedThemes: false,
-  allowDetailedAnalytics: false,
-  allowPrioritySupport: false,
-  customCssAllowed: false,
-  storeCommissionRate: 5.0,
-  allowAppointments: false,
-  allowOutgoingWebhooks: false,
-  allowAiCopilot: false,
-};
-
-export function mapPlanQuotaConfig(
-  quota: Record<string, unknown> | null | undefined,
-  defaults: Partial<PlanQuotaConfig> = {}
-): PlanQuotaConfig {
-  const base = { ...DEFAULT_FREE_QUOTAS, ...defaults };
-  if (!quota) return base;
+  badgeEn?: string | null;
+}, includeBadgeEn = true): EffectiveEntitlementPlan {
   return {
-    maxLinks: typeof quota.maxLinks === "number" ? quota.maxLinks : base.maxLinks,
-    maxSocials: typeof quota.maxSocials === "number" ? quota.maxSocials : base.maxSocials,
-    allowCustomDomain: Boolean(quota.allowCustomDomain ?? base.allowCustomDomain),
-    allowRemoveBranding: Boolean(quota.allowRemoveBranding ?? base.allowRemoveBranding),
-    allowAdvancedThemes: Boolean(quota.allowAdvancedThemes ?? base.allowAdvancedThemes),
-    allowDetailedAnalytics: Boolean(quota.allowDetailedAnalytics ?? base.allowDetailedAnalytics),
-    allowPrioritySupport: Boolean(quota.allowPrioritySupport ?? base.allowPrioritySupport),
-    customCssAllowed: Boolean(quota.customCssAllowed ?? base.customCssAllowed),
-    storeCommissionRate:
-      typeof quota.storeCommissionRate === "number"
-        ? quota.storeCommissionRate
-        : base.storeCommissionRate,
-    allowAppointments: Boolean(quota.allowAppointments ?? base.allowAppointments),
-    allowOutgoingWebhooks: Boolean(quota.allowOutgoingWebhooks ?? base.allowOutgoingWebhooks),
-    allowAiCopilot: Boolean(quota.allowAiCopilot ?? base.allowAiCopilot),
+    id: plan.id,
+    slug: plan.slug,
+    nameAr: plan.nameAr,
+    nameEn: plan.nameEn,
+    badgeAr: plan.badgeAr,
+    badgeEn: includeBadgeEn ? (plan.badgeEn ?? null) : null,
+    sortOrder: plan.sortOrder,
   };
-}
-
-function isGrantValid(
-  grant: { status?: string | null; expiresAt?: Date | string | null } | null | undefined,
-  now: Date
-): boolean {
-  if (!grant || String(grant.status || "").toUpperCase() !== "ACTIVE") return false;
-  if (!grant.expiresAt) return true;
-  const end = grant.expiresAt instanceof Date ? grant.expiresAt : new Date(grant.expiresAt);
-  return !Number.isNaN(end.getTime()) && end.getTime() > now.getTime();
-}
-
-function normalizeStatus(raw?: string | null): SubscriptionStatus {
-  const upper = String(raw || "").toUpperCase();
-  if (upper === "ACTIVE" || upper === "TRIAL" || upper === "PAST_DUE" || upper === "CANCELED" || upper === "EXPIRED") {
-    return upper;
-  }
-  return "FREE";
 }
 
 /**
@@ -150,10 +79,7 @@ export async function resolveEffectiveEntitlement(
 
   const subValid = Boolean(sub && sub.plan?.slug !== "free" && hasValidSubscriptionPeriod(sub, now));
   const grantValid = Boolean(grant && grant.plan?.slug !== "free" && isGrantValid(grant, now));
-
-  const subOrder = sub?.plan?.sortOrder ?? 0;
-  const grantOrder = grant?.plan?.sortOrder ?? 0;
-  const preferGrant = grantValid && (!subValid || grantOrder >= subOrder);
+  const preferGrant = grantValid && (!subValid || (grant?.plan?.sortOrder ?? 0) >= (sub?.plan?.sortOrder ?? 0));
 
   if (preferGrant && grant?.plan) {
     return {
@@ -165,20 +91,8 @@ export async function resolveEffectiveEntitlement(
       amountPaid: 0,
       currentPeriodEnd: grant.expiresAt ? new Date(grant.expiresAt) : null,
       cancelAtPeriodEnd: false,
-      plan: {
-        id: grant.plan.id,
-        slug: grant.plan.slug,
-        nameAr: grant.plan.nameAr,
-        nameEn: grant.plan.nameEn,
-        badgeAr: grant.plan.badgeAr,
-        badgeEn: (grant.plan as { badgeEn?: string | null }).badgeEn ?? null,
-        sortOrder: grant.plan.sortOrder,
-      },
-      quotas: mapPlanQuotaConfig(grant.plan.quotas as unknown as Record<string, unknown>, {
-        maxLinks: 50,
-        maxSocials: 15,
-        allowAppointments: true,
-      }),
+      plan: mapPlanMeta(grant.plan as { id: string; slug: string; nameAr: string; nameEn: string; badgeAr: string | null; sortOrder?: number; badgeEn?: string | null }),
+      quotas: mapPlanQuotaConfig(grant.plan.quotas as unknown as Record<string, unknown>, PAID_QUOTA_DEFAULTS),
       grantId: grant.id,
       grantReason: grant.reason,
       gatewayCode: sub?.gatewayCode ?? null,
@@ -192,38 +106,23 @@ export async function resolveEffectiveEntitlement(
     return {
       isSubscribed: true,
       effectiveSource: isManual ? "MANUAL_ADMIN" : "GATEWAY",
-      status: normalizeStatus(sub.status),
+      status: normalizeEntitlementStatus(sub.status),
       billingCycle: sub.billingCycle,
       currency: sub.currency,
       amountPaid: sub.amountPaid,
       currentPeriodEnd: sub.currentPeriodEnd ? new Date(sub.currentPeriodEnd) : null,
       cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
-      plan: {
-        id: sub.plan.id,
-        slug: sub.plan.slug,
-        nameAr: sub.plan.nameAr,
-        nameEn: sub.plan.nameEn,
-        badgeAr: sub.plan.badgeAr,
-        badgeEn: (sub.plan.quotas ? (sub.plan as { badgeEn?: string | null }).badgeEn : null) ?? null,
-        sortOrder: sub.plan.sortOrder,
-      },
-      quotas: mapPlanQuotaConfig(sub.plan.quotas as unknown as Record<string, unknown>, {
-        maxLinks: 50,
-        maxSocials: 15,
-        allowAppointments: true,
-      }),
+      plan: mapPlanMeta(sub.plan as { id: string; slug: string; nameAr: string; nameEn: string; badgeAr: string | null; sortOrder?: number; badgeEn?: string | null }, Boolean(sub.plan.quotas)),
+      quotas: mapPlanQuotaConfig(sub.plan.quotas as unknown as Record<string, unknown>, PAID_QUOTA_DEFAULTS),
       gatewayCode,
       gatewaySubscriptionId: sub.gatewaySubscriptionId ?? null,
     };
   }
 
-  const freeQuotas = mapPlanQuotaConfig(
-    freePlan?.quotas as unknown as Record<string, unknown> | undefined
-  );
   return {
     isSubscribed: false,
     effectiveSource: "FREE",
-    status: sub ? normalizeStatus(sub.status) : "FREE",
+    status: sub ? normalizeEntitlementStatus(sub.status) : "FREE",
     billingCycle: sub?.billingCycle || "MONTHLY",
     currency: sub?.currency || "USD",
     amountPaid: sub?.amountPaid ?? 0,
@@ -238,7 +137,7 @@ export async function resolveEffectiveEntitlement(
       badgeEn: null,
       sortOrder: 1,
     },
-    quotas: freeQuotas,
+    quotas: mapPlanQuotaConfig(freePlan?.quotas as unknown as Record<string, unknown> | undefined),
     gatewayCode: sub?.gatewayCode ?? null,
     gatewaySubscriptionId: sub?.gatewaySubscriptionId ?? null,
   };

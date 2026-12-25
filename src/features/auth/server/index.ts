@@ -10,4 +10,8 @@ export * from "./oauth-provision.service";
 export * from "./oauth-identity-link.helper";
 export * from "./register-user.service";
 export * from "./oauth-2fa-verify.service";
+export * from "./password-reset-api.service";
+export * from "./verification-api.service";
+export * from "./register-api.service";
+export * from "./oauth-2fa-request.service";
 export { signOAuth2faProof, verifyOAuth2faProof } from "./oauth-2fa.service";

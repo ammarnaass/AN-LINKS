@@ -3,9 +3,8 @@ import { getServerAuthStatus } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import {
+  buildUserNfcOrdersPayload,
   cancelPendingNfcOrderByUser,
-  getNfcProductConfigState,
-  getUserNfcOrders,
   submitNfcCardOrder,
 } from "@/features/nfc-card/server";
 import { LOCALE_COOKIE_NAME } from "@/shared/i18n/constants/locales";
@@ -23,42 +22,8 @@ export async function GET(req: NextRequest) {
     if (!auth.isAuthenticated || !auth.user?.id) {
       return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
     }
-    const [orders, productState] = await Promise.all([
-      getUserNfcOrders(auth.user.id),
-      getNfcProductConfigState({ strictDb: false }),
-    ]);
-    const cfg = productState.config;
-    return NextResponse.json({
-      success: true,
-      orders,
-      baseCardPrice: cfg.baseCardPrice,
-      referenceCurrency: cfg.referenceCurrency,
-      configVersion: productState.configVersion,
-      productConfig: cfg,
-      carrierOptions: cfg.carriers
-        .filter((c) => c.isEnabled)
-        .map((c) => ({
-          code: c.code,
-          nameAr: c.nameAr,
-          nameEn: c.nameEn,
-          nameFr: c.nameFr,
-          cost: c.cost,
-          currency: cfg.referenceCurrency,
-          estimatedDays: locale === "en" ? c.estimatedDaysEn : locale === "fr" ? c.estimatedDaysFr : c.estimatedDaysAr,
-          estimatedDaysEn: c.estimatedDaysEn,
-          estimatedDaysFr: c.estimatedDaysFr,
-          trackingBaseUrl: c.trackingBaseUrl,
-        })),
-      shippingCountries: cfg.countries
-        .filter((c) => c.isEnabled)
-        .map((c) => ({
-          code: c.code,
-          labelAr: c.labelAr,
-          labelEn: c.labelEn,
-          labelFr: c.labelFr,
-          shippingMultiplier: c.shippingMultiplier,
-        })),
-    });
+    const payload = await buildUserNfcOrdersPayload(auth.user.id, locale);
+    return NextResponse.json(payload);
   } catch (error) {
     console.error("GET /api/nfc-card/orders error:", error);
     return NextResponse.json({ success: false, error: t.nfcOrdersFetchErr }, { status: 500 });

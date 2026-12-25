@@ -23,6 +23,7 @@ import {
   syncPlanPrices,
   type PlanWithRelations,
 } from "./plan-mapper.helper";
+import { buildPlanCreateData, buildPlanUpdateData } from "./plan-upsert.helper";
 
 export { PlanMutationError, formatAdminPlan };
 
@@ -46,19 +47,7 @@ export async function upsertAdminPlan(
       : undefined;
 
   const saved = await prisma.$transaction(async (tx) => {
-    const data: Prisma.SubscriptionPlanUpdateInput = {
-      slug,
-      nameAr: input.nameAr.trim(),
-      nameEn: input.nameEn.trim(),
-      descriptionAr: input.descriptionAr?.trim() || null,
-      descriptionEn: input.descriptionEn?.trim() || null,
-      badgeAr: input.badgeAr?.trim() || null,
-      badgeEn: input.badgeEn?.trim() || null,
-      ...(input.isPopular !== undefined && { isPopular: Boolean(input.isPopular) }),
-      ...(featuresPayload !== undefined && { featuresJson: featuresPayload }),
-      ...(input.isActive !== undefined && { isActive: Boolean(input.isActive) }),
-      ...(input.sortOrder !== undefined && { sortOrder: Number(input.sortOrder) }),
-    };
+    const data = buildPlanUpdateData(input, slug, featuresPayload);
 
     let plan: Awaited<ReturnType<typeof tx.subscriptionPlan.update>> | null = null;
     if (input.id) {
@@ -77,21 +66,7 @@ export async function upsertAdminPlan(
       const existing = await tx.subscriptionPlan.findUnique({ where: { slug } });
       plan = existing
         ? await tx.subscriptionPlan.update({ where: { id: existing.id }, data })
-        : await tx.subscriptionPlan.create({
-            data: {
-              slug,
-              nameAr: input.nameAr.trim(),
-              nameEn: input.nameEn.trim(),
-              descriptionAr: input.descriptionAr?.trim() || null,
-              descriptionEn: input.descriptionEn?.trim() || null,
-              badgeAr: input.badgeAr?.trim() || null,
-              badgeEn: input.badgeEn?.trim() || null,
-              isPopular: Boolean(input.isPopular ?? false),
-              ...(featuresPayload !== undefined && { featuresJson: featuresPayload }),
-              isActive: input.isActive ?? true,
-              sortOrder: input.sortOrder ?? 0,
-            },
-          });
+        : await tx.subscriptionPlan.create({ data: buildPlanCreateData(input, slug, featuresPayload) });
     }
 
     if (input.quotas) {

@@ -3,122 +3,80 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import {
-  getCourseCurriculumForCreator,
-  createCourseModule,
-  createCourseLesson,
-  updateCourseModule,
-  updateCourseLesson,
-  deleteCourseModule,
-  deleteCourseLesson,
+  createCurriculumEntry,
+  deleteCurriculumEntry,
+  listCurriculumForCreator,
+  updateCurriculumEntry,
+  type CurriculumRequestBody,
 } from "@/features/courses/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { safeCaughtErrorResponse } from "@/shared/lib/safe-api-error";
 import { getStudioApiCopy } from "@/shared/i18n/utils/studio-api-i18n";
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ productId: string }> }
-) {
-  const t = getStudioApiCopy(resolveApiLocale(req));
+type RouteContext = { params: Promise<{ productId: string }> };
+
+async function requireUserId() {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
-  }
+  return session?.user?.id || null;
+}
+
+export async function GET(req: NextRequest, { params }: RouteContext) {
+  const t = getStudioApiCopy(resolveApiLocale(req));
+  const userId = await requireUserId();
+  if (!userId) return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   try {
     const { productId } = await params;
-    const modules = await getCourseCurriculumForCreator(session.user.id, productId);
-    return NextResponse.json({ success: true, modules });
+    const outcome = await listCurriculumForCreator(userId, productId);
+    return NextResponse.json(outcome.payload, { status: outcome.status });
   } catch (err: unknown) {
     return safeCaughtErrorResponse(err, t.invalidRequest, 400, "Courses curriculum error", resolveApiLocale(req));
   }
 }
 
-export async function POST(
-  req: NextRequest,
-  { params }: { params: Promise<{ productId: string }> }
-) {
+export async function POST(req: NextRequest, { params }: RouteContext) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
   const t = getStudioApiCopy(resolveApiLocale(req));
-
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
-  }
+  const userId = await requireUserId();
+  if (!userId) return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   try {
     const { productId } = await params;
-    const body = await req.json().catch(() => ({}));
-
-    if (body.kind === "lesson" && body.moduleId) {
-      const lesson = await createCourseLesson(session.user.id, body.moduleId, {
-        ...body,
-        expectedProductId: productId,
-      });
-      return NextResponse.json({ success: true, lesson }, { status: 201 });
-    }
-
-    const mod = await createCourseModule(session.user.id, productId, String(body.title || ""));
-    return NextResponse.json({ success: true, module: mod }, { status: 201 });
+    const body = (await req.json().catch(() => ({}))) as CurriculumRequestBody;
+    const outcome = await createCurriculumEntry(userId, productId, body);
+    return NextResponse.json(outcome.payload, { status: outcome.status });
   } catch (err: unknown) {
     return safeCaughtErrorResponse(err, t.invalidRequest, 400, "Courses curriculum error", resolveApiLocale(req));
   }
 }
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ productId: string }> }
-) {
+export async function PATCH(req: NextRequest, { params }: RouteContext) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
   const t = getStudioApiCopy(resolveApiLocale(req));
-
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
-  }
+  const userId = await requireUserId();
+  if (!userId) return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   try {
     const { productId } = await params;
-    const body = await req.json().catch(() => ({}));
-    if (body.kind === "lesson" && body.lessonId) {
-      const lesson = await updateCourseLesson(session.user.id, String(body.lessonId), {
-        ...body,
-        expectedProductId: productId,
-      });
-      return NextResponse.json({ success: true, lesson });
-    }
-    const mod = await updateCourseModule(session.user.id, String(body.moduleId || ""), {
-      title: body.title,
-      position: body.position,
-      expectedProductId: productId,
-    });
-    return NextResponse.json({ success: true, module: mod });
+    const body = (await req.json().catch(() => ({}))) as CurriculumRequestBody;
+    const outcome = await updateCurriculumEntry(userId, productId, body);
+    return NextResponse.json(outcome.payload, { status: outcome.status });
   } catch (err: unknown) {
     return safeCaughtErrorResponse(err, t.invalidRequest, 400, "Courses curriculum error", resolveApiLocale(req));
   }
 }
 
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ productId: string }> }
-) {
+export async function DELETE(req: NextRequest, { params }: RouteContext) {
   const csrfBlocked = enforceSameOrigin(req);
   if (csrfBlocked) return csrfBlocked;
   const t = getStudioApiCopy(resolveApiLocale(req));
-
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
-  }
+  const userId = await requireUserId();
+  if (!userId) return NextResponse.json({ success: false, error: t.unauthorized }, { status: 401 });
   try {
     const { productId } = await params;
     const lessonId = req.nextUrl.searchParams.get("lessonId")?.trim();
-    if (lessonId) {
-      await deleteCourseLesson(session.user.id, lessonId, productId);
-      return NextResponse.json({ success: true });
-    }
     const moduleId = req.nextUrl.searchParams.get("moduleId") || "";
-    await deleteCourseModule(session.user.id, moduleId, productId);
-    return NextResponse.json({ success: true });
+    const outcome = await deleteCurriculumEntry(userId, productId, { lessonId, moduleId });
+    return NextResponse.json(outcome.payload, { status: outcome.status });
   } catch (err: unknown) {
     return safeCaughtErrorResponse(err, t.invalidRequest, 400, "Courses curriculum error", resolveApiLocale(req));
   }

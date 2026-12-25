@@ -1,8 +1,4 @@
 import type {
-  NfcBulkDiscountTier,
-  NfcCarrierProductConfig,
-  NfcCountryProductConfig,
-  NfcMaterialProductConfig,
   NfcProductCarrierCode,
   NfcProductConfig,
   NfcProductMaterialKey,
@@ -10,6 +6,14 @@ import type {
   NfcProductShapeKey,
 } from "../types/nfc-product-config.types";
 import { DEFAULT_NFC_PRODUCT_CONFIG } from "./nfc-product-config.defaults";
+import {
+  cleanStr,
+  inRange,
+  validateNfcBulkTiers,
+  validateNfcCarriers,
+  validateNfcCountries,
+  validateNfcMaterials,
+} from "./nfc-product-config.validators";
 
 const MATERIAL_KEYS: NfcProductMaterialKey[] = [
   "matte_black", "pearl_minimal", "brushed_metal", "emerald_glass", "royal_gold", "custom",
@@ -18,28 +22,7 @@ const SHAPE_KEYS = new Set<NfcProductShapeKey>(["rounded", "pill", "sharp"]);
 const ORIENT_KEYS = new Set<NfcProductOrientationKey>(["horizontal", "vertical"]);
 const CARRIER_KEYS: NfcProductCarrierCode[] = ["SMSA", "ARAMEX", "SPL"];
 
-export { DEFAULT_NFC_PRODUCT_CONFIG };
-
-function cleanStr(val: unknown, fallback: string, maxLen = 140): string {
-  return typeof val === "string" && val.trim() ? val.trim().slice(0, maxLen) : fallback;
-}
-
-function inRange(val: unknown, min: number, max: number): number | null {
-  return typeof val === "number" && Number.isFinite(val) && val >= min && val <= max ? val : null;
-}
-
-function isValidTrackingBaseUrl(raw: string): boolean {
-  if (!raw) return true;
-  if (raw.length > 300) return false;
-  try {
-    const u = new URL(raw);
-    if (u.protocol !== "https:" || u.username || u.password) return false;
-    const h = u.hostname.toLowerCase();
-    return h !== "localhost" && !h.startsWith("127.") && !h.startsWith("10.") && !h.startsWith("192.168.");
-  } catch {
-    return false;
-  }
-}
+export { DEFAULT_NFC_PRODUCT_CONFIG, CARRIER_KEYS, MATERIAL_KEYS };
 
 export function validateNfcProductConfigInput(
   raw: unknown
@@ -72,90 +55,17 @@ export function validateNfcProductConfigInput(
     : [];
   if (allowedOrientations.length === 0) return { valid: false, error: "At least one orientation must be enabled" };
 
-  const rawMats = Array.isArray(src.materials) ? (src.materials as Record<string, unknown>[]) : [];
-  const materials: NfcMaterialProductConfig[] = [];
-  for (const def of DEFAULT_NFC_PRODUCT_CONFIG.materials) {
-    const found = rawMats.find((m) => m && m.key === def.key);
-    if (!found) {
-      materials.push({ ...def });
-      continue;
-    }
-    const surcharge = inRange(found.surcharge, 0, 50000);
-    if (surcharge === null) return { valid: false, error: `Invalid surcharge for material ${def.key}` };
-    materials.push({
-      key: def.key,
-      isEnabled: typeof found.isEnabled === "boolean" ? found.isEnabled : def.isEnabled,
-      surcharge: Math.round(surcharge * 100) / 100,
-      labelAr: cleanStr(found.labelAr, def.labelAr, 80),
-      labelEn: cleanStr(found.labelEn, def.labelEn, 80),
-      labelFr: cleanStr(found.labelFr, def.labelFr, 80),
-    });
-  }
-  if (!materials.some((m) => m.isEnabled)) return { valid: false, error: "At least one material must stay enabled" };
+  const mats = validateNfcMaterials(Array.isArray(src.materials) ? (src.materials as Record<string, unknown>[]) : []);
+  if (!mats.ok) return { valid: false, error: mats.error };
 
-  const rawTiers = Array.isArray(src.bulkTiers) ? (src.bulkTiers as Record<string, unknown>[]) : [];
-  if (rawTiers.length > 20) return { valid: false, error: "Too many bulk discount tiers (max 20)" };
-  const bulkTiers: NfcBulkDiscountTier[] = [];
-  for (const row of rawTiers) {
-    const mq = inRange(row?.minQuantity, 2, maxQuantity);
-    const pct = inRange(row?.discountPercent, 1, 90);
-    if (mq === null || pct === null) return { valid: false, error: "Bulk tier minQuantity/discountPercent out of bounds" };
-    bulkTiers.push({ minQuantity: Math.round(mq), discountPercent: Math.round(pct * 100) / 100 });
-  }
-  bulkTiers.sort((a, b) => a.minQuantity - b.minQuantity);
-  for (let i = 1; i < bulkTiers.length; i++) {
-    if (bulkTiers[i].minQuantity <= bulkTiers[i - 1].minQuantity || bulkTiers[i].discountPercent <= bulkTiers[i - 1].discountPercent) {
-      return { valid: false, error: "Bulk tiers must have strictly increasing quantities and discounts" };
-    }
-  }
+  const tiers = validateNfcBulkTiers(Array.isArray(src.bulkTiers) ? (src.bulkTiers as Record<string, unknown>[]) : [], maxQuantity);
+  if (!tiers.ok) return { valid: false, error: tiers.error };
 
-  const rawCarriers = Array.isArray(src.carriers) ? (src.carriers as Record<string, unknown>[]) : [];
-  const carriers: NfcCarrierProductConfig[] = [];
-  for (const def of DEFAULT_NFC_PRODUCT_CONFIG.carriers) {
-    const found = rawCarriers.find((c) => c && c.code === def.code);
-    if (!found) {
-      carriers.push({ ...def });
-      continue;
-    }
-    const cost = inRange(found.cost, 0, 10000);
-    if (cost === null) return { valid: false, error: `Invalid cost for carrier ${def.code}` };
-    const tUrl = typeof found.trackingBaseUrl === "string" ? found.trackingBaseUrl.trim() : "";
-    if (!isValidTrackingBaseUrl(tUrl)) return { valid: false, error: `Invalid trackingBaseUrl for ${def.code}` };
-    carriers.push({
-      code: def.code,
-      isEnabled: typeof found.isEnabled === "boolean" ? found.isEnabled : def.isEnabled,
-      nameAr: cleanStr(found.nameAr, def.nameAr, 80),
-      nameEn: cleanStr(found.nameEn, def.nameEn, 80),
-      nameFr: cleanStr(found.nameFr, def.nameFr, 80),
-      cost: Math.round(cost * 100) / 100,
-      estimatedDaysAr: cleanStr(found.estimatedDaysAr, def.estimatedDaysAr, 60),
-      estimatedDaysEn: cleanStr(found.estimatedDaysEn, def.estimatedDaysEn, 60),
-      estimatedDaysFr: cleanStr(found.estimatedDaysFr, def.estimatedDaysFr, 60),
-      trackingBaseUrl: tUrl,
-    });
-  }
-  if (!carriers.some((c) => c.isEnabled)) return { valid: false, error: "At least one shipping carrier must stay enabled" };
+  const carriers = validateNfcCarriers(Array.isArray(src.carriers) ? (src.carriers as Record<string, unknown>[]) : []);
+  if (!carriers.ok) return { valid: false, error: carriers.error };
 
-  const rawCountries = Array.isArray(src.countries) ? (src.countries as Record<string, unknown>[]) : [];
-  const countries: NfcCountryProductConfig[] = [];
-  for (const def of DEFAULT_NFC_PRODUCT_CONFIG.countries) {
-    const found = rawCountries.find((c) => c && String(c.code || "").toUpperCase() === def.code);
-    if (!found) {
-      countries.push({ ...def });
-      continue;
-    }
-    const mult = inRange(found.shippingMultiplier, 0, 20);
-    if (mult === null) return { valid: false, error: `Invalid shipping multiplier for ${def.code}` };
-    countries.push({
-      code: def.code,
-      isEnabled: typeof found.isEnabled === "boolean" ? found.isEnabled : def.isEnabled,
-      labelAr: cleanStr(found.labelAr, def.labelAr, 80),
-      labelEn: cleanStr(found.labelEn, def.labelEn, 80),
-      labelFr: cleanStr(found.labelFr, def.labelFr, 80),
-      shippingMultiplier: Math.round(mult * 100) / 100,
-    });
-  }
-  if (!countries.some((c) => c.isEnabled)) return { valid: false, error: "At least one shipping country must stay enabled" };
+  const countries = validateNfcCountries(Array.isArray(src.countries) ? (src.countries as Record<string, unknown>[]) : []);
+  if (!countries.ok) return { valid: false, error: countries.error };
 
   return {
     valid: true,
@@ -173,10 +83,10 @@ export function validateNfcProductConfigInput(
       maxQuantity,
       allowedShapes,
       allowedOrientations,
-      materials,
-      bulkTiers,
-      carriers,
-      countries,
+      materials: mats.materials,
+      bulkTiers: tiers.bulkTiers,
+      carriers: carriers.carriers,
+      countries: countries.countries,
     },
   };
 }
@@ -213,5 +123,3 @@ export function computeNfcConfigVersion(config: NfcProductConfig): string {
   }
   return `cfg_${(hash >>> 0).toString(16)}`;
 }
-
-export { CARRIER_KEYS, MATERIAL_KEYS };

@@ -6,6 +6,8 @@ export * from "./nfc-refund.service";
 export * from "./nfc-card.service";
 export * from "./nfc-checkout.service";
 export * from "./nfc-card.mapper";
+export * from "./nfc-asset-proxy.service";
+export * from "./nfc-orders-query.service";
 export {
   getNfcAppOrigin,
   resolveNfcScan as resolveNfcScanTarget,

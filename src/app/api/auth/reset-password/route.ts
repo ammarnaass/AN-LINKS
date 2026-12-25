@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyAndResetPassword } from "@/features/auth/server";
+import { resetPasswordForRequest } from "@/features/auth/server";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAuthApiCopy } from "@/shared/i18n/utils/auth-api-i18n";
@@ -14,44 +14,10 @@ export async function POST(request: NextRequest) {
     if (limited) return limited;
 
     const body = await request.json().catch(() => null);
-    if (!body || typeof body !== "object") {
-      return NextResponse.json(
-        { success: false, error: t.invalidPayload },
-        { status: 400 }
-      );
-    }
-
-    const token = typeof body.token === "string" ? body.token : "";
-    const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
-
-    if (!token.trim() || !newPassword) {
-      return NextResponse.json(
-        { success: false, error: t.resetTokenPassReq },
-        { status: 400 }
-      );
-    }
-
-    const result = await verifyAndResetPassword(token, newPassword);
-
-    if (!result.ok) {
-      return NextResponse.json(
-        { success: false, error: result.error || t.resetFailErr },
-        { status: 400 }
-      );
-    }
-
-    return NextResponse.json(
-      {
-        success: true,
-        message: t.resetOk,
-      },
-      { status: 200 }
-    );
+    const outcome = await resetPasswordForRequest({ body, t });
+    return NextResponse.json(outcome.payload, { status: outcome.status });
   } catch (error) {
     console.error("Reset password API error:", error);
-    return NextResponse.json(
-      { success: false, error: t.unexpectedErr },
-      { status: 500 }
-    );
+    return NextResponse.json({ success: false, error: t.unexpectedErr }, { status: 500 });
   }
 }

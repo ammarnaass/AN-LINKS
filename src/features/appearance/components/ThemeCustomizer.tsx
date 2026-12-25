@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Box, Layers, MousePointerClick, Palette, Sparkles, Type, UserCircle2 } from "lucide-react";
+import { Box, Palette, Sparkles, UserCircle2 } from "lucide-react";
 import { useTranslation } from "@/shared/i18n";
 import {
   DEFAULT_APPEARANCE_CONFIG,
@@ -15,20 +15,12 @@ import { AppearanceAccordionSection } from "./AppearanceAccordionSection";
 import { ProfileEditorCard } from "./ProfileEditorCard";
 import { ThemePresetsGrid } from "./ThemePresetsGrid";
 import { BackgroundPicker } from "./BackgroundPicker";
-import { ButtonAndRadiusPicker } from "./ButtonAndRadiusPicker";
-import { FontPicker } from "./FontPicker";
 import { CardStylePicker } from "./CardStylePicker";
-import { LayoutModePicker } from "./LayoutModePicker";
 import { HeaderBannerControls } from "./studio/HeaderBannerControls";
 import { AtmosphereControls } from "./studio/AtmosphereControls";
 import { FrameContainerControls } from "./studio/FrameContainerControls";
-import { LinksButtonsControls } from "./studio/LinksButtonsControls";
-import { TypographySpacingControls } from "./studio/TypographySpacingControls";
-import { SectionsOrderControls } from "./studio/SectionsOrderControls";
-import { SocialBarControls } from "./studio/SocialBarControls";
-import { ModulesCompactnessControls } from "./studio/ModulesCompactnessControls";
-import { BrandingCopilotControls } from "./studio/BrandingCopilotControls";
 import { ContrastSafetyNotice } from "./studio/ContrastSafetyNotice";
+import { ThemeCustomizerAdvancedSections } from "./ThemeCustomizerAdvancedSections";
 
 export type StudioSectionKey = "identity" | "theme" | "frame" | "buttons" | "typography" | "sections";
 
@@ -48,9 +40,7 @@ export function ThemeCustomizer({
   focusRequest,
 }: ThemeCustomizerProps) {
   const { locale } = useTranslation();
-  const isEn = locale === "en";
-  const isFr = locale === "fr";
-  const l = (ar: string, en: string, fr: string) => (isEn ? en : isFr ? fr : ar);
+  const l = (ar: string, en: string, fr: string) => (locale === "en" ? en : locale === "fr" ? fr : ar);
 
   const [open, setOpen] = useState<Record<StudioSectionKey, boolean>>({
     identity: true,
@@ -74,25 +64,18 @@ export function ThemeCustomizer({
   const handleChange = (field: keyof ProfileData, value: string | boolean | null) => {
     onProfileChange({ ...profile, [field]: value });
   };
-
   const handlePatchConfig = (patch: PartialAppearanceConfig) => {
-    onProfileChange({
-      ...profile,
-      appearanceConfig: mergeAppearanceConfig(profile.appearanceConfig, patch),
-    });
+    onProfileChange({ ...profile, appearanceConfig: mergeAppearanceConfig(profile.appearanceConfig, patch) });
   };
-
   const handleResetConfig = () => {
     onProfileChange({
       ...profile,
       appearanceConfig: { ...DEFAULT_APPEARANCE_CONFIG, sectionOrder: [...DEFAULT_APPEARANCE_CONFIG.sectionOrder] },
     });
   };
-
   const handleSelectTheme = (theme: ThemeConfig) => {
     onProfileChange({ ...profile, themeKey: theme.id, accentColor: theme.accentColor });
   };
-
   const handleBackgroundChange = (type: "THEME" | "SOLID" | "GRADIENT" | "IMAGE", value?: string | null) => {
     onProfileChange({ ...profile, backgroundType: type, customBackground: value ?? null });
   };
@@ -155,59 +138,19 @@ export function ThemeCustomizer({
         </AppearanceAccordionSection>
       </div>
 
-      <div ref={(el) => { sectionRefs.current.buttons = el; }}>
-        <AppearanceAccordionSection
-          title={l("الروابط والأزرار والتفاعل", "Links, Buttons & Motion", "Liens, boutons et animations")}
-          subtitle={l("النمط، الألوان المخصصة، المسافات وحركات التمرير", "Style, custom colors, gap, height & hover", "Style, couleurs, espacement et survol")}
-          icon={MousePointerClick}
-          isOpen={open.buttons}
-          onToggle={() => toggle("buttons")}
-        >
-          <ButtonAndRadiusPicker
-            buttonStyle={profile.buttonStyle || "filled"}
-            borderRadius={profile.borderRadius || "rounded-xl"}
-            buttonShadow={profile.buttonShadow || "none"}
-            onStyleChange={(st) => handleChange("buttonStyle", st)}
-            onRadiusChange={(rad) => handleChange("borderRadius", rad)}
-            onShadowChange={(sh) => handleChange("buttonShadow", sh)}
-          />
-          <LinksButtonsControls config={config} onPatch={handlePatchConfig} />
-          <SocialBarControls config={config} onPatch={handlePatchConfig} />
-        </AppearanceAccordionSection>
-      </div>
-
-      <div ref={(el) => { sectionRefs.current.typography = el; }}>
-        <AppearanceAccordionSection
-          title={l("الخطوط والألوان والإيقاع البصري", "Typography & Spacing Rhythm", "Typographie et espacement")}
-          subtitle={l("الخط، ألوان النصوص، الأحجام وتباعد الأسطر", "Font, text colors, sizes & density", "Police, couleurs, tailles et densité")}
-          icon={Type}
-          isOpen={open.typography}
-          onToggle={() => toggle("typography")}
-        >
-          <FontPicker selectedFont={profile.font || "Cairo"} onFontChange={(f) => handleChange("font", f)} />
-          <TypographySpacingControls config={config} onPatch={handlePatchConfig} />
-        </AppearanceAccordionSection>
-      </div>
-
-      <div ref={(el) => { sectionRefs.current.sections = el; }}>
-        <AppearanceAccordionSection
-          title={l("ترتيب الأقسام والتخطيط", "Sections Order & Layout", "Ordre des sections et disposition")}
-          subtitle={l("LIST أو Bento، كثافة الوحدات، التذييل والمساعد الذكي", "Mode, section order, card styles & branding", "Mode, ordre, densité et marque")}
-          icon={Layers}
-          isOpen={open.sections}
-          onToggle={() => toggle("sections")}
-        >
-          <LayoutModePicker layoutMode={profile.layoutMode || "LIST"} onLayoutModeChange={(mode) => handleChange("layoutMode", mode)} />
-          <SectionsOrderControls config={config} onPatch={handlePatchConfig} onReset={handleResetConfig} />
-          <ModulesCompactnessControls config={config} onPatch={handlePatchConfig} />
-          <BrandingCopilotControls
-            config={config}
-            allowRemoveBranding={allowRemoveBranding}
-            allowAiCopilot={allowAiCopilot}
-            onPatch={handlePatchConfig}
-          />
-        </AppearanceAccordionSection>
-      </div>
+      <ThemeCustomizerAdvancedSections
+        profile={profile}
+        config={config}
+        open={open}
+        sectionRefs={sectionRefs}
+        allowRemoveBranding={allowRemoveBranding}
+        allowAiCopilot={allowAiCopilot}
+        l={l}
+        onToggle={toggle}
+        onChange={handleChange}
+        onPatchConfig={handlePatchConfig}
+        onResetConfig={handleResetConfig}
+      />
 
       <div className="flex items-center justify-end gap-2 text-[11px] text-on-surface-variant px-1">
         <Palette className="w-3.5 h-3.5 text-primary" />

@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
-import { refundDigitalOrderByCreatorOrAdmin } from "@/features/orders/server";
+import { refundOrderForRequest } from "@/features/orders/server";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getPublicApiCopy } from "@/shared/i18n/utils/public-api-i18n";
 
@@ -32,31 +32,13 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params;
     const body = await request.json().catch(() => ({}));
-    const reason = typeof body?.reason === "string" ? body.reason.trim().slice(0, 300) : undefined;
-
-    const result = await refundDigitalOrderByCreatorOrAdmin({
+    const outcome = await refundOrderForRequest({
       orderId: id,
       actorUserId: session.user.id,
       isAdmin: session.user.role === "ADMIN",
-      reason,
+      body,
     });
-
-    if (!result.ok) {
-      const status =
-        result.error === "ORDER_NOT_FOUND"
-          ? 404
-          : result.error === "UNAUTHORIZED"
-            ? 403
-            : result.error === "ALREADY_REFUNDED" || result.error === "REFUND_IN_PROGRESS"
-              ? 409
-              : 400;
-      return NextResponse.json({ success: false, error: result.error }, { status });
-    }
-
-    return NextResponse.json({
-      success: true,
-      refundedAmount: result.refundedAmount,
-    });
+    return NextResponse.json(outcome.payload, { status: outcome.status });
   } catch (err) {
     console.error("POST /api/orders/[id]/refund error:", err);
     return NextResponse.json({ success: false, error: t.orderRefundErr }, { status: 500 });

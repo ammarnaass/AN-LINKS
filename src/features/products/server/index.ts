@@ -15,3 +15,5 @@ export * from "./product-marketing.helper";
 export * from "./product-reviews.service";
 export * from "./products-crud.service";
 export * from "./vault-download.service";
+export * from "./vault-upload-api.service";
+export * from "./bio-checkout-api.service";

@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAndSendVerificationToken } from "@/features/auth/server";
-import { getServerAuthStatus } from "@/features/auth/server";
+import {
+  resendVerificationForEmail,
+  resolveResendVerificationEmail,
+} from "@/features/auth/server";
 import { enforceSameOrigin } from "@/shared/lib/request-security";
 import { enforceRateLimitAsync } from "@/shared/lib/rate-limiter";
 import { resolveApiLocale } from "@/shared/i18n/utils/public-html-locale";
 import { getAuthApiCopy } from "@/shared/i18n/utils/auth-api-i18n";
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Re-issues a 24-hour email verification token for an authenticated user or a provided email
@@ -28,18 +28,11 @@ export async function POST(request: NextRequest) {
     const t = getAuthApiCopy(reqLocale);
     const rawBodyEmail = typeof body?.email === "string" ? body.email.trim() : "";
 
-    const auth = await getServerAuthStatus();
-    const sessionEmail = auth.isAuthenticated ? auth.user?.email?.trim() || "" : "";
-    const candidateEmail = sessionEmail || rawBodyEmail;
-
-    if (!candidateEmail || !EMAIL_REGEX.test(candidateEmail)) {
-      return NextResponse.json(
-        { success: false, error: t.invalidEmail },
-        { status: 400 }
-      );
+    const cleanEmail = await resolveResendVerificationEmail(rawBodyEmail);
+    if (!cleanEmail) {
+      return NextResponse.json({ success: false, error: t.invalidEmail }, { status: 400 });
     }
 
-    const cleanEmail = candidateEmail.toLowerCase();
     const emailLimited = await enforceRateLimitAsync(
       request,
       "resend_verification_email",
@@ -48,21 +41,8 @@ export async function POST(request: NextRequest) {
     );
     if (emailLimited) return emailLimited;
 
-    const result = await createAndSendVerificationToken(cleanEmail, reqLocale);
-    if (!result.sent && result.error) {
-      return NextResponse.json(
-        { success: false, error: t.resendSendErr },
-        { status: 503 }
-      );
-    }
-
-    return NextResponse.json(
-      {
-        success: true,
-        message: t.resendSentOk,
-      },
-      { status: 200 }
-    );
+    const outcome = await resendVerificationForEmail({ cleanEmail, reqLocale, t });
+    return NextResponse.json(outcome.payload, { status: outcome.status });
   } catch (error) {
     console.error("Resend verification API error:", error);
     return NextResponse.json(

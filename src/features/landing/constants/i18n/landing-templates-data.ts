@@ -1,13 +1,6 @@
-import { LandingTemplate } from "../templates-data";
+import type { LocalizedTemplateGallery } from "../../types/landing-templates.types";
 
-export interface LocalizedTemplateGallery {
-  tag: string;
-  title: string;
-  subtitle: string;
-  note: string;
-  cta: string;
-  templates: LandingTemplate[];
-}
+export type { LocalizedTemplateGallery } from "../../types/landing-templates.types";
 
 export { templatesAr } from "./landing-templates-ar";
 export { templatesEn } from "./landing-templates-en";

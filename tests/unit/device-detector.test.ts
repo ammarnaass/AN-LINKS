@@ -3,7 +3,7 @@ import {
   parseUserAgent,
   detectDevice,
   detectOS,
-} from "@/shared/utils/device-detector";
+} from "@/features/analytics/utils/device-detector";
 
 describe("Device Detector Utility", () => {
   const IPHONE_UA =

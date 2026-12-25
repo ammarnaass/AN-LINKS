@@ -5,7 +5,7 @@ import {
   readPrivateVaultObject,
   uploadPrivateVaultObject,
 } from "@/shared/lib/storage";
-import { createS3PresignedUrl } from "@/shared/lib/s3-presign.helper";
+import { createS3PresignedUrl } from "./s3-presign.helper";
 
 export {
   createSignedDownloadToken,

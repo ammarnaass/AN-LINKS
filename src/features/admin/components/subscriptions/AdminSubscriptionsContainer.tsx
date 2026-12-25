@@ -3,9 +3,7 @@
 import React, { useState } from "react";
 import { useAdminFinancials } from "../../hooks/useAdminFinancials";
 import { AdminSubscriptionPlanItem } from "../../types/admin.types";
-import { AppButton } from "@/shared/ui";
 import { getFontClass, useTranslation } from "@/shared/i18n";
-import { Package, RotateCcw } from "lucide-react";
 import { PlansSubTab } from "../payments/tabs/PlansSubTab";
 import { PlanQuotasSubTab } from "../payments/tabs/PlanQuotasSubTab";
 import { CouponsSubTab } from "../payments/tabs/CouponsSubTab";
@@ -13,7 +11,7 @@ import { SubscribersSubTab } from "../payments/tabs/SubscribersSubTab";
 import { PlanEditorModal } from "../payments/modals/PlanEditorModal";
 import { CouponEditorModal } from "../payments/modals/CouponEditorModal";
 import { SubscriptionsSubTabNav, SubscriptionSubTab } from "./SubscriptionsSubTabNav";
-import { SubscriptionsFeedbackBanner } from "./SubscriptionsFeedbackBanner";
+import { AdminSubscriptionsHeader } from "./AdminSubscriptionsHeader";
 import { SubscriptionsStatsGrid } from "./SubscriptionsStatsGrid";
 
 export interface AdminSubscriptionsContainerProps {
@@ -37,7 +35,7 @@ export function AdminSubscriptionsContainer({
   subtitle,
   icon,
 }: AdminSubscriptionsContainerProps) {
-  const { t, locale, direction } = useTranslation();
+  const { locale, direction } = useTranslation();
   const defaultHook = useAdminFinancials(initialSubTab === "subscribers" ? "plans" : initialSubTab, {
     sliceOnly: hideSubNav,
     skipOverview: hideOverviewStats,
@@ -59,37 +57,15 @@ export function AdminSubscriptionsContainer({
 
   return (
     <div className={`space-y-6 ${getFontClass(locale)} ${className}`} dir={direction} data-testid="admin-subscriptions-container">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-surface-container-low border border-outline-variant/30">
-        <div>
-          <div className="flex items-center gap-2.5 mb-1">
-            <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-              {icon || <Package className="w-4 h-4" />}
-            </div>
-            <h2 className="text-base sm:text-lg font-bold text-on-surface">
-              {title || t("admin.financials.subs.defaultTitle")}
-            </h2>
-          </div>
-          <p className="text-xs text-on-surface-variant">
-            {subtitle || t("admin.financials.subs.defaultSubtitle")}
-          </p>
-        </div>
-        <AppButton
-          variant="outline"
-          size="sm"
-          onClick={financials.refreshData}
-          isLoading={financials.isLoading}
-          leftIcon={<RotateCcw className="w-3.5 h-3.5" />}
-        >
-          {t("admin.shell.refreshData")}
-        </AppButton>
-      </div>
-
-      {financials.feedback && (
-        <SubscriptionsFeedbackBanner
-          feedback={financials.feedback}
-          onClear={financials.clearFeedback}
-        />
-      )}
+      <AdminSubscriptionsHeader
+        title={title}
+        subtitle={subtitle}
+        icon={icon}
+        feedback={financials.feedback}
+        onClearFeedback={financials.clearFeedback}
+        isLoading={financials.isLoading}
+        onRefresh={financials.refreshData}
+      />
 
       {!hideOverviewStats && (
         <SubscriptionsStatsGrid

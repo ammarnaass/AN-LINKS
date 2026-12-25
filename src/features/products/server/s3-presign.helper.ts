@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import type { S3StorageConfig } from "./storage";
+import type { S3StorageConfig } from "@/shared/lib/storage";
 
 function hmacSha256(key: Buffer | string, data: string): Buffer {
   return crypto.createHmac("sha256", key).update(data).digest();

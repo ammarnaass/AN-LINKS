@@ -8,11 +8,7 @@ import { resolveAppearanceConfig } from "@/shared/utils/appearance-config.schema
 import { computeAppearanceStyles } from "@/shared/utils/appearance-styles.resolver";
 import type { ProfileData, SocialItem, LinkItem, DigitalProductItem, StoreGatewayOption } from "../types/bio.types";
 import { ProfileCard } from "./ProfileCard";
-import { SocialIconsRow } from "./SocialIconsRow";
-import { BioLinksDeck } from "./BioLinksDeck";
-import { BioDigitalStoreCard } from "./BioDigitalStoreCard";
-import { BioBookingCard } from "./booking/BioBookingCard";
-import { BioNewsletterCard } from "./BioNewsletterCard";
+import { BioSectionRenderer } from "./BioSectionRenderer";
 import { BioFooter } from "./BioFooter";
 
 export interface BioMainFrameProps {
@@ -69,75 +65,6 @@ export function BioMainFrame({
     : socialPosition === "bottom"
       ? [...cfg.sectionOrder.filter((s) => s !== "socials"), "socials"]
       : ["socials", ...cfg.sectionOrder.filter((s) => s !== "socials")];
-
-  const renderSection = (key: string) => {
-    if (key === "links") {
-      return (
-        <BioLinksDeck
-          key={key}
-          links={links}
-          profile={profile}
-          buttonClass={styles.buttonClass}
-          isPreview={isPreview}
-        />
-      );
-    }
-    if (key === "store" && cfg.showStore) {
-      return (
-        <BioDigitalStoreCard
-          key={key}
-          username={username}
-          products={products}
-          storeGateways={storeGateways}
-          accentColor={profile.accentColor}
-          isPreview={isPreview}
-          styleMode={cfg.storeStyle}
-        />
-      );
-    }
-    if (key === "booking" && cfg.showBooking) {
-      return (
-        <BioBookingCard
-          key={key}
-          username={username}
-          services={services}
-          creatorTimezone={profile.timezone || "Asia/Riyadh"}
-          accentColor={profile.accentColor}
-          isPreview={isPreview}
-          styleMode={cfg.bookingStyle}
-        />
-      );
-    }
-    if (key === "newsletter" && cfg.showNewsletter && profile.newsletterEnabled !== false) {
-      return (
-        <BioNewsletterCard
-          key={key}
-          username={username}
-          displayName={profile.displayName}
-          accentColor={profile.accentColor || undefined}
-          buttonClass={styles.buttonClass}
-          isPreview={isPreview}
-          styleMode={cfg.newsletterStyle}
-          title={profile.newsletterTitle}
-          subtitle={profile.newsletterSubtitle}
-          buttonText={profile.newsletterButtonText}
-        />
-      );
-    }
-    if (key === "socials" && socials.length > 0) {
-      return (
-        <SocialIconsRow
-          key={key}
-          socials={socials}
-          isPreview={isPreview}
-          socialIconClass={styles.socialIconClass}
-          socialStyles={computed.socialStyles}
-          className="flex flex-wrap items-center justify-center gap-2.5 my-3 w-full"
-        />
-      );
-    }
-    return null;
-  };
 
   return (
     <div
@@ -197,7 +124,23 @@ export function BioMainFrame({
         onOpenQr={cfg.showShareQr ? onOpenQr : undefined}
       />
 
-      {effectiveSections.map(renderSection)}
+      {effectiveSections.map((key) => (
+        <BioSectionRenderer
+          key={key}
+          sectionKey={key}
+          profile={profile}
+          username={username}
+          links={links}
+          socials={socials}
+          products={products}
+          storeGateways={storeGateways}
+          services={services}
+          styles={styles}
+          cfg={cfg}
+          computed={computed}
+          isPreview={isPreview}
+        />
+      ))}
 
       <BioFooter
         isPreview={isPreview}

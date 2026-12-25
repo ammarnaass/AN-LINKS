@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getToken } from "next-auth/jwt";
 import {
   OAUTH_2FA_COOKIE,
-  executeOAuth2faVerification,
-  isSecureCookieEnvironment,
-  resolveAuthSecret,
-  revokeOAuthSessionRecord,
+  clearOAuth2faSession,
+  getOAuth2faClearedCookieOptions,
+  getOAuth2faProofCookieOptions,
+  getOAuth2faSessionUser,
+  verifyOAuth2faRequest,
 } from "@/features/auth/server";
 import { logSecurityEvent, verifyTwoFactorCodeOrBackup } from "@/features/settings/server";
 import { enforceRateLimitAsync, getClientIp } from "@/shared/lib/rate-limiter";
@@ -22,12 +22,7 @@ export async function POST(request: NextRequest) {
   if (ipLimited) return ipLimited;
 
   try {
-    const token = await getToken({
-      req: request,
-      secret: resolveAuthSecret() || undefined,
-      secureCookie: isSecureCookieEnvironment(),
-    });
-    const user = token as { id?: string; sessionToken?: string; revoked?: boolean } | null;
+    const user = await getOAuth2faSessionUser(request);
     if (!user?.id || !user?.sessionToken || user.revoked) {
       return NextResponse.json({ success: false, error: t.oauthSessionInvalid }, { status: 401 });
     }
@@ -41,34 +36,22 @@ export async function POST(request: NextRequest) {
     if (userLimited) return userLimited;
 
     const body = await request.json().catch(() => ({}));
-    const totpCode = typeof body.totpCode === "string" ? body.totpCode.trim() : "";
-    if (!totpCode) {
-      return NextResponse.json({ success: false, error: t.oauth2faCodeReq }, { status: 400 });
-    }
-
-    const result = await executeOAuth2faVerification({
+    const result = await verifyOAuth2faRequest({
       userId: user.id,
       sessionToken: user.sessionToken,
-      totpCode,
+      body,
       ip: getClientIp(request),
       userAgent: request.headers.get("user-agent") || undefined,
+      t,
       verifyCode: verifyTwoFactorCodeOrBackup,
       logEvent: logSecurityEvent,
-      copy: t,
     });
-
     if (!result.proof) {
       return NextResponse.json(result.body, { status: result.status });
     }
 
     const res = NextResponse.json({ success: true });
-    res.cookies.set(OAUTH_2FA_COOKIE, result.proof, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: isSecureCookieEnvironment(),
-      path: "/",
-      maxAge: 30 * 24 * 60 * 60,
-    });
+    res.cookies.set(OAUTH_2FA_COOKIE, result.proof, getOAuth2faProofCookieOptions());
     return res;
   } catch (error) {
     console.error("OAuth 2FA verification error:", error);
@@ -80,25 +63,8 @@ export async function DELETE(request: NextRequest) {
   const csrfBlocked = enforceSameOrigin(request);
   if (csrfBlocked) return csrfBlocked;
 
-  try {
-    const token = await getToken({
-      req: request,
-      secret: resolveAuthSecret() || undefined,
-      secureCookie: isSecureCookieEnvironment(),
-    });
-    const sessionToken = (token as { sessionToken?: string } | null)?.sessionToken;
-    if (sessionToken) await revokeOAuthSessionRecord(sessionToken);
-  } catch {
-    // Clear cookie regardless
-  }
-
+  await clearOAuth2faSession(request);
   const res = NextResponse.json({ success: true });
-  res.cookies.set(OAUTH_2FA_COOKIE, "", {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: isSecureCookieEnvironment(),
-    path: "/",
-    maxAge: 0,
-  });
+  res.cookies.set(OAUTH_2FA_COOKIE, "", getOAuth2faClearedCookieOptions());
   return res;
 }

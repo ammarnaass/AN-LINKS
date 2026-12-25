@@ -1,68 +1,24 @@
-import crypto from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
-import { isUsernameReserved } from "@/shared/utils/reserved-usernames";
 import { sanitizeThumbnailUrl } from "@/shared/utils/url-sanitizer";
 import { getPlatformSettingsAsync } from "@/shared/server";
 import { recordReferralAttribution } from "@/features/affiliate/server";
 import { hasBoundOAuthIdentity, recordOAuthIdentityLink } from "./oauth-identity-link.helper";
+import {
+  type ProvisionOAuthFailureReason,
+  type ProvisionOAuthOptions,
+  type ProvisionOAuthResult,
+  type ProvisionedOAuthUser,
+  generateUniqueUsername,
+  resolveOAuthReferralCode,
+} from "./oauth-username.helper";
 
-export interface ProvisionedOAuthUser {
-  id: string;
-  email: string;
-  username: string;
-  role: string;
-  name: string;
-  image?: string | null;
-}
-
-export interface ProvisionOAuthOptions {
-  emailVerified?: boolean;
-  provider?: string;
-  providerAccountId?: string;
-}
-
-export type ProvisionOAuthFailureReason =
-  | "MISSING_EMAIL"
-  | "SUSPENDED"
-  | "ACCOUNT_DELETED"
-  | "ACCOUNT_NOT_LINKED"
-  | "REGISTRATION_DISABLED"
-  | "CONFLICT";
-
-export type ProvisionOAuthResult =
-  | { ok: true; user: ProvisionedOAuthUser }
-  | { ok: false; reason: ProvisionOAuthFailureReason };
-
-function sanitizeUsernameBase(raw: string): string {
-  const cleaned = raw
-    .toLowerCase()
-    .replace(/[^a-z0-9_]/g, "")
-    .slice(0, 16);
-  return cleaned.length >= 3 ? cleaned : `creator_${cleaned || "user"}`;
-}
-
-async function generateUniqueUsername(email: string): Promise<string> {
-  const localPart = email.split("@")[0] || "creator";
-  const base = sanitizeUsernameBase(localPart);
-
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const candidate =
-      attempt === 0
-        ? base
-        : `${base.slice(0, 14)}_${crypto.randomBytes(2).toString("hex")}`;
-
-    if (isUsernameReserved(candidate)) continue;
-
-    const existing = await prisma.user.findUnique({
-      where: { username: candidate },
-      select: { id: true },
-    });
-    if (!existing) return candidate;
-  }
-
-  return `creator_${crypto.randomUUID().replace(/-/g, "").slice(0, 10)}`;
-}
+export type {
+  ProvisionOAuthFailureReason,
+  ProvisionOAuthOptions,
+  ProvisionOAuthResult,
+  ProvisionedOAuthUser,
+};
 
 /**
  * Finds or provisions a local User and Profile record for verified OAuth logins,
@@ -95,8 +51,6 @@ export async function provisionOAuthUserWithReason(
     );
 
     if (!alreadyBound) {
-      // Security guard: require BOTH provider email verification AND local verified email before auto-linking,
-      // closing unverified pre-hijack via password accounts or modified OAuth emails.
       if (options?.emailVerified !== true || !existing.emailVerified) {
         return { ok: false, reason: "ACCOUNT_NOT_LINKED" };
       }
@@ -121,16 +75,7 @@ export async function provisionOAuthUserWithReason(
     return { ok: false, reason: "REGISTRATION_DISABLED" };
   }
 
-  let resolvedRef = referralCode?.trim() || undefined;
-  if (!resolvedRef) {
-    try {
-      const { cookies } = await import("next/headers");
-      resolvedRef = (await cookies()).get("anlinks_ref")?.value?.trim() || undefined;
-    } catch {
-      // Outside Next.js request store (e.g. unit tests)
-    }
-  }
-
+  const resolvedRef = await resolveOAuthReferralCode(referralCode);
   const thumbCheck = image ? sanitizeThumbnailUrl(image) : null;
   const safeAvatarUrl = thumbCheck?.valid ? (thumbCheck.normalizedUrl || image) : null;
 

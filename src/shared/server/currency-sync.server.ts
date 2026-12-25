@@ -1,7 +1,7 @@
 import { prisma } from "@/shared/db";
 import { logFinancialAudit } from "@/shared/lib/financial-audit.server";
 import { normalizeCurrencyCode } from "@/shared/lib/money";
-import type { CurrencyCatalogDbLike } from "./currency-catalog.server";
+import type { CurrencyCatalogDbLike } from "./currency-catalog.types";
 
 export interface LiveForexFetchResult {
   provider: "open-er-api";

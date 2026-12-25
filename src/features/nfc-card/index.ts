@@ -17,5 +17,6 @@ export { generateCode128Svg } from "./utils/code128";
 export * from "./services/nfc-card.client";
 export * from "./components/NfcOrderModal";
 export * from "./components/NfcOrdersTrackerCard";
+export * from "./components/NfcDashboard";
 export { resolveNfcDesignConfig } from "./utils/nfc-design-config.schema";
 export { buildNfcNdefExportPayload, type NfcNdefExportPayload } from "./utils/nfc-ndef-export.utils";

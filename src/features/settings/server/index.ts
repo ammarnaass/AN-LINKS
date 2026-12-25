@@ -14,3 +14,5 @@ export * from "./security.service";
 export * from "./subscription.service";
 export * from "./subscribers-api.service";
 export * from "./two-factor.service";
+export * from "./two-factor-api.service";
+export * from "./currency-selection-api.service";

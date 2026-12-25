@@ -8,62 +8,14 @@ import type {
   CreateCurrencyInput,
 } from "../../types/admin.types";
 import { logFinancialAudit } from "./audit.service";
+import { formatCurrency, isUniqueViolation, type CurrencyRecordLike } from "./currencies.mapper";
+import {
+  CurrencyMutationError,
+  validateCreateCurrencyInput,
+  validateUpdateCurrencyInput,
+} from "./currencies.validation";
 
-export class CurrencyMutationError extends Error {
-  status: number;
-  constructor(message: string, status = 400) {
-    super(message);
-    this.name = "CurrencyMutationError";
-    this.status = status;
-  }
-}
-
-const VALID_ISO_PATTERN = /^[A-Z]{3}$/;
-const VALID_DECIMALS = new Set([0, 2, 3]);
-
-interface CurrencyRecordLike {
-  code: string;
-  nameAr: string;
-  nameEn?: string | null;
-  symbol: string;
-  symbolEn?: string | null;
-  decimals?: number | null;
-  exchangeRateToUSD: number;
-  isBaseCurrency: boolean;
-  isActive: boolean;
-  isRateLocked?: boolean | null;
-  fxRateSource?: string | null;
-  fxRateUpdatedAt?: Date | null;
-  autoDetectCountries: string[];
-  updatedAt: Date;
-}
-
-function formatCurrency(c: CurrencyRecordLike): AdminCurrencyItem {
-  const code = c.code.toUpperCase();
-  const meta = CURRENCY_METADATA_DEFAULTS[code];
-  return {
-    code,
-    nameAr: c.nameAr,
-    nameEn: c.nameEn ?? meta?.nameEn ?? null,
-    symbol: c.symbol,
-    symbolEn: c.symbolEn ?? meta?.symbolEn ?? null,
-    decimals: currencyDecimals(code, c.decimals),
-    exchangeRateToUSD: c.exchangeRateToUSD,
-    isBaseCurrency: c.isBaseCurrency,
-    isActive: c.isActive,
-    isRateLocked: Boolean(c.isRateLocked),
-    fxRateSource: c.fxRateSource || "SEED",
-    fxRateUpdatedAt: c.fxRateUpdatedAt instanceof Date ? c.fxRateUpdatedAt.toISOString() : null,
-    autoDetectCountries: c.autoDetectCountries,
-    updatedAt: c.updatedAt.toISOString(),
-  };
-}
-
-function isUniqueViolation(err: unknown): boolean {
-  return (
-    err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002"
-  ) || Boolean(err && typeof err === "object" && (err as { code?: string }).code === "P2002");
-}
+export { CurrencyMutationError } from "./currencies.validation";
 
 export async function getAdminCurrencies(): Promise<AdminCurrencyItem[]> {
   const currencies = await prisma.currencyConfig.findMany({
@@ -83,26 +35,7 @@ export async function updateAdminCurrency(
     throw new CurrencyMutationError(`العملة غير موجودة: ${code}`, 404);
   }
 
-  if (code === "USD" && input.exchangeRateToUSD !== undefined && Math.abs(input.exchangeRateToUSD - 1.0) > 1e-6) {
-    throw new CurrencyMutationError("سعر الدولار الأمريكي (USD) ثابت دائماً عند 1.0 بصفته عملة الارتكاز الداخلية", 400);
-  }
-  if (input.exchangeRateToUSD !== undefined && (!(Number(input.exchangeRateToUSD) > 0) || !Number.isFinite(input.exchangeRateToUSD))) {
-    throw new CurrencyMutationError("سعر الصرف مقابل الدولار يجب أن يكون أكبر من الصفر", 400);
-  }
-  if (input.decimals !== undefined && !VALID_DECIMALS.has(input.decimals)) {
-    throw new CurrencyMutationError("عدد المنازل العشرية ISO يجب أن يكون 0 أو 2 أو 3", 400);
-  }
-
-  const nextActive = input.isActive !== undefined ? input.isActive : existing.isActive;
-  if (input.isBaseCurrency === true && nextActive === false) {
-    throw new CurrencyMutationError("لا يمكن تعيين عملة معطّلة كعملة رسمية للمنصة", 400);
-  }
-  if (existing.isBaseCurrency && input.isActive === false && input.isBaseCurrency !== false) {
-    throw new CurrencyMutationError("لا يمكن تعطيل العملة الرسمية قبل اختيار عملة رسمية بديلة", 400);
-  }
-  if (existing.isBaseCurrency && input.isBaseCurrency === false) {
-    throw new CurrencyMutationError("لتغيير العملة الرسمية، قم بتفعيل العملة البديلة كعملة رسمية مباشرة", 400);
-  }
+  validateUpdateCurrencyInput(code, existing, input);
 
   const updateData: Prisma.CurrencyConfigUpdateInput = {};
   if (input.nameAr !== undefined) updateData.nameAr = input.nameAr.trim();
@@ -161,18 +94,7 @@ export async function createAdminCurrency(
   adminId: string
 ): Promise<AdminCurrencyItem> {
   const code = input.code.trim().toUpperCase();
-  if (!VALID_ISO_PATTERN.test(code)) {
-    throw new CurrencyMutationError("رمز العملة يجب أن يتكون من 3 أحرف لاتينية وفق معيار ISO-4217", 400);
-  }
-  if (input.decimals !== undefined && !VALID_DECIMALS.has(input.decimals)) {
-    throw new CurrencyMutationError("عدد المنازل العشرية ISO يجب أن يكون 0 أو 2 أو 3", 400);
-  }
-  if (!(Number(input.exchangeRateToUSD) > 0) || !Number.isFinite(input.exchangeRateToUSD)) {
-    throw new CurrencyMutationError("سعر الصرف مقابل الدولار يجب أن يكون أكبر من الصفر", 400);
-  }
-  if (input.isBaseCurrency && input.isActive === false) {
-    throw new CurrencyMutationError("لا يمكن تعيين عملة معطّلة كعملة رسمية للمنصة", 400);
-  }
+  validateCreateCurrencyInput(code, input);
 
   const existing = await prisma.currencyConfig.findUnique({ where: { code } });
   if (existing) {
